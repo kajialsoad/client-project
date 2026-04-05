@@ -4,7 +4,7 @@
 }
 
 ::-webkit-scrollbar {
-  height: 1px;
+  height: 8px;
   /* height of horizontal scrollbar ← You're missing this */
   width: 8px;
   /* width of vertical scrollbar */
@@ -111,12 +111,13 @@
 
 .card-overflow {
   overflow-x: scroll;
+  white-space: nowrap;
 }
 
 .card-overflow::-webkit-scrollbar {
-  height: 1px;
+  height: 8px;
   /* height of horizontal scrollbar ← You're missing this */
-  width: 3px;
+  width: 8px;
   /* width of vertical scrollbar */
   border: 1px solid #d5d5d5;
 }
@@ -374,6 +375,15 @@ audio::-webkit-media-controls-panel {
 .table {
   position: relative;
   text-align: center !important;
+  white-space: nowrap !important;
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table th,
+.table td {
+  white-space: nowrap !important;
 }
 
 .rdrDefinedRangesWrapper {
@@ -515,6 +525,7 @@ audio::-webkit-media-controls-panel {
   display: block;
   width: 100%;
   overflow-x: auto;
+  white-space: nowrap;
 }
 
 .styles-module_Editext__input__2-M50,

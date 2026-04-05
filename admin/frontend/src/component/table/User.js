@@ -421,235 +421,237 @@ const UserTable = (props) => {
             </div>
 
             <div className="card-body card-overflow pt-0">
-              <table className="table table-striped mt-5 text-center">
-                <thead>
-                  <tr>
-                    <th>No.</th>
-                    <th>Image</th>
-                    <th>Badge</th>
-                    <th>Exclusive Frame</th>
-                    <th>Tag</th>
-                    <th>Name</th>
-                    <th>UniqueId</th>
-                    <th>Gender</th>
-                    <th>RCoin</th>
-                    <th>Country</th>
-                    <th>Level</th>
-                    <th>isBlock</th>
-                    <th>isHost</th>
-                    <th>Agency</th>
-                    <th>Info</th>
-                    <th>History</th>
-                  </tr>
-                </thead>
+              <div className="table-responsive">
+                <table className="table table-striped mt-5 text-center">
+                  <thead>
+                    <tr>
+                      <th>No.</th>
+                      <th>Image</th>
+                      <th>Badge</th>
+                      <th>Exclusive Frame</th>
+                      <th>Tag</th>
+                      <th>Name</th>
+                      <th>UniqueId</th>
+                      <th>Gender</th>
+                      <th>RCoin</th>
+                      <th>Country</th>
+                      <th>Level</th>
+                      <th>isBlock</th>
+                      <th>isHost</th>
+                      <th>Agency</th>
+                      <th>Info</th>
+                      <th>History</th>
+                    </tr>
+                  </thead>
 
-                <tbody>
-                  {data.length ? (
-                    data.map((u, i) => (
-                      <tr key={u._id}>
-                        <td>{(activePage - 1) * rowsPerPage + i + 1}</td>
+                  <tbody>
+                    {data.length ? (
+                      data.map((u, i) => (
+                        <tr key={u._id}>
+                          <td>{(activePage - 1) * rowsPerPage + i + 1}</td>
 
-                        <td>
-                          <img
-                            src={u.image || Male}
-                            alt="user"
-                            height="50"
-                            width="50"
-                            style={{
-                              objectFit: "cover",
-                              borderRadius: 10,
-                              border: "2px solid #fff",
-                            }}
-                          />
-                        </td>
+                          <td>
+                            <img
+                              src={u.image || Male}
+                              alt="user"
+                              height="50"
+                              width="50"
+                              style={{
+                                objectFit: "cover",
+                                borderRadius: 10,
+                                border: "2px solid #fff",
+                              }}
+                            />
+                          </td>
 
-                        {/* Badges */}
-                        <td style={{ minWidth: 120 }}>
-                          {u.badges?.length
-                            ? u.badges.map((b) => {
-                                const imgSrc = getBadgeImg(b);
-                                if (!imgSrc) return null;
-                                return (
-                                  <img
-                                    key={b.badge?._id ?? b.badge}
-                                    src={imgSrc}
-                                    alt="badge"
-                                    height="28"
-                                    width="28"
-                                    title={b.name}
-                                    className="me-1 mb-1 rounded"
-                                    style={{ objectFit: "cover", cursor: "pointer" }}
-                                    onClick={() =>
-                                      props
-                                        .assignBadge({
-                                          userId: u._id,
-                                          badgeId: b.badge?._id ?? b.badge,
-                                          action: "remove",
-                                        })
-                                        .then(() =>
-                                          dispatch(
-                                            getUser(
-                                              activePage,
-                                              rowsPerPage,
-                                              search,
-                                              formattedStart,
-                                              formattedEnd
+                          {/* Badges */}
+                          <td style={{ minWidth: 120 }}>
+                            {u.badges?.length
+                              ? u.badges.map((b) => {
+                                  const imgSrc = getBadgeImg(b);
+                                  if (!imgSrc) return null;
+                                  return (
+                                    <img
+                                      key={b.badge?._id ?? b.badge}
+                                      src={imgSrc}
+                                      alt="badge"
+                                      height="28"
+                                      width="28"
+                                      title={b.name}
+                                      className="me-1 mb-1 rounded"
+                                      style={{ objectFit: "cover", cursor: "pointer" }}
+                                      onClick={() =>
+                                        props
+                                          .assignBadge({
+                                            userId: u._id,
+                                            badgeId: b.badge?._id ?? b.badge,
+                                            action: "remove",
+                                          })
+                                          .then(() =>
+                                            dispatch(
+                                              getUser(
+                                                activePage,
+                                                rowsPerPage,
+                                                search,
+                                                formattedStart,
+                                                formattedEnd
+                                              )
                                             )
                                           )
-                                        )
-                                    }
-                                  />
-                                );
-                              })
-                            : "-"}
-                          <button
-                            className="btn btn-xs btn-outline-primary d-block mt-1"
-                            onClick={() => openBadgeModal(u)}
-                          >
-                            Add
-                          </button>
-                        </td>
+                                      }
+                                    />
+                                  );
+                                })
+                              : "-"}
+                            <button
+                              className="btn btn-xs btn-outline-primary d-block mt-1"
+                              onClick={() => openBadgeModal(u)}
+                            >
+                              Add
+                            </button>
+                          </td>
 
-                        {/* Frames */}
-                        <td style={{ minWidth: 120 }}>
-                          {Array.isArray(u.assignedFrames) && u.assignedFrames.length > 0 ? (
-                            u.assignedFrames.map((frame) => (
-                              <img
-                                key={frame._id}
-                                src={`https://admin.umochat.shop/${frame.image}`}
-                                alt={frame.name}
-                                height="28"
-                                width="28"
-                                className="me-1 mb-1 rounded"
-                                style={{ objectFit: "cover", cursor: "pointer" }}
-                                onClick={() =>
-                                  props
-                                    .assignFrame({
-                                      uniqueId: u.uniqueId,
-                                      frameId: frame._id,
-                                      action: "remove",
-                                    })
-                                    .then(() =>
-                                      dispatch(
-                                        getUser(
-                                          activePage,
-                                          rowsPerPage,
-                                          search,
-                                          formattedStart,
-                                          formattedEnd
+                          {/* Frames */}
+                          <td style={{ minWidth: 120 }}>
+                            {Array.isArray(u.assignedFrames) && u.assignedFrames.length > 0 ? (
+                              u.assignedFrames.map((frame) => (
+                                <img
+                                  key={frame._id}
+                                  src={`https://admin.umochat.shop/${frame.image}`}
+                                  alt={frame.name}
+                                  height="28"
+                                  width="28"
+                                  className="me-1 mb-1 rounded"
+                                  style={{ objectFit: "cover", cursor: "pointer" }}
+                                  onClick={() =>
+                                    props
+                                      .assignFrame({
+                                        uniqueId: u.uniqueId,
+                                        frameId: frame._id,
+                                        action: "remove",
+                                      })
+                                      .then(() =>
+                                        dispatch(
+                                          getUser(
+                                            activePage,
+                                            rowsPerPage,
+                                            search,
+                                            formattedStart,
+                                            formattedEnd
+                                          )
                                         )
                                       )
-                                    )
-                                }
-                                title={`Remove ${frame.name}`}
+                                  }
+                                  title={`Remove ${frame.name}`}
+                                />
+                              ))
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                            <button
+                              className="btn btn-xs btn-outline-primary"
+                              onClick={() => openFrameModal(u)}
+                            >
+                              {u.assignedFrames?.length ? "Re-assign" : "Assign"}
+                            </button>
+                          </td>
+
+                          {/* TAG COLUMN - FIX IS HERE */}
+                          <td style={{ minWidth: 120 }}>
+                            {u.tags?.length
+                              ? u.tags.map((t) => {
+                                  const imgSrc = getTagImg(t);
+                                  if (!imgSrc) return null;
+                                  return (
+                                    <img
+                                      key={t._id || t}
+                                      src={imgSrc}
+                                      alt="tag"
+                                      height="28"
+                                      width="28"
+                                      title={t.name}
+                                      className="me-1 mb-1 rounded"
+                                      style={{ objectFit: "cover", cursor: "pointer" }}
+                                      onClick={() => {
+                                        // ERROR FIX: Extract ID safely from nested 'tag' object or direct ID
+                                        const tagIdToSend =
+                                          t.tag?._id ||
+                                          (typeof t.tag === "string" ? t.tag : null) ||
+                                          t._id ||
+                                          t;
+                                        removeTag(u._id, tagIdToSend);
+                                      }}
+                                    />
+                                  );
+                                })
+                              : "-"}
+                            <button
+                              className="btn btn-xs btn-outline-primary d-block mt-1"
+                              onClick={() => openTagModal(u)}
+                            >
+                              Add
+                            </button>
+                          </td>
+
+                          <td>{u.name || "-"}</td>
+                          <td>{u.uniqueId || "-"}</td>
+                          <td>{u.gender || "-"}</td>
+                          <td className="text-danger">{u.rCoin || 0}</td>
+                          <td className="text-success">{u.country || "-"}</td>
+                          <td className="text-warning">{u.level?.name || "-"}</td>
+
+                          <td>
+                            <label className="switch">
+                              <input
+                                type="checkbox"
+                                checked={u.isBlock}
+                                onChange={() => blockToggle(u._id)}
                               />
-                            ))
-                          ) : (
-                            <span className="text-muted">—</span>
-                          )}
-                          <button
-                            className="btn btn-xs btn-outline-primary"
-                            onClick={() => openFrameModal(u)}
-                          >
-                            {u.assignedFrames?.length ? "Re-assign" : "Assign"}
-                          </button>
-                        </td>
+                              <span className="slider">
+                                <p
+                                  style={{
+                                    fontSize: 12,
+                                    marginLeft: u.isBlock ? "-24px" : "35px",
+                                    marginTop: 6,
+                                    color: "#000",
+                                  }}
+                                >
+                                  {u.isBlock ? "Yes" : "No"}
+                                </p>
+                              </span>
+                            </label>
+                          </td>
 
-                        {/* TAG COLUMN - FIX IS HERE */}
-                        <td style={{ minWidth: 120 }}>
-                          {u.tags?.length
-                            ? u.tags.map((t) => {
-                                const imgSrc = getTagImg(t);
-                                if (!imgSrc) return null;
-                                return (
-                                  <img
-                                    key={t._id || t}
-                                    src={imgSrc}
-                                    alt="tag"
-                                    height="28"
-                                    width="28"
-                                    title={t.name}
-                                    className="me-1 mb-1 rounded"
-                                    style={{ objectFit: "cover", cursor: "pointer" }}
-                                    onClick={() => {
-                                      // ERROR FIX: Extract ID safely from nested 'tag' object or direct ID
-                                      const tagIdToSend =
-                                        t.tag?._id ||
-                                        (typeof t.tag === "string" ? t.tag : null) ||
-                                        t._id ||
-                                        t;
-                                      removeTag(u._id, tagIdToSend);
-                                    }}
-                                  />
-                                );
-                              })
-                            : "-"}
-                          <button
-                            className="btn btn-xs btn-outline-primary d-block mt-1"
-                            onClick={() => openTagModal(u)}
-                          >
-                            Add
-                          </button>
-                        </td>
+                          <td>{u.isHost ? "Yes" : "No"}</td>
+                          <td>{u.isHost ? u.agency?.name : "---"}</td>
 
-                        <td>{u.name || "-"}</td>
-                        <td>{u.uniqueId || "-"}</td>
-                        <td>{u.gender || "-"}</td>
-                        <td className="text-danger">{u.rCoin || 0}</td>
-                        <td className="text-success">{u.country || "-"}</td>
-                        <td className="text-warning">{u.level?.name || "-"}</td>
+                          <td>
+                            <Tooltip title="Info">
+                              <button className="btn btn-sm btn-info" onClick={() => info(u)}>
+                                <i className="fas fa-info-circle" />
+                              </button>
+                            </Tooltip>
+                          </td>
 
-                        <td>
-                          <label className="switch">
-                            <input
-                              type="checkbox"
-                              checked={u.isBlock}
-                              onChange={() => blockToggle(u._id)}
-                            />
-                            <span className="slider">
-                              <p
-                                style={{
-                                  fontSize: 12,
-                                  marginLeft: u.isBlock ? "-24px" : "35px",
-                                  marginTop: 6,
-                                  color: "#000",
-                                }}
-                              >
-                                {u.isBlock ? "Yes" : "No"}
-                              </p>
-                            </span>
-                          </label>
-                        </td>
-
-                        <td>{u.isHost ? "Yes" : "No"}</td>
-                        <td>{u.isHost ? u.agency?.name : "---"}</td>
-
-                        <td>
-                          <Tooltip title="Info">
-                            <button className="btn btn-sm btn-info" onClick={() => info(u)}>
-                              <i className="fas fa-info-circle" />
-                            </button>
-                          </Tooltip>
-                        </td>
-
-                        <td>
-                          <Tooltip title="History">
-                            <button className="btn btn-sm btn-success" onClick={() => history(u)}>
-                              <i className="fas fa-history" />
-                            </button>
-                          </Tooltip>
+                          <td>
+                            <Tooltip title="History">
+                              <button className="btn btn-sm btn-success" onClick={() => history(u)}>
+                                <i className="fas fa-history" />
+                              </button>
+                            </Tooltip>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="16" align="center">
+                          Nothing to show!!
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="16" align="center">
-                        Nothing to show!!
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
               <Pagination
                 activePage={activePage}

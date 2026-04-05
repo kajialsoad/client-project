@@ -13,6 +13,7 @@ import { projectName } from "../util/Config";
 const LoginPage = (props) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loginType, setLoginType] = useState('admin');
 
   const [error, setError] = useState({
     email: "",
@@ -33,6 +34,7 @@ const LoginPage = (props) => {
     const data = {
       email,
       password,
+      type: loginType,
     };
     sessionStorage.removeItem("isAuth1");
     sessionStorage.removeItem("isAuth2");
@@ -52,10 +54,42 @@ const LoginPage = (props) => {
                       {projectName}
                     </span>
                   </div>
+
+                  <div className="d-flex mb-4" style={{ borderRadius: '6px', border: '1px solid #fff', overflow: 'hidden' }}>
+                    <button
+                      type="button"
+                      className={`btn flex-grow-1 fw-bold`}
+                      style={{
+                        backgroundColor: loginType === 'admin' ? '#e84393' : 'transparent',
+                        color: 'white',
+                        borderRadius: '0',
+                        border: 'none',
+                        boxShadow: 'none'
+                      }}
+                      onClick={() => setLoginType('admin')}
+                    >
+                      Admin
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn flex-grow-1 fw-bold`}
+                      style={{
+                        backgroundColor: loginType === 'staff' ? '#e84393' : 'transparent',
+                        color: 'white',
+                        borderRadius: '0',
+                        border: 'none',
+                        borderLeft: loginType === 'admin' ? '1px solid #fff' : 'none',
+                        boxShadow: 'none'
+                      }}
+                      onClick={() => setLoginType('staff')}
+                    >
+                      Staff
+                    </button>
+                  </div>
+
                   <div className="authent-text">
                     <p>
-                      Enter your email address and password to access admin
-                      panel.
+                      Enter your {loginType === 'admin' ? 'admin' : 'staff'} email and password to login.
                     </p>
                   </div>
 
@@ -134,8 +168,9 @@ const LoginPage = (props) => {
                         type="submit"
                         className="btn btn-danger m-b-xs"
                         onClick={handleSubmit}
+                        style={{ backgroundColor: '#e84393', borderColor: '#e84393' }}
                       >
-                        Sign In
+                        {loginType === 'admin' ? 'Admin Sign In' : 'Staff Sign In'}
                       </button>
                     </div>
                   </form>

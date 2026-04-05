@@ -78,6 +78,9 @@ import MainPost from './MainPost.js';
 import MainVideo from './MainVideo.js';
 import MainPlan from './MainPlan.js';
 import PlanHistory from './PlanHistory.js';
+import AccessRoles from './AccessRoles.js';
+import Staff from './Staff.js';
+import AuditHistory from './AuditHistory.js';
 
 const Admin = () => {
   const location = useLocation();
@@ -186,6 +189,9 @@ const Admin = () => {
               <Route path="/setting" element={<Setting />} />
               <Route path="/reportedUser" element={<ReportedUserTable />} />
               <Route path="/advertisement" element={<Advertisement />} />
+              <Route path="/accessRoles" element={<AccessRoles />} />
+              <Route path="/staff" element={<Staff />} />
+              <Route path="/auditHistory" element={<AuditHistory />} />
               <Route path="/coinSeller" element={<CoinSeller />} />
               <Route
                 path="/coinSeller/history"

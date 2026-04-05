@@ -623,6 +623,38 @@ const Navbar = () => {
               Google Ad
             </Link>
           </li>
+          <li
+            data-bs-toggle="tooltip"
+            data-bs-placement="top"
+            title="Access Roles"
+          >
+            <Link to="/admin/accessRoles" className="nav-link">
+              <span className="sidenav__icon">
+                <i data-feather="shield"></i>
+              </span>
+              Access Roles
+            </Link>
+          </li>
+          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Staff">
+            <Link to="/admin/staff" className="nav-link">
+              <span className="sidenav__icon">
+                <i data-feather="users"></i>
+              </span>
+              Staff
+            </Link>
+          </li>
+          <li
+            data-bs-toggle="tooltip"
+            data-bs-placement="top"
+            title="Audit History"
+          >
+            <Link to="/admin/auditHistory" className="nav-link">
+              <span className="sidenav__icon">
+                <i data-feather="file-text"></i>
+              </span>
+              Audit History
+            </Link>
+          </li>
           <li data-bs-toggle="tooltip" data-bs-placement="top" title="Setting">
             <Link to="/admin/Setting" className="nav-link">
               <span className="sidenav__icon">
