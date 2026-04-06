@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 
 //react-redux
 import { useDispatch, useSelector, connect } from "react-redux";
@@ -36,6 +38,8 @@ import { $ } from "jquery"
 const TablePaginationActions = React.lazy(() => import("./TablePagination"));
 
 const PendingComplainTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/complainRequest");
+
   const dispatch = useDispatch();
 
   const [data, setData] = useState([]);

@@ -21,24 +21,50 @@ const LoginPage = (props) => {
   });
 
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !password) {
       const error = {};
-
       if (!email) error.email = "Email is Required!";
       if (!password) error.password = "Password is Required!";
-
       return setError({ ...error });
     }
-    const data = {
-      email,
-      password,
-      type: loginType,
-    };
+
     sessionStorage.removeItem("isAuth1");
     sessionStorage.removeItem("isAuth2");
-    props.login(data);
+
+    if (loginType === 'admin') {
+      // Admin login via Redux action (existing flow)
+      const data = { email, password, type: 'admin' };
+      props.login(data);
+    } else {
+      // Staff login — direct call to /staff/login
+      try {
+        const baseURL = process.env.REACT_APP_API_BASE_URL || "http://localhost:5000/";
+        const res = await fetch(`${baseURL}staff/login`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            key: "BS67Rfb0Tf",
+          },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (data.status) {
+          // Store token same way as admin (TOKEN key)
+          sessionStorage.setItem("TOKEN", data.token);
+          sessionStorage.setItem("KEY", "BS67Rfb0Tf");
+          sessionStorage.setItem("isAuth", true);
+          sessionStorage.setItem("staffInfo", JSON.stringify(data.staff));
+          // Redirect to dashboard
+          window.location.href = "/admin/dashboard";
+        } else {
+          setError({ email: data.message || "Login failed", password: "" });
+        }
+      } catch (err) {
+        setError({ email: "Network error: " + err.message, password: "" });
+      }
+    }
   };
 
   return (

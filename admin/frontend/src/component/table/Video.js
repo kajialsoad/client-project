@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from "../../util/usePermission";
+
 
 //jquery
 import $ from 'jquery';
@@ -36,6 +38,8 @@ import 'react-date-range/dist/theme/default.css'; // theme css file
 import noImage from '../../assets/images/noImage.png';
 
 const VideoTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/mainVideo");
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
 

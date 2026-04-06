@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from "../../util/usePermission";
+
 import { connect, useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
@@ -13,6 +15,8 @@ import {
 
 
 const Advertisement = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/advertisement");
+
 
   const dispatch = useDispatch();
 

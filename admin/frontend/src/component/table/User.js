@@ -2,6 +2,7 @@
    src/components/User/UserTable.jsx
    ────────────────────────────── */
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
 /* ─── libs ──────────────────────────────────────────── */
 import dayjs from "dayjs";
 import $ from "jquery";
@@ -34,6 +35,7 @@ import "react-date-range/dist/theme/default.css";
 const UserTable = (props) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { canEdit } = usePermission("admin/user");
 
   /* ── paging / filters ─────────────────────────────── */
   const [data, setData] = useState([]);
@@ -479,8 +481,9 @@ const UserTable = (props) => {
                                       width="28"
                                       title={b.name}
                                       className="me-1 mb-1 rounded"
-                                      style={{ objectFit: "cover", cursor: "pointer" }}
-                                      onClick={() =>
+                                      style={{ objectFit: "cover", cursor: canEdit ? "pointer" : "default" }}
+                                      onClick={() => {
+                                        if (!canEdit) return;
                                         props
                                           .assignBadge({
                                             userId: u._id,
@@ -498,17 +501,19 @@ const UserTable = (props) => {
                                               )
                                             )
                                           )
-                                      }
+                                      }}
                                     />
                                   );
                                 })
                               : "-"}
-                            <button
-                              className="btn btn-xs btn-outline-primary d-block mt-1"
-                              onClick={() => openBadgeModal(u)}
-                            >
-                              Add
-                            </button>
+                            {canEdit && (
+                              <button
+                                className="btn btn-xs btn-outline-primary d-block mt-1"
+                                onClick={() => openBadgeModal(u)}
+                              >
+                                Add
+                              </button>
+                            )}
                           </td>
 
                           {/* Frames */}
@@ -522,8 +527,9 @@ const UserTable = (props) => {
                                   height="28"
                                   width="28"
                                   className="me-1 mb-1 rounded"
-                                  style={{ objectFit: "cover", cursor: "pointer" }}
-                                  onClick={() =>
+                                  style={{ objectFit: "cover", cursor: canEdit ? "pointer" : "default" }}
+                                  onClick={() => {
+                                    if (!canEdit) return;
                                     props
                                       .assignFrame({
                                         uniqueId: u.uniqueId,
@@ -541,19 +547,21 @@ const UserTable = (props) => {
                                           )
                                         )
                                       )
-                                  }
+                                  }}
                                   title={`Remove ${frame.name}`}
                                 />
                               ))
                             ) : (
                               <span className="text-muted">—</span>
                             )}
-                            <button
-                              className="btn btn-xs btn-outline-primary"
-                              onClick={() => openFrameModal(u)}
-                            >
-                              {u.assignedFrames?.length ? "Re-assign" : "Assign"}
-                            </button>
+                            {canEdit && (
+                              <button
+                                className="btn btn-xs btn-outline-primary"
+                                onClick={() => openFrameModal(u)}
+                              >
+                                {u.assignedFrames?.length ? "Re-assign" : "Assign"}
+                              </button>
+                            )}
                           </td>
 
                           {/* TAG COLUMN - FIX IS HERE */}
@@ -571,8 +579,9 @@ const UserTable = (props) => {
                                       width="28"
                                       title={t.name}
                                       className="me-1 mb-1 rounded"
-                                      style={{ objectFit: "cover", cursor: "pointer" }}
+                                      style={{ objectFit: "cover", cursor: canEdit ? "pointer" : "default" }}
                                       onClick={() => {
+                                        if (!canEdit) return;
                                         // ERROR FIX: Extract ID safely from nested 'tag' object or direct ID
                                         const tagIdToSend =
                                           t.tag?._id ||
@@ -585,12 +594,14 @@ const UserTable = (props) => {
                                   );
                                 })
                               : "-"}
-                            <button
-                              className="btn btn-xs btn-outline-primary d-block mt-1"
-                              onClick={() => openTagModal(u)}
-                            >
-                              Add
-                            </button>
+                            {canEdit && (
+                              <button
+                                className="btn btn-xs btn-outline-primary d-block mt-1"
+                                onClick={() => openTagModal(u)}
+                              >
+                                Add
+                              </button>
+                            )}
                           </td>
 
                           <td>{u.name || "-"}</td>
@@ -605,6 +616,7 @@ const UserTable = (props) => {
                               <input
                                 type="checkbox"
                                 checked={u.isBlock}
+                                disabled={!canEdit}
                                 onChange={() => blockToggle(u._id)}
                               />
                               <span className="slider">

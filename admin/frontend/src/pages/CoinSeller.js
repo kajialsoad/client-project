@@ -1,5 +1,7 @@
 import { Tooltip } from "@mui/material";
 import React, { useEffect, useState } from "react";
+import usePermission from "../util/usePermission";
+
 import { Link, useNavigate } from "react-router-dom";
 import Pagination from "../pages/Pagination";
 import $ from "jquery";
@@ -25,6 +27,8 @@ import MobileNumberModel from "../component/dialog/MobileNumberModel";
 
 
 const CoinSeller = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/coinSeller");
+
   const { coinSeller, total } = useSelector((state) => state.coinSeller);
   const [data, setData] = useState([]);
   const [activePage, setActivePage] = useState(1);
@@ -163,7 +167,8 @@ const CoinSeller = (props) => {
             <div className="card-header pb-0">
               <div className="row my-3">
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-                  <button
+                  {canCreate && (
+<button
                     type="button"
                     className="btn waves-effect waves-light btn-danger btn-sm float-left"
                     onClick={handleOpen}
@@ -172,6 +177,7 @@ const CoinSeller = (props) => {
                     <i className="fa fa-plus"></i>
                     <span className="icon_margin">New</span>
                   </button>
+)}
                 </div>
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mt-lg-0 mt-xl-0">
                   <form action="">

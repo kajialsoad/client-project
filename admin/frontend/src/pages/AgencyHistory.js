@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../util/usePermission";
+
 
 //react-redux
 import { useSelector, useDispatch } from "react-redux";
@@ -21,6 +23,8 @@ import { getAgencyHistory } from "../store/agency/action";
 import { DateRangePicker } from "react-date-range";
 
 const AgencyHistory = () => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/agencyHistory");
+
   const dispatch = useDispatch();
   const { agencyHistory, agencyHistoryTotal } = useSelector(
     (state) => state.agency

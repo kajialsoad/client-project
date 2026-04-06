@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import usePermission from "../../util/usePermission";
+
 
 //MUI
 import { TablePagination } from '@mui/material';
@@ -27,6 +29,8 @@ import Pagination from '../../pages/Pagination';
 const TablePaginationActions = React.lazy(() => import('./TablePagination'));
 
 const ReportedUser = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/reportedUser");
+
   const dispatch = useDispatch();
 
   const [data, setData] = useState([]);

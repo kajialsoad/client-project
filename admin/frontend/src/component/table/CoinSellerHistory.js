@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 import { connect, useSelector } from "react-redux";
 
 import { Link, useNavigate , useLocation } from "react-router-dom";
@@ -11,6 +13,8 @@ import { useDispatch } from "react-redux";
 const TablePaginationActions = React.lazy(() => import("./TablePagination"));
 
 const CoinSellerHistory = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/coinSeller");
+
   const location = useLocation();
   const navigate = useNavigate();
 

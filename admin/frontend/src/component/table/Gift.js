@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 //redux
 import { connect, useDispatch, useSelector } from "react-redux";
 //action
@@ -25,6 +27,8 @@ import SVGA from "svgaplayerweb";
 import AddSvgaDialogue from "../dialog/AddSvgaDialogue";
 
 const GiftTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/gift");
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [data, setData] = useState([]);

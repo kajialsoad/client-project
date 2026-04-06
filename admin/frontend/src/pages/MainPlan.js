@@ -1,9 +1,13 @@
 import React from 'react';
+import usePermission from "../util/usePermission";
+
 import { useState } from 'react';
 import CoinPlan from '../component/table/CoinPlan';
 import VIPPlan from '../component/table/VIPPlan';
 
 const MainPlan = () => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/mainPlan");
+
   const [type, setType] = useState(() => {
     return localStorage.getItem('planTab') || 'coinPlan';
   });

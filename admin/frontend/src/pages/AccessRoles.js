@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -210,9 +210,38 @@ const CreateRoleModal = ({ onClose, isEdit = false, roleData = null }) => {
               <button 
                 className="btn fw-semibold px-4" 
                 style={{ backgroundColor: '#e84393', color: 'white' }}
-                onClick={() => {
-                  window.alert(`Role ${isEdit ? 'updated' : 'created'} successfully (Demo)`);
-                  onClose();
+                onClick={async () => {
+                  if (!roleName.trim() || roleName.trim().length < 2) {
+                    window.alert("Role name must be at least 2 characters");
+                    return;
+                  }
+                  try {
+                    const url = isEdit
+                      ? `accessRole/${roleData.id}`
+                      : "accessRole/create";
+                    const method = isEdit ? "PUT" : "POST";
+                    const res = await fetch(
+                      `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}${url}`,
+                      {
+                        method,
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: sessionStorage.getItem("TOKEN"),
+                          key: "BS67Rfb0Tf",
+                        },
+                        body: JSON.stringify({ name: roleName.trim(), permissions }),
+                      }
+                    );
+                    const data = await res.json();
+                    if (data.status) {
+                      window.alert(`Role ${isEdit ? "updated" : "created"} successfully!`);
+                      onClose(true); // pass true = refresh needed
+                    } else {
+                      window.alert(data.message || "Error saving role");
+                    }
+                  } catch (err) {
+                    window.alert("Network error: " + err.message);
+                  }
                 }}
               >
                 {isEdit ? "UPDATE ROLE" : "CREATE ROLE"}
@@ -269,36 +298,34 @@ const AccessRoles = () => {
     []
   );
 
-  const [roles, setRoles] = useState([
-    {
-      id: 1,
-      name: "Indonesian manager",
-      created: "03 Apr, 2026",
-      updated: "03 Apr, 2026",
-      isActive: true,
-    },
-    {
-      id: 2,
-      name: "Pakistan manager",
-      created: "03 Apr, 2026",
-      updated: "03 Apr, 2026",
-      isActive: false,
-    },
-    {
-      id: 3,
-      name: "India manager",
-      created: "30 Mar, 2026",
-      updated: "30 Mar, 2026",
-      isActive: false,
-    },
-    {
-      id: 4,
-      name: "Bangladesh manager",
-      created: "26 Mar, 2026",
-      updated: "26 Mar, 2026",
-      isActive: false,
-    },
-  ]);
+  const [roles, setRoles] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchRoles = useCallback(async (searchQuery = "") => {
+    setLoading(true);
+    try {
+      const params = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : "";
+      const res = await fetch(
+        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/all${params}`,
+        {
+          headers: {
+            Authorization: sessionStorage.getItem("TOKEN"),
+            key: "BS67Rfb0Tf",
+          },
+        }
+      );
+      const data = await res.json();
+      if (data.status) setRoles(data.roles);
+    } catch (err) {
+      console.error("fetchRoles error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRoles();
+  }, [fetchRoles]);
 
   const filteredRoles = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -306,36 +333,110 @@ const AccessRoles = () => {
     return roles.filter((item) => item.name.toLowerCase().includes(query));
   }, [roles, search]);
 
-  const toggleStatus = (id) => {
+  const toggleStatus = async (id) => {
+    // Optimistic UI update
     setRoles((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, isActive: !item.isActive } : item
       )
     );
+    try {
+      const res = await fetch(
+        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${id}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: sessionStorage.getItem("TOKEN"),
+            key: "BS67Rfb0Tf",
+          },
+        }
+      );
+      const data = await res.json();
+      if (!data.status) {
+        // Revert on failure
+        setRoles((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, isActive: !item.isActive } : item
+          )
+        );
+        window.alert(data.message || "Failed to update status");
+      }
+    } catch (err) {
+      console.error("toggleStatus error:", err);
+    }
   };
 
-  const handleAction = (type, roleName) => {
-    window.alert(`${type} action for "${roleName}" (demo)`);
+  const handleAction = async (type, role) => {
+    if (type === "Delete") {
+      if (!window.confirm(`Delete role "${role.name}"? This cannot be undone.`)) return;
+      try {
+        const res = await fetch(
+          `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${role.id}`,
+          {
+            method: "DELETE",
+            headers: {
+              Authorization: sessionStorage.getItem("TOKEN"),
+              key: "BS67Rfb0Tf",
+            },
+          }
+        );
+        const data = await res.json();
+        if (data.status) {
+          setRoles((prev) => prev.filter((r) => r.id !== role.id));
+          window.alert("Role deleted successfully");
+        } else {
+          window.alert(data.message || "Failed to delete role");
+        }
+      } catch (err) {
+        window.alert("Network error: " + err.message);
+      }
+    }
   };
 
-  const openRoleDetails = (role) => setSelectedRole(role);
+  const openRoleDetails = async (role) => {
+    try {
+      const res = await fetch(
+        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${role.id}`,
+        {
+          headers: {
+            Authorization: sessionStorage.getItem("TOKEN"),
+            key: "BS67Rfb0Tf",
+          },
+        }
+      );
+      const data = await res.json();
+      if (data.status) {
+        setSelectedRole(data.role);
+      } else {
+        window.alert(data.message || "Failed to load role details");
+      }
+    } catch (err) {
+      window.alert("Network error: " + err.message);
+    }
+  };
   const closeRoleDetails = () => setSelectedRole(null);
 
-  const handleEditRole = (role) => {
-    // Generate some demo permissions based on the module permissions array
-    const demoPermissions = {};
-    modulePermissions.forEach(mod => {
-      // Randomly assign some permissions for demo purposes
-      demoPermissions[mod.module] = {
-        List: Math.random() > 0.5,
-        Create: Math.random() > 0.7,
-        Edit: Math.random() > 0.7,
-        Delete: Math.random() > 0.8
-      };
-    });
-
-    setRoleToEdit({ ...role, permissions: demoPermissions });
-    setIsEditModalOpen(true);
+  const handleEditRole = async (role) => {
+    try {
+      const res = await fetch(
+        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${role.id}`,
+        {
+          headers: {
+            Authorization: sessionStorage.getItem("TOKEN"),
+            key: "BS67Rfb0Tf",
+          },
+        }
+      );
+      const data = await res.json();
+      if (data.status) {
+        setRoleToEdit({ ...data.role });
+        setIsEditModalOpen(true);
+      } else {
+        window.alert(data.message || "Failed to load role");
+      }
+    } catch (err) {
+      window.alert("Network error: " + err.message);
+    }
   };
 
   return (
@@ -442,7 +543,7 @@ const AccessRoles = () => {
                   <button
                     type="button"
                     className="btn btn-sm btn-danger"
-                    onClick={() => handleAction("Delete", item.name)}
+                    onClick={() => handleAction("Delete", item)}
                   >
                     <DeleteForeverIcon fontSize="small" />
                   </button>
@@ -459,83 +560,101 @@ const AccessRoles = () => {
         </table>
       </div>
 
-      {selectedRole && (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-          <div className="modal-dialog modal-dialog-scrollable modal-dialog-centered">
-            <div className="modal-content border-0 shadow-lg" style={{ backgroundColor: '#1e1e2d', borderRadius: '12px' }}>
-              <div className="modal-header border-0 pb-0 mt-2 mx-2">
-                <h4 className="modal-title text-white">
-                  {selectedRole.name}<br/>Permissions
-                </h4>
-                <button
-                  type="button"
-                  className="btn-close btn-close-white align-self-start mt-1"
-                  onClick={closeRoleDetails}
-                />
-              </div>
-              <div className="modal-body mx-2 mb-2">
-                <p className="text-muted mb-4" style={{ fontSize: '15px' }}>
-                  This role has access to {modulePermissions.length} modules
-                  with various permission levels.
-                </p>
+      {selectedRole && (() => {
+        const perms = selectedRole.permissions || {};
+        // Build list of modules with at least one true permission
+        const activeModules = Object.entries(perms)
+          .map(([modulePath, actions]) => ({
+            module: modulePath,
+            activeActions: ['List','Create','Edit','Delete'].filter(a => actions[a] === true),
+          }))
+          .filter(m => m.activeActions.length > 0);
 
-                <div className="d-flex flex-column gap-3">
-                  {modulePermissions.map((item) => (
-                    <div
-                      key={item.module}
-                      className="rounded-4 p-3"
-                      style={{ border: '1px solid #323248', backgroundColor: 'transparent' }}
-                    >
-                      <div className="d-flex justify-content-between align-items-center mb-3">
-                        <span className="fw-semibold text-secondary" style={{ fontSize: '15px' }}>{item.module}</span>
-                        <span className="badge rounded-pill border" style={{ borderColor: '#6c5ce7', color: '#a29bfe', backgroundColor: 'transparent', padding: '6px 12px', fontWeight: 'normal' }}>
-                          {item.actions.length} action(s)
-                        </span>
-                      </div>
-                      <div className="d-flex flex-wrap gap-2">
-                        {item.actions.map((action) => {
-                          let badgeColor = '#a2b0c9'; // List
-                          if (action === 'Create') {
-                            badgeColor = '#c0c6d3';
-                          } else if (action === 'Edit') {
-                            badgeColor = '#f39c12';
-                          } else if (action === 'Delete') {
-                            badgeColor = '#e84393';
-                          }
-                          return (
-                            <span
-                              key={`${item.module}-${action}`}
-                              className="badge rounded-pill"
-                              style={{
-                                border: `1px solid ${badgeColor}`,
-                                color: badgeColor,
-                                backgroundColor: 'transparent',
-                                padding: '6px 14px',
-                                fontWeight: 'normal',
-                                fontSize: '13px'
-                              }}
-                            >
-                              {action}
-                            </span>
-                          );
-                        })}
-                      </div>
+        const badgeColor = (action) => {
+          if (action === 'List') return '#a2b0c9';
+          if (action === 'Create') return '#00b894';
+          if (action === 'Edit') return '#f39c12';
+          if (action === 'Delete') return '#e84393';
+          return '#ccc';
+        };
+
+        return (
+          <div className="modal fade show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+            <div className="modal-dialog modal-dialog-scrollable modal-dialog-centered">
+              <div className="modal-content border-0 shadow-lg" style={{ backgroundColor: '#1e1e2d', borderRadius: '12px' }}>
+                <div className="modal-header border-0 pb-0 mt-2 mx-2">
+                  <h4 className="modal-title text-white">
+                    {selectedRole.name}<br/>Permissions
+                  </h4>
+                  <button
+                    type="button"
+                    className="btn-close btn-close-white align-self-start mt-1"
+                    onClick={closeRoleDetails}
+                  />
+                </div>
+                <div className="modal-body mx-2 mb-2">
+                  <p className="text-muted mb-4" style={{ fontSize: '15px' }}>
+                    This role has access to{' '}
+                    <span style={{ color: '#e84393', fontWeight: 600 }}>{activeModules.length}</span>{' '}
+                    module{activeModules.length !== 1 ? 's' : ''} with specific permission levels.
+                  </p>
+
+                  {activeModules.length === 0 ? (
+                    <div className="text-center text-muted py-4">
+                      <i className="fas fa-lock mb-2" style={{ fontSize: '24px' }}></i>
+                      <p>No permissions assigned to this role.</p>
                     </div>
-                  ))}
+                  ) : (
+                    <div className="d-flex flex-column gap-3">
+                      {activeModules.map((item) => (
+                        <div
+                          key={item.module}
+                          className="rounded-4 p-3"
+                          style={{ border: '1px solid #323248', backgroundColor: 'transparent' }}
+                        >
+                          <div className="d-flex justify-content-between align-items-center mb-3">
+                            <span className="fw-semibold text-white" style={{ fontSize: '14px' }}>{item.module}</span>
+                            <span className="badge rounded-pill border" style={{ borderColor: '#6c5ce7', color: '#a29bfe', backgroundColor: 'transparent', padding: '4px 10px', fontWeight: 'normal', fontSize: '12px' }}>
+                              {item.activeActions.length} action(s)
+                            </span>
+                          </div>
+                          <div className="d-flex flex-wrap gap-2">
+                            {item.activeActions.map((action) => (
+                              <span
+                                key={`${item.module}-${action}`}
+                                className="badge rounded-pill"
+                                style={{
+                                  border: `1px solid ${badgeColor(action)}`,
+                                  color: badgeColor(action),
+                                  backgroundColor: 'transparent',
+                                  padding: '5px 13px',
+                                  fontWeight: 'normal',
+                                  fontSize: '12px'
+                                }}
+                              >
+                                {action}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
-      {isCreateModalOpen && <CreateRoleModal onClose={() => setIsCreateModalOpen(false)} />}
+      {isCreateModalOpen && <CreateRoleModal onClose={(refresh) => { setIsCreateModalOpen(false); if (refresh) fetchRoles(); }} />}
       
       {isEditModalOpen && (
         <CreateRoleModal 
-          onClose={() => {
-            setIsEditModalOpen(false);
-            setRoleToEdit(null);
+          onClose={(refresh) => { 
+            setIsEditModalOpen(false); 
+            setRoleToEdit(null); 
+            if (refresh) fetchRoles();
           }} 
           isEdit={true} 
           roleData={roleToEdit} 

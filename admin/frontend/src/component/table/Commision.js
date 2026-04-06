@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 
 //redux
 import { connect, useDispatch, useSelector } from "react-redux";
@@ -31,6 +33,8 @@ import Pagination from "../../pages/Pagination";
 const TablePaginationActions = React.lazy(() => import("./TablePagination"));
 
 const CommissionTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/agencyRedeemRequest");
+
   const dispatch = useDispatch();
   const [data, setData] = useState([]);
   const [coinSort, setCoinSort] = useState(true);
@@ -108,7 +112,8 @@ const CommissionTable = (props) => {
             <div className="card-header pb-0">
               <div className="row my-3">
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-                  <button
+                  {canCreate && (
+<button
                     type="button"
                     className="btn waves-effect waves-light btn-danger btn-sm float-left"
                     onClick={handleOpen}
@@ -117,6 +122,7 @@ const CommissionTable = (props) => {
                     <i className="fa fa-plus"></i>
                     <span className="icon_margin">New</span>
                   </button>
+)}
                 </div>
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mt-lg-0 mt-xl-0"></div>
               </div>
@@ -147,7 +153,8 @@ const CommissionTable = (props) => {
                             {data.amountPercentage + "%"}
                           </td>
                           <td>
-                            <Tooltip title="Edit">
+                            {canEdit && (
+<Tooltip title="Edit">
                               <button
                                 type="button"
                                 className="btn btn-sm btn-info"
@@ -156,9 +163,11 @@ const CommissionTable = (props) => {
                                 <i className="fa fa-edit fa-lg"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                           <td>
-                            <Tooltip title="Delete">
+                            {canDelete && (
+<Tooltip title="Delete">
                               <button
                                 type="button"
                                 className="btn btn-danger btn-sm"
@@ -167,6 +176,7 @@ const CommissionTable = (props) => {
                                 <i className="fas fa-trash-alt fa-lg"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                         </tr>
                       );

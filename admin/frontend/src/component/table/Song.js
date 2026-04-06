@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from "../../util/usePermission";
+
 
 //redux
 import { connect, useDispatch, useSelector } from 'react-redux';
@@ -23,6 +25,8 @@ import Pagination from '../../pages/Pagination';
 const TablePaginationActions = React.lazy(() => import('./TablePagination'));
 
 const GiftTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/song");
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -220,7 +224,8 @@ const GiftTable = (props) => {
                             </audio>
                           </td>
                           <td>
-                            <Tooltip title="Edit">
+                            {canEdit && (
+<Tooltip title="Edit">
                               <button
                                 type="button"
                                 className="btn btn-sm btn-info"
@@ -229,9 +234,11 @@ const GiftTable = (props) => {
                                 <i className="fa fa-edit"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                           <td>
-                            <Tooltip title="Delete">
+                            {canDelete && (
+<Tooltip title="Delete">
                               <button
                                 type="button"
                                 className="btn btn-danger btn-sm"
@@ -240,6 +247,7 @@ const GiftTable = (props) => {
                                 <i className="fas fa-trash-alt"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                         </tr>
                       );

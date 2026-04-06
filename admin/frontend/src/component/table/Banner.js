@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from '../../util/usePermission';
 
 //redux
 import { connect, useDispatch, useSelector } from 'react-redux';
@@ -32,9 +33,9 @@ import Pagination from '../../pages/Pagination';
 const TablePaginationActions = React.lazy(() => import('./TablePagination'));
 
 const BannerTable = (props) => {
-
   const dispatch = useDispatch();
   const [data, setData] = useState([]);
+  const { canCreate, canEdit, canDelete } = usePermission('admin/banner');
   // const [page, setPage] = useState(0);
   // const [rowsPerPage, setRowsPerPage] = useState(10);
   // const [activePage, setActivePage] = useState(1);
@@ -141,15 +142,17 @@ const BannerTable = (props) => {
             <div className="card-header pb-0">
               <div className="row my-3">
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-                  <button
-                    type="button"
-                    className="btn waves-effect waves-light btn-danger btn-sm float-left"
-                    onClick={handleOpen}
-                    id="bannerDialog"
-                  >
-                    <i className="fa fa-plus"></i>
-                    <span className="icon_margin">New</span>
-                  </button>
+                  {canCreate && (
+                    <button
+                      type="button"
+                      className="btn waves-effect waves-light btn-danger btn-sm float-left"
+                      onClick={handleOpen}
+                      id="bannerDialog"
+                    >
+                      <i className="fa fa-plus"></i>
+                      <span className="icon_margin">New</span>
+                    </button>
+                  )}
                 </div>
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mt-lg-0 mt-xl-0">
                   {/* <form action="">
@@ -222,26 +225,30 @@ const BannerTable = (props) => {
                           </td>
 
                           <td>
-                            <Tooltip title="Edit">
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-info"
-                                onClick={() => handleEdit(data)}
-                              >
-                                <i className="fa fa-edit fa-lg"></i>
-                              </button>
-                            </Tooltip>
+                            {canEdit && (
+                              <Tooltip title="Edit">
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-info"
+                                  onClick={() => handleEdit(data)}
+                                >
+                                  <i className="fa fa-edit fa-lg"></i>
+                                </button>
+                              </Tooltip>
+                            )}
                           </td>
                           <td>
-                            <Tooltip title="Delete">
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-sm"
-                                onClick={() => handleDelete(data._id)}
-                              >
-                                <i className="fas fa-trash-alt fa-lg"></i>
-                              </button>
-                            </Tooltip>
+                            {canDelete && (
+                              <Tooltip title="Delete">
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => handleDelete(data._id)}
+                                >
+                                  <i className="fas fa-trash-alt fa-lg"></i>
+                                </button>
+                              </Tooltip>
+                            )}
                           </td>
                         </tr>
                       );

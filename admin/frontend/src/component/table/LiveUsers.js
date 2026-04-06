@@ -2,6 +2,8 @@
    src/pages/LiveUsers.jsx
    ────────────────────────────── */
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 
 /* libs */
 import axios from "axios";
@@ -15,6 +17,8 @@ import Male        from "../../assets/images/male.png";
 import Pagination  from "../../pages/Pagination";
 
 const LiveUsers = () => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/liveuser");
+
   /* ─── pagination / search state ───────────────────── */
   const [liveData,    setLiveData]    = useState([]);
   const [totalUsers,  setTotalUsers]  = useState(0);

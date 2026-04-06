@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from "../util/usePermission";
+
 import { connect, useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
@@ -24,6 +26,8 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CloseIcon from '@mui/icons-material/Close';
 
 const Setting = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/setting");
+
 
   const dispatch = useDispatch();
   const setting = useSelector((state) => state.setting.setting);
@@ -711,13 +715,15 @@ const Setting = (props) => {
                     </div>
 
                     <div className="d-flex justify-content-end">
-                      <button
+                      {canEdit && (
+<button
                         type="button"
                         className="btn btn-danger "
                         onClick={handleSubmit}
                       >
                         Submit
                       </button>
+)}
                     </div>
                   </form>
                 </div>
@@ -836,13 +842,15 @@ const Setting = (props) => {
                       )}
                     </div>
                     <div className="d-flex justify-content-end">
-                      <button
+                      {canEdit && (
+<button
                         type="button"
                         className="btn btn-danger "
                         onClick={handleSubmit}
                       >
                         Submit
                       </button>
+)}
                     </div>
                   </form>
                 </div>
@@ -1052,13 +1060,15 @@ const Setting = (props) => {
                   </div>
                   <div className="row">
                     <div className="d-flex align-items-end justify-content-end">
-                      <button
+                      {canEdit && (
+<button
                         type="button"
                         className="btn btn-danger "
                         onClick={handleSubmit}
                       >
                         Submit
                       </button>
+)}
                     </div>
                   </div>
                 </div>
@@ -1150,13 +1160,15 @@ const Setting = (props) => {
                   </div>
                 </form>
                 <div className="d-flex justify-content-end">
-                  <button
+                  {canEdit && (
+<button
                     type="button"
                     className="btn btn-danger "
                     onClick={handleSubmit}
                   >
                     Submit
                   </button>
+)}
                 </div>
               </div>
             </div>
@@ -1209,13 +1221,15 @@ const Setting = (props) => {
                           />
                         </div>
                         <div className="d-flex justify-content-end">
-                          <button
+                          {canEdit && (
+<button
                             type="button"
                             className="btn btn-danger "
                             onClick={handleSubmit}
                           >
                             Submit
                           </button>
+)}
                         </div>
                       </form>
                     </div>
@@ -1323,13 +1337,15 @@ const Setting = (props) => {
                           )}
                         </div>
                         <div className="d-flex justify-content-end">
-                          <button
+                          {canEdit && (
+<button
                             type="button"
                             className="btn btn-danger "
                             onClick={handleSubmit}
                           >
                             Submit
                           </button>
+)}
                         </div>
                       </form>
                     </div>
@@ -1437,13 +1453,15 @@ const Setting = (props) => {
                       </div>
                     </form>
                     <div className="d-flex justify-content-end">
-                      <button
+                      {canEdit && (
+<button
                         type="button"
                         className="btn btn-danger "
                         onClick={handleSubmit}
                       >
                         Submit
                       </button>
+)}
                     </div>
                   </div>
                 </div>
@@ -1614,7 +1632,8 @@ const Setting = (props) => {
                     </div>
 
                     <div className="d-flex justify-content-end">
-                      <button
+                      {canEdit && (
+<button
                         type="button"
                         className="btn btn-danger"
                         onClick={handleSubmit}
@@ -1624,6 +1643,7 @@ const Setting = (props) => {
                       >
                         Submit
                       </button>
+)}
                     </div>
                   </form>
                 </div>
@@ -1688,13 +1708,15 @@ const Setting = (props) => {
                         </div>
                       </form>
                       <div className="d-flex justify-content-end mt-3">
-                        <button
+                        {canEdit && (
+<button
                           type="button"
                           className="btn btn-danger "
                           onClick={handleSubmit}
                         >
                           Submit
                         </button>
+)}
                       </div>
                     </div>
                   </div>
@@ -1957,7 +1979,8 @@ const Setting = (props) => {
 
 
                     <div className="d-flex justify-content-end ">
-                      <button
+                      {canEdit && (
+<button
                         type="button"
                         className="btn btn-danger "
                         onClick={handleSubmit}
@@ -1967,6 +1990,7 @@ const Setting = (props) => {
                       >
                         Submit
                       </button>
+)}
                     </div>
                   </form>
                 </div>

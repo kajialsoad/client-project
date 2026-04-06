@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from "../../util/usePermission";
+
 
 //redux
 import { connect, useDispatch, useSelector } from 'react-redux';
@@ -31,6 +33,8 @@ import { getSetting } from '../../store/setting/action';
 const TablePaginationActions = React.lazy(() => import('./TablePagination'));
 
 const GameTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/game");
+
   const dispatch = useDispatch();
   const [data, setData] = useState([]);
   const [page, setPage] = useState(0);
@@ -145,7 +149,8 @@ const GameTable = (props) => {
             <div className="card-header pb-0">
               <div className="row my-3">
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-                  <button
+                  {canCreate && (
+<button
                     type="button"
                     className="btn waves-effect waves-light btn-danger btn-sm float-left"
                     onClick={handleOpen}
@@ -154,6 +159,7 @@ const GameTable = (props) => {
                     <i className="fa fa-plus"></i>
                     <span className="icon_margin">New</span>
                   </button>
+)}
                 </div>
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mt-lg-0 mt-xl-0"></div>
               </div>
@@ -249,7 +255,8 @@ const GameTable = (props) => {
                             {dayjs(data?.createdAt).format('DD MMM,YYYY')}
                           </td>
                           <td>
-                            <Tooltip title="Edit">
+                            {canEdit && (
+<Tooltip title="Edit">
                               <button
                                 type="button"
                                 className="btn btn-sm btn-info"
@@ -258,9 +265,11 @@ const GameTable = (props) => {
                                 <i className="fa fa-edit fa-lg"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                           <td>
-                            <Tooltip title="Delete">
+                            {canDelete && (
+<Tooltip title="Delete">
                               <button
                                 type="button"
                                 className="btn btn-danger btn-sm"
@@ -269,6 +278,7 @@ const GameTable = (props) => {
                                 <i className="fas fa-trash-alt fa-lg"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                         </tr>
                       );

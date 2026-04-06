@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 
 //redux
 import { connect, useDispatch, useSelector } from "react-redux";
@@ -21,6 +23,8 @@ import { alert, warning } from "../../util/Alert";
 import noImage from "../../assets/images/noImage.png";
 
 const GiftCategoryTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/giftCategory");
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [data, setData] = useState([]);
@@ -116,7 +120,8 @@ const GiftCategoryTable = (props) => {
       <div className="main-wrapper">
         <div className="row">
           <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-            <button
+            {canCreate && (
+<button
               type="button"
               className="btn waves-effect waves-light btn-danger btn-sm float-left"
               onClick={handleOpen}
@@ -125,6 +130,7 @@ const GiftCategoryTable = (props) => {
               <i className="fa fa-plus"></i>
               <span className="icon_margin">New</span>
             </button>
+)}
           </div>
           <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mb-3 mt-lg-0 mt-xl-0">
             {/* <form action="">

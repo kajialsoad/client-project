@@ -181,4 +181,12 @@ route.use("/agencyRedeem", agencyRedeemRoute);
 const LoginRoute = require("./server/login/login.route");
 route.use("/", LoginRoute);
 
+//accessRole route
+const AccessRoleRoute = require("./server/accessRole/accessRole.route");
+route.use("/accessRole", AccessRoleRoute);
+
+//staff route
+const StaffRoute = require("./server/staff/staff.route");
+route.use("/staff", StaffRoute);
+
 module.exports = route;

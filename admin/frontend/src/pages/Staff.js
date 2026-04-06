@@ -1,55 +1,66 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 
+const API_BASE = window.location.origin.includes("5001") ? "http://localhost:5000/" : "/";
+const getHeaders = () => ({
+  "Content-Type": "application/json",
+  Authorization: sessionStorage.getItem("TOKEN"),
+  key: "BS67Rfb0Tf",
+});
+
 const Staff = () => {
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState("Create");
-  const [formData, setFormData] = useState({ name: "", email: "", password: "", role: "" });
-  const rolesOptions = ["Chak", "Indonesian manager", "Pakistan manager", "India manager", "Bangladesh manager"];
+  const [editingId, setEditingId] = useState(null);
+  const [formData, setFormData] = useState({ name: "", email: "", password: "", roleId: "" });
+  const [saving, setSaving] = useState(false);
 
-  const [staffList, setStaffList] = useState([
-    {
-      id: 1,
-      name: "RedU dev",
-      email: "mgkar.redu.4210@gmail.com",
-      role: "Bangladesh manager",
-      created: "03 Apr, 2026",
-      updated: "03 Apr, 2026",
-      isActive: true,
-    },
-    {
-      id: 2,
-      name: "Pakistan manager",
-      email: "warraichboy770@gmail.com",
-      role: "Pakistan manager",
-      created: "03 Apr, 2026",
-      updated: "03 Apr, 2026",
-      isActive: true,
-    },
-    {
-      id: 3,
-      name: "India manager",
-      email: "sk7695592@gmail.com",
-      role: "India manager",
-      created: "30 Mar, 2026",
-      updated: "04 Apr, 2026",
-      isActive: true,
-    },
-    {
-      id: 4,
-      name: "Bangladesh manager",
-      email: "khanmdforhad901@gmail.com",
-      role: "Bangladesh manager",
-      created: "26 Mar, 2026",
-      updated: "04 Apr, 2026",
-      isActive: true,
-    },
-  ]);
+  // Staff list from API
+  const [staffList, setStaffList] = useState([]);
+  const [loading, setLoading] = useState(false);
 
+  // Roles from API (for dropdown)
+  const [rolesOptions, setRolesOptions] = useState([]);
+
+  // ── Fetch all active roles for dropdown ──────────────────────
+  const fetchRoles = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}accessRole/all`, { headers: getHeaders() });
+      const data = await res.json();
+      if (data.status) {
+        // Only show active roles in dropdown
+        setRolesOptions(data.roles.filter((r) => r.isActive));
+      }
+    } catch (err) {
+      console.error("fetchRoles error:", err);
+    }
+  }, []);
+
+  // ── Fetch all staff ───────────────────────────────────────────
+  const fetchStaff = useCallback(async (searchQuery = "") => {
+    setLoading(true);
+    try {
+      const params = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : "";
+      const res = await fetch(`${API_BASE}staff/all${params}`, { headers: getHeaders() });
+      const data = await res.json();
+      if (data.status) setStaffList(data.staff);
+    } catch (err) {
+      console.error("fetchStaff error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStaff();
+    fetchRoles();
+  }, [fetchStaff, fetchRoles]);
+
+  // ── Client-side filter ────────────────────────────────────────
   const filteredStaff = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return staffList;
@@ -60,25 +71,110 @@ const Staff = () => {
     );
   }, [staffList, search]);
 
-  const toggleStatus = (id) => {
+  // ── Toggle Status via API ─────────────────────────────────────
+  const toggleStatus = async (id) => {
+    // Optimistic update
     setStaffList((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isActive: !item.isActive } : item
-      )
+      prev.map((item) => (item.id === id ? { ...item, isActive: !item.isActive } : item))
     );
+    try {
+      const res = await fetch(`${API_BASE}staff/${id}/status`, {
+        method: "PATCH",
+        headers: getHeaders(),
+      });
+      const data = await res.json();
+      if (!data.status) {
+        // Revert on failure
+        setStaffList((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, isActive: !item.isActive } : item))
+        );
+        window.alert(data.message || "Failed to update status");
+      }
+    } catch (err) {
+      console.error("toggleStatus error:", err);
+    }
   };
 
+  // ── Open Modal ────────────────────────────────────────────────
   const handleAction = (type, staff) => {
     if (type === "New Staff") {
       setModalType("Create");
-      setFormData({ name: "", email: "", password: "", role: rolesOptions[0] });
+      setEditingId(null);
+      setFormData({
+        name: "",
+        email: "",
+        password: "",
+        roleId: rolesOptions.length > 0 ? rolesOptions[0].id : "",
+      });
       setIsModalOpen(true);
     } else if (type === "Edit") {
       setModalType("Edit");
-      setFormData({ name: staff.name, email: staff.email, password: "", role: staff.role });
+      setEditingId(staff.id);
+      setFormData({
+        name: staff.name,
+        email: staff.email,
+        password: "",
+        roleId: staff.roleId || (rolesOptions.length > 0 ? rolesOptions[0].id : ""),
+      });
       setIsModalOpen(true);
     } else if (type === "Delete") {
-      window.alert(`Delete action for "${staff.name}" (demo)`);
+      handleDelete(staff);
+    }
+  };
+
+  // ── Delete Staff ──────────────────────────────────────────────
+  const handleDelete = async (staff) => {
+    if (!window.confirm(`Delete staff "${staff.name}"? This cannot be undone.`)) return;
+    try {
+      const res = await fetch(`${API_BASE}staff/${staff.id}`, {
+        method: "DELETE",
+        headers: getHeaders(),
+      });
+      const data = await res.json();
+      if (data.status) {
+        setStaffList((prev) => prev.filter((s) => s.id !== staff.id));
+        window.alert("Staff deleted successfully");
+      } else {
+        window.alert(data.message || "Failed to delete staff");
+      }
+    } catch (err) {
+      window.alert("Network error: " + err.message);
+    }
+  };
+
+  // ── Save Staff (Create or Update) ─────────────────────────────
+  const handleSave = async () => {
+    if (!formData.name.trim()) { window.alert("Name is required"); return; }
+    if (!formData.email.trim()) { window.alert("Email is required"); return; }
+    if (modalType === "Create" && !formData.password.trim()) { window.alert("Password is required"); return; }
+    if (!formData.roleId) { window.alert("Please select a role"); return; }
+
+    setSaving(true);
+    try {
+      const body = {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        role: formData.roleId,
+        ...(formData.password.trim() && { password: formData.password.trim() }),
+      };
+
+      const url = modalType === "Edit" ? `${API_BASE}staff/${editingId}` : `${API_BASE}staff/create`;
+      const method = modalType === "Edit" ? "PUT" : "POST";
+
+      const res = await fetch(url, { method, headers: getHeaders(), body: JSON.stringify(body) });
+      const data = await res.json();
+
+      if (data.status) {
+        window.alert(`Staff ${modalType === "Edit" ? "updated" : "created"} successfully!`);
+        setIsModalOpen(false);
+        fetchStaff(); // Refresh list
+      } else {
+        window.alert(data.message || "Error saving staff");
+      }
+    } catch (err) {
+      window.alert("Network error: " + err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -155,7 +251,11 @@ const Staff = () => {
             </thead>
 
             <tbody>
-              {filteredStaff.map((item, index) => (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="text-muted py-4">Loading...</td>
+                </tr>
+              ) : filteredStaff.map((item, index) => (
                 <tr key={item.id}>
                   <td className="align-middle">{index + 1}</td>
                   <td className="align-middle">{item.name}</td>
@@ -192,9 +292,9 @@ const Staff = () => {
                 </tr>
               ))}
 
-              {filteredStaff.length === 0 && (
+              {!loading && filteredStaff.length === 0 && (
                 <tr>
-                  <td colSpan="7">No staff found.</td>
+                  <td colSpan="8" className="text-muted py-4">No staff found.</td>
                 </tr>
               )}
             </tbody>
@@ -216,6 +316,7 @@ const Staff = () => {
                 />
               </div>
               <div className="modal-body mx-3 mt-4 mb-3">
+                {/* Name */}
                 <div className="form-group mb-4 position-relative">
                   <label className="text-muted position-absolute" style={{ top: "-8px", left: "15px", fontSize: "12px", backgroundColor: "#1e1e2d", padding: "0 5px", zIndex: 1, color: "#e84393" }}>Name</label>
                   <input
@@ -227,6 +328,7 @@ const Staff = () => {
                   />
                 </div>
 
+                {/* Email */}
                 <div className="form-group mb-4 position-relative">
                   <label className="text-muted position-absolute" style={{ top: "-8px", left: "15px", fontSize: "12px", backgroundColor: "#1e1e2d", padding: "0 5px", zIndex: 1 }}>Email</label>
                   <input
@@ -238,8 +340,11 @@ const Staff = () => {
                   />
                 </div>
 
+                {/* Password */}
                 <div className="form-group mb-4 position-relative">
-                  <label className="text-muted position-absolute" style={{ top: "-8px", left: "15px", fontSize: "12px", backgroundColor: "#1e1e2d", padding: "0 5px", zIndex: 1 }}>Password</label>
+                  <label className="text-muted position-absolute" style={{ top: "-8px", left: "15px", fontSize: "12px", backgroundColor: "#1e1e2d", padding: "0 5px", zIndex: 1 }}>
+                    Password{modalType === "Edit" && <span style={{ fontSize: "10px", color: "#9a9cab" }}> (leave blank to keep unchanged)</span>}
+                  </label>
                   <input
                     type="password"
                     className="form-control text-light"
@@ -252,38 +357,40 @@ const Staff = () => {
                   </div>
                 </div>
 
+                {/* Role Dropdown — loaded from AccessRole API */}
                 <div className="form-group mb-5 position-relative">
                   <label className="text-muted position-absolute" style={{ top: "-8px", left: "15px", fontSize: "12px", backgroundColor: "#1e1e2d", padding: "0 5px", zIndex: 1 }}>Role</label>
                   <select
                     className="form-control text-light"
                     style={{ backgroundColor: "transparent", border: "1px solid #323248", borderRadius: "8px", padding: "12px 15px", fontSize: "15px", appearance: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}
-                    value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    value={formData.roleId}
+                    onChange={(e) => setFormData({ ...formData, roleId: e.target.value })}
                   >
+                    <option value="" style={{ backgroundColor: "#1e1e2d" }}>— Select Role —</option>
                     {rolesOptions.map((opt) => (
-                      <option key={opt} value={opt} style={{ backgroundColor: "#1e1e2d", padding: "10px" }}>{opt}</option>
+                      <option key={opt.id} value={opt.id} style={{ backgroundColor: "#1e1e2d", padding: "10px" }}>{opt.name}</option>
                     ))}
                   </select>
                   <div style={{ position: "absolute", right: "15px", top: "18px", borderLeft: "5px solid transparent", borderRight: "5px solid transparent", borderTop: "5px solid #9a9cab", pointerEvents: "none" }}></div>
                 </div>
 
+                {/* Buttons */}
                 <div className="d-flex justify-content-center gap-3 mt-2">
-                  <button 
-                    className="btn fw-bold px-4 py-2" 
+                  <button
+                    className="btn fw-bold px-4 py-2"
                     style={{ backgroundColor: "transparent", color: "#a2a2b3", border: "1px solid #323248", borderRadius: "8px", fontSize: "14px", letterSpacing: "0.5px" }}
                     onClick={() => setIsModalOpen(false)}
+                    disabled={saving}
                   >
                     CANCEL
                   </button>
-                  <button 
-                    className="btn fw-bold px-4 py-2" 
+                  <button
+                    className="btn fw-bold px-4 py-2"
                     style={{ backgroundColor: "#e84393", color: "white", borderRadius: "8px", fontSize: "14px", letterSpacing: "0.5px" }}
-                    onClick={() => {
-                       window.alert(`${modalType} Staff saved (Demo):\nEmail: ${formData.email}\nRole: ${formData.role}`);
-                       setIsModalOpen(false);
-                    }}
+                    onClick={handleSave}
+                    disabled={saving}
                   >
-                    {modalType === "Edit" ? "UPDATE STAFF" : "CREATE STAFF"}
+                    {saving ? "Saving..." : modalType === "Edit" ? "UPDATE STAFF" : "CREATE STAFF"}
                   </button>
                 </div>
               </div>

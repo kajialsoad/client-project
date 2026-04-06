@@ -14,22 +14,47 @@ import { UNSET_ADMIN } from '../../store/admin/types';
 import { ReactComponent as Settlement } from '../../assets/images/settlement.svg';
 import { ReactComponent as HostSettleMent } from '../../assets/images/hostSettlement.svg';
 
-//MUI
-
 // jquery
 import $ from 'jquery';
 import { useNavigate } from 'react-router-dom';
 import { projectName } from '../../util/Config';
 
+// ─── Permission Helper ───────────────────────────────────────────────────────
+// Returns the staffInfo permissions object if logged in as staff, else null
+const getStaffPermissions = () => {
+  try {
+    const raw = sessionStorage.getItem('staffInfo');
+    if (!raw) return null;
+    const info = JSON.parse(raw);
+    return info?.permissions || null;
+  } catch {
+    return null;
+  }
+};
+
+// Check if a staff has List access to a module path (e.g. "admin/dashboard")
+const canView = (permissions, modulePath) => {
+  if (!permissions) return true; // Admin — show all
+  return permissions[modulePath]?.List === true;
+};
+
+// Check if at least one sub-module in a group is visible
+const canViewAny = (permissions, modulePaths) => {
+  if (!permissions) return true;
+  return modulePaths.some((p) => permissions[p]?.List === true);
+};
+
 const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const staffPerms = getStaffPermissions();
 
   const handleLogout = () => {
     const data = warning();
     data.then((isLogout) => {
       if (isLogout) {
         dispatch({ type: UNSET_ADMIN });
+        sessionStorage.removeItem('staffInfo');
         navigate('/');
       }
     });
@@ -38,6 +63,7 @@ const Navbar = () => {
   useEffect(() => {
     $('').addClass('submenu-margin');
   }, []);
+
   return (
     <>
       <div className="page-sidebar">
@@ -47,630 +73,343 @@ const Navbar = () => {
           </span>
         </Link>
         <ul className="list-unstyled accordion-menu">
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Dashboard"
-          >
-            <Link to="/admin/dashboard" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="activity"></i>
-              </span>
-              Dashboard
-            </Link>
-          </li>
 
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Banner">
-            <Link to="/admin/banner" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="image"></i>
-              </span>
-              Banner
-            </Link>
-          </li>
-          {/* <li data-bs-toggle="tooltip" data-bs-placement="top" title="User">
-     <Link to="/admin/user" className="nav-link">
-       <span className="sidenav__icon">
-         <i data-feather="users"></i>
-       </span>
-       User
-     </Link>
-   </li> */}
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="User"
-            className="pointer-cursor"
-          >
-            <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="users"></i>
-              </span>
-              Users
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a>
-            <ul className="">
-              <li>
-                <Link to="/admin/user" className="nav-link">
-                  <i className="far fa-circle"></i>Real
-                </Link>
-              </li>
+          {canView(staffPerms, 'admin/dashboard') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Dashboard">
+              <Link to="/admin/dashboard" className="nav-link">
+                <span className="sidenav__icon">
+                  <i data-feather="activity"></i>
+                </span>
+                Dashboard
+              </Link>
+            </li>
+          )}
 
-              <li>
-                <Link to="/admin/fakeUser" className="nav-link">
-                  <i className="far fa-circle"></i>Fake
-                </Link>
-              </li>
-                            <li>
-                <Link to="/admin/liveuser" className="nav-link">
-                  <i className="far fa-circle"></i>Live
-                </Link>
-              </li>
-            </ul>
-          </li>
+          {canView(staffPerms, 'admin/banner') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Banner">
+              <Link to="/admin/banner" className="nav-link">
+                <span className="sidenav__icon">
+                  <i data-feather="image"></i>
+                </span>
+                Banner
+              </Link>
+            </li>
+          )}
 
-          {/* <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="User"
-            className="pointer-cursor"
-          >
-            <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <Settlement />
-              </span>
-              Agency Settlement
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a>
-            <ul className="">
-              
-              <li>
-                <Link to="/admin/solved" className="nav-link">
-                  <i className="far fa-circle"></i>Solved
-                </Link>
-              </li>
+          {canViewAny(staffPerms, ['admin/user', 'admin/fakeUser', 'admin/liveuser']) && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="User" className="pointer-cursor">
+              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="users"></i></span>
+                Users
+                <i className="fas fa-chevron-right dropdown-icon"></i>
+              </a>
+              <ul className="">
+                {canView(staffPerms, 'admin/user') && (
+                  <li><Link to="/admin/user" className="nav-link"><i className="far fa-circle"></i>Real</Link></li>
+                )}
+                {canView(staffPerms, 'admin/fakeUser') && (
+                  <li><Link to="/admin/fakeUser" className="nav-link"><i className="far fa-circle"></i>Fake</Link></li>
+                )}
+                {canView(staffPerms, 'admin/liveuser') && (
+                  <li><Link to="/admin/liveuser" className="nav-link"><i className="far fa-circle"></i>Live</Link></li>
+                )}
+              </ul>
+            </li>
+          )}
 
-              <li>
-                <Link to="/admin/pending" className="nav-link">
-                  <i className="far fa-circle"></i>Pending
-                </Link>
-              </li>
-            </ul>
-          </li>
+          {canViewAny(staffPerms, ['admin/agency', 'admin/agencyHistory', 'admin/agencyRedeemRequest']) && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Agency" className="pointer-cursor">
+              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="image"></i></span>
+                Agency
+                <i className="fas fa-chevron-right dropdown-icon"></i>
+              </a>
+              <ul className="">
+                {canView(staffPerms, 'admin/agency') && (
+                  <li><Link to="/admin/agency" className="nav-link"><i className="far fa-circle"></i>Agency</Link></li>
+                )}
+                {canView(staffPerms, 'admin/agencyHistory') && (
+                  <li><Link to="/admin/agencyHistory" className="nav-link"><i className="far fa-circle"></i>Agency History</Link></li>
+                )}
+                {canView(staffPerms, 'admin/agencyRedeemRequest') && (
+                  <li><Link to="/admin/agencyRedeemRequest" className="nav-link"><i className="far fa-circle"></i>Agency Redeem</Link></li>
+                )}
+              </ul>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="User"
-            className="pointer-cursor"
-          >
-            <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <HostSettleMent />
-              </span>
-              Host Settlement
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a>
-            <ul className="">
-               
-              <li>
-                <Link to="/admin/hostsolved" className="nav-link">
-                  <i className="far fa-circle"></i>Solved
-                </Link>
-              </li>
+          {canView(staffPerms, 'admin/hostRequest') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Host Request">
+              <Link to="/admin/hostRequest" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="user-check"></i></span>
+                Host Request
+              </Link>
+            </li>
+          )}
 
-              <li>
-                <Link to="/admin/hostpending" className="nav-link">
-                  <i className="far fa-circle"></i>Pending
-                </Link>
-              </li>
-            </ul>
-          </li> */}
+          {canView(staffPerms, 'admin/coinSeller') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Coin Seller">
+              <Link to="/admin/coinSeller" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="dollar-sign"></i></span>
+                Coin Seller
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Theme"
-            className="pointer-cursor"
-          >
-            {/* <Link to="/admin/agency" className="nav-link"> */}
-            <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="image"></i>
-              </span>
-              Agency
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a>
-            {/* </Link> */}
-            <ul className="">
-              {/* <li>
-                <Link
-                  to="/admin/allSettlement"
-                  className={`${classes.navLink}`}
-                >
-                  <i className="far fa-circle"></i>All Settlement
-                </Link>
-              </li> */}
+          {canView(staffPerms, 'admin/userRedeemRequest') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Redeem" className="pointer-cursor">
+              <Link to="/admin/userRedeemRequest" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="key"></i></span>
+                User Redeem
+              </Link>
+            </li>
+          )}
 
-              <li>
-                <Link to="/admin/agency" className="nav-link">
-                  <i className="far fa-circle"></i>Agency
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin/agencyHistory" className="nav-link">
-                  <i className="far fa-circle"></i>Agency History
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin/agencyRedeemRequest" className="nav-link">
-                  <i className="far fa-circle"></i> Agency Redeem
-                </Link>
-              </li>
-            </ul>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Coin Seller"
-          >
-            <Link to="/admin/hostRequest" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="user-check"></i>
-              </span>
-              Host Request
-            </Link>
-          </li>
+          {canView(staffPerms, 'admin/mainPlan') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Plan" className="pointer-cursor">
+              <Link to="/admin/mainPlan" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="layout"></i></span>
+                Plan
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Coin Seller"
-          >
-            <Link to="/admin/coinSeller" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="dollar-sign"></i>
-              </span>
-              Coin Seller
-            </Link>
-          </li>
+          {canView(staffPerms, 'admin/badge') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Badges" className="pointer-cursor">
+              <Link to="/admin/badge" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="layout"></i></span>
+                Badges
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Redeem"
-            className="pointer-cursor"
-          >
-            <Link to="/admin/userRedeemRequest" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="key"></i>
-              </span>
-              User Redeem
-            </Link>
-          </li>
+          {canView(staffPerms, 'admin/tags') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Tags" className="pointer-cursor">
+              <Link to="/admin/tags" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="layout"></i></span>
+                Tags
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Plan"
-            className="pointer-cursor"
-          >
-            <Link to="/admin/mainPlan" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="layout"></i>
-              </span>
-              Plan
-            </Link>
-            {/* <ul className="">
-              <li>
-                <Link to="/admin/coinPlan" className="nav-link">
-                  <i className="far fa-circle"></i>Coin Plan
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin/vipPlan" className="nav-link">
-                  <i className="far fa-circle"></i>VIP Plan
-                </Link>
-              </li>
-            </ul> */}
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Badges"
-            className="pointer-cursor"
-          >
-            <Link to="/admin/badge" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="layout"></i>
-              </span>
-              Badges
-            </Link>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Tags"
-            className="pointer-cursor"
-          >
-            <Link to="/admin/tags" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="layout"></i>
-              </span>
-              Tags
-            </Link>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Purchase Plan History"
-            className="pointer-cursor"
-          >
-            {/* <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="clock"></i>
-              </span>
-              Plan History
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a> */}
+          {canView(staffPerms, 'admin/planHistory') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Purchase Plan History" className="pointer-cursor">
+              <Link to="/admin/planHistory" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="clock"></i></span>
+                Plan History
+              </Link>
+            </li>
+          )}
 
-            <Link to="/admin/planHistory" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="clock"></i>
-              </span>
-              Plan History
-            </Link>
+          {canView(staffPerms, 'admin/game') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Game History">
+              <Link to="/admin/game" className="nav-link" style={{ display: 'flex' }}>
+                <span className="sidenav__icon" style={{ display: 'flex', alignItems: 'center' }}>
+                  <i className="far fa-gamepad" style={{ fontSize: '23px' }}></i>
+                </span>
+                <span> Game</span>
+              </Link>
+            </li>
+          )}
 
-            {/* <ul className="">
-              <li>
-                <Link to="/admin/coinPlan/history" className="nav-link">
-                  <i className="far fa-circle"></i>Coin Plan
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin/vipPlan/history" className="nav-link">
-                  <i className="far fa-circle"></i>VIP Plan
-                </Link>
-              </li>
-            </ul> */}
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Game History"
-          >
-            <Link
-              to="/admin/game"
-              className="nav-link"
-              style={{ display: 'flex' }}
-            >
-              <span
-                className="sidenav__icon"
-                style={{ display: 'flex', alignItems: 'center' }}
-              >
-                <i className="far fa-gamepad" style={{ fontSize: '23px' }}></i>
-              </span>
-              <span> Game</span>
-            </Link>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Game History"
-          >
-            <Link to="/admin/gameHistory" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="hash"></i>
-              </span>
-              Game History
-            </Link>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Gift"
-            className="pointer-cursor"
-          >
-            <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="gift"></i>
-              </span>
-              Gift
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a>
-            <ul className="">
-              <li>
-                <Link
-                  to="/admin/giftCategory"
-                  className="nav-link"
-                  onClick={() => sessionStorage.removeItem('GiftClick')}
-                >
-                  <i className="far fa-circle"></i>Category
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/admin/gift"
-                  className="nav-link"
-                  onClick={() => sessionStorage.setItem('GiftClick', true)}
-                >
-                  <i className="far fa-circle"></i>Gift
-                </Link>
-              </li>
-            </ul>
-          </li>
+          {canView(staffPerms, 'admin/gameHistory') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Game History">
+              <Link to="/admin/gameHistory" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="hash"></i></span>
+                Game History
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Game History"
-          >
-            <Link
-              to="/admin/reaction"
-              className="nav-link"
-              style={{ display: 'flex' }}
-            >
-              <span
-                className="sidenav__icon"
-                style={{ display: 'flex', alignItems: 'center' }}
-              >
-                <i className="far fa-smile-wink" style={{ fontSize: '23px' }} />
-              </span>
-              Reaction
-            </Link>
-          </li>
+          {canViewAny(staffPerms, ['admin/giftCategory', 'admin/gift']) && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Gift" className="pointer-cursor">
+              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="gift"></i></span>
+                Gift
+                <i className="fas fa-chevron-right dropdown-icon"></i>
+              </a>
+              <ul className="">
+                {canView(staffPerms, 'admin/giftCategory') && (
+                  <li>
+                    <Link to="/admin/giftCategory" className="nav-link" onClick={() => sessionStorage.removeItem('GiftClick')}>
+                      <i className="far fa-circle"></i>Category
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/gift') && (
+                  <li>
+                    <Link to="/admin/gift" className="nav-link" onClick={() => sessionStorage.setItem('GiftClick', true)}>
+                      <i className="far fa-circle"></i>Gift
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Gift"
-            className="pointer-cursor"
-          >
-            <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="loader"></i>
-              </span>
-              Store
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a>
-            <ul className="">
-              <li>
-                <Link
-                  to="/admin/entryEffect"
-                  className="nav-link"
-                  onClick={() => sessionStorage.removeItem('GiftClick')}
-                >
-                  <i className="far fa-circle"></i>Entry Effect
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/admin/avatarFrame"
-                  className="nav-link"
-                  onClick={() => sessionStorage.setItem('GiftClick', true)}
-                >
-                  <i className="far fa-circle"></i>Avatar Frame
-                </Link>
-              </li>
-            </ul>
-          </li>
+          {canView(staffPerms, 'admin/reaction') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Reaction">
+              <Link to="/admin/reaction" className="nav-link" style={{ display: 'flex' }}>
+                <span className="sidenav__icon" style={{ display: 'flex', alignItems: 'center' }}>
+                  <i className="far fa-smile-wink" style={{ fontSize: '23px' }} />
+                </span>
+                Reaction
+              </Link>
+            </li>
+          )}
 
-          {/* <li data-bs-toggle="tooltip" data-bs-placement="top" title="Sticker">
-            <Link to="/admin/sticker" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="anchor"></i>
-              </span>
-              Sticker
-            </Link>
-          </li> */}
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Theme">
-            <Link to="/admin/theme" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="image"></i>
-              </span>
-              Theme
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Song">
-            <Link to="/admin/song" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="music"></i>
-              </span>
-              Song
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Hashtag">
-            <Link to="/admin/hashtag" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="hash"></i>
-              </span>
-              Hashtag
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Level">
-            <Link to="/admin/level" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="bar-chart"></i>
-              </span>
-              Level
-            </Link>
-          </li>
+          {canViewAny(staffPerms, ['admin/entryEffect', 'admin/avatarFrame']) && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Store" className="pointer-cursor">
+              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="loader"></i></span>
+                Store
+                <i className="fas fa-chevron-right dropdown-icon"></i>
+              </a>
+              <ul className="">
+                {canView(staffPerms, 'admin/entryEffect') && (
+                  <li>
+                    <Link to="/admin/entryEffect" className="nav-link" onClick={() => sessionStorage.removeItem('GiftClick')}>
+                      <i className="far fa-circle"></i>Entry Effect
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/avatarFrame') && (
+                  <li>
+                    <Link to="/admin/avatarFrame" className="nav-link" onClick={() => sessionStorage.setItem('GiftClick', true)}>
+                      <i className="far fa-circle"></i>Avatar Frame
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Post"
-            className="pointer-cursor"
-          >
-            <Link
-              to={'/admin/mainPost'}
-              className="nav-link"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="maximize"></i>
-              </span>
-              Post
-            </Link>
-            {/* <ul className="">
-              <li>
-                <Link to="/admin/post" className="nav-link">
-                  <i className="far fa-circle"></i>Real
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin/post/fake" className="nav-link">
-                  <i className="far fa-circle"></i>Fake
-                </Link>
-              </li>
-            </ul> */}
-          </li>
+          {canView(staffPerms, 'admin/theme') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Theme">
+              <Link to="/admin/theme" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="image"></i></span>
+                Theme
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Video"
-            className="pointer-cursor"
-          >
-            {/* <a
-              href={() => false}
-              className="add-collapse-margin"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="film"></i>
-              </span>
-              Video
-              <i className="fas fa-chevron-right dropdown-icon"></i>
-            </a> */}
-            <Link
-              to={'/admin/mainVideo'}
-              className="nav-link"
-              style={{ marginLeft: 0 }}
-            >
-              <span className="sidenav__icon">
-                <i data-feather="film"></i>
-              </span>
-              Video
-            </Link>
-            {/* <ul className="">
-              <li>
-                <Link to="/admin/video" className="nav-link">
-                  <i className="far fa-circle"></i>Real
-                </Link>
-              </li>
-              <li>
-                <Link to="/admin/video/fake" className="nav-link">
-                  <i className="far fa-circle"></i>Fake
-                </Link>
-              </li>
-            </ul> */}
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Video">
-            <Link to="/admin/reportedUser" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="flag"></i>
-              </span>
-              Reported User
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Complain">
-            <Link to="/admin/complainRequest" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="help-circle"></i>
-              </span>
-              Complain Request
-            </Link>
-          </li>
+          {canView(staffPerms, 'admin/song') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Song">
+              <Link to="/admin/song" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="music"></i></span>
+                Song
+              </Link>
+            </li>
+          )}
 
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Google Ad"
-          >
-            <Link to="/admin/advertisement" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="book"></i>
-              </span>
-              Google Ad
-            </Link>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Access Roles"
-          >
-            <Link to="/admin/accessRoles" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="shield"></i>
-              </span>
-              Access Roles
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Staff">
-            <Link to="/admin/staff" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="users"></i>
-              </span>
-              Staff
-            </Link>
-          </li>
-          <li
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Audit History"
-          >
-            <Link to="/admin/auditHistory" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="file-text"></i>
-              </span>
-              Audit History
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Setting">
-            <Link to="/admin/Setting" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="settings"></i>
-              </span>
-              Setting
-            </Link>
-          </li>
-          <li data-bs-toggle="tooltip" data-bs-placement="top" title="Profile">
-            <Link to="/admin/adminProfile" className="nav-link">
-              <span className="sidenav__icon">
-                <i data-feather="user"></i>
-              </span>
-              Profile
-            </Link>
-          </li>
+          {canView(staffPerms, 'admin/hashtag') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Hashtag">
+              <Link to="/admin/hashtag" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="hash"></i></span>
+                Hashtag
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/level') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Level">
+              <Link to="/admin/level" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="bar-chart"></i></span>
+                Level
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/mainPost') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Post" className="pointer-cursor">
+              <Link to={'/admin/mainPost'} className="nav-link" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="maximize"></i></span>
+                Post
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/mainVideo') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Video" className="pointer-cursor">
+              <Link to={'/admin/mainVideo'} className="nav-link" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="film"></i></span>
+                Video
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/reportedUser') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Video">
+              <Link to="/admin/reportedUser" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="flag"></i></span>
+                Reported User
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/complainRequest') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Complain">
+              <Link to="/admin/complainRequest" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="help-circle"></i></span>
+                Complain Request
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/advertisement') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Google Ad">
+              <Link to="/admin/advertisement" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="book"></i></span>
+                Google Ad
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/accessRoles') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Access Roles">
+              <Link to="/admin/accessRoles" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="shield"></i></span>
+                Access Roles
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/staff') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Staff">
+              <Link to="/admin/staff" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="users"></i></span>
+                Staff
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/auditHistory') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Audit History">
+              <Link to="/admin/auditHistory" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="file-text"></i></span>
+                Audit History
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/setting') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Setting">
+              <Link to="/admin/Setting" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="settings"></i></span>
+                Setting
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/adminProfile') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Profile">
+              <Link to="/admin/adminProfile" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="user"></i></span>
+                Profile
+              </Link>
+            </li>
+          )}
+
           <li data-bs-toggle="tooltip" data-bs-placement="top" title="Logout">
             <a
               href={() => false}
@@ -679,12 +418,11 @@ const Navbar = () => {
               role="button"
               tabIndex={0}
             >
-              <span className="sidenav__icon">
-                <i data-feather="log-out"></i>
-              </span>
+              <span className="sidenav__icon"><i data-feather="log-out"></i></span>
               Logout
             </a>
           </li>
+
         </ul>
         <a
           href={() => false}

@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 
 //jquery
 import $ from "jquery";
@@ -37,6 +39,8 @@ import "react-date-range/dist/styles.css"; // main style file
 import "react-date-range/dist/theme/default.css"; // theme css file
 
 const PostTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/mainPost");
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
 

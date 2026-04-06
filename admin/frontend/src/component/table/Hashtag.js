@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import usePermission from "../../util/usePermission";
+
 
 //redux
 import { connect, useDispatch, useSelector } from 'react-redux';
@@ -24,6 +26,8 @@ import Pagination from '../../pages/Pagination';
 const TablePaginationActions = React.lazy(() => import('./TablePagination'));
 
 const HashtagTable = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/hashtag");
+
   const dispatch = useDispatch();
 
 
@@ -138,7 +142,8 @@ const HashtagTable = (props) => {
             <div className="card-header pb-0">
               <div className="row my-3">
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-                  <button
+                  {canCreate && (
+<button
                     type="button"
                     className="btn waves-effect waves-light btn-danger btn-sm float-left"
                     onClick={handleOpen}
@@ -147,6 +152,7 @@ const HashtagTable = (props) => {
                     <i className="fa fa-plus"></i>
                     <span className="icon_margin">New</span>
                   </button>
+)}
                 </div>
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mt-lg-0 mt-xl-0">
                   <form action="">
@@ -218,7 +224,8 @@ const HashtagTable = (props) => {
                           <td>{data.postCount}</td>
                           <td>{data.videoCount}</td>
                           <td>
-                            <Tooltip title="Edit">
+                            {canEdit && (
+<Tooltip title="Edit">
                               <button
                                 type="button"
                                 className="btn btn-sm btn-primary"
@@ -227,9 +234,11 @@ const HashtagTable = (props) => {
                                 <i className="fa fa-edit"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                           <td>
-                            <Tooltip title="Delete">
+                            {canDelete && (
+<Tooltip title="Delete">
                               <button
                                 type="button"
                                 className="btn btn-danger btn-sm"
@@ -238,6 +247,7 @@ const HashtagTable = (props) => {
                                 <i className="fas fa-trash-alt"></i>
                               </button>
                             </Tooltip>
+)}
                           </td>
                         </tr>
                       );

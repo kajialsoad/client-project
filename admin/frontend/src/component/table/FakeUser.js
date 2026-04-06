@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import usePermission from "../../util/usePermission";
+
 //jquery
 import $ from "jquery";
 
@@ -33,6 +35,8 @@ import { baseURL } from "../../util/Config";
 import { OPEN_SPINNER_PROGRESS } from "../../store/spinner/types";
 
 const FakeUser = (props) => {
+  const { canCreate, canEdit, canDelete } = usePermission("admin/fakeUser");
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -451,7 +455,8 @@ const FakeUser = (props) => {
                               </label>
                             </td>
                             <td>
-                              <Tooltip title="Edit">
+                              {canEdit && (
+<Tooltip title="Edit">
                                 <button
                                   type="button"
                                   style={{ backgroundColor: "#fc9494" }}
@@ -463,6 +468,7 @@ const FakeUser = (props) => {
                                   <i className="fas fa-edit fa-lg"></i>
                                 </button>
                               </Tooltip>
+)}
                             </td>
 
                             <td>
@@ -581,7 +587,8 @@ const FakeUser = (props) => {
                               </label>
                             </td>
                             <td>
-                              <Tooltip title="Edit">
+                              {canEdit && (
+<Tooltip title="Edit">
                                 <button
                                   type="button"
                                   style={{ backgroundColor: "#fc9494" }}
@@ -596,6 +603,7 @@ const FakeUser = (props) => {
                                   <i className="fas fa-edit fa-lg"></i>
                                 </button>
                               </Tooltip>
+)}
                             </td>
 
                             <td>
@@ -796,7 +804,8 @@ const FakeUser = (props) => {
                               </label>
                             </td>
                             <td>
-                              <Tooltip title="Edit">
+                              {canEdit && (
+<Tooltip title="Edit">
                                 <button
                                   type="button"
                                   style={{ backgroundColor: "#fc9494" }}
@@ -806,6 +815,7 @@ const FakeUser = (props) => {
                                   <i className="fas fa-edit fa-lg"></i>
                                 </button>
                               </Tooltip>
+)}
                             </td>
 
                             <td>

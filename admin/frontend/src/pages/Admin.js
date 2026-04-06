@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 // js
 import '../assets/js/main.min.js';
@@ -94,6 +94,53 @@ const Admin = () => {
       navigate('/admin/dashboard');
     }
   }, [location.pathname, navigate]);
+
+  // Real-time RBAC Polling for Staff
+  const profileInterval = useRef(null);
+
+  useEffect(() => {
+    const rawStaff = sessionStorage.getItem('staffInfo');
+    if (rawStaff) {
+      const baseURL = process.env.REACT_APP_API_BASE_URL || (window.location.origin.includes("5001") ? "http://localhost:5000/" : "/");
+      
+      const checkProfile = async () => {
+        try {
+          const res = await fetch(`${baseURL}staff/profile`, {
+            headers: {
+              "Authorization": sessionStorage.getItem("TOKEN"), 
+              "key": sessionStorage.getItem("KEY") || "BS67Rfb0Tf"
+            }
+          });
+          const data = await res.json();
+          if (!data.status) {
+            // Access revoked / Role inactive
+            sessionStorage.removeItem("staffInfo");
+            sessionStorage.removeItem("TOKEN");
+            sessionStorage.removeItem("KEY");
+            sessionStorage.removeItem("isAuth");
+            window.location.href = "/";
+          } else {
+            // Check if permissions changed
+            const oldInfo = JSON.parse(rawStaff);
+            if (JSON.stringify(oldInfo.permissions) !== JSON.stringify(data.staff.permissions)) {
+              sessionStorage.setItem("staffInfo", JSON.stringify(data.staff));
+              window.location.reload(); // Instantly re-render all UI
+            }
+          }
+        } catch (err) {
+          console.error("Realtime sync error:", err);
+        }
+      };
+
+      // Run immediately once, then every 3 seconds
+      checkProfile();
+      profileInterval.current = setInterval(checkProfile, 3000);
+
+      return () => {
+        if (profileInterval.current) clearInterval(profileInterval.current);
+      };
+    }
+  }, []);
 
   return (
     <>
