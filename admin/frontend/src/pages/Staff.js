@@ -4,7 +4,7 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 
-const API_BASE = window.location.origin.includes("5001") ? "http://localhost:5000/" : "/";
+const API_BASE = "https://admin.luplive.com/api/";
 const getHeaders = () => ({
   "Content-Type": "application/json",
   Authorization: sessionStorage.getItem("TOKEN"),

@@ -221,7 +221,7 @@ const CreateRoleModal = ({ onClose, isEdit = false, roleData = null }) => {
                       : "accessRole/create";
                     const method = isEdit ? "PUT" : "POST";
                     const res = await fetch(
-                      `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}${url}`,
+                      `https://admin.luplive.com/api/${url}`,
                       {
                         method,
                         headers: {
@@ -306,7 +306,7 @@ const AccessRoles = () => {
     try {
       const params = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : "";
       const res = await fetch(
-        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/all${params}`,
+        `https://admin.luplive.com/api/accessRole/all${params}`,
         {
           headers: {
             Authorization: sessionStorage.getItem("TOKEN"),
@@ -342,7 +342,7 @@ const AccessRoles = () => {
     );
     try {
       const res = await fetch(
-        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${id}/status`,
+        `https://admin.luplive.com/api/accessRole/${id}/status`,
         {
           method: "PATCH",
           headers: {
@@ -371,7 +371,7 @@ const AccessRoles = () => {
       if (!window.confirm(`Delete role "${role.name}"? This cannot be undone.`)) return;
       try {
         const res = await fetch(
-          `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${role.id}`,
+          `https://admin.luplive.com/api/accessRole/${role.id}`,
           {
             method: "DELETE",
             headers: {

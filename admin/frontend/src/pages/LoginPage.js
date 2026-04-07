@@ -40,7 +40,7 @@ const LoginPage = (props) => {
     } else {
       // Staff login — direct call to /staff/login
       try {
-        const baseURL = process.env.REACT_APP_API_BASE_URL || "http://localhost:5000/";
+        const baseURL = process.env.REACT_APP_API_BASE_URL || "https://admin.luplive.com/api/";
         const res = await fetch(`${baseURL}staff/login`, {
           method: "POST",
           headers: {

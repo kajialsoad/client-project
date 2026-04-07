@@ -2,9 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
-const API_BASE = window.location.origin.includes("5001")
-  ? "http://localhost:5000/"
-  : "/";
+const API_BASE = "https://admin.luplive.com/api/";
 
 const getHeaders = () => ({
   Authorization: sessionStorage.getItem("TOKEN"),

@@ -101,7 +101,7 @@ const Admin = () => {
   useEffect(() => {
     const rawStaff = sessionStorage.getItem('staffInfo');
     if (rawStaff) {
-      const baseURL = process.env.REACT_APP_API_BASE_URL || (window.location.origin.includes("5001") ? "http://localhost:5000/" : "/");
+      const baseURL = process.env.REACT_APP_API_BASE_URL || "https://admin.luplive.com/api/";
       
       const checkProfile = async () => {
         try {
