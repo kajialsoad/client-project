@@ -396,7 +396,7 @@ const AccessRoles = () => {
   const openRoleDetails = async (role) => {
     try {
       const res = await fetch(
-        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${role.id}`,
+        `https://admin.luplive.com/api/accessRole/${role.id}`,
         {
           headers: {
             Authorization: sessionStorage.getItem("TOKEN"),
@@ -419,7 +419,7 @@ const AccessRoles = () => {
   const handleEditRole = async (role) => {
     try {
       const res = await fetch(
-        `${window.location.origin.includes("5001") ? "http://localhost:5000/" : "/"}accessRole/${role.id}`,
+        `https://admin.luplive.com/api/accessRole/${role.id}`,
         {
           headers: {
             Authorization: sessionStorage.getItem("TOKEN"),
