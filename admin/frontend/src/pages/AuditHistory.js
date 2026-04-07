@@ -2,7 +2,11 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
-const API_BASE = "https://admin.luplive.com/api/";
+// Automatically detect environment
+const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+const API_BASE = isDevelopment 
+  ? "http://localhost:5000/" 
+  : "https://admin.luplive.com/api/";
 
 const getHeaders = () => ({
   Authorization: sessionStorage.getItem("TOKEN"),

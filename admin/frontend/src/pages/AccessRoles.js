@@ -394,9 +394,13 @@ const AccessRoles = () => {
   };
 
   const openRoleDetails = async (role) => {
+    // Automatically detect environment
+    const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+    const baseURL = isDevelopment ? "http://localhost:5000/" : "https://admin.luplive.com/api/";
+    
     try {
       const res = await fetch(
-        `https://admin.luplive.com/api/accessRole/${role.id}`,
+        `${baseURL}accessRole/${role.id}`,
         {
           headers: {
             Authorization: sessionStorage.getItem("TOKEN"),
@@ -417,9 +421,13 @@ const AccessRoles = () => {
   const closeRoleDetails = () => setSelectedRole(null);
 
   const handleEditRole = async (role) => {
+    // Automatically detect environment
+    const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+    const baseURL = isDevelopment ? "http://localhost:5000/" : "https://admin.luplive.com/api/";
+    
     try {
       const res = await fetch(
-        `https://admin.luplive.com/api/accessRole/${role.id}`,
+        `${baseURL}accessRole/${role.id}`,
         {
           headers: {
             Authorization: sessionStorage.getItem("TOKEN"),

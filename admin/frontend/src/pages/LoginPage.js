@@ -40,7 +40,12 @@ const LoginPage = (props) => {
     } else {
       // Staff login — direct call to /staff/login
       try {
-        const baseURL = process.env.REACT_APP_API_BASE_URL || "https://admin.luplive.com/api/";
+        // Automatically detect environment
+        const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+        const baseURL = isDevelopment 
+          ? "http://localhost:5000/" 
+          : "https://admin.luplive.com/api/";
+        
         const res = await fetch(`${baseURL}staff/login`, {
           method: "POST",
           headers: {

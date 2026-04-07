@@ -4,7 +4,11 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 
-const API_BASE = "https://admin.luplive.com/api/";
+// Automatically detect environment
+const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
+const API_BASE = isDevelopment 
+  ? "http://localhost:5000/" 
+  : "https://admin.luplive.com/api/";
 const getHeaders = () => ({
   "Content-Type": "application/json",
   Authorization: sessionStorage.getItem("TOKEN"),
