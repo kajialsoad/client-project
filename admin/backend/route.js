@@ -2,6 +2,10 @@ const express = require("express");
 const route = express.Router();
 const Setting = require("./server/setting/setting.model");
 
+// ── Global Audit Logger (intercepts all mutating requests) ───
+const auditLogger = require("./server/middleware/auditLogger.middleware");
+route.use(auditLogger);
+
 //user route
 const UserRoute = require("./server/user/user.route");
 route.use("/user", UserRoute);
@@ -188,5 +192,9 @@ route.use("/accessRole", AccessRoleRoute);
 //staff route
 const StaffRoute = require("./server/staff/staff.route");
 route.use("/staff", StaffRoute);
+
+//auditHistory route
+const AuditHistoryRoute = require("./server/auditHistory/auditHistory.route");
+route.use("/auditHistory", AuditHistoryRoute);
 
 module.exports = route;
