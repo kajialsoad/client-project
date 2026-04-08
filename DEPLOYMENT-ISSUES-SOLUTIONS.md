@@ -287,5 +287,89 @@ pm2 start admin-backend
 
 ---
 
+---
+
+## সমস্যা ৫: Security Issues - MongoDB Password Exposed
+
+### সমস্যার বিবরণ:
+- MongoDB password (`dbadmin123`) publicly exposed হয়ে গেছে
+- MongoDB port 27017 সব IP থেকে accessible
+- JWT secret key weak default value use করছে
+- Security risk আছে
+
+### সমাধান:
+
+#### Quick Security Fix (Automated):
+```bash
+# VPS-এ এই command run করুন
+cd /var/www/Lup
+sudo bash security-fix.sh
+```
+
+এই script automatically:
+1. MongoDB password change করবে (strong random password generate করবে)
+2. Backend .env file update করবে
+3. MongoDB port security configure করবে
+4. JWT secret change করবে
+5. Backend restart করবে
+
+#### Manual Security Fix:
+
+**1. MongoDB Password Change:**
+```bash
+# MongoDB shell-এ login করুন
+mongosh -u admin -p dbadmin123 --authenticationDatabase admin
+
+# Password change করুন
+use admin
+db.changeUserPassword("admin", "YOUR_NEW_STRONG_PASSWORD")
+exit
+
+# Backend .env update করুন
+cd /var/www/Lup/admin/backend
+nano .env
+# MONGODB_URI update করুন নতুন password দিয়ে
+
+# Backend restart করুন
+pm2 restart admin-backend
+```
+
+**2. MongoDB Port Security:**
+```bash
+# Option 1: Specific IP-তে restrict করুন
+sudo ufw delete allow 27017
+sudo ufw allow from YOUR_LOCAL_IP to any port 27017
+sudo ufw reload
+
+# Option 2: Localhost only (যদি remote access না লাগে)
+sudo nano /etc/mongod.conf
+# bindIp: 127.0.0.1 করুন
+sudo systemctl restart mongod
+```
+
+**3. JWT Secret Change:**
+```bash
+# Strong random key generate করুন
+openssl rand -base64 32
+
+# .env file update করুন
+nano /var/www/Lup/admin/backend/.env
+# JWT_SECRET এবং SECRET_KEY update করুন
+
+# Backend restart করুন
+pm2 restart admin-backend
+```
+
+### Important Notes:
+- ⚠️ MongoDB password change করার পর local development .env file-ও update করতে হবে
+- ⚠️ JWT secret change করলে সব user logout হয়ে যাবে
+- ⚠️ MongoDB port restrict করলে সেই IP থেকেই remote access করতে পারবেন
+
+### Detailed Documentation:
+সম্পূর্ণ security recommendations দেখুন: `SECURITY-RECOMMENDATIONS.md`
+
+---
+
 **শেষ Update:** ৭ এপ্রিল, ২০২৬
 **Status:** Production Live 🎉
+**Security:** ⚠️ Action Required - See SECURITY-RECOMMENDATIONS.md
