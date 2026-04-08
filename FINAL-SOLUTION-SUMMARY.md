@@ -31,7 +31,7 @@ So when app calls `/banner`, it gets HTML instead of JSON!
 
 We created a comprehensive Nginx configuration that routes ALL backend endpoints:
 
-### Routes Added (30+ endpoints):
+### Routes Added (60+ endpoints):
 1. `/socket.io/` - WebSocket
 2. `/api/*` - Backward compatibility
 3. `/setting` - Public
@@ -62,10 +62,38 @@ We created a comprehensive Nginx configuration that routes ALL backend endpoints
 28. `/report/*` - Backend
 29. `/host/*` - Backend
 30. `/agency/*` - Backend
-31. `/validateLogin` - Backend
-32. `/checkUserLiveOrNot` - Backend
-33. `/getFakeLiveList` - Backend
-34. `/` - Frontend (catch-all, LAST)
+31. `/liveUser/*` - Backend
+32. `/history/*` - Backend (wallet history)
+33. `/currency/*` - Backend
+34. `/dashboard/*` - Backend
+35. `/chatTopic/*` - Backend
+36. `/svga/*` - Backend
+37. `/getStreamingSummary/*` - Backend
+38. `/reaction/*` - Backend
+39. `/giftCategory/*` - Backend
+40. `/fakeComment/*` - Backend
+41. `/location/*` - Backend
+42. `/hashtag/*` - Backend
+43. `/paymentMethod/*` - Backend
+44. `/gameAdminCoin/*` - Backend
+45. `/pkGiftHistory/*` - Backend
+46. `/coinSeller/*` - Backend
+47. `/coinSellerHistory/*` - Backend
+48. `/hostRequest/*` - Backend
+49. `/commission/*` - Backend
+50. `/hostSettlement/*` - Backend
+51. `/agencySettlement/*` - Backend
+52. `/agencyRedeem/*` - Backend
+53. `/accessRole/*` - Backend
+54. `/staff/*` - Backend
+55. `/auditHistory/*` - Backend
+56. `/admin/*` - Backend
+57. `/tag/*` - Backend
+58. `/validateLogin` - Backend
+59. `/checkUserLiveOrNot` - Backend
+60. `/getFakeLiveList` - Backend
+61. `/storage/*` - Static files
+62. `/` - Frontend (catch-all, LAST)
 
 ## How to Apply
 
