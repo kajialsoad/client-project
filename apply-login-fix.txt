@@ -1,0 +1,21 @@
+# Copy and paste these commands one by one to fix the login issue
+
+# 1. Backup the user route file
+cp /var/www/Lup/admin/backend/server/user/user.route.js /var/www/Lup/admin/backend/server/user/user.route.js.backup
+
+# 2. Remove authentication from loginSignup endpoint
+sed -i 's|router.post("/loginSignup", checkAccessWithKey(), UserController.loginSignup);|router.post("/loginSignup", UserController.loginSignup);|g' /var/www/Lup/admin/backend/server/user/user.route.js
+
+# 3. Verify the change
+grep -n "loginSignup" /var/www/Lup/admin/backend/server/user/user.route.js
+
+# 4. Restart admin backend
+cd /var/www/Lup/admin/backend && pm2 restart admin-backend
+
+# 5. Wait 3 seconds
+sleep 3
+
+# 6. Test the endpoint
+curl -X POST https://admin.luplive.com/user/loginSignup -H "Content-Type: application/json" -d '{"name":"Test","email":"test@test.com","identity":"test123","loginType":2,"age":18,"country":"BD","ip":"1.1.1.1","fcmToken":"token"}'
+
+# Done! Now test the mobile app

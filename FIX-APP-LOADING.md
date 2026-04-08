@@ -374,3 +374,70 @@ Mobile app loading issue fix করতে:
 **শেষ Update:** ৭ এপ্রিল, ২০২৬
 **Status:** Waiting for DNS configuration
 
+
+
+---
+
+## 🔄 UPDATE: LOGIN ISSUE IDENTIFIED (Latest)
+
+### Current Status
+
+The app successfully loads past the splash screen, but login fails with **"Unexpected error occurred. Please try again"** on the login screen.
+
+### Root Cause
+
+The `/user/loginSignup` endpoint requires authentication (`checkAccessWithKey()` middleware), but the mobile app calls it **without authentication** during initial login. This creates a chicken-and-egg problem:
+
+- User needs to login to get authentication token
+- But the login endpoint itself requires authentication
+- Result: Login fails
+
+### What's Working Now
+
+- ✅ App loads and shows splash screen
+- ✅ Settings API (`/setting`) returns proper JSON
+- ✅ Backend APIs are accessible
+- ✅ Nginx routing is correct
+- ✅ All backends running on PM2
+- ✅ Teen Patti domain configured with SSL
+
+### Current Issue
+
+- ❌ Login screen shows "Unexpected error occurred"
+- ❌ `/user/loginSignup` endpoint requires authentication
+- ❌ Mobile app cannot login without authentication token
+- ❌ Both Quick Login and Google Sign-In fail
+
+### Solution
+
+Remove authentication requirement from `/user/loginSignup` endpoint to allow mobile app to create/login users.
+
+**Detailed fix instructions:**
+- English: See `FIX-LOGIN-ISSUE.md`
+- বাংলা: See `LOGIN-FIX-BANGLA.md`
+- Quick commands: See `apply-login-fix.txt`
+
+### Quick Fix Commands
+
+```bash
+# 1. Backup
+cp /var/www/Lup/admin/backend/server/user/user.route.js /var/www/Lup/admin/backend/server/user/user.route.js.backup
+
+# 2. Remove authentication
+sed -i 's|router.post("/loginSignup", checkAccessWithKey(), UserController.loginSignup);|router.post("/loginSignup", UserController.loginSignup);|g' /var/www/Lup/admin/backend/server/user/user.route.js
+
+# 3. Restart backend
+cd /var/www/Lup/admin/backend && pm2 restart admin-backend
+
+# 4. Test
+curl -X POST https://admin.luplive.com/user/loginSignup -H "Content-Type: application/json" -d '{"name":"Test","email":"test@test.com","identity":"test123","loginType":2,"age":18,"country":"BD","ip":"1.1.1.1","fcmToken":"token"}'
+```
+
+### After Fix
+
+1. Uninstall the app completely
+2. Reinstall the app
+3. Try Quick Login (should work)
+4. Try Google Sign-In (should work)
+
+---
