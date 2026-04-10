@@ -36,6 +36,15 @@ const UserTable = (props) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { canEdit } = usePermission("admin/user");
+  
+  // Check if user is staff (regardless of permissions)
+  const isStaff = sessionStorage.getItem('staffInfo') !== null;
+
+  // Debug: Check permission values
+  useEffect(() => {
+    console.log("🔍 UserTable Permissions:", { canEdit, isStaff });
+    console.log("📦 staffInfo:", sessionStorage.getItem("staffInfo"));
+  }, [canEdit, isStaff]);
 
   /* ── paging / filters ─────────────────────────────── */
   const [data, setData] = useState([]);
@@ -438,7 +447,7 @@ const UserTable = (props) => {
                       <th>RCoin</th>
                       <th>Country</th>
                       <th>Level</th>
-                      <th>isBlock</th>
+                      {!isStaff && <th>isBlock</th>}
                       <th>isHost</th>
                       <th>Agency</th>
                       <th>Info</th>
@@ -611,28 +620,30 @@ const UserTable = (props) => {
                           <td className="text-success">{u.country || "-"}</td>
                           <td className="text-warning">{u.level?.name || "-"}</td>
 
-                          <td>
-                            <label className="switch">
-                              <input
-                                type="checkbox"
-                                checked={u.isBlock}
-                                disabled={!canEdit}
-                                onChange={() => blockToggle(u._id)}
-                              />
-                              <span className="slider">
-                                <p
-                                  style={{
-                                    fontSize: 12,
-                                    marginLeft: u.isBlock ? "-24px" : "35px",
-                                    marginTop: 6,
-                                    color: "#000",
-                                  }}
-                                >
-                                  {u.isBlock ? "Yes" : "No"}
-                                </p>
-                              </span>
-                            </label>
-                          </td>
+                          {!isStaff && (
+                            <td>
+                              <label className="switch">
+                                <input
+                                  type="checkbox"
+                                  checked={u.isBlock}
+                                  disabled={!canEdit}
+                                  onChange={() => blockToggle(u._id)}
+                                />
+                                <span className="slider">
+                                  <p
+                                    style={{
+                                      fontSize: 12,
+                                      marginLeft: u.isBlock ? "-24px" : "35px",
+                                      marginTop: 6,
+                                      color: "#000",
+                                    }}
+                                  >
+                                    {u.isBlock ? "Yes" : "No"}
+                                  </p>
+                                </span>
+                              </label>
+                            </td>
+                          )}
 
                           <td>{u.isHost ? "Yes" : "No"}</td>
                           <td>{u.isHost ? u.agency?.name : "---"}</td>

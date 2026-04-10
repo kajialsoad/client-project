@@ -334,6 +334,26 @@ exports.updatePassword = async (req, res) => {
 //get admin profile
 exports.getProfile = async (req, res) => {
   try {
+    if (!req.admin || !req.admin._id) {
+      return res.status(401).json({ status: false, message: "Unauthorized" });
+    }
+
+    // If staff, return staff profile
+    if (req.isStaff) {
+      return res.status(200).json({ 
+        status: true, 
+        message: "success", 
+        admin: {
+          _id: req.admin._id,
+          name: req.admin.name,
+          email: req.admin.email,
+          type: "staff",
+          role: req.admin.role?.name || "Staff"
+        }
+      });
+    }
+
+    // If admin, return admin profile
     const admin = await Admin.findById(req.admin._id);
     if (!admin) {
       return res.status(200).json({ status: false, message: "Admin does not Exist" });

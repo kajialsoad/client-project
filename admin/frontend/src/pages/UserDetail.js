@@ -26,7 +26,8 @@ import { editCoin, updateUsername, updateUniqueId } from "../store/user/action";
 //serverPath
 import { baseURL } from "../util/Config";
 
-
+// permission hook
+import usePermission from "../util/usePermission";
 
 // dayjs
 import dayjs from "dayjs";
@@ -44,6 +45,17 @@ const UserDetail = (props) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const location = useLocation();
+  const { canEdit, isAdmin } = usePermission("admin/user");
+  
+  // Check if user is staff (regardless of permissions)
+  const isStaff = sessionStorage.getItem('staffInfo') !== null;
+  
+  // Debug: Check permission values
+  useEffect(() => {
+    console.log("🔍 UserDetail Permissions:", { canEdit, isAdmin, isStaff });
+    console.log("📦 staffInfo:", sessionStorage.getItem("staffInfo"));
+  }, [canEdit, isAdmin, isStaff]);
+  
   const [userInfoData, setUserInfoData] = useState({});
   const user = JSON.parse(sessionStorage.getItem("user"));
   // const userdetail = JSON.parse(sessionStorage.getItem("userdetail"))
@@ -417,22 +429,26 @@ const handleUpdateField = (val, id, type) => {
   <span className="d-flex" style={{ alignItems: "baseline" }}>
     <i className="fal fa-user m-r-xxs"></i>
     Username &nbsp;
-    <EdiText
-      type="text"
-      value={isUsername ? username : userInfoData?.username}
-      onSave={(val) =>
-        handleUpdateField(
-          val,
-          userFollow
-            ? userFollow?.fromUserId?._id
+    {!isStaff ? (
+      <EdiText
+        type="text"
+        value={isUsername ? username : userInfoData?.username}
+        onSave={(val) =>
+          handleUpdateField(
+            val,
+            userFollow
               ? userFollow?.fromUserId?._id
-              : userFollow?.toUserId?._id
-            : user?._id,
-          "username"
-        )
-      }
-      className="editClass"
-    />
+                ? userFollow?.fromUserId?._id
+                : userFollow?.toUserId?._id
+              : user?._id,
+            "username"
+          )
+        }
+        className="editClass"
+      />
+    ) : (
+      <span className="text-danger">{userInfoData?.username}</span>
+    )}
   </span>
 </li>
 
@@ -440,22 +456,26 @@ const handleUpdateField = (val, id, type) => {
   <span className="d-flex" style={{ alignItems: "baseline" }}>
     <i className="fas fa-id-card-alt" style={{ marginRight: "5px" }}></i>
     Unique Id &nbsp;
-    <EdiText
-      type="text"
-      value={isUniqueId ? uniqueId : userInfoData?.uniqueId}
-      onSave={(val) =>
-        handleUpdateField(
-          val,
-          userFollow
-            ? userFollow?.fromUserId?._id
+    {!isStaff ? (
+      <EdiText
+        type="text"
+        value={isUniqueId ? uniqueId : userInfoData?.uniqueId}
+        onSave={(val) =>
+          handleUpdateField(
+            val,
+            userFollow
               ? userFollow?.fromUserId?._id
-              : userFollow?.toUserId?._id
-            : user?._id,
-          "uniqueId"
-        )
-      }
-      className="editClass"
-    />
+                ? userFollow?.fromUserId?._id
+                : userFollow?.toUserId?._id
+              : user?._id,
+            "uniqueId"
+          )
+        }
+        className="editClass"
+      />
+    ) : (
+      <span className="text-danger">{userInfoData?.uniqueId}</span>
+    )}
   </span>
 </li>
 
@@ -463,44 +483,52 @@ const handleUpdateField = (val, id, type) => {
                   <span className="d-flex" style={{ alignItems: "baseline" }}>
                     <i className="far fa-gem m-r-xxs"></i>
                     Diamond &nbsp;
-                    <EdiText
-                      type="text"
-                      value={isDiamond ? diamond : userInfoData?.diamond}
-                      onSave={(val) =>
-                        handleSave(
-                          val,
-                          userFollow
-                            ? userFollow?.fromUserId?._id
-                            : userFollow?.toUserId?._id
-                              ? user
-                              : user?._id,
-                          "diamond"
-                        )
-                      }
-                      className="editClass"
-                    />
+                    {!isStaff ? (
+                      <EdiText
+                        type="text"
+                        value={isDiamond ? diamond : userInfoData?.diamond}
+                        onSave={(val) =>
+                          handleSave(
+                            val,
+                            userFollow
+                              ? userFollow?.fromUserId?._id
+                              : userFollow?.toUserId?._id
+                                ? user
+                                : user?._id,
+                            "diamond"
+                          )
+                        }
+                        className="editClass"
+                      />
+                    ) : (
+                      <span className="text-danger">{userInfoData?.diamond}</span>
+                    )}
                   </span>
                 </li>
                 <li>
                   <span className="d-flex" style={{ alignItems: "baseline" }}>
                     <i className="far fa-registered m-r-xxs "></i>
                     RCoin &nbsp;{" "}
-                    <EdiText
-                      type="text"
-                      value={isCoin ? coin : userInfoData?.rCoin}
-                      onSave={(val) =>
-                        handleSave(
-                          val,
-                          userFollow
-                            ? userFollow?.fromUserId
-                            : userFollow?.toUserId
-                              ? user
-                              : user?._id,
-                          "rCoin"
-                        )
-                      }
-                      className="editClass"
-                    />
+                    {!isStaff ? (
+                      <EdiText
+                        type="text"
+                        value={isCoin ? coin : userInfoData?.rCoin}
+                        onSave={(val) =>
+                          handleSave(
+                            val,
+                            userFollow
+                              ? userFollow?.fromUserId
+                              : userFollow?.toUserId
+                                ? user
+                                : user?._id,
+                            "rCoin"
+                          )
+                        }
+                        className="editClass"
+                      />
+                    ) : (
+                      <span className="text-danger">{userInfoData?.rCoin}</span>
+                    )}
                   </span>
                 </li>
                 <li>
