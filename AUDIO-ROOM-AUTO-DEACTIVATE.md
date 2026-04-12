@@ -3,7 +3,7 @@
 ## Overview
 Audio rooms with 0 viewers automatically hide from home feed. Only rooms with active viewers (view count > 0) are shown. Room creator can reactivate by clicking video icon in navbar.
 
-## Backend Changes
+## Backend Changes ✅ DEPLOYED
 
 ### 1. Database Model (`liveUser.model.js`)
 Added new field:
@@ -48,6 +48,13 @@ Applied to both "All" and "AudioLive" types.
 ```javascript
 router.post("/toggleRoomStatus", checkAccessWithKey(), LiveUserController.toggleRoomStatus);
 ```
+
+### 4. Deployment Status
+- ✅ Code pushed to GitHub (commit: 5cdbed2)
+- ✅ Server deployed successfully
+- ✅ PM2 restarted (admin-backend process ID: 0, status: online)
+- ✅ All services running: admin-backend, agency, ferrywheel, host, roulette, teenpatti
+- ✅ Frontend built and copied to backend/public
 
 ## Android Implementation (TODO)
 

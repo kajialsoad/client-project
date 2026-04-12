@@ -383,6 +383,11 @@ exports.userIsLive = async (req, res) => {
     createLiveUser.liveStreamingId = liveStreamingHistory._id;
     createLiveUser.agoraUID = req.body.agoraUID;
     createLiveUser.filter = req.body?.filter;
+    
+    // Set isHostExists to true for audio rooms when created
+    if (req.body?.audio) {
+      createLiveUser.isHostExists = true;
+    }
 
     createLiveUser.time = moment().add(1, "minutes").unix();
 
