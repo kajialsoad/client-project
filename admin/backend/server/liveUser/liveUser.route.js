@@ -15,9 +15,6 @@ router.patch("/updatePrivateCode", checkAccessWithKey(), LiveUserController.upda
 
 router.get("/", LiveUserController.getLiveUser);
 
-
-router.post("/liveStreamingCutByAdmin", LiveUserController.liveStreamingCutByAdmin);
-
 router.get("/fakeLiveUser", checkAccessWithKey(), LiveUserController.fakeLiveUser);
 
 router.patch("/live", checkAccessWithKey(), upload.single("roomImage"), LiveUserController.userIsLive);
