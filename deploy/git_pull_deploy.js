@@ -3,7 +3,8 @@ const conn = new Client();
 const commands = `
 echo "=== Pulling latest code from GitHub ==="
 cd /var/www/Lup
-git pull origin master
+git fetch origin master
+git reset --hard origin/master
 
 echo "=== Updating Dependencies ==="
 cd admin/backend
