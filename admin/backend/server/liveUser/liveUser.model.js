@@ -42,6 +42,7 @@ const liveUserSchema = new mongoose.Schema(
     roomWelcome: { type: String, default: "" },
     roomImage: { type: String, default: "" },
     audio: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true }, // Room active status - false when all users leave
     seat: {
       type: [
         {

@@ -529,6 +529,7 @@ exports.getLiveUser = async (req, res) => {
         User.findOne({ _id: userId }),
         LiveUser.find({
           isPublic: true,
+          isActive: true, // Only show active rooms
           liveUserId: { $ne: userId },
           $or: [
             { isPkMode: true },
@@ -639,6 +640,7 @@ exports.getLiveUser = async (req, res) => {
             $match: {
               liveUserId: { $ne: userId },
               audio: true,
+              isActive: true, // Only show active audio rooms
               $or: [
                 { isHostExists: true },
                 { seat: { $elemMatch: { userId: { $ne: null } } } }, // if any user is available in the seat
@@ -1429,6 +1431,37 @@ exports.fetchAgencyReceivingRankings = async (req, res) => {
     ]);
 
     return res.status(200).json({ status: true, message: "Success", data: history });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
+
+// Toggle audio room active status
+exports.toggleRoomStatus = async (req, res) => {
+  try {
+    const { liveUserId, isActive } = req.body;
+
+    if (!liveUserId) {
+      return res.status(200).json({ status: false, message: "liveUserId is required!" });
+    }
+
+    const liveUser = await LiveUser.findOne({ liveUserId });
+
+    if (!liveUser) {
+      return res.status(200).json({ status: false, message: "Audio room not found!" });
+    }
+
+    // Update isActive status
+    liveUser.isActive = isActive !== undefined ? isActive : !liveUser.isActive;
+    await liveUser.save();
+
+    return res.status(200).json({
+      status: true,
+      message: `Room ${liveUser.isActive ? 'activated' : 'deactivated'} successfully!`,
+      liveUser
+    });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });

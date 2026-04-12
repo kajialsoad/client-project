@@ -3,6 +3,9 @@
 # Android App Source (Large files - not needed in repo)
 LupLiveas/
 
+# Rayzi Ultimate backup files (separate project)
+Rayzi Ultimate all file backe file code and diferte project/
+
 # Node.js
 node_modules/
 npm-debug.log

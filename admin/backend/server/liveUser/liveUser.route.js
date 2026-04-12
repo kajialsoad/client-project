@@ -40,6 +40,6 @@ router.get("/fetchHostReceivingRankings", checkAccessWithKey(), LiveUserControll
 
 router.get("/fetchAgencyReceivingRankings", checkAccessWithKey(), LiveUserController.fetchAgencyReceivingRankings);
 
-
+router.post("/toggleRoomStatus", checkAccessWithKey(), LiveUserController.toggleRoomStatus);
 
 module.exports = router;
