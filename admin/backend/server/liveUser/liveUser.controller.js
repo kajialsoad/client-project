@@ -536,9 +536,15 @@ exports.getLiveUser = async (req, res) => {
             { audio: false },
             {
               audio: true,
-              $or: [
-                { isHostExists: true }, // Either host exists
-                { seat: { $elemMatch: { userId: { $ne: null } } } }, // Or any seat has a non-null userId
+              $and: [
+                {
+                  $or: [
+                    { isHostExists: true }, // Either host exists
+                    { seat: { $elemMatch: { userId: { $ne: null } } } }, // Or any seat has a non-null userId
+                  ],
+                },
+                // Check if view array has at least one user with isAdd: true
+                { view: { $elemMatch: { isAdd: true } } }
               ],
             },
           ],
@@ -641,9 +647,15 @@ exports.getLiveUser = async (req, res) => {
               liveUserId: { $ne: userId },
               audio: true,
               isActive: true, // Only show active audio rooms
-              $or: [
-                { isHostExists: true },
-                { seat: { $elemMatch: { userId: { $ne: null } } } }, // if any user is available in the seat
+              $and: [
+                {
+                  $or: [
+                    { isHostExists: true },
+                    { seat: { $elemMatch: { userId: { $ne: null } } } }, // if any user is available in the seat
+                  ],
+                },
+                // Check if view array has at least one user with isAdd: true
+                { view: { $elemMatch: { isAdd: true } } }
               ],
             },
           },

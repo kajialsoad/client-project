@@ -1,7 +1,7 @@
 # Audio Room Auto-Deactivate Feature
 
 ## Overview
-When all users leave an audio room (view count = 0), the room automatically deactivates and stops showing in home feed. Room creator can reactivate it by clicking the video icon in navbar.
+Audio rooms with 0 viewers automatically hide from home feed. Only rooms with active viewers (view count > 0) are shown. Room creator can reactivate by clicking video icon in navbar.
 
 ## Backend Changes
 
@@ -20,9 +20,29 @@ Body: { liveUserId, isActive }
 ```
 
 #### Get Live Users (Modified)
-- `getLiveUser` API now filters by `isActive: true`
-- Only active rooms show in home feed
-- Applied to both "All" and "AudioLive" types
+Audio rooms now show only if:
+1. `isActive: true` 
+2. **AND** `view` array has at least one user with `isAdd: true` (view count > 0)
+3. **AND** (host exists OR seat has users)
+
+Applied to both "All" and "AudioLive" types.
+
+**Filter Logic:**
+```javascript
+{
+  audio: true,
+  isActive: true,
+  $and: [
+    {
+      $or: [
+        { isHostExists: true },
+        { seat: { $elemMatch: { userId: { $ne: null } } } }
+      ]
+    },
+    { view: { $elemMatch: { isAdd: true } } } // At least 1 viewer
+  ]
+}
+```
 
 ### 3. Routes (`liveUser.route.js`)
 ```javascript
