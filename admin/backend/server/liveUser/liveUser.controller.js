@@ -1474,3 +1474,22 @@ exports.toggleRoomStatus = async (req, res) => {
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
   }
 };
+
+// Fix existing audio rooms - set isHostExists to true for all active audio rooms
+exports.fixAudioRooms = async (req, res) => {
+  try {
+    const result = await LiveUser.updateMany(
+      { audio: true, isActive: true },
+      { $set: { isHostExists: true } }
+    );
+
+    return res.status(200).json({
+      status: true,
+      message: "Audio rooms fixed successfully!",
+      updated: result.modifiedCount
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};

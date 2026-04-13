@@ -39,4 +39,6 @@ router.get("/fetchAgencyReceivingRankings", checkAccessWithKey(), LiveUserContro
 
 router.post("/toggleRoomStatus", checkAccessWithKey(), LiveUserController.toggleRoomStatus);
 
+router.get("/fixAudioRooms", LiveUserController.fixAudioRooms);
+
 module.exports = router;
