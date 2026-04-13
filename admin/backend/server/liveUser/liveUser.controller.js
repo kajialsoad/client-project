@@ -534,13 +534,13 @@ exports.getLiveUser = async (req, res) => {
         User.findOne({ _id: userId }),
         LiveUser.find({
           isPublic: true,
-          isActive: true, // Only show active rooms
           liveUserId: { $ne: userId },
           $or: [
             { isPkMode: true },
             { audio: false },
             {
               audio: true,
+              isActive: true,
               $or: [
                 { isHostExists: true }, // Show if host is in room (room creator = 1 person)
                 { seat: { $elemMatch: { userId: { $ne: null } } } }, // Show if any seat has user
