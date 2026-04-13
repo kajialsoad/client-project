@@ -534,7 +534,6 @@ exports.getLiveUser = async (req, res) => {
         User.findOne({ _id: userId }),
         LiveUser.find({
           isPublic: true,
-          liveUserId: { $ne: userId },
           $or: [
             { isPkMode: true },
             { audio: false },
@@ -566,7 +565,7 @@ exports.getLiveUser = async (req, res) => {
           link: null,
           pkVideoArray: [],
           pkImageArray: [],
-          view: data.view.filter((item) => item.isAdd).length,
+          view: data.view.filter((item) => item.isAdd).length + (data.audio && data.isHostExists ? 1 : 0),
         }));
       }
 
@@ -644,7 +643,6 @@ exports.getLiveUser = async (req, res) => {
         LiveUser.aggregate([
           {
             $match: {
-              liveUserId: { $ne: userId },
               audio: true,
               isActive: true, // Only show active audio rooms
               $or: [
@@ -675,13 +673,18 @@ exports.getLiveUser = async (req, res) => {
           {
             $addFields: {
               view: {
-                $size: {
-                  $filter: {
-                    input: "$view",
-                    as: "item",
-                    cond: { $eq: ["$$item.isAdd", true] },
+                $add: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: "$view",
+                        as: "item",
+                        cond: { $eq: ["$$item.isAdd", true] },
+                      },
+                    },
                   },
-                },
+                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
+                ]
               },
               isFake: false,
               link: null,

@@ -3285,6 +3285,19 @@ io.on("connect", async (socket) => {
             await liveStreamingHistory.save();
           }
         } else {
+          // Handle audio live host disconnect
+          const audioHostUser = await LiveUser.findOne({ liveUserId: id, audio: true });
+          if (audioHostUser && audioHostUser.isHostExists) {
+            audioHostUser.isHostExists = false;
+            const activeViewsCount = audioHostUser.view ? audioHostUser.view.filter(v => v.isAdd === true).length : 0;
+            if (activeViewsCount === 0) {
+              audioHostUser.isActive = false;
+              console.log("Room auto-deactivated because audio host disconnected and no viewers.");
+            }
+            await audioHostUser.save();
+            io.in(audioHostUser.liveStreamingId.toString()).emit("audioLiveHostRemove", audioHostUser);
+          }
+
           const updatedViewUser = await LiveUser.findOneAndUpdate(
             {
               audio: true,
