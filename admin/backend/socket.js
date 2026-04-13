@@ -727,6 +727,16 @@ io.on("connect", async (socket) => {
       }
     );
 
+    const updatedLiveUser = await LiveUser.findById(data.liveUserMongoId);
+    if (updatedLiveUser) {
+      const activeViewsCount = updatedLiveUser.view ? updatedLiveUser.view.filter(v => v.isAdd === true).length : 0;
+      if (activeViewsCount === 0 && updatedLiveUser.isHostExists === false) {
+        updatedLiveUser.isActive = false;
+        await updatedLiveUser.save();
+        console.log("Room auto-deactivated because everyone left (lessView).");
+      }
+    }
+
     const [liveUser, _liveUser] = await Promise.all([
       LiveUser.findOne({
         _id: data.liveUserMongoId,
@@ -1655,6 +1665,16 @@ io.on("connect", async (socket) => {
       { isHostExists: false },
       { new: true } // Return the updated document
     );
+
+    // Auto-deactivate room if empty
+    if (updatedLiveUser) {
+      const activeViewsCount = updatedLiveUser.view ? updatedLiveUser.view.filter(v => v.isAdd === true).length : 0;
+      if (activeViewsCount === 0) {
+        updatedLiveUser.isActive = false;
+        await updatedLiveUser.save();
+        console.log("Room auto-deactivated because host left and no viewers.");
+      }
+    }
 
     io.in(data.liveStreamingId).emit("audioLiveHostRemove", updatedLiveUser);
 
@@ -3288,6 +3308,14 @@ io.on("connect", async (socket) => {
             console.log("Live Streaming Room:", roomUsers);
 
             io.in(liveRoomId).emit("view", updatedViewUser.view || [], null);
+
+            // Auto-deactivate room if empty
+            const activeViewsCount = updatedViewUser.view ? updatedViewUser.view.filter(v => v.isAdd === true).length : 0;
+            if (activeViewsCount === 0 && updatedViewUser.isHostExists === false) {
+              updatedViewUser.isActive = false;
+              await updatedViewUser.save();
+              console.log("Room auto-deactivated because everyone left.");
+            }
           }
 
           //when user disconnect and if that user on the seat then leave also from seat
