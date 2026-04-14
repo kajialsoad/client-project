@@ -176,39 +176,41 @@ exports.getLiveUserByAdmin = async (req, res) => {
 // --- new simpler version ---
 exports.liveStreamingCutByAdmin = async (req, res) => {
   try {
-    const { liveUserId } = req.body;
+    const liveUserId = req.query.liveUserId || req.body.liveUserId;
     if (!liveUserId) {
-      return res.status(400).json({ status:false, message:"liveUserId is required" });
+      return res.status(400).json({ status: false, message: "liveUserId is required" });
     }
 
-    const liveDoc = await LiveUser.findById(liveUserId);
-    if (!liveDoc) {
-      return res.status(404).json({ status:false, message:"Live room not found" });
+    const liveUser = await LiveUser.findById(liveUserId);
+    
+    // Set global live enabled to false
+    if (global.settingJSON) {
+      global.settingJSON.isLiveEnabled = false;
+      const Setting = require("../setting/setting.model");
+      await Setting.updateOne({}, { isLiveEnabled: false });
     }
 
-    const setting = await Setting.findOne();
-    if (setting) {
-      setting.isLiveEnabled = false;
-      await setting.save();
-      global.settingJSON = setting.toObject();
+    // Broadcast the global change to all connected clients
+    if (global.io) {
+      global.io.emit("admin_end_live", { isLiveEnabled: false });
     }
 
-    liveDoc.isActive = false;
-    liveDoc.isHostExists = false;
-    await liveDoc.save();
+    if (!liveUser) {
+      return res.status(200).json({ status: false, message: "liveUser not found" });
+    }
 
-    if (liveDoc.liveStreamingId) {
+    // Deactivate the specific room instead of deleting it
+    liveUser.isActive = false;
+    await liveUser.save();
+
+    if (liveUser.liveStreamingId) {
       await LiveStreamingHistory.updateOne(
-        { _id: liveDoc.liveStreamingId },
-        { $set: { endTime:new Date(), momentEndTime: moment().format("YYYY-MM-DD HH:mm:ss") } }
+        { _id: liveUser.liveStreamingId },
+        { $set: { endTime: new Date(), momentEndTime: moment().format("YYYY-MM-DD HH:mm:ss") } }
       );
     }
 
-    res.json({
-      status : true,
-      message: "Global live disabled and room ended by admin",
-      liveId : liveUserId,
-    });
+    return res.status(200).json({ status: true, message: "Live stream ended by admin and global live system disabled", liveId: liveUserId });
   } catch (err) {
     console.error(err);
     res.status(500).json({ status:false, error: err.message || "Server Error" });
