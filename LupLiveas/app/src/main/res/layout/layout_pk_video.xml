@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+        <variable
+            name="isHost"
+            type="Boolean" />
+
+        <import type="android.view.View" />
+    </data>
+
+    <RelativeLayout
+        android:id="@+id/pk_host_pk_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/main_bg">
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/titleLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/pk_title_gradient">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/gluten_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingVertical="@dimen/_5sdp"
+                android:text="@string/pk_battle"
+                android:textColor="@color/white"
+                android:textSize="@dimen/_18sdp" />
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <RelativeLayout
+            android:id="@+id/mainLay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/titleLayout"
+            android:layout_marginTop="10dp">
+
+            <RelativeLayout
+                android:id="@+id/pk_host_video_layout_container"
+                android:layout_width="match_parent"
+                android:layout_height="280dp">
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/pk_host_video_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="5dp"
+                            android:layout_marginStart="3dp"
+                            android:layout_marginEnd="1dp"
+                            app:cardBackgroundColor="@color/transparent"
+                            app:cardCornerRadius="10dp">
+
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_centerInParent="true"
+                                    android:fontFamily="@font/airbnb_cereal_medium"
+                                    android:includeFontPadding="false"
+                                    android:text="@string/connecting"
+                                    android:textColor="@color/extra_light_grey"
+                                    android:textSize="@dimen/_12sdp" />
+
+                                <androidx.constraintlayout.widget.ConstraintLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent">
+
+                                    <RelativeLayout
+                                        android:id="@+id/pk_host_video_layout_left_container"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:layout_weight="1">
+
+                                    </RelativeLayout>
+                                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/imgResult1"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/imgFilter_left"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:alpha=".3"
+                                    android:scaleType="centerCrop" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/imgFilter2_left"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:alpha=".3"
+                                    android:scaleType="centerCrop" />
+
+                                <TextView
+                                    android:id="@+id/userNameLeft"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_alignParentStart="true"
+                                    android:layout_margin="@dimen/_5sdp"
+                                    android:fontFamily="@font/airbnb_cereal_medium"
+                                    android:includeFontPadding="false"
+                                    android:shadowColor="@color/black_back"
+                                    android:shadowDx="2"
+                                    android:shadowDy="2"
+                                    android:shadowRadius="2"
+                                    android:text="ID: 143754"
+                                    android:textColor="@color/white"
+                                    android:textSize="@dimen/_12sdp"
+                                    android:visibility="@{isHost?View.GONE:View.VISIBLE}" />
+                            </RelativeLayout>
+                        </androidx.cardview.widget.CardView>
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginVertical="5dp"
+                            android:layout_marginStart="1dp"
+                            android:layout_marginEnd="3dp"
+                            app:cardBackgroundColor="@color/transparent"
+                            app:cardCornerRadius="10dp">
+
+                            <RelativeLayout
+                                android:id="@+id/pk_host_video_layout_right_container"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_centerInParent="true"
+                                    android:fontFamily="@font/airbnb_cereal_medium"
+                                    android:includeFontPadding="false"
+                                    android:text="@string/connecting"
+                                    android:textColor="@color/extra_light_grey"
+                                    android:textSize="@dimen/_12sdp" />
+
+                                <androidx.constraintlayout.widget.ConstraintLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent">
+
+                                    <FrameLayout
+                                        android:id="@+id/pk_host_video_layout_right"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        tools:layout_editor_absoluteX="0dp"
+                                        tools:layout_editor_absoluteY="0dp" />
+                                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/imgFilter_right"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:alpha=".3"
+                                    android:scaleType="centerCrop" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/imgFilter2_right"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:alpha=".3"
+                                    android:scaleType="centerCrop" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/imgResult2"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop" />
+
+                                <TextView
+                                    android:id="@+id/userNameRight"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_alignParentEnd="true"
+                                    android:layout_margin="@dimen/_5sdp"
+                                    android:fontFamily="@font/airbnb_cereal_medium"
+                                    android:includeFontPadding="false"
+                                    android:shadowColor="@color/black_back"
+                                    android:shadowDx="2"
+                                    android:shadowDy="2"
+                                    android:shadowRadius="2"
+                                    android:text="ID: 143754"
+                                    android:textColor="@color/white"
+                                    android:textSize="@dimen/_12sdp"
+                                    android:visibility="@{isHost?View.GONE:View.VISIBLE}" />
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/pk_video_layout_other_host_name"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_alignParentStart="true"
+                                    android:layout_alignParentBottom="true"
+                                    android:layout_marginStart="24dp"
+                                    android:layout_marginBottom="24dp"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="14sp" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/pk_video_layout_enter_other_room_btn"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:layout_alignParentEnd="true"
+                                    android:layout_alignParentBottom="true"
+                                    android:layout_marginEnd="16dp"
+                                    android:layout_marginBottom="24dp"
+                                    android:visibility="gone" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/switchPkRoom"
+                                    android:layout_width="@dimen/_60sdp"
+                                    android:layout_height="@dimen/_20sdp"
+                                    android:layout_alignParentBottom="true"
+                                    android:layout_margin="@dimen/_3sdp"
+                                    android:src="@drawable/pk_switch_btn"
+                                    android:visibility="@{isHost?View.GONE:View.VISIBLE}" />
+                            </RelativeLayout>
+                        </androidx.cardview.widget.CardView>
+                    </FrameLayout>
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/userLayBorder"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginVertical="5dp"
+                        android:layout_marginStart="3dp"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/shape_golden_border" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginVertical="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/pk_host_pk_progress_layout"
+                android:layout_width="match_parent"
+                android:layout_height="20dp"
+                android:layout_below="@id/pk_host_video_layout_container"
+                android:background="@drawable/pk_progress_round_scalable_white_bg"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/pk_progress_left_text"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="#6190F0"
+                    android:orientation="horizontal" />
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:layout_width="30dp"
+                    android:layout_height="match_parent">
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="#6190F0"
+                        android:orientation="horizontal" />
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="#BA1D71"
+                        android:orientation="horizontal" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <LinearLayout
+                    android:id="@+id/pk_progress_right_text"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="#BA1D71"
+                    android:orientation="horizontal" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_below="@id/pk_host_video_layout_container"
+                android:layout_marginTop="-5dp"
+                android:orientation="horizontal"
+                android:padding="1dp">
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/pkProgressContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="25dp">
+
+                    <LinearLayout
+                        android:id="@+id/pk_progress_left_text1"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="horizontal" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/sparkle"
+                        android:layout_width="25dp"
+                        android:layout_height="25dp"
+                        android:layout_gravity="bottom"
+                        android:adjustViewBounds="true"
+                        android:src="@drawable/pking"
+                        android:scaleType="fitCenter" />
+
+                    <LinearLayout
+                        android:id="@+id/pk_progress_right_text1"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="horizontal" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <TextView
+                    android:id="@+id/localHostRank"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="@dimen/_3sdp"
+                    android:layout_marginBottom="2dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:includeFontPadding="false"
+                    android:text="0"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/remoteHostRank"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="@dimen/_3sdp"
+                    android:layout_marginRight="4dp"
+                    android:layout_marginBottom="2dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:includeFontPadding="false"
+                    android:text="0"
+                    android:textColor="@color/white"
+                    android:textSize="16dp"
+                    android:visibility="visible" />
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/pk_host_pk_progress_layout"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/uniqueIdLeft"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start|center"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:includeFontPadding="false"
+                    android:text="ID: 143754"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/_10sdp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/uniqueIdRight"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end|center"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:includeFontPadding="false"
+                    android:text="ID: 143754"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/_10sdp" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <RelativeLayout
+                android:id="@+id/imageLy"
+                android:layout_width="wrap_content"
+                android:layout_height="60dp"
+                android:layout_below="@+id/pk_host_pk_progress_layout"
+                android:layout_centerHorizontal="true">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="150dp"
+                    android:layout_height="wrap_content"
+                    android:layout_centerHorizontal="true"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/bg_star_pk" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/left_host"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="30dp"
+                    android:layout_marginTop="15dp"
+                    android:src="@drawable/girl" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/vs"
+                    android:layout_width="@dimen/_40sdp"
+                    android:layout_height="@dimen/_40sdp"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginBottom="@dimen/_5sdp"
+                    android:padding="@dimen/_5sdp"
+                    android:src="@drawable/pk_vs_icon" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/right_host"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginTop="15dp"
+                    android:layout_toEndOf="@+id/vs"
+                    android:src="@drawable/girl" />
+
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RelativeLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+
+                    <RelativeLayout
+                        android:id="@+id/lyt_pk_right"
+                        android:layout_width="0dp"
+                        android:layout_height="100dp"
+                        android:layout_weight="1">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="100dp"
+                            android:adjustViewBounds="true"
+                            android:src="@drawable/pk_side_blue" />
+
+                        <androidx.appcompat.widget.LinearLayoutCompat
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentBottom="true"
+                            android:layout_marginHorizontal="25dp"
+                            android:layout_marginBottom="20dp"
+                            android:orientation="horizontal">
+                            
+                            <androidx.appcompat.widget.LinearLayoutCompat
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:layout_marginHorizontal="10dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/hostNameRight"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:singleLine="true"
+                                    android:text="@string/host_name"
+                                    android:textColor="@color/textColor"
+                                    android:textSize="16sp" />
+                            </androidx.appcompat.widget.LinearLayoutCompat>
+
+                            <com.live.luplive.utils.UserProfileImageView
+                                android:id="@+id/lytHostImageRight"
+                                android:layout_width="50dp"
+                                android:layout_height="50dp" />
+                        </androidx.appcompat.widget.LinearLayoutCompat>
+                    </RelativeLayout>
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RelativeLayout
+                        android:id="@+id/lyt_pk_left"
+                        android:layout_width="0dp"
+                        android:layout_height="100dp"
+                        android:layout_weight="1">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="100dp"
+                            android:adjustViewBounds="true"
+                            android:src="@drawable/pk_side_pink" />
+
+                        <androidx.appcompat.widget.LinearLayoutCompat
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentBottom="true"
+                            android:layout_marginHorizontal="25dp"
+                            android:layout_marginBottom="20dp"
+                            android:orientation="horizontal">
+
+                            <com.live.luplive.utils.UserProfileImageView
+                                android:id="@+id/lytHostImageLeft"
+                                android:layout_width="50dp"
+                                android:layout_height="50dp" />
+
+                            <androidx.appcompat.widget.LinearLayoutCompat
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:layout_marginHorizontal="10dp"
+                                android:orientation="vertical">
+                                
+                                <TextView
+                                    android:id="@+id/hostNameLeft"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:singleLine="true"
+                                    android:text="Host Name"
+                                    android:textColor="@color/textColor"
+                                    android:textSize="16sp" />
+                            </androidx.appcompat.widget.LinearLayoutCompat>
+                        </androidx.appcompat.widget.LinearLayoutCompat>
+                    </RelativeLayout>
+
+                    <RelativeLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/pkAnim"
+                android:layout_width="200dp"
+                android:layout_height="200dp"
+                android:layout_centerInParent="true"
+                android:visibility="visible"
+                app:lottie_loop="true"
+                app:lottie_rawRes="@raw/pk_crash" />
+
+        </RelativeLayout>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/pk_host_remaining_time_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_below="@id/titleLayout"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="5dp"
+            android:background="@drawable/pk_timer_bg"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_10sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:gravity="center_vertical"
+                android:src="@drawable/icon_pk_countdown" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/pk_host_remaining_time_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:gravity="center_vertical"
+                android:text="--:--:--"
+                android:textAlignment="gravity"
+                android:textColor="@color/white"
+                android:textSize="12sp" />
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <TextView
+            android:id="@+id/timerText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:fontFamily="@font/airbnb_cereal_bold"
+            android:text="3"
+            android:textColor="@color/colorBlack"
+            android:textSize="50sp"
+            android:visibility="gone" />
+        
+        <RelativeLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/mainLay"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="60dp"
+            android:layout_marginEnd="40dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/startPK"
+                android:layout_width="70dp"
+                android:layout_height="70dp"
+                android:layout_centerInParent="true"
+                android:layout_marginEnd="50dp"
+                android:src="@drawable/start_pk"
+                android:visibility="gone" />
+        </RelativeLayout>
+    </RelativeLayout>
+</layout>

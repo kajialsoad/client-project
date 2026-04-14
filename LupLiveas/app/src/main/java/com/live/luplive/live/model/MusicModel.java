@@ -1,0 +1,57 @@
+package com.live.luplive.live.model;
+
+public class MusicModel {
+    private String id;
+    private String name;
+    private String path;
+    private String duration;
+    private boolean isAdded;
+
+    public MusicModel(String id, String name, String path, String duration) {
+        this.id = id;
+        this.name = name;
+        this.path = path;
+        this.duration = duration;
+        this.isAdded = false;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public void setPath(String path) {
+        this.path = path;
+    }
+
+    public String getDuration() {
+        return duration;
+    }
+
+    public void setDuration(String duration) {
+        this.duration = duration;
+    }
+
+    public boolean isAdded() {
+        return isAdded;
+    }
+
+    public void setAdded(boolean added) {
+        isAdded = added;
+    }
+}

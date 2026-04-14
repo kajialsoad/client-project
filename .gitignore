@@ -1,7 +1,30 @@
 *.zip
 
-# Android App Source (Large files - not needed in repo)
-LupLiveas/
+# Android App Source (LupLiveas: keep only source + gradle configs)
+LupLiveas/*
+!LupLiveas/.gitignore
+!LupLiveas/build.gradle
+!LupLiveas/settings.gradle
+!LupLiveas/gradle.properties
+!LupLiveas/gradlew
+!LupLiveas/gradlew.bat
+!LupLiveas/gradle/
+!LupLiveas/gradle/**
+!LupLiveas/app/
+LupLiveas/app/*
+!LupLiveas/app/.gitignore
+!LupLiveas/app/build.gradle
+!LupLiveas/app/proguard-rules.pro
+!LupLiveas/app/src/
+!LupLiveas/app/src/**
+LupLiveas/.gradle/
+LupLiveas/.idea/
+LupLiveas/.kotlin/
+LupLiveas/build/
+LupLiveas/local.properties
+LupLiveas/app/google-services.json
+LupLiveas/**/*.jks
+LupLiveas/**/build/
 
 # Rayzi Ultimate backup files (separate project)
 Rayzi Ultimate all file backe file code and diferte project/

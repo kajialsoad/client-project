@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        tools:context=".fragments.RandomCallFragment">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/match_page_initial_bg">
+
+                <androidx.camera.view.PreviewView
+                    android:id="@+id/previewView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <RelativeLayout
+                    android:id="@+id/iv_match_parent"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_300sdp"
+                    android:layout_centerInParent="true">
+
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/iv_match"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:visibility="visible"
+                        app:lottie_autoPlay="true"
+                        app:lottie_loop="true"
+                        app:lottie_rawRes="@raw/match_ripple" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="@string/tap_to_random_match"
+                        android:textColor="#C9C9C9"
+                        android:textSize="@dimen/_16sdp" />
+
+                </RelativeLayout>
+
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/laySelectGender"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:layout_marginHorizontal="@dimen/_20sdp"
+                    android:layout_marginBottom="@dimen/_100sdp"
+                    android:visibility="gone"
+                    app:cardCornerRadius="20dp"
+                    app:layout_constraintBottom_toBottomOf="parent">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/avk_gradiant"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:gravity="center"
+                            android:padding="@dimen/_12sdp"
+                            android:text="@string/select_gender"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/_15sdp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="#361046"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/layMale"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_10sdp"
+                                android:paddingHorizontal="@dimen/_15sdp">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:src="@drawable/male_call" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:layout_weight="1"
+                                    android:gravity="center|start"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/tvMale"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_gravity="center"
+                                        android:layout_marginStart="15dp"
+                                        android:fontFamily="@font/airbnb_cereal_medium"
+                                        android:includeFontPadding="false"
+                                        android:paddingTop="4dp"
+                                        android:text="Male "
+                                        android:textColor="@color/textColor"
+                                        android:textSize="@dimen/_14sdp" />
+
+                                    <androidx.appcompat.widget.LinearLayoutCompat
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginHorizontal="@dimen/_5sdp"
+                                        android:background="@drawable/btn_bg"
+                                        android:backgroundTint="@color/white_10"
+                                        android:gravity="center_vertical"
+                                        android:paddingHorizontal="@dimen/_5sdp"
+                                        android:paddingVertical="@dimen/_2sdp">
+
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_12sdp"
+                                            android:layout_height="@dimen/_12sdp"
+                                            android:layout_marginStart="3dp"
+                                            android:src="@drawable/diamond" />
+
+                                        <TextView
+                                            android:id="@+id/malePrice"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:fontFamily="@font/airbnb_cereal_medium"
+                                            android:includeFontPadding="false"
+                                            android:paddingHorizontal="@dimen/_5sdp"
+                                            android:text="23"
+                                            android:textColor="@color/yellow"
+                                            android:textSize="@dimen/_12sdp" />
+                                    </androidx.appcompat.widget.LinearLayoutCompat>
+                                </LinearLayout>
+
+
+                                <RadioButton
+                                    android:id="@+id/rbMale"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:layout_marginEnd="@dimen/_10sdp"
+                                    android:buttonTint="@color/pink"
+                                    android:checked="false" />
+
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="@dimen/_5sdp"
+                                android:layout_marginBottom="@dimen/_5sdp"
+                                android:background="#1E1E1E" />
+
+                            <LinearLayout
+                                android:id="@+id/layFemale"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_10sdp"
+                                android:paddingHorizontal="@dimen/_15sdp">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:src="@drawable/female_call" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:layout_weight="1"
+                                    android:gravity="center|start"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_gravity="center"
+                                        android:layout_marginStart="15dp"
+                                        android:fontFamily="@font/airbnb_cereal_medium"
+                                        android:includeFontPadding="false"
+                                        android:paddingTop="4dp"
+                                        android:text="Female"
+                                        android:textColor="@color/textColor"
+                                        android:textSize="@dimen/_14sdp" />
+
+                                    <androidx.appcompat.widget.LinearLayoutCompat
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginHorizontal="@dimen/_5sdp"
+                                        android:background="@drawable/btn_bg"
+                                        android:backgroundTint="@color/white_10"
+                                        android:gravity="center_vertical"
+                                        android:paddingHorizontal="@dimen/_5sdp"
+                                        android:paddingVertical="@dimen/_2sdp">
+
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_12sdp"
+                                            android:layout_height="@dimen/_12sdp"
+                                            android:layout_marginStart="3dp"
+                                            android:src="@drawable/diamond" />
+
+                                        <TextView
+                                            android:id="@+id/femalePrice"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:fontFamily="@font/airbnb_cereal_medium"
+                                            android:includeFontPadding="false"
+                                            android:paddingHorizontal="@dimen/_5sdp"
+                                            android:text="23"
+                                            android:textColor="@color/yellow"
+                                            android:textSize="@dimen/_12sdp" />
+                                    </androidx.appcompat.widget.LinearLayoutCompat>
+                                </LinearLayout>
+
+                                <RadioButton
+                                    android:id="@+id/rbFemale"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:layout_marginEnd="@dimen/_10sdp"
+                                    android:buttonTint="@color/pink"
+                                    android:checked="true" />
+
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="@dimen/_5sdp"
+                                android:layout_marginBottom="@dimen/_5sdp"
+                                android:background="#1E1E1E" />
+
+                            <LinearLayout
+                                android:id="@+id/layRandom"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_10sdp"
+                                android:paddingHorizontal="@dimen/_15sdp">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:src="@drawable/icon_both" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:layout_weight="1"
+                                    android:gravity="center|start"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_gravity="center"
+                                        android:layout_marginStart="15dp"
+                                        android:fontFamily="@font/airbnb_cereal_medium"
+                                        android:includeFontPadding="false"
+                                        android:paddingTop="4dp"
+                                        android:text="Both"
+                                        android:textColor="@color/textColor"
+                                        android:textSize="@dimen/_14sdp" />
+
+                                    <androidx.appcompat.widget.LinearLayoutCompat
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginHorizontal="@dimen/_5sdp"
+                                        android:background="@drawable/btn_bg"
+                                        android:backgroundTint="@color/white_10"
+                                        android:gravity="center_vertical"
+                                        android:paddingHorizontal="@dimen/_5sdp"
+                                        android:paddingVertical="@dimen/_2sdp">
+
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_12sdp"
+                                            android:layout_height="@dimen/_12sdp"
+                                            android:layout_marginStart="3dp"
+                                            android:src="@drawable/diamond" />
+
+                                        <TextView
+                                            android:id="@+id/bothCharge"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_gravity="center"
+                                            android:fontFamily="@font/airbnb_cereal_medium"
+                                            android:includeFontPadding="false"
+                                            android:paddingHorizontal="@dimen/_5sdp"
+                                            android:text="FREE"
+                                            android:textColor="@color/yellow"
+                                            android:textSize="@dimen/_12sdp" />
+                                    </androidx.appcompat.widget.LinearLayoutCompat>
+                                </LinearLayout>
+
+                                <RadioButton
+                                    android:id="@+id/rbRandom"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:layout_marginEnd="@dimen/_10sdp"
+                                    android:buttonTint="@color/pink" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="@dimen/_5sdp"
+                                android:layout_marginBottom="@dimen/_20sdp"
+                                android:background="#1E1E1E" />
+
+                            <TextView
+                                android:id="@+id/tvDone"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginHorizontal="@dimen/_30sdp"
+                                android:layout_marginBottom="@dimen/_25sdp"
+                                android:background="@drawable/gradient_bg"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:gravity="center"
+                                android:padding="@dimen/_10sdp"
+                                android:text="Done"
+                                android:textColor="@color/white"
+                                android:textSize="@dimen/_14sdp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="@dimen/_30sdp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/_15sdp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivVip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:src="@drawable/vip_call_icon" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivFlip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginTop="@dimen/_15sdp"
+                        android:src="@drawable/ic_flip_camera" />
+                </LinearLayout>
+
+                <RelativeLayout
+                    android:id="@+id/layFeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_above="@+id/layBottom"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginEnd="@dimen/_15sdp"
+                    android:layout_marginBottom="@dimen/_5sdp">
+
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/lottieType"
+                        android:layout_width="65dp"
+                        android:layout_height="65dp"
+                        android:rotation="-40"
+                        app:lottie_autoPlay="true"
+                        app:lottie_loop="true"
+                        app:lottie_rawRes="@raw/balloons" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/imageFeed"
+                        android:layout_width="@dimen/_90sdp"
+                        android:layout_height="@dimen/_90sdp"
+                        android:layout_below="@id/lottieType"
+                        android:layout_marginTop="-57dp"
+                        android:src="@drawable/fantasy_club_img" />
+                </RelativeLayout>
+
+                <LinearLayout
+                    android:id="@+id/layBottom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentBottom="true"
+                    android:layout_marginHorizontal="@dimen/_20sdp"
+                    android:layout_marginBottom="@dimen/_60sdp">
+
+                    <LinearLayout
+                        android:id="@+id/layStore"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/_5sdp"
+                        android:layout_weight="1"
+                        android:background="@drawable/random_match_btn_bg"
+                        android:gravity="center"
+                        android:paddingVertical="@dimen/_5sdp">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_24sdp"
+                            android:layout_height="@dimen/_24sdp"
+                            android:src="@drawable/icon_blue_diamond" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_10sdp"
+                            android:text="@string/store"
+                            android:textColor="@color/textColor"
+                            android:textSize="@dimen/_11sdp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layGender"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_5sdp"
+                        android:layout_weight="1"
+                        android:background="@drawable/random_match_btn_bg"
+                        android:gravity="center"
+                        android:paddingVertical="@dimen/_5sdp">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_24sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:src="@drawable/icon_select_gender" />
+
+                        <TextView
+                            android:id="@+id/tvGender"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_10sdp"
+                            android:text="@string/gender"
+                            android:textColor="@color/textColor"
+                            android:textSize="@dimen/_11sdp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </RelativeLayout>
+        </RelativeLayout>
+    </RelativeLayout>
+</layout>

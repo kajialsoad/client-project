@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <!-- ব্যাকগ্রাউন্ড রঙ -->
+    <solid android:color="#3E1815"/> <!-- যেকোনো রঙ দিতে পারেন -->
+
+    <!-- রাউন্ড কোণ -->
+    <corners android:radius="16dp"/>
+
+    <!-- বর্ডার (স্ট্রোক) -->
+    <stroke
+        android:width="2dp"
+        android:color="#B6261B"/> <!-- বর্ডারের রঙ -->
+
+</shape>

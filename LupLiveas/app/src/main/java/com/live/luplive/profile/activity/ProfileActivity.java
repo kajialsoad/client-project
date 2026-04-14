@@ -1,0 +1,410 @@
+package com.live.luplive.profile.activity;
+
+import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.databinding.DataBindingUtil;
+import androidx.databinding.ObservableBoolean;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.bumptech.glide.Glide;
+import com.live.luplive.R;
+import com.live.luplive.RayziUtils;
+import com.live.luplive.SessionManager;
+import com.live.luplive.TagsAdapter;
+import com.live.luplive.TagsResponse;
+import com.live.luplive.activity.BaseActivity;
+import com.live.luplive.activity.BlockedUserListActivity;
+import com.live.luplive.activity.EditProfileActivity;
+import com.live.luplive.activity.HostRequestActivity;
+import com.live.luplive.activity.MyBadgesActivity;
+import com.live.luplive.adapter.ProfileAdapter;
+import com.live.luplive.databinding.ActivityProfileBinding;
+import com.live.luplive.guestuser.activity.FollowersListActivity;
+import com.live.luplive.modelclass.BlockedUserListRoot;
+import com.live.luplive.modelclass.ProfileRoot;
+import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.profile.fragment.MyWalletActivity;
+import com.live.luplive.retrofit.Const;
+import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.retrofit.UserApiCall;
+import com.live.luplive.viewModel.ViewModelFactory;
+import com.google.gson.Gson;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class ProfileActivity extends BaseActivity {
+
+    public static final String TAG = "ProfileActivity";
+    ActivityProfileBinding binding;
+    private SessionManager sessionManager;
+    private UserApiCall userApiCall;
+    private UserRoot.User user;
+    private ProfileViewModel viewModel;
+    private boolean isFirstLoadDone = false;
+    private List<ProfileRoot> hostVipList = new ArrayList<>();
+    private List<ProfileRoot> myFeatureList = new ArrayList<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = DataBindingUtil.setContentView(this, R.layout.activity_profile);
+        getWindow().setStatusBarColor(Color.parseColor("#360D46"));
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(new ProfileViewModel())).get(ProfileViewModel.class);
+        binding.setViewModel(viewModel);
+
+        sessionManager = new SessionManager(this);
+        userApiCall = new UserApiCall(this);
+
+        binding.imgUser2.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, MyBadgesActivity.class);
+            intent.putExtra("statusBtn", "2");
+            startActivity(intent);
+        });
+
+
+        getUserBadges();
+
+        initListeners();
+    }
+
+
+    private void getUserBadges() {
+        RetrofitBuilder.create().getBadges(sessionManager.getUser().getUniqueId())
+                .enqueue(new Callback<>() {
+                    @Override
+                    public void onResponse(@NonNull Call<TagsResponse> call,
+                                           @NonNull Response<TagsResponse> response) {
+
+                        if (response.isSuccessful() && response.body() != null) {
+
+                            TagsResponse res = response.body();
+
+                            if (res.isStatus() && res.getTags() != null && !res.getTags().isEmpty()) {
+
+                                // Set Layout Manager if not set
+                                binding.rvAssignedTag.setLayoutManager(
+                                        new LinearLayoutManager(ProfileActivity.this,
+                                                LinearLayoutManager.HORIZONTAL,
+                                                false)
+                                );
+
+                                // Set adapter
+                                TagsAdapter adapter =
+                                        new TagsAdapter(ProfileActivity.this, res.getTags());
+
+                                binding.rvAssignedTag.setAdapter(adapter);
+
+                            } else {
+                                // No badges found
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<TagsResponse> call,
+                                          @NonNull Throwable throwable) {
+
+                    }
+                });
+    }
+
+
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!isFirstLoadDone) {
+            viewModel.isLoading.set(true);
+            loadUserData(true);
+            isFirstLoadDone = true;
+        } else {
+            loadUserData(false);
+        }
+    }
+
+    private void loadUserData(boolean showShimmer) {
+        if (showShimmer) {
+            viewModel.isLoading.set(true);
+        }
+
+        String userId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : null;
+        RetrofitBuilder.create().getBlockUser(userId).enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<BlockedUserListRoot> call, Response<BlockedUserListRoot> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    int totalBlocked = response.body().getTotal();
+                    binding.tvBlock.setText(String.valueOf(totalBlocked));
+                    Log.d(TAG, "Blocked users loaded: " + totalBlocked);
+                } else {
+                    Log.w(TAG, "Blocked users response failed: Code " + response.code() +
+                            ", Message: " + response.message());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<BlockedUserListRoot> call, Throwable throwable) {
+                Log.e(TAG, "Failed to load blocked users", throwable);
+            }
+        });
+
+        userApiCall.getUser(new UserApiCall.OnUserApiListener() {
+            @Override
+            public void onUserGot(UserRoot.User userData) {
+                user = userData;
+                sessionManager.saveUser(user);
+                updateUI();
+                if (showShimmer) {
+                    viewModel.isLoading.set(false);
+                }
+            }
+
+            @Override
+            public void onUserStatusFailed(String message) {
+                Log.e("ProfileActivity", "Failed to get user data: " + message);
+                if (showShimmer) {
+                    viewModel.isLoading.set(false);
+                }
+            }
+        });
+    }
+
+    @SuppressLint("SetTextI18n")
+    private void updateUI() {
+        if (user == null) return;
+
+        setupRecyclerView();
+
+        if (user.getAvatarFrameImage().isEmpty()) {
+            binding.imgUser.setVisibility(View.GONE);
+            binding.layImg.setVisibility(View.VISIBLE);
+            binding.profileBorder.setVisibility(View.VISIBLE);
+        } else {
+            binding.imgUser.setVisibility(View.VISIBLE);
+            binding.layImg.setVisibility(View.GONE);
+            binding.profileBorder.setVisibility(View.GONE);
+        }
+
+        if (!isFinishing() && !isDestroyed()) {
+//            Glide.with(this).load(user.getCoverImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser1);
+            Glide.with(this).load(user.getImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser2);
+        }
+
+        binding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage(), 40);
+
+        binding.tvName.setText(user.getName());
+        binding.tvAge.setText(String.valueOf(user.getAge()));
+       // binding.tvCoin.setText(RayziUtils.formatCoin(user.getDiamond()));
+        binding.tvFollowrs.setText(String.valueOf(user.getFollowers()));
+        binding.tvLevel.setText(user.getLevel().getName());
+        binding.tvFollowing.setText(String.valueOf(user.getFollowing()));
+        binding.tvUserId.setText(user.getUniqueId() != null ? getString(R.string.id) + user.getUniqueId() : "");
+
+        binding.tvUserId.setVisibility(user.getUniqueId() != null ? View.VISIBLE : View.GONE);
+        binding.copy.setVisibility(user.getUniqueId() != null ? View.VISIBLE : View.GONE);
+
+        Drawable genderIcon = ContextCompat.getDrawable(this,
+                user.getGender().equalsIgnoreCase(Const.MALE) ? R.drawable.ic_male : R.drawable.ic_female);
+
+        binding.tvAge.setCompoundDrawablesRelativeWithIntrinsicBounds(genderIcon, null, null, null);
+
+
+        setupRoleIndicators();
+    }
+
+    private void setupRecyclerView() {
+        binding.rvHostVip.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvMyFeatures.setLayoutManager(new LinearLayoutManager(this));
+
+        hostVipList = getHostVipFeatures();
+        myFeatureList = getMyFeatureList();
+
+        binding.rvHostVip.setAdapter(new ProfileAdapter(hostVipList, this::handleFeatureClick));
+        binding.rvMyFeatures.setAdapter(new ProfileAdapter(myFeatureList, this::handleFeatureClick));
+    }
+
+    private List<ProfileRoot> getHostVipFeatures() {
+        List<ProfileRoot> list = new ArrayList<>();
+        if (user == null) return list;
+
+        if (isDemoVersion) {
+            list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.demo_agency_center)));
+            list.add(new ProfileRoot(R.drawable.ic_host_center, getString(R.string.demo_host_center_text)));
+            list.add(new ProfileRoot(R.drawable.ic_host_request, getString(R.string.host_request)));
+        } else {
+            if (user.isAgency()) {
+                list.add(new ProfileRoot(R.drawable.agency, getString(R.string.agency_center_text)));
+            }
+
+            if (user.isHost()) {
+                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_center)));
+            }
+
+            if (!user.isAgency() && !user.isHost()) {
+                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_request)));
+            }
+        }
+
+        list.add(new ProfileRoot(R.drawable.vip, getString(R.string.become_vip)));
+        list.add(new ProfileRoot(R.drawable.wallet, getString(R.string.achievements)));
+
+        return list;
+
+    }
+
+
+    private List<ProfileRoot> getMyFeatureList() {
+        List<ProfileRoot> list = new ArrayList<>();
+        if (user == null) return list;
+
+        if (isDemoVersion) {
+            list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.offline_recharge)));
+        } else {
+            if (user.isCoinSeller()) {
+                list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.offline_recharge)));
+            }
+        }
+        list.add(new ProfileRoot(R.drawable.ic_my_post1s, getString(R.string.my_posts)));
+       // list.add(new ProfileRoot(R.drawable.ic_my_relitess, getString(R.string.my_relites)));
+        list.add(new ProfileRoot(R.drawable.ic_stores, getString(R.string.store)));
+        list.add(new ProfileRoot(R.drawable.ic_free_coins, getString(R.string.free_coins)));
+        list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_level)));
+        list.add(new ProfileRoot(R.drawable.settingnew, getString(R.string.settings)));
+
+
+        return list;
+    }
+
+
+    private void handleFeatureClick(String type) {
+        Log.d(TAG, "handleFeatureClick: "+user.getUniqueId());
+        Log.d(TAG, "handleFeatureClick: "+user.getId());
+        Log.d(TAG, "handleFeatureClick: "+user.getAgencyLoginString());
+        Log.d(TAG, "handleFeatureClick: "+user.getHostLoginString());
+        Log.d("handleFeatureClick", String.valueOf(user));
+
+        Log.d(TAG, "handleFeatureClick: "+"https://host.allme2.fun/host/?id="+user.getId());
+
+         if (type.equals("Agency Center")) {
+            String agencyUrl = user != null ? user.getAgencyLoginString() : null;
+
+            if (agencyUrl != null && !agencyUrl.trim().isEmpty()
+                    && !agencyUrl.equalsIgnoreCase("null")
+                    && !agencyUrl.toLowerCase().contains("invalid")) {
+
+                WebActivity.open(this, getString(R.string.demo_agency_center), agencyUrl, false);
+
+            } else {
+                Toast.makeText(this, "Agency not found", Toast.LENGTH_SHORT).show();
+            }
+        }
+        else if (type.equals("Host Center")) {
+            String hostUrl = user != null ? user.getHostLoginString() : null;
+
+            if (hostUrl != null && !hostUrl.trim().isEmpty()
+                    && !hostUrl.equalsIgnoreCase("null")
+                    && !hostUrl.toLowerCase().contains("invalid")) {
+
+                WebActivity.open(this, getString(R.string.demo_host_center_text), hostUrl, false);
+
+            } else {
+                Toast.makeText(this, "Host not found", Toast.LENGTH_SHORT).show();
+            }
+
+    } else if (type.equals("Agency Center")) {
+            WebActivity.open(this, getString(R.string.agency_center_text), user.getAgencyLoginString(), false);
+        } else if (type.equals("Host Center")) {
+            WebActivity.open(this, getString(R.string.host_center), user.getHostLoginString(), false);
+         } else if (type.equals("my_wallet")) {
+             startActivity(new Intent(this, MyWalletActivity.class));
+        } else if (type.equals("Offline Recharge")) {
+            startActivity(new Intent(this, SellerOfflineRechargeActivity.class));
+        } else if (type.equals("My Posts")) {
+            startActivity(new Intent(this, MyPostsActivity.class).putExtra(Const.DATA, new Gson().toJson(user)));
+        } else if (type.equals("My Relites")) {
+            startActivity(new Intent(this, MyRelitesActivity.class).putExtra(Const.DATA, new Gson().toJson(user)));
+        } else if (type.equals("Host Request")) {
+            startActivity(new Intent(this, HostRequestActivity.class));
+        } else if (type.equals("Store")) {
+            startActivity(new Intent(this, StoreActivity.class));
+        } else if (type.equals("Free Coins")) {
+            startActivity(new Intent(this, FreeDiamondsActivity.class));
+        } else if (type.equals("Become VIP")) {
+            startActivity(new Intent(this, VipPlanActivity.class));
+        } else if (type.equals("User Level")) {
+            startActivity(new Intent(this, MyLevelListActivity.class));
+         } else if (type.equals(getString(R.string.settings))) {
+             startActivity(new Intent(ProfileActivity.this, SettingActivity.class));
+        }else if (type.equals("Achievements")) {
+             Intent intent = new Intent(ProfileActivity.this, MyWalletActivity.class);
+             intent.putExtra("statusBtn", "2");
+             startActivity(intent);
+        }
+    }
+
+    private void setupRoleIndicators() {
+        binding.tvType.setVisibility(sessionManager.getUser().isAgency() ? View.VISIBLE : View.GONE);
+        binding.tvHostType.setVisibility(sessionManager.getUser().isHost() ? View.VISIBLE : View.GONE);
+        binding.tvVIPType.setVisibility(sessionManager.getUser().isIsVIP() ? View.VISIBLE : View.GONE);
+    }
+
+
+    private void initListeners() {
+        binding.ivBack.setOnClickListener(v -> onBackPressed());
+        binding.btnSetting.setOnClickListener(v -> startActivity(new Intent(this, SettingActivity.class)));
+        binding.btnEditProfile.setOnClickListener(v -> startActivity(new Intent(this, EditProfileActivity.class)));
+        binding.tvLevel.setOnClickListener(v -> startActivity(new Intent(this, MyLevelListActivity.class)));
+        binding.mypofile.setOnClickListener(v -> startActivity(new Intent(this, MyBadgesActivity.class)));
+        binding.layWallet.setOnClickListener(v -> startActivity(new Intent(this, MyWalletActivity.class)));
+        binding.lytBlock.setOnClickListener(v -> startActivity(new Intent(this, BlockedUserListActivity.class)));
+
+        binding.lytFollowers.setOnClickListener(v -> {
+            if (user != null) {
+                startActivity(new Intent(this, FollowersListActivity.class)
+                        .putExtra(Const.TYPE, 2)
+                        .putExtra(Const.USERID, user.getId()));
+            }
+        });
+
+        binding.lytFollowing.setOnClickListener(v -> {
+            if (user != null) {
+                startActivity(new Intent(this, FollowersListActivity.class)
+                        .putExtra(Const.TYPE, 1)
+                        .putExtra(Const.USERID, user.getId()));
+            }
+        });
+
+        binding.copy.setOnClickListener(v -> {
+            if (user != null && user.getUniqueId() != null) {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData clip = ClipData.newPlainText("", user.getUniqueId());
+                clipboard.setPrimaryClip(clip);
+                Toast.makeText(this, R.string.copied_successfully, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+
+    public static class ProfileViewModel extends ViewModel {
+        public final ObservableBoolean isLoading = new ObservableBoolean(true);
+    }
+}

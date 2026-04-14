@@ -1,0 +1,95 @@
+package com.live.luplive.utils;
+
+import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.util.AttributeSet;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.widget.RelativeLayout;
+
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.databinding.DataBindingUtil;
+
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
+import com.live.luplive.BuildConfig;
+import com.live.luplive.R;
+import com.live.luplive.databinding.ItemUserprofileImageviewBinding;
+
+public class UserProfileImageView extends RelativeLayout {
+
+    ItemUserprofileImageviewBinding binding;
+
+    public UserProfileImageView(Context context) {
+        super(context);
+        init();
+    }
+
+    public UserProfileImageView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        init(attrs);
+    }
+
+
+    public UserProfileImageView(Context context, AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
+        init(attrs);
+    }
+
+    public UserProfileImageView(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
+        super(context, attrs, defStyleAttr, defStyleRes);
+        init(attrs);
+    }
+
+    private void init(AttributeSet attrs) {
+        binding = DataBindingUtil.inflate(LayoutInflater.from(getContext()), R.layout.item_userprofile_imageview, null, false);
+        binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
+        addView(binding.getRoot());
+    }
+
+    private void init() {
+        binding = DataBindingUtil.inflate(LayoutInflater.from(getContext()), R.layout.item_userprofile_imageview, null, false);
+        addView(binding.getRoot());
+    }
+
+    public void setUserImage(String profileImage, String avatarFrame, int padding) {
+        if (binding != null) {
+            if (profileImage != null && !profileImage.isEmpty()) {
+                Glide.with(this).load(profileImage).placeholder(R.drawable.profile_placeholder).circleCrop().into(binding.imguser);
+            }
+            if (avatarFrame != null && !avatarFrame.isEmpty()) {
+                binding.imgvip.setVisibility(VISIBLE);
+                binding.imguser.setPadding(padding, padding, padding, padding);
+                binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.color.transparent));
+
+                Glide.with(this)
+                        .load(BuildConfig.BASE_URL + avatarFrame)
+                        .listener(new RequestListener<Drawable>() {
+                            @Override
+                            public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
+                                Log.d("Glide", "❌ Load failed: " + profileImage);
+                                binding.imgvip.setVisibility(GONE);
+                                return false;
+                            }
+
+                            @Override
+                            public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
+                                Log.d("Glide", "✅ Loaded from: " + dataSource.name()); // MEMORY, DISK, or REMOTE
+                                return false;
+                            }
+                        })
+                        .into(binding.imgvip);
+
+
+            } else {
+                binding.imgvip.setVisibility(GONE);
+                binding.imguser.setPadding(1, 1, 1, 1);
+                binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
+            }
+        }
+    }
+}
