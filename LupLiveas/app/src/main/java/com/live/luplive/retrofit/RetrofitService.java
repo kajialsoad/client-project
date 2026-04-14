@@ -30,6 +30,7 @@ import com.live.luplive.modelclass.ComplainRoot;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.GuestUsersListRoot;
 import com.live.luplive.modelclass.IpAddressRoot_e;
+import com.live.luplive.modelclass.LiveStatusRoot;
 import com.live.luplive.modelclass.MySvgaPurchaseModel;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.modelclass.UserRoot;
@@ -74,6 +75,9 @@ public interface RetrofitService {
 
     @GET("/setting")
     Call<SettingRoot> getSettings();
+
+    @GET("/setting/getLiveStatus")
+    Call<LiveStatusRoot> getLiveStatus();
 
     @POST("/user/loginSignup")
     Call<UserRoot> createUser(@Body JsonObject jsonObject);

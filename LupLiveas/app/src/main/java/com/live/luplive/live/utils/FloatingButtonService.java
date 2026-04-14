@@ -117,53 +117,18 @@ public class FloatingButtonService extends Service {
 
     private void handleMaximizeButtonClick() {
         try {
-            stopSelf();
-
             if (sessionManager == null) return;
 
             if (sessionManager.getIsAudioRoomBackground()) {
-                sessionManager.setIsAudioRoomExit(false);
-                JsonObject jsonObject = new JsonObject();
-                jsonObject.addProperty("userId", sessionManager.getUser().getId());
-                jsonObject.addProperty("liveUserMongoId", sessionManager.getLiveUserForBackground().getId());
-                jsonObject.addProperty("liveStreamingId", sessionManager.getLiveUserForBackground().getLiveStreamingId());
-
-                ((MainApplication) getApplication()).rtcEngine().setClientRole(Constants.CLIENT_ROLE_AUDIENCE);
-
-                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
-
-                sessionManager.saveBooleanValue("isHostKeep", false);
-
-                JSONObject jsonObject1 = new JSONObject();
-                try {
-                    jsonObject1.put("liveUserId", sessionManager.getLiveUserForBackground().getId());
-                    jsonObject1.put("liveStreamingId", sessionManager.getLiveUserForBackground().getLiveStreamingId());
-                } catch (JSONException e) {
-                    Log.e(TAG, "JSONException in maximizeBtn click", e);
+                // Closing the floating bubble only hides the UI. The room stays active.
+                removeFloatingView();
+                if (isMyServiceRunning()) {
+                    stopService(new Intent(this, FloatingButtonService.class));
                 }
-                MySocketManager.getInstance().getSocket().emit("audioLiveHostRemove", jsonObject1);
-
-                // Ensure the room is deactivated on the server when the host completely exits
-                JsonObject toggleObj = new JsonObject();
-                toggleObj.addProperty("liveUserId", sessionManager.getLiveUserForBackground().getId());
-                toggleObj.addProperty("isActive", false);
-                com.live.luplive.retrofit.RetrofitBuilder.create().toggleRoomStatus(toggleObj).enqueue(new retrofit2.Callback<com.live.luplive.modelclass.RestResponse>() {
-                    @Override
-                    public void onResponse(retrofit2.Call<com.live.luplive.modelclass.RestResponse> call, retrofit2.Response<com.live.luplive.modelclass.RestResponse> response) {
-                        Log.d(TAG, "Room status toggled to false from FloatingButtonService");
-                    }
-
-                    @Override
-                    public void onFailure(retrofit2.Call<com.live.luplive.modelclass.RestResponse> call, Throwable t) {
-                        Log.e(TAG, "Failed to toggle room status: " + t.getMessage());
-                    }
-                });
-
-                // ✅ FIX: Fully clear the background room data when host closes the bubble
-                sessionManager.setIsAudioRoomBackground(false);
-                sessionManager.saveLiveUserForBackground(null);
+                return;
             }
 
+            stopSelf();
             ((MainApplication) getApplication()).rtcEngine().leaveChannel();
 
             if (sessionManager.getIsUserBackgroundLive()) {

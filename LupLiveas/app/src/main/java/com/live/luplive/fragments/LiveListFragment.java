@@ -167,8 +167,8 @@ public class LiveListFragment extends BaseFragment {
                     15
             );
         }
-        // SILENT refresh to pick up newly started lives without shimmer
-        viewModel.refreshSilentlyIfStale();
+        // Force a foreground refresh so keep/quit/join changes appear immediately on Home.
+        viewModel.forceRefreshSilently();
 
         if (binding.shimmer.getVisibility() == View.VISIBLE) {
             binding.shimmer.startShimmer();

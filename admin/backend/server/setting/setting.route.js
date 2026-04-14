@@ -11,6 +11,7 @@ const checkAccessWithKey = require("../../checkAccess");
 
 // Public endpoint for mobile app - no authentication required
 router.get("/", SettingController.getSetting);
+router.get("/getLiveStatus", SettingController.getLiveStatus);
 
 router.get("/getGameSetting", checkAccessWithKey(), SettingController.getGameSetting);
 

@@ -34,6 +34,9 @@ public class SettingRoot {
         @SerializedName("isAppActive")
         private boolean isAppActive;
 
+        @SerializedName("isLiveEnabled")
+        private boolean isLiveEnabled = true;
+
         @SerializedName("callCharge")
         private double callCharge;
 
@@ -178,6 +181,9 @@ public class SettingRoot {
 
         public boolean isIsAppActive() {
             return isAppActive;
+        }
+        public boolean isLiveEnabled() {
+            return isLiveEnabled;
         }
         public List<Game> getGame() {
             return game;

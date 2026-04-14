@@ -132,6 +132,10 @@ public class LiveListViewModel extends ViewModel {
         }
     }
 
+    public void forceRefreshSilently() {
+        getData(false, true);
+    }
+
     private void fetchBlockedByUserData() {
         Call<BlockedUserResponse> call = RetrofitBuilder.create()
                 .getUsersWhoBlockedMe(sessionManager.getUser().getId());
@@ -186,6 +190,7 @@ public class LiveListViewModel extends ViewModel {
             if (!isLoadMore) liveUserList.clear();
             liveUserList.addAll(users);
             addFilteredFakeUsers();
+            mergeCurrentBackgroundHostRoom();
             noDataFound.set(false);
 
             // ✅ Set this based on result size
@@ -194,6 +199,7 @@ public class LiveListViewModel extends ViewModel {
             if (!isLoadMore) {
                 liveUserList.clear();
                 addFilteredFakeUsers();
+                mergeCurrentBackgroundHostRoom();
             }
             hasMoreData = false;
             noDataFound.set(liveUserList.isEmpty());
@@ -223,6 +229,35 @@ public class LiveListViewModel extends ViewModel {
             case "PkLive" -> user.isIsPkMode();
             default -> true; // "All"
         };
+    }
+
+    private void mergeCurrentBackgroundHostRoom() {
+        if (sessionManager == null || !sessionManager.getIsAudioRoomBackground()) return;
+
+        PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
+        if (backgroundRoom == null || !backgroundRoom.isAudio()) return;
+
+        boolean shouldShowInCurrentTab = switch (type) {
+            case "AudioLive", "All" -> true;
+            default -> false;
+        };
+        if (!shouldShowInCurrentTab) return;
+
+        liveUserList.removeIf(item -> isSameRoom(item, backgroundRoom));
+        liveUserList.add(0, backgroundRoom);
+    }
+
+    private boolean isSameRoom(@Nullable PkAudioLiveUserRoot.UsersItem first,
+                               @Nullable PkAudioLiveUserRoot.UsersItem second) {
+        if (first == null || second == null) return false;
+
+        if (first.getId() != null && second.getId() != null && first.getId().equals(second.getId())) {
+            return true;
+        }
+
+        return first.getLiveStreamingId() != null
+                && second.getLiveStreamingId() != null
+                && first.getLiveStreamingId().equals(second.getLiveStreamingId());
     }
 
     @Override

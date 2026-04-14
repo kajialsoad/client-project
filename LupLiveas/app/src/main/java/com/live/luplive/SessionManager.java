@@ -38,6 +38,7 @@ public class SessionManager {
 
     private static final String SEARCH_HISTORY = "searchhistry";
     private static final String KEY_BLOCKED_USERS = "KEY_BLOCKED_USERS";
+    private static final String KEY_GLOBAL_LIVE_ENABLED = "KEY_GLOBAL_LIVE_ENABLED";
 
 
     @SuppressLint("CommitPrefEdits")
@@ -85,6 +86,9 @@ public class SessionManager {
 
     public void saveSetting(SettingRoot.Setting setting) {
         editor.putString(Const.SETTING, new Gson().toJson(setting));
+        if (setting != null) {
+            editor.putBoolean(KEY_GLOBAL_LIVE_ENABLED, setting.isLiveEnabled());
+        }
         editor.apply();
     }
 
@@ -268,6 +272,15 @@ public class SessionManager {
 
     public boolean getIsUserBackgroundLive(){
         return pref.getBoolean("isUserBackgroundLive", false);
+    }
+
+    public void setGlobalLiveEnabled(boolean isLiveEnabled) {
+        editor.putBoolean(KEY_GLOBAL_LIVE_ENABLED, isLiveEnabled);
+        editor.apply();
+    }
+
+    public boolean isGlobalLiveEnabled() {
+        return pref.getBoolean(KEY_GLOBAL_LIVE_ENABLED, true);
     }
 
     public void saveUserAudioBgModel(PkAudioLiveUserRoot.UsersItem userAudioBgModel) {

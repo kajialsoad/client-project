@@ -184,12 +184,7 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
             }
          //   binding.ivAudioRoom.setVisibility(userDummy.isAudio() ? View.VISIBLE : View.GONE);
             
-            // For live rooms, host is always counted, so add 1 to the view count if backend returns 0
-            int displayViewCount = userDummy.getView();
-            if (displayViewCount == 0) {
-                displayViewCount = 1;
-            }
-            binding.tvViewCount.setText(String.valueOf(displayViewCount));
+            binding.tvViewCount.setText(String.valueOf(userDummy.getView()));
             
             if (userDummy.isAudio()) {
                 binding.tvName.setText(userDummy.getRoomName());
@@ -312,11 +307,7 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
                     .centerCrop()
                     .into(binding.ivPartyImage);
 
-            int displayViewCount = userDummy.getView();
-            if (displayViewCount == 0) {
-                displayViewCount = 1;
-            }
-            binding.tvViewCount.setText(String.valueOf(displayViewCount));
+            binding.tvViewCount.setText(String.valueOf(userDummy.getView()));
             
             binding.tvPartyDescription.setText((userDummy.getRoomWelcome() == null)
                     ? context.getString(R.string.welcome_to_the_party)

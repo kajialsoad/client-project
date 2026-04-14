@@ -611,7 +611,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         int count = viewerCount + 1; // Add 1 for the host
                         binding.tvViewUserCount.setText(String.valueOf(count));
                         Log.d(TAG, "views2 : " + jsonArray);
-                        binding.tvNoOneJoined.setVisibility(count > 1 ? View.GONE : View.VISIBLE);
+                        binding.tvNoOneJoined.setVisibility(count >= 1 ? View.GONE : View.VISIBLE);
 
                     } catch (JSONException e) {
                         Log.d(TAG, "207: ");
@@ -1137,6 +1137,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 public void onClickCancel() {
                     if (checkOverlayDisplayPermission()) {
                         sessionManager.saveBooleanValue("isHostKeep", true);
+                        setRoomActiveStatus(true, true);
                         startService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class).putExtra("image", sessionManager.getUser().getImage()));
                         finish();
                     } else {
@@ -1158,17 +1159,24 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     }
 
     private void setRoomActiveStatus(boolean isActive) {
+        setRoomActiveStatus(isActive, null);
+    }
+
+    private void setRoomActiveStatus(boolean isActive, @Nullable Boolean isHostExists) {
         if (liveUser == null) return;
         JsonObject jsonObject = new JsonObject();
         jsonObject.addProperty("liveUserId", liveUser.getId());
         jsonObject.addProperty("isActive", isActive);
+        if (isHostExists != null) {
+            jsonObject.addProperty("isHostExists", isHostExists);
+        }
 
         Call<RestResponse> call = RetrofitBuilder.create().toggleRoomStatus(jsonObject);
         call.enqueue(new Callback<RestResponse>() {
             @Override
             public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    Log.d(TAG, "Room status toggled to: " + isActive);
+                    Log.d(TAG, "Room status toggled to: " + isActive + " hostExists=" + isHostExists);
                 } else {
                     Log.d(TAG, "Failed to toggle room status, response error");
                 }
@@ -1194,10 +1202,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         if (rtcEngine() != null) {
             rtcEngine().leaveChannel();
         }
-        
-        // Ensure the room is deactivated on the server when the host completely exits
-        setRoomActiveStatus(false);
-        
+
         sessionManager.saveBooleanValue("isHostKeep", false);
         // ✅ FIX: Fully exiting — clear background data and hide the background button
         sessionManager.saveLiveUserForBackground(null);
@@ -1408,7 +1413,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         joinChannel();
         BaseActivity.STATUS_LIVE = true;
         startBroadcast();
-        setRoomActiveStatus(true); // Activate room when host joins
+        setRoomActiveStatus(true, true); // Activate room when host joins
         if (liveUser.getBackground() != null && !liveUser.getBackground().isEmpty()) {
             Log.d(TAG, "onCreate:  ====> " + liveUser.getBackground());
             Glide.with(HostLiveAudioActivity.this).load(liveUser.getBackground()).thumbnail(Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + liveUser.getBackground())).placeholder(R.drawable.default_bg_audioroom).into(binding.mainImg);
@@ -1418,7 +1423,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         binding.rvGift.setAdapter(giftReceiveAdapter);
         binding.tvViewUserCount.setText("1");
-        binding.tvNoOneJoined.setVisibility(View.VISIBLE);
+        binding.tvNoOneJoined.setVisibility(View.GONE);
 
         if (liveUser.getRoomWelcome() != null) {
             viewModel.liveStramCommentAdapter.addSingleComment(null);

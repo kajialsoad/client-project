@@ -48,6 +48,7 @@ import com.live.luplive.live.model.GiftRoot;
 import com.live.luplive.live.model.LiveStreamRoot;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ThemeRoot;
+import com.live.luplive.modelclass.LiveStatusRoot;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.post.model.PostRoot;
@@ -301,6 +302,8 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         makeOnlineUser();
         checkUserPlan();
 
+        applyLiveIconVisibility(sessionManager == null || sessionManager.isGlobalLiveEnabled());
+        refreshGlobalLiveStatus();
         binding.ivLive.setOnClickListener(view -> {
             startActivity(new Intent(this, GotoLiveActivity.class));
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
@@ -308,6 +311,31 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         });
 
         revealMainContentWhenReady(); // Fade in main content after loading
+    }
+
+    private void applyLiveIconVisibility(boolean isLiveEnabled) {
+        binding.ivLive.setVisibility(isLiveEnabled ? View.VISIBLE : View.GONE);
+        binding.ivLive.setEnabled(isLiveEnabled);
+    }
+
+    private void refreshGlobalLiveStatus() {
+        RetrofitBuilder.create().getLiveStatus().enqueue(new Callback<LiveStatusRoot>() {
+            @Override
+            public void onResponse(Call<LiveStatusRoot> call, Response<LiveStatusRoot> response) {
+                if (!response.isSuccessful() || response.body() == null || !response.body().isStatus()) {
+                    return;
+                }
+
+                boolean isLiveEnabled = response.body().isLiveEnabled();
+                sessionManager.setGlobalLiveEnabled(isLiveEnabled);
+                applyLiveIconVisibility(isLiveEnabled);
+            }
+
+            @Override
+            public void onFailure(Call<LiveStatusRoot> call, Throwable t) {
+                Log.d(TAG, "Failed to refresh global live status: " + t.getMessage());
+            }
+        });
     }
 
     private void handleBranchData() {
@@ -555,6 +583,9 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
         if (isPKRunning) binding.pkLayout.setVisibility(View.VISIBLE);
         else binding.pkLayout.setVisibility(View.GONE);
+
+        applyLiveIconVisibility(sessionManager == null || sessionManager.isGlobalLiveEnabled());
+        refreshGlobalLiveStatus();
 
         // Force stop ExoPlayer if not in Relites tab
         if (binding.viewpagerMain.getCurrentItem() != 2) {
