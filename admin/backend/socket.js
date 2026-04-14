@@ -98,11 +98,15 @@ io.on("connect", async (socket) => {
         liveStreamingId: data.liveStreamingId,
         liveUserId: data.liveUserId,
       },
-      { isHostExists: true },
+      { isHostExists: true, isActive: true },
       { new: true }
     );
 
     if (liveUserObj) {
+      const activeViewsCount = liveUserObj.view ? liveUserObj.view.filter(v => v.isAdd === true).length : 0;
+      io.emit("room_state_update", { liveUser: liveUserObj, action: "active" });
+      io.emit("update_participant_count", { liveStreamingId: liveUserObj.liveStreamingId, count: activeViewsCount + 1 });
+      
       setTimeout(() => {
         socket.emit("view", liveUserObj?.view, data);
         io.in(data.liveStreamingId).emit(
@@ -684,6 +688,9 @@ io.on("connect", async (socket) => {
       io.in(data.liveStreamingId).emit("view", _liveUser.view, data);
       io.in(data.liveStreamingId).emit("hostDetailsForAudience", liveUser[0]);
       io.in(data.liveStreamingId).emit("seat", liveUser[0], null);
+      
+      const activeViewsCount = _liveUser.view ? _liveUser.view.filter(v => v.isAdd === true).length : 0;
+      io.emit("update_participant_count", { liveStreamingId: data.liveStreamingId, count: activeViewsCount });
 
       //for calljoin
       const liveUserOfcalljoin = await LiveUser.aggregate([
@@ -734,6 +741,9 @@ io.on("connect", async (socket) => {
         updatedLiveUser.isActive = false;
         await updatedLiveUser.save();
         console.log("Room auto-deactivated because everyone left (lessView).");
+        io.emit("room_state_update", { liveUser: updatedLiveUser, action: "inactive" });
+      } else {
+        io.emit("update_participant_count", { liveStreamingId: data.liveStreamingId, count: activeViewsCount });
       }
     }
 
@@ -1673,6 +1683,9 @@ io.on("connect", async (socket) => {
         updatedLiveUser.isActive = false;
         await updatedLiveUser.save();
         console.log("Room auto-deactivated because host left and no viewers.");
+        io.emit("room_state_update", { liveUser: updatedLiveUser, action: "inactive" });
+      } else {
+        io.emit("update_participant_count", { liveStreamingId: updatedLiveUser.liveStreamingId, count: activeViewsCount });
       }
     }
 

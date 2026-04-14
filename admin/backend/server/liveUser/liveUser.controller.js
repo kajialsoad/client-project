@@ -45,7 +45,7 @@ const getActiveViewerCount = (liveUser) => {
 
 const getParticipantCount = (liveUser) => {
   const activeViewerCount = getActiveViewerCount(liveUser);
-  const hostCount = liveUser?.audio && liveUser?.isHostExists ? 1 : 0;
+  const hostCount = liveUser?.isHostExists ? 1 : 0;
   return activeViewerCount + hostCount;
 };
 
@@ -203,6 +203,10 @@ exports.liveStreamingCutByAdmin = async (req, res) => {
     liveUser.isActive = false;
     await liveUser.save();
 
+    if (global.io) {
+      global.io.emit("room_state_update", { liveUser, action: "inactive" });
+    }
+
     if (liveUser.liveStreamingId) {
       await LiveStreamingHistory.updateOne(
         { _id: liveUser.liveStreamingId },
@@ -339,12 +343,14 @@ exports.userIsLive = async (req, res) => {
 
     const userId = new mongoose.Types.ObjectId(req.body.userId);
 
+    const isAudioLive = req.body?.audio === true || req.body?.audio === "true";
+
     let [user, token, existsLiveUser, liveStreamingHistory] = await Promise.all([
       User.findById(userId),
       RtcTokenBuilder.buildTokenWithUid(settingJSON.agoraKey, settingJSON.agoraCertificate, req.body?.channel, uid, role, privilegeExpiredTs),
       LiveUser.findOne({ liveUserId: userId }),
       LiveStreamingHistory({
-        audio: req.body?.audio ? req.body?.audio : false,
+        audio: isAudioLive,
         userId: userId,
         momentStartTime: moment(new Date()).format("HH:mm:ss"),
         startTime: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
@@ -367,7 +373,7 @@ exports.userIsLive = async (req, res) => {
         await existsLiveUser.deleteOne();
       }
 
-      if (req.body.audio) {
+      if (isAudioLive) {
         console.log("come in exis");
 
         existsLiveUser.expiration_date = null;
@@ -377,7 +383,13 @@ exports.userIsLive = async (req, res) => {
         existsLiveUser.roomImage = req.file ? config?.baseURL + req?.file?.path : existsLiveUser.roomImage;
         existsLiveUser.privateCode = req?.body?.privateCode || existsLiveUser.privateCode;
         existsLiveUser.isPublic = req?.body?.isPublic || existsLiveUser.isPublic;
+        existsLiveUser.isHostExists = true;
+        existsLiveUser.isActive = true;
         await existsLiveUser.save();
+
+        if (global.io) {
+          global.io.emit("room_state_update", { liveUser: existsLiveUser, action: "active" });
+        }
 
         const viewsWithAddTrue = existsLiveUser.view.filter((view) => view.isAdd === true);
 
@@ -402,19 +414,17 @@ exports.userIsLive = async (req, res) => {
     createLiveUser.roomImage = req.file ? config?.baseURL + req?.file?.path : "";
     createLiveUser.background = req.body.background || createLiveUser.background;
     createLiveUser.isPublic = req.body.isPublic;
-    createLiveUser.audio = req.body?.audio ? req.body?.audio : false;
+    createLiveUser.audio = isAudioLive;
     createLiveUser.liveStreamingId = liveStreamingHistory._id;
     createLiveUser.agoraUID = req.body.agoraUID;
     createLiveUser.filter = req.body?.filter;
     
-    // Set isHostExists to true for audio rooms when created
-    if (req.body?.audio) {
-      createLiveUser.isHostExists = true;
-    }
+    // Set isHostExists to true when room is created
+    createLiveUser.isHostExists = true;
 
     createLiveUser.time = moment().add(1, "minutes").unix();
 
-    if (req?.body?.audio) {
+    if (isAudioLive) {
       console.log("Audio Live");
 
       createLiveUser.expiration_date = null;
@@ -428,6 +438,10 @@ exports.userIsLive = async (req, res) => {
 
     let LiveUserData;
     LiveUserData = await LiveUserFunction(createLiveUser, user);
+
+    if (global.io) {
+      global.io.emit("room_state_update", { liveUser: createLiveUser, action: "active" });
+    }
 
     res.status(200).json({
       status: true,
@@ -470,7 +484,7 @@ exports.userIsLive = async (req, res) => {
               isVIP: LiveUserData.isVIP,
               age: LiveUserData.age,
               liveStreamingId: LiveUserData.liveStreamingId,
-              view: String(0),
+              view: String(getParticipantCount(LiveUserData)),
             }),
             type: "LIVE",
           },
@@ -628,13 +642,18 @@ exports.getLiveUser = async (req, res) => {
           {
             $addFields: {
               view: {
-                $size: {
-                  $filter: {
-                    input: "$view",
-                    as: "item",
-                    cond: { $eq: ["$$item.isAdd", true] },
+                $add: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: "$view",
+                        as: "item",
+                        cond: { $eq: ["$$item.isAdd", true] },
+                      },
+                    },
                   },
-                },
+                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
+                ]
               },
               isFake: false,
               link: null,
@@ -761,13 +780,18 @@ exports.getLiveUser = async (req, res) => {
           {
             $addFields: {
               view: {
-                $size: {
-                  $filter: {
-                    input: "$view",
-                    as: "item",
-                    cond: { $eq: ["$$item.isAdd", true] },
+                $add: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: "$view",
+                        as: "item",
+                        cond: { $eq: ["$$item.isAdd", true] },
+                      },
+                    },
                   },
-                },
+                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
+                ]
               },
               isFake: false,
               link: null,
@@ -833,13 +857,18 @@ exports.getLiveUser = async (req, res) => {
           {
             $addFields: {
               view: {
-                $size: {
-                  $filter: {
-                    input: "$view",
-                    as: "item",
-                    cond: { $eq: ["$$item.isAdd", true] },
+                $add: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: "$view",
+                        as: "item",
+                        cond: { $eq: ["$$item.isAdd", true] },
+                      },
+                    },
                   },
-                },
+                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
+                ]
               },
               pkVideoArray: [],
               pkImageArray: [],
@@ -895,13 +924,18 @@ exports.getLiveUser = async (req, res) => {
           {
             $addFields: {
               view: {
-                $size: {
-                  $filter: {
-                    input: "$view",
-                    as: "item",
-                    cond: { $eq: ["$$item.isAdd", true] },
+                $add: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: "$view",
+                        as: "item",
+                        cond: { $eq: ["$$item.isAdd", true] },
+                      },
+                    },
                   },
-                },
+                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
+                ]
               },
               isFake: false,
               link: null,
@@ -962,13 +996,18 @@ exports.getLiveUser = async (req, res) => {
           {
             $addFields: {
               view: {
-                $size: {
-                  $filter: {
-                    input: "$view",
-                    as: "item",
-                    cond: { $eq: ["$$item.isAdd", true] },
+                $add: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: "$view",
+                        as: "item",
+                        cond: { $eq: ["$$item.isAdd", true] },
+                      },
+                    },
                   },
-                },
+                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
+                ]
               },
               pkVideoArray: [],
               pkImageArray: [],
