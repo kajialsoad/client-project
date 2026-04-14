@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+        android:orientation="vertical">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+            android:backgroundTint="#361544">
+
+            <TextView
+                style="@style/commonTextStyle"
+                android:layout_centerInParent="true"
+                android:textSize="@dimen/_14sdp"
+                android:padding="@dimen/_10sdp"
+                android:text="@string/report_this_user"
+                android:textColor="@color/pink" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnClose"
+                style="@style/closeButtonStyle"/>
+        </RelativeLayout>
+
+        <EditText
+            android:id="@+id/etDes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_20sdp"
+            android:background="@drawable/rectangle_et_bg"
+            android:fontFamily="@font/airbnb_cereal_medium"
+            android:gravity="start"
+            android:hint="@string/please_describe_your_issue_here"
+            android:minHeight="200dp"
+            android:padding="@dimen/_10sdp"
+            android:textColor="@color/textColor"
+            android:textColorHint="@color/hintColor"
+            android:textSize="14sp"
+            android:visibility="visible" />
+
+        <TextView
+            android:id="@+id/btnSubmit"
+            style="@style/commonButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_35sdp"
+            android:backgroundTint="@null"
+            android:gravity="center"
+            android:text="@string/submit" />
+    </androidx.appcompat.widget.LinearLayoutCompat>
+</layout>

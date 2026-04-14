@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        >
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/layAgency"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivAgency"
+                android:layout_width="@dimen/_45sdp"
+                android:layout_height="@dimen/_45sdp"
+                android:layout_gravity="center"
+                android:padding="@dimen/_7sdp"
+                android:src="@drawable/ic_agency_center" />
+
+            <TextView
+                android:id="@+id/tvAgency"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minLines="2"
+                android:layout_gravity="center"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:text="@string/demo_agency"
+                android:gravity="center_vertical"
+                android:layout_marginEnd="@dimen/_12sdp"
+                app:drawableTint="@color/gray_icon"
+                android:textColor="@color/gray_icon"
+                android:textSize="@dimen/_12sdp"
+                app:drawableEndCompat="@drawable/ic_next" />
+        </androidx.appcompat.widget.LinearLayoutCompat>
+    </LinearLayout>
+</layout>

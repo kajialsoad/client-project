@@ -5,6 +5,7 @@ const LiveStreamingHistory = require("../liveStreamingHistory/liveStreamingHisto
 const FansRanking = require("../fansRanking/fansRanking.model");
 const Wallet = require("../wallet/wallet.model");
 const Agency = require("../agency/agency.model");
+const Setting = require("../setting/setting.model");
 
 const mongoose = require("mongoose");
 const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
@@ -35,6 +36,17 @@ const LiveUserFunction = async (user, data) => {
 
   await user.save();
   return user;
+};
+
+const getActiveViewerCount = (liveUser) => {
+  if (!liveUser || !Array.isArray(liveUser.view)) return 0;
+  return liveUser.view.filter((viewer) => viewer?.isAdd === true).length;
+};
+
+const getParticipantCount = (liveUser) => {
+  const activeViewerCount = getActiveViewerCount(liveUser);
+  const hostCount = liveUser?.audio && liveUser?.isHostExists ? 1 : 0;
+  return activeViewerCount + hostCount;
 };
 
 exports.generateToken = async (req, res) => {
@@ -174,7 +186,16 @@ exports.liveStreamingCutByAdmin = async (req, res) => {
       return res.status(404).json({ status:false, message:"Live room not found" });
     }
 
-    await LiveUser.deleteOne({ _id: liveUserId });
+    const setting = await Setting.findOne();
+    if (setting) {
+      setting.isLiveEnabled = false;
+      await setting.save();
+      global.settingJSON = setting.toObject();
+    }
+
+    liveDoc.isActive = false;
+    liveDoc.isHostExists = false;
+    await liveDoc.save();
 
     if (liveDoc.liveStreamingId) {
       await LiveStreamingHistory.updateOne(
@@ -185,7 +206,7 @@ exports.liveStreamingCutByAdmin = async (req, res) => {
 
     res.json({
       status : true,
-      message: "Live streaming terminated by admin",
+      message: "Global live disabled and room ended by admin",
       liveId : liveUserId,
     });
   } catch (err) {
@@ -363,7 +384,7 @@ exports.userIsLive = async (req, res) => {
           message: "Success",
           liveUser: {
             ...existsLiveUser._doc,
-            view: viewsWithAddTrue?.length,
+            view: getParticipantCount(existsLiveUser),
           },
         });
       }
@@ -409,7 +430,7 @@ exports.userIsLive = async (req, res) => {
     res.status(200).json({
       status: true,
       message: "Success",
-      liveUser: { ...createLiveUser._doc, view: 0 },
+      liveUser: { ...createLiveUser._doc, view: getParticipantCount(createLiveUser) },
     });
 
     const followers = await Follower.find({
@@ -542,7 +563,6 @@ exports.getLiveUser = async (req, res) => {
               isActive: true,
               $or: [
                 { isHostExists: true }, // Show if host is in room (room creator = 1 person)
-                { seat: { $elemMatch: { userId: { $ne: null } } } }, // Show if any seat has user
                 { view: { $elemMatch: { isAdd: true } } } // Show if any viewer exists
               ],
             },
@@ -565,7 +585,7 @@ exports.getLiveUser = async (req, res) => {
           link: null,
           pkVideoArray: [],
           pkImageArray: [],
-          view: data.view.filter((item) => item.isAdd).length + (data.audio && data.isHostExists ? 1 : 0),
+          view: getParticipantCount(data),
         }));
       }
 
@@ -647,7 +667,6 @@ exports.getLiveUser = async (req, res) => {
               isActive: true, // Only show active audio rooms
               $or: [
                 { isHostExists: true }, // Show if host is in room (room creator = 1 person)
-                { seat: { $elemMatch: { userId: { $ne: null } } } }, // Show if any seat has user
                 { view: { $elemMatch: { isAdd: true } } } // Show if any viewer exists
               ],
             },
@@ -997,14 +1016,12 @@ exports.checkLive = async (req, res) => {
       return res.status(200).json({ status: false, message: "liveUser does not found." });
     }
 
-    const viewsWithAddTrue = liveUser?.view.filter((view) => view.isAdd === true);
-
     return res.status(200).json({
       status: true,
       message: "Success",
       liveUser: {
         ...liveUser._doc,
-        view: viewsWithAddTrue.length,
+        view: getParticipantCount(liveUser),
       },
     });
   } catch (error) {
@@ -1451,26 +1468,39 @@ exports.fetchAgencyReceivingRankings = async (req, res) => {
 // Toggle audio room active status
 exports.toggleRoomStatus = async (req, res) => {
   try {
-    const { liveUserId, isActive } = req.body;
+    const { liveUserId, isActive, isHostExists } = req.body;
 
     if (!liveUserId) {
       return res.status(200).json({ status: false, message: "liveUserId is required!" });
     }
 
-    const liveUser = await LiveUser.findOne({ liveUserId });
+    const lookupConditions = [];
+    if (mongoose.Types.ObjectId.isValid(liveUserId)) {
+      const objectId = new mongoose.Types.ObjectId(liveUserId);
+      lookupConditions.push({ _id: objectId }, { liveUserId: objectId });
+    }
+
+    const liveUser = await LiveUser.findOne(
+      lookupConditions.length > 0 ? { $or: lookupConditions } : { liveUserId }
+    );
 
     if (!liveUser) {
       return res.status(200).json({ status: false, message: "Audio room not found!" });
     }
 
-    // Update isActive status
     liveUser.isActive = isActive !== undefined ? isActive : !liveUser.isActive;
+    if (typeof isHostExists === "boolean") {
+      liveUser.isHostExists = isHostExists;
+    }
     await liveUser.save();
 
     return res.status(200).json({
       status: true,
       message: `Room ${liveUser.isActive ? 'activated' : 'deactivated'} successfully!`,
-      liveUser
+      liveUser: {
+        ...liveUser._doc,
+        view: getParticipantCount(liveUser),
+      }
     });
   } catch (error) {
     console.log(error);

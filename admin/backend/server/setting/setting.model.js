@@ -62,6 +62,7 @@ const settingSchema = new mongoose.Schema(
 
     isFake: { type: Boolean, default: false },
     isAppActive: { type: Boolean, default: true },
+    isLiveEnabled: { type: Boolean, default: true },
     version: { type: Number, default: 1 },
     paymentGateway: { type: Array, default: [] },
     freeDiamondForAd: { type: Number, default: 20 },

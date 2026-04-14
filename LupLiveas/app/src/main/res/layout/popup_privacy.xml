@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center">
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:elevation="5dp"
+            app:cardBackgroundColor="@color/bottomSheetColor"
+            app:cardCornerRadius="30dp"
+            app:cardUseCompatPadding="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="@dimen/_10sdp">
+
+                <TextView
+                    android:id="@+id/tvName"
+                    style="@style/commonPopupTitleStyle"
+                    android:text="@string/privacy_policy_text" />
+
+                <TextView
+                    android:id="@+id/textview"
+                    style="@style/commonPopupTextStyle"
+                    android:lineSpacingExtra="@dimen/_1sdp"
+                    android:text="@string/privacy_policy"
+                    android:textSize="@dimen/_9sdp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:layout_marginHorizontal="@dimen/_5sdp"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatCheckBox
+                        android:id="@+id/checkbox"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/white"
+                        android:drawableTint="@color/white" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:text="@string/accept_privacy_policy"
+                        android:textColor="@color/textColor"
+                        android:textSize="@dimen/_9sdp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="@dimen/_10sdp"
+                    android:orientation="vertical">
+
+                    <include layout="@layout/custom_line_view" />
+
+                    <TextView
+                        android:id="@+id/tvContinue"
+                        style="@style/commonPopupButtonStyle"
+                        android:text="@string/accept"
+                        android:textColor="@color/pink" />
+
+                    <include layout="@layout/custom_line_view" />
+
+                    <TextView
+                        android:id="@+id/tvCancel"
+                        style="@style/commonPopupButtonStyle"
+                        android:text="@string/deny"
+                        android:textColor="@color/hintColor" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/pd"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:layout_centerInParent="true"
+            android:visibility="gone"
+            app:lottie_autoPlay="true"
+            app:lottie_loop="true"
+            app:lottie_rawRes="@raw/all_in_one_loader"
+            app:lottie_speed="2.5" />
+    </RelativeLayout>
+</layout>

@@ -1,0 +1,268 @@
+package com.live.luplive.modelclass;
+
+import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.databinding.ObservableBoolean;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import com.live.luplive.SessionManager;
+import com.live.luplive.live.adapter.LiveListAdapter;
+import com.live.luplive.live.model.BlockedUserResponse;
+import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.retrofit.Const;
+import com.live.luplive.retrofit.RetrofitBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class LiveListViewModel extends ViewModel {
+
+    private static final String TAG = "LiveListViewModel";
+    private boolean isLoading = false;
+    private boolean hasMoreData = true;
+    private long lastLoadedAt = 0L;
+    private static final long FOREGROUND_REFRESH_WINDOW_MS = 10_000L; // 10s; tweak as needed
+
+    public ObservableBoolean noDataFound = new ObservableBoolean(false);
+    public ObservableBoolean isFirstTimeLoading = new ObservableBoolean(false);
+    public MutableLiveData<Boolean> isLoadingComplete = new MutableLiveData<>();
+    public final LiveListAdapter liveListAdapter = new LiveListAdapter(LiveListAdapter.LIVE_LIST_MODE);
+
+    private final List<PkAudioLiveUserRoot.UsersItem> liveUserList = new ArrayList<>();
+    private int start = 0;
+    private SessionManager sessionManager;
+    private String type = "All";
+
+    private final List<String> blockedUserIds = new ArrayList<>();
+    public List<String> getBlockedUserIds() {
+        return blockedUserIds;
+    }
+
+    public boolean isLoading() {
+        return isLoading;
+    }
+
+    public boolean hasMoreData() {
+        return hasMoreData;
+    }
+
+    public void init(@NonNull Context context, @Nullable String type) {
+        this.sessionManager = new SessionManager(context);
+        this.type = type != null ? type : "All";
+    }
+
+    public void getData(boolean isLoadMore) {
+        getData(isLoadMore, false);
+    }
+
+    public void getData(boolean isLoadMore, boolean silent) {
+        if (isLoading || (isLoadMore && !hasMoreData)) {
+            Log.d("PreloadTest", "Skipping load: isLoading=" + isLoading + ", hasMoreData=" + hasMoreData);
+            if (!isLoadMore && !silent) {
+                isFirstTimeLoading.set(false);
+            }
+            isLoadingComplete.postValue(true);
+            return;
+        }
+
+        if (!isLoadMore) {
+            if (!silent) {
+                // FIRST load (show shimmer path controlled in Fragment)
+                noDataFound.set(false);
+                resetPagination();
+                fetchBlockedByUserData();
+            } else {
+                // SILENT foreground refresh: keep list, keep pagination cursor at 0
+                start = 0;
+                hasMoreData = true;
+            }
+        } else {
+            start += Const.LIMIT;
+        }
+
+        Log.d("PreloadTest", "Fetching data. isLoadMore = " + isLoadMore + ", start = " + start);
+
+        isLoading = true;
+        updateAdapterMode(type);
+
+        Call<PkAudioLiveUserRoot> call = RetrofitBuilder.create()
+                .getLiveUsersList(sessionManager.getUser().getId(), type, "", start, Const.LIMIT);
+
+        call.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<PkAudioLiveUserRoot> call,
+                                   @NonNull Response<PkAudioLiveUserRoot> response) {
+                isFirstTimeLoading.set(false);
+                isLoadingComplete.postValue(true);
+                isLoading = false;
+
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    List<PkAudioLiveUserRoot.UsersItem> users = response.body().getUsers();
+                    handleUsersResponse(users, isLoadMore);
+
+                    // ADD: mark last successful load to prevent refresh spam on every onResume()
+                    lastLoadedAt = System.currentTimeMillis();
+                } else {
+                    Log.w(TAG, "Unsuccessful response or invalid data: " + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<PkAudioLiveUserRoot> call, @NonNull Throwable t) {
+                Log.e(TAG, "Data fetch failed", t);
+                isFirstTimeLoading.set(false);
+                isLoadingComplete.postValue(true);
+                isLoading = false;
+            }
+        });
+    }
+
+    public void refreshSilentlyIfStale() {
+        long now = System.currentTimeMillis();
+        if (now - lastLoadedAt >= FOREGROUND_REFRESH_WINDOW_MS) {
+            getData(false,true);
+        }
+    }
+
+    public void forceRefreshSilently() {
+        getData(false, true);
+    }
+
+    private void fetchBlockedByUserData() {
+        Call<BlockedUserResponse> call = RetrofitBuilder.create()
+                .getUsersWhoBlockedMe(sessionManager.getUser().getId());
+
+        call.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<BlockedUserResponse> call, @NonNull Response<BlockedUserResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    List<BlockedUserResponse.BlockedByUsersItem> blockedUsers = response.body().getBlockedByUsers();
+                    List<String> tempBlockedIds = new ArrayList<>();
+                    for (BlockedUserResponse.BlockedByUsersItem blockedUser : blockedUsers) {
+                        if (blockedUser != null && blockedUser.getUserId() != null) {
+                            tempBlockedIds.add(blockedUser.getUserId().getId());
+                        }
+                    }
+                    blockedUserIds.clear();
+                    blockedUserIds.addAll(tempBlockedIds);
+                    sessionManager.setBlockedUserIds(tempBlockedIds);
+
+                    Log.d(TAG, "Blocked user IDs updated: " + blockedUserIds);
+                } else {
+                    Log.e(TAG, "Failed to fetch blocked users: " + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<BlockedUserResponse> call, @NonNull Throwable t) {
+                Log.e(TAG, "Error fetching blocked users", t);
+            }
+        });
+    }
+
+    private void resetPagination() {
+        isFirstTimeLoading.set(true);
+        start = 0;
+        hasMoreData = true;
+        liveUserList.clear();
+//        liveListAdapter.submitList(new ArrayList<>());
+    }
+
+    private void updateAdapterMode(String type) {
+        switch (type) {
+            case "AudioLive" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
+            default -> liveListAdapter.updateViewMode(LiveListAdapter.LIVE_LIST_MODE);
+        }
+    }
+
+    private void handleUsersResponse(@Nullable List<PkAudioLiveUserRoot.UsersItem> users, boolean isLoadMore) {
+        if (users != null && !users.isEmpty()) {
+            Log.d(TAG, "Adapter list submitted. Count= ==>" + liveListAdapter.getItemCount());
+
+            if (!isLoadMore) liveUserList.clear();
+            liveUserList.addAll(users);
+            addFilteredFakeUsers();
+            mergeCurrentBackgroundHostRoom();
+            noDataFound.set(false);
+
+            // ✅ Set this based on result size
+            hasMoreData = users.size() >= Const.LIMIT;
+        } else {
+            if (!isLoadMore) {
+                liveUserList.clear();
+                addFilteredFakeUsers();
+                mergeCurrentBackgroundHostRoom();
+            }
+            hasMoreData = false;
+            noDataFound.set(liveUserList.isEmpty());
+        }
+
+        liveListAdapter.submitList(new ArrayList<>(liveUserList));
+
+        Log.d(TAG, "Adapter getItemCount AFTER submit = ==>" + liveListAdapter.getItemCount());
+    }
+
+    private void addFilteredFakeUsers() {
+        List<PkAudioLiveUserRoot.UsersItem> fakeList = sessionManager.getShuffledFakeLiveList();
+
+        if (fakeList == null || fakeList.isEmpty()) return;
+
+        for (PkAudioLiveUserRoot.UsersItem fake : fakeList) {
+            if (shouldIncludeFakeUser(fake)) {
+                liveUserList.add(fake);
+            }
+        }
+    }
+
+    private boolean shouldIncludeFakeUser(PkAudioLiveUserRoot.UsersItem user) {
+        return switch (type) {
+            case "NormalLive" -> !user.isAudio() && !user.isIsPkMode();
+            case "AudioLive" -> user.isAudio();
+            case "PkLive" -> user.isIsPkMode();
+            default -> true; // "All"
+        };
+    }
+
+    private void mergeCurrentBackgroundHostRoom() {
+        if (sessionManager == null || !sessionManager.getIsAudioRoomBackground()) return;
+
+        PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
+        if (backgroundRoom == null || !backgroundRoom.isAudio()) return;
+
+        boolean shouldShowInCurrentTab = switch (type) {
+            case "AudioLive", "All" -> true;
+            default -> false;
+        };
+        if (!shouldShowInCurrentTab) return;
+
+        liveUserList.removeIf(item -> isSameRoom(item, backgroundRoom));
+        liveUserList.add(0, backgroundRoom);
+    }
+
+    private boolean isSameRoom(@Nullable PkAudioLiveUserRoot.UsersItem first,
+                               @Nullable PkAudioLiveUserRoot.UsersItem second) {
+        if (first == null || second == null) return false;
+
+        if (first.getId() != null && second.getId() != null && first.getId().equals(second.getId())) {
+            return true;
+        }
+
+        return first.getLiveStreamingId() != null
+                && second.getLiveStreamingId() != null
+                && first.getLiveStreamingId().equals(second.getLiveStreamingId());
+    }
+
+    @Override
+    protected void onCleared() {
+        liveListAdapter.submitList(new ArrayList<>());
+        super.onCleared();
+    }
+}

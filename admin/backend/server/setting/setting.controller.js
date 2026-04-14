@@ -13,6 +13,20 @@ exports.getSetting = async (req, res) => {
   }
 };
 
+exports.getLiveStatus = async (req, res) => {
+  try {
+    const isLiveEnabled = global.settingJSON?.isLiveEnabled !== false;
+    return res.status(200).send({
+      status: true,
+      message: "Success",
+      isLiveEnabled,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).send({ status: false, message: "Internal server error" || error });
+  }
+};
+
 // update the setting data
 exports.update = async (req, res) => {
   try {
@@ -63,6 +77,9 @@ exports.update = async (req, res) => {
 
     setting.locationApiKey = req.body.locationApiKey ? req.body.locationApiKey : setting.locationApiKey;
     setting.callReceiverPercent = req.body.callReceiverPercent ? req.body.callReceiverPercent : setting.callReceiverPercent;
+    if (req.body.isLiveEnabled !== undefined) {
+      setting.isLiveEnabled = req.body.isLiveEnabled === true || req.body.isLiveEnabled === "true";
+    }
 
     setting.agencyCommission = req.body.agencyCommission ? req.body.agencyCommission : setting.agencyCommission;
     setting.minRcoinForCashOutAgency = req.body?.minRcoinForCashOutAgency ? parseInt(req.body?.minRcoinForCashOutAgency) : setting.minRcoinForCashOutAgency;

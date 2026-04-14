@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+
+    </data>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bottomSheetColor"
+        tools:context=".postDummies.FeedGridActivity">
+
+        <RelativeLayout
+            android:id="@+id/topLayout"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_210sdp"
+            android:background="@drawable/level_mask_bg"
+            android:elevation="0dp"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/_35sdp"
+            android:paddingBottom="@dimen/_10sdp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                style="@style/toolBarBackImageStyle"
+                android:onClick="onClickBack" />
+
+            <TextView
+                android:id="@+id/tvTitle"
+                style="@style/toolBarTextStyle"
+                android:text="@string/your_level" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/tvTitle"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/myLevelImage"
+                    android:layout_width="@dimen/_60sdp"
+                    android:layout_height="@dimen/_60sdp"
+                    android:layout_marginTop="@dimen/_10sdp" />
+
+                <TextView
+                    android:id="@+id/tvMyLevel"
+                    style="@style/commonTextStyle"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:background="@drawable/bg_5dp"
+                    android:backgroundTint="@color/whiteColor"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:paddingHorizontal="@dimen/_10sdp"
+                    android:paddingVertical="@dimen/_3sdp"
+                    android:text="Level 1"
+                    android:textColor="#8515B6"
+                    android:textSize="@dimen/_12sdp" />
+
+                <TextView
+                    android:id="@+id/tvSpentCoin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_5dp"
+                    android:backgroundTint="@color/blackColor30"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:paddingHorizontal="@dimen/_5sdp"
+                    android:paddingVertical="@dimen/_3sdp"
+                    android:text="You’ve spent 0 Rcoins"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/topLayout"
+            android:layout_marginTop="-20dp"
+            android:background="@drawable/bg_bottom_sheet_top_corner_radius">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvFeed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="@dimen/_8sdp"
+                android:orientation="vertical"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:listitem="@layout/item_level" />
+
+            <com.facebook.shimmer.ShimmerFrameLayout
+                android:id="@+id/shimmer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginVertical="@dimen/_8sdp"
+                app:shimmer_base_color="@color/shimmerColor"
+                app:shimmer_colored="false"
+                app:shimmer_highlight_color="@color/white"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="visible"
+                    android:orientation="vertical">
+
+                    <include layout="@layout/shimmer_item_level" />
+
+                    <include layout="@layout/shimmer_item_level" />
+
+                    <include layout="@layout/shimmer_item_level" />
+
+                    <include layout="@layout/shimmer_item_level" />
+
+                    <include layout="@layout/shimmer_item_level" />
+
+                    <include layout="@layout/shimmer_item_level" />
+
+                    <include layout="@layout/shimmer_item_level" />
+                </LinearLayout>
+            </com.facebook.shimmer.ShimmerFrameLayout>
+        </RelativeLayout>
+
+        <include layout="@layout/layout_no_internet" />
+    </RelativeLayout>
+</layout>

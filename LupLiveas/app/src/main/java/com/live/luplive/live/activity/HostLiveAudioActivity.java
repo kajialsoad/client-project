@@ -1,0 +1,3008 @@
+package com.live.luplive.live.activity;
+
+import  static android.provider.MediaStore.MediaColumns.DATA;
+import static android.view.View.GONE;
+import static android.view.View.VISIBLE;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.drawable.Drawable;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.util.Log;
+import android.view.View;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.widget.ImageView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresPermission;
+import androidx.core.content.ContextCompat;
+import androidx.core.app.ActivityCompat;
+import androidx.databinding.DataBindingUtil;
+import androidx.lifecycle.ViewModelProviders;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.load.resource.bitmap.CenterCrop;
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
+import com.bumptech.glide.load.resource.gif.GifDrawable;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.request.target.Target;
+import com.live.luplive.AudioRouteManager;
+import com.live.luplive.BuildConfig;
+import com.live.luplive.MainApplication;
+import com.live.luplive.R;
+import com.live.luplive.RayziUtils;
+import com.live.luplive.SessionManager;
+import com.live.luplive.activity.BaseActivity;
+import com.live.luplive.agora.AgoraBaseActivity;
+import com.live.luplive.agora.RtcStatsView;
+import com.live.luplive.agora.stats.RemoteStatsData;
+import com.live.luplive.agora.stats.StatsData;
+import com.live.luplive.agora.token.RtcTokenBuilderSample;
+import com.live.luplive.bottomsheets.BottomSheetOptions;
+import com.live.luplive.live.adapter.MusicAdapter;
+import com.live.luplive.live.adapter.AddedMusicAdapter;
+import com.live.luplive.live.model.MusicModel;
+import android.provider.MediaStore;
+import android.database.Cursor;
+import java.util.concurrent.TimeUnit;
+import androidx.appcompat.widget.SearchView;
+import android.app.Dialog;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.Color;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import android.widget.TextView;
+import com.live.luplive.databinding.ActivityHostLiveAudioBinding;
+import com.live.luplive.databinding.BottomSheetAudioroomSettingsBinding;
+import com.live.luplive.databinding.BottomSheetOnlineProfileBinding;
+import com.live.luplive.live.adapter.GiftReceiveAdapter;
+import com.live.luplive.live.adapter.SeatAdapter;
+import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomChangePasscode;
+import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomName;
+import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomSetting;
+import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomWelcomeMsg;
+import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomWheatMode;
+import com.live.luplive.live.bottomsheet.BottomSheetBannedList;
+import com.live.luplive.live.bottomsheet.BottomSheetGameCasino;
+import com.live.luplive.live.bottomsheet.BottomSheetGameList;
+import com.live.luplive.live.bottomsheet.BottomSheetGameTeenPatti;
+import com.live.luplive.live.bottomsheet.BottomSheetHostMic;
+import com.live.luplive.live.bottomsheet.BottomSheetReactions;
+import com.live.luplive.live.bottomsheet.BottomSheetViewersUserProfile;
+import com.live.luplive.live.bottomsheet.BottomSheetViewersUsers;
+import com.live.luplive.live.bottomsheet.DialogGame;
+import com.live.luplive.live.bottomsheet.UserProfileBottomSheet;
+import com.live.luplive.live.fragment.EmojiBottomSheetFragment;
+import com.live.luplive.live.model.GiftRoot;
+import com.live.luplive.live.model.LiveStramComment;
+import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.live.model.ReactionsViewModel;
+import com.live.luplive.live.utils.FloatingButtonService;
+import com.live.luplive.live.utils.HostAPICall;
+import com.live.luplive.live.utils.UserSelectableClass;
+import com.live.luplive.live.viewModel.EmojiSheetViewModel;
+import com.live.luplive.live.viewModel.HostLiveViewModel;
+import com.live.luplive.modelclass.GuestProfileRoot;
+import com.live.luplive.modelclass.RestResponse;
+import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.popups.PopupBuilder;
+import com.live.luplive.retrofit.Const;
+import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.socket.AudioRoomHandler;
+import com.live.luplive.socket.MySocketManager;
+import com.live.luplive.socket.SocketConnectHandler;
+import com.live.luplive.utils.SvgaCacheManager;
+import com.live.luplive.viewModel.ViewModelFactory;
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.opensource.svgaplayer.SVGADrawable;
+import com.opensource.svgaplayer.SVGADynamicEntity;
+import com.opensource.svgaplayer.SVGAImageView;
+import com.opensource.svgaplayer.SVGAParser;
+import com.opensource.svgaplayer.SVGAVideoEntity;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Queue;
+import java.util.stream.Collectors;
+
+import io.agora.rtc2.Constants;
+import io.agora.rtc2.IRtcEngineEventHandler;
+import io.branch.indexing.BranchUniversalObject;
+import io.branch.referral.util.ContentMetadata;
+import io.branch.referral.util.LinkProperties;
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class HostLiveAudioActivity extends AgoraBaseActivity {
+
+    public static final String TAG = "HostLiveAudioActivity";
+    private static final int REQUEST_CODE_PICK_IMAGE = 1001;
+    ActivityHostLiveAudioBinding binding;
+    SessionManager sessionManager;
+    JSONArray jsonArray;
+    JSONArray finalArray;
+    SeatAdapter seatAdapter;
+    private AudioRouteManager audioRouteManager;
+    private TextToSpeech textToSpeech;
+    GridLayoutManager gridLayoutManager;
+    JSONArray blockedUsersList = new JSONArray();
+    UserProfileBottomSheet userProfileBottomSheet;
+    long animationDurationMillis;
+    EmojiBottomSheetFragment emojiBottomsheetFragment;
+    List<PkAudioLiveUserRoot.UsersItem.SeatItem> bookedSeatItemList = new ArrayList<>();
+    List<GiftRoot.GiftItem> giftList = new ArrayList<>();
+    GiftReceiveAdapter giftReceiveAdapter;
+
+    private final ReactionRunner hostReaction = new ReactionRunner();
+    private final ReactionRunner seatReaction = new ReactionRunner();
+
+    int uuid;
+    int selfPosition = 0;
+    private int userListPosition = 0;
+    private int viewerCount = 0; // Number of viewers currently in the room
+    private HostLiveViewModel viewModel;
+    private EmojiSheetViewModel giftViewModel;
+    private PkAudioLiveUserRoot.UsersItem liveUser;
+    int coin;
+    HostAPICall hostAPICall;
+    JSONArray blockUserList = new JSONArray();
+
+    private RtcStatsView rtcStatsView;
+    private BottomSheetReactions bottomSheetReactions;
+    private String picturePath;
+
+    private Queue<JSONObject> giftQueue = new LinkedList<>();
+    private boolean isGiftDisplaying = false;
+    long timeStamp;
+    
+    // Music player variables
+    private List<MusicModel> addedMusicList = new ArrayList<>();
+    private String currentPlayingMusicId = "";
+    private String currentPlayingMusicName = "";
+    private boolean isMusicPaused = false;
+    
+    SocketConnectHandler socketConnectHandler = new SocketConnectHandler() {
+        @Override
+        public void onConnect() {
+
+        }
+
+        @Override
+        public void onDisconnect() {
+
+        }
+
+        @Override
+        public void onReconnecting() {
+
+        }
+
+        @Override
+        public void onReconnected(Object[] args) {
+            Log.d(TAG, "onReconnected: " + args[0].toString());
+            JSONObject jsonObject = new JSONObject();
+            try {
+                jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.put("userId", sessionManager.getUser().getId());
+                MySocketManager.getInstance().getSocket().emit(Const.LIVE_REJOIN, jsonObject);
+            } catch (JSONException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    };
+    private PkAudioLiveUserRoot.UsersItem.SeatItem viewerListItem = null;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickMedia =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) {
+                    handleImageSelection(uri);
+                } else {
+                    Toast.makeText(this, getString(R.string.no_image_selected), Toast.LENGTH_SHORT).show();
+                }
+            });
+
+    private void handleImageSelection(Uri uri) {
+        Glide.with(this).load(uri).into(binding.imgProfile);
+
+        try {
+            File file = new File(RayziUtils.getPathFromUri(this, uri));
+            if (!file.exists()) return;
+
+            RequestBody requestFile = RequestBody.create(MediaType.parse(getContentResolver().getType(uri)), file);
+            MultipartBody.Part body = MultipartBody.Part.createFormData("roomImage", file.getName(), requestFile);
+
+            RequestBody liveUserIdBody = RequestBody.create(MediaType.parse("text/plain"), liveUser.getLiveUserId());
+
+            HashMap<String, RequestBody> map = new HashMap<>();
+            map.put("liveUserId", liveUserIdBody);
+
+            Call<RestResponse> call = RetrofitBuilder.create().updateRoomImage(map, body);
+            call.enqueue(new Callback<>() {
+                @Override
+                public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.room_image_updated), Toast.LENGTH_SHORT).show();
+                        Log.d(TAG, "Room image updated successfully.");
+                    } else {
+                        Log.w(TAG, "Failed to update room image: " + (response.body() != null ? response.body().getMessage() : "No message"));
+                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.update_failed), Toast.LENGTH_SHORT).show();
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<RestResponse> call, Throwable t) {
+                    Log.e(TAG, "Error updating room image", t);
+                    Toast.makeText(HostLiveAudioActivity.this, getString(R.string.upload_failed), Toast.LENGTH_SHORT).show();
+                }
+            });
+
+        } catch (Exception e) {
+            Log.d(TAG, "handleImageSelection: " + e.getMessage());
+        }
+    }
+
+    AudioRoomHandler audioRoomHandler = new AudioRoomHandler() {
+        @Override
+        public void onTotalRoomCoins(Object[] args) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Log.d(TAG, "onTotalRoomCoins: =================>>>>> " + args[0].toString());
+                    binding.tvRcoins.setText(args[0].toString());
+                }
+            });
+        }
+
+        @Override
+        public void onAudioLiveHostRemove(Object[] args) {
+
+        }
+
+        @Override
+        public void onHostEnter(Object[] args) {
+        }
+
+        @Override
+        public void onLiveEndByEnd(Object[] args) {
+            if (args[0] != null) {
+                runOnUiThread(() -> {
+
+                    removeRtcVideo(0, true);
+
+                    JSONObject jsonObject = new JSONObject();
+                    try {
+                        jsonObject.put("liveRoom", liveUser.getLiveStreamingId());
+                        jsonObject.put("liveHostRoom", sessionManager.getUser().getId());
+                    } catch (JSONException e) {
+                        throw new RuntimeException(e);
+                    }
+
+                    MySocketManager.getInstance().getSocket().emit("liveHostEnd", jsonObject);
+                    PopupBuilder popupBuilder = new PopupBuilder(HostLiveAudioActivity.this);
+                    popupBuilder.showLiveEndPopup(getString(R.string.your_live_session_end_by_admin_text), getString(R.string.dismiss), () -> {
+
+                        startActivity(new Intent(HostLiveAudioActivity.this, LiveSummaryActivity.class).putExtra(Const.DATA, liveUser.getLiveStreamingId()));
+                        finish();
+                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.end_live_video), Toast.LENGTH_SHORT).show();
+                        Log.d(TAG, "liveEndByEnd: liveEndByEnd" + args[0].toString());
+
+                    });
+
+                });
+            }
+
+        }
+
+        @Override
+        public void onUserCoinUpdate(Object[] args) {
+            if (args[0] != null) {
+                runOnUiThread(() -> {
+                    UserRoot.User user = sessionManager.getUser();
+                    user.setDiamond(Integer.parseInt(args[0].toString()));
+                    sessionManager.saveUser(user);
+                });
+            }
+        }
+
+        @Override
+        public void onComment(Object[] args) {
+            if (args[0] != null) {
+                Log.d(TAG, "onComment: " + args[0].toString());
+                runOnUiThread(() -> {
+                    String data = args[0].toString();
+                    if (!data.isEmpty()) {
+                        LiveStramComment liveStramComment = new Gson().fromJson(data.toString(), LiveStramComment.class);
+                        if (liveStramComment != null) {
+                            viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
+                            scrollAdapterLogic();
+                        }
+                    }
+                });
+            }
+        }
+
+
+        @Override
+        public void onGift(Object[] args) {
+
+            runOnUiThread(() -> {
+                if (args.length > 0 && args[0] != null) {
+                    String data = args[0].toString();
+                    Log.d(TAG, "onGift: 0 =================>>>>> " + args[0]);
+                    try {
+                        JSONObject jsonObject = new JSONObject(data);
+                        if (jsonObject.get("gift") != null) {
+                            // Add the gift data to the queue
+                            giftQueue.add(jsonObject);
+                            // Start processing if not already running
+                            if (!isGiftDisplaying) {
+                                processNextGift();
+                            }
+                        }
+
+                        coin = jsonObject.getInt("coin");
+
+
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+
+                // Handle sender details (args[1])
+                if (args.length > 1 && args[1] != null) {
+                    try {
+                        JSONObject jsonObject = new JSONObject(args[1].toString());
+                        Log.d(TAG, "onGift 1: =================>>>>> " + jsonObject.toString());
+                        UserRoot.User user = new Gson().fromJson(jsonObject.toString(), UserRoot.User.class);
+                        if (user != null && user.getId().equals(sessionManager.getUser().getId())) {
+                            sessionManager.saveUser(user);
+                            giftViewModel.localUserCoin.setValue(user.getDiamond());
+                        }
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+
+                // Handle host details (args[2])
+                if (args.length > 2 && args[2] != null) {
+                    try {
+                        Log.d(TAG, "onGift2: =================>>>>> " + args[2].toString());
+                        JSONObject jsonObject = new JSONObject(args[2].toString());
+                        UserRoot.User host = new Gson().fromJson(jsonObject.toString(), UserRoot.User.class);
+                        if (host != null && host.getId().equals(sessionManager.getUser().getId())) {
+//                            updateCoin = updateCoin + coin;
+//                            sessionManager.saveInt("updateCoin",updateCoin);
+//                            binding.tvRcoins.setText(String.valueOf(host.getRCoin()));
+                        }
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+
+        }
+
+
+        private void processNextGift() {
+            if (!giftQueue.isEmpty()) {
+                isGiftDisplaying = true;
+                JSONObject giftJson = giftQueue.poll(); // Get the next gift
+                try {
+
+                    long receivedTimeStamp = giftJson.getLong("timeStamp");
+
+                    if (timeStamp != receivedTimeStamp) {
+                        timeStamp = receivedTimeStamp;
+
+                        GiftRoot.GiftItem giftData = new Gson().fromJson(giftJson.get("gift").toString(), GiftRoot.GiftItem.class);
+
+                        Log.d(TAG, "processNextGift: =================>>>>> " + giftData);
+                        if (giftData != null) {
+                            String finalGiftLink = null;
+                            List<GiftRoot.GiftItem> giftItemList = sessionManager.getGiftsList(giftData.getCategory());
+                            for (GiftRoot.GiftItem item : giftItemList) {
+                                if (giftData.getId().equals(item.getId())) {
+                                    finalGiftLink = BuildConfig.BASE_URL + item.getImage();
+                                    break;
+                                }
+                            }
+                            String name = giftJson.getString("userName");
+                            giftData.setName(name);
+                            String receiverName = giftJson.getString("receiverUserName");
+                            giftData.setReceiverUserName(Collections.singletonList(receiverName));
+
+                            if (giftData.getType() == 2) {
+                                if (finalGiftLink.contains(".webp")) {
+                                    handleImageGift(finalGiftLink, giftData);
+                                } else {
+                                    handleSVGAGift(finalGiftLink, giftJson, giftData);
+                                }
+                            } else {
+                                handleImageGift(finalGiftLink, giftData);
+                            }
+
+                            if (liveUser.getId().equals(sessionManager.getUser().getId())) {
+                                // This user is the host receiving the gift
+                                double currentCoins = Double.parseDouble(binding.tvRcoins.getText().toString());
+                                double newGiftCoins = giftData.getCoin() * giftData.getCount();
+                                double updatedCoins = currentCoins + newGiftCoins;
+                                binding.tvRcoins.setText(RayziUtils.formatCoin(updatedCoins));
+                                Log.d(TAG, "[RCoin] Host Gift Received - Coins Added: =================>>>>> " + newGiftCoins + ", Updated Total: " + updatedCoins);
+
+                                Log.d(TAG, "Gift received by host: Added coins = =================>>>>> " + newGiftCoins + " => New total: " + updatedCoins);
+                            }
+                        }
+                    }
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+
+                isGiftDisplaying = false;
+                if (!giftQueue.isEmpty()) {
+                    processNextGift();
+                }
+
+            } else {
+                isGiftDisplaying = false;
+            }
+        }
+
+        private void handleImageGift(String giftLink, GiftRoot.GiftItem giftData) {
+            giftList.clear();
+            giftList.add(giftData);
+            giftReceiveAdapter.addData(giftList);
+
+            new Handler().postDelayed(() -> {
+                giftReceiveAdapter.remove(giftData);
+                giftList.remove(giftData);
+                processNextGift(); // Start the next gift immediately
+            }, 3000); // Use the same duration as in your original code
+        }
+
+        private void handleSVGAGift(String giftLink, JSONObject jsonObject, GiftRoot.GiftItem giftData) {
+            binding.lytGift.setVisibility(GONE);
+            binding.tvGiftUserName.setVisibility(GONE);
+            binding.svgaImage.setVisibility(View.VISIBLE);
+            SVGAImageView imageView = binding.svgaImage;
+
+            SvgaCacheManager.decodeSvgaFromCache(HostLiveAudioActivity.this, giftLink, new SVGAParser.ParseCompletion() {
+                @Override
+                public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                    Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + giftLink);
+
+                    SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
+                    imageView.setImageDrawable(drawable);
+                    imageView.startAnimation();
+
+                    binding.lytSvgagift.setVisibility(View.VISIBLE);
+                    binding.tvSvgaGiftUserName.setText(giftData.getName() + " Sent a gift to " + giftData.getReceiverUserName());
+                    Glide.with(binding.imgSvgaGiftCount)
+                            .load(RayziUtils.getImageFromNumber(giftData.getCount()))
+                            .into(binding.imgSvgaGiftCount);
+
+                    long duration = svgaVideoEntity.getFrames() * 1000L / svgaVideoEntity.getFPS();
+
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        binding.lytSvgagift.setVisibility(GONE);
+                        imageView.clear();
+                        imageView.setVisibility(GONE);
+                        processNextGift();
+                    }, duration);
+                }
+
+                @Override
+                public void onError() {
+                    Log.w(TAG, "⚠️ SVGA not found in cache, falling back to URL: " + giftLink);
+                    try {
+                        SVGAParser parser = new SVGAParser(HostLiveAudioActivity.this);
+                        parser.decodeFromURL(new URL(giftLink), new SVGAParser.ParseCompletion() {
+                            @Override
+                            public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                                SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
+                                imageView.setImageDrawable(drawable);
+                                imageView.startAnimation();
+
+                                binding.lytSvgagift.setVisibility(View.VISIBLE);
+                                binding.tvSvgaGiftUserName.setText(giftData.getName() + " Sent a gift to " + giftData.getReceiverUserName());
+                                Glide.with(binding.imgSvgaGiftCount)
+                                        .load(RayziUtils.getImageFromNumber(giftData.getCount()))
+                                        .into(binding.imgSvgaGiftCount);
+
+                                long duration = svgaVideoEntity.getFrames() * 1000L / svgaVideoEntity.getFPS();
+
+                                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                    binding.lytSvgagift.setVisibility(GONE);
+                                    imageView.clear();
+                                    imageView.setVisibility(GONE);
+                                    processNextGift();
+                                }, duration);
+                            }
+
+                            @Override
+                            public void onError() {
+                                Log.e(TAG, "❌ SVGA failed to load from URL: " + giftLink);
+                                processNextGift();
+                            }
+                        }, null);
+                    } catch (MalformedURLException e) {
+                        e.printStackTrace();
+                        processNextGift();
+                    }
+                }
+            });
+        }
+
+
+        private Queue<JSONObject> entryQueue = new LinkedList<>();
+        private boolean isEntryEffectRunning = false;
+
+
+        @Override
+        public void onView(Object[] args) {
+            HostLiveAudioActivity.this.runOnUiThread(() -> {
+                Log.d(TAG, "onView: viewListener " + args.toString());
+
+                if (args[0] != null) {
+                    try {
+                        jsonArray = new JSONArray(args[0].toString());
+                        finalArray = new JSONArray();
+                        for (int i = 0; i < jsonArray.length(); i++) {
+                            JSONObject jsonObject = jsonArray.getJSONObject(i);
+                            if (jsonObject.getBoolean("isAdd")) {
+                                finalArray.put(jsonObject);
+                            }
+                        }
+                        if (viewModel != null && viewModel.liveViewUserAdapter != null) {
+                            List<JSONObject> userList = new ArrayList<>();
+                            for (int i = 0; i < finalArray.length(); i++) {
+                                try {
+                                    userList.add(finalArray.getJSONObject(i));
+                                } catch (JSONException e) {
+                                    e.printStackTrace();
+                                }
+                            }
+                            viewModel.liveViewUserAdapter.submitList(userList);
+
+                        }
+                        viewerCount = finalArray.length();
+                        int count = viewerCount + 1; // Add 1 for the host
+                        binding.tvViewUserCount.setText(String.valueOf(count));
+                        Log.d(TAG, "views2 : " + jsonArray);
+                        binding.tvNoOneJoined.setVisibility(count >= 1 ? View.GONE : View.VISIBLE);
+
+                    } catch (JSONException e) {
+                        Log.d(TAG, "207: ");
+                        e.printStackTrace();
+                    }
+                }
+
+                if (args[1] != null) {
+                    try {
+                        JSONObject jsonObject = new JSONObject(args[1].toString());
+                        if (jsonObject.has("entrySvga") && jsonObject.has("avatarFrame") && jsonObject.has("image")) {
+                            Log.d(TAG, "onView: New Entry Detected: " + jsonObject.toString());
+                            entryQueue.add(jsonObject);
+                            triggerNextEntryEffect();  // Trigger the next effect
+                        }
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+
+            });
+
+        }
+
+        private void triggerNextEntryEffect() {
+            if (isEntryEffectRunning || entryQueue.isEmpty() || isFinishing()) return;
+
+            isEntryEffectRunning = true;
+            JSONObject jsonObject = entryQueue.poll();  // Get next user entry
+
+            try {
+                String avatarFrame = jsonObject.getString("avatarFrame");
+                String entrySvga = jsonObject.getString("entrySvga");
+                String userImage = jsonObject.getString("image");
+                String userName = jsonObject.getString("userName");
+                boolean isUserBackgroundLive = jsonObject.getBoolean("isUserBackgroundLive");
+
+                if (isUserBackgroundLive) {
+                    isEntryEffectRunning = false;
+                    triggerNextEntryEffect();
+                    return;
+                }
+
+                displaySVGAEntry(entrySvga);
+
+                // Update UI for user details
+                if (!entrySvga.isEmpty()) {
+                    binding.layEntry.setVisibility(VISIBLE);
+                    binding.userName.setText(userName);
+                    Glide.with(HostLiveAudioActivity.this).load(userImage).circleCrop().into(binding.userImage);
+                    Glide.with(HostLiveAudioActivity.this).load(avatarFrame != null && !avatarFrame.isEmpty() ? BuildConfig.BASE_URL + avatarFrame : "").into(binding.avatarFrameImage);
+
+                    Animation animation = AnimationUtils.loadAnimation(HostLiveAudioActivity.this, R.anim.slide_in_right);
+                    animation.setFillAfter(true);
+                    binding.nameLyt.startAnimation(animation);
+                } else {
+                    binding.layEntry.setVisibility(GONE);
+                }
+
+            } catch (JSONException e) {
+                e.printStackTrace();
+                isEntryEffectRunning = false;
+                binding.layEntry.setVisibility(View.GONE);
+                triggerNextEntryEffect();  // Proceed even if something fails
+            }
+        }
+
+        private void displaySVGAEntry(String entryLink) {
+
+            binding.svgImage.clear();
+            binding.layEntry.setVisibility(View.VISIBLE);
+            SVGAImageView imageView = binding.svgImage;
+
+            SvgaCacheManager.decodeSvgaFromCache(HostLiveAudioActivity.this, BuildConfig.BASE_URL + entryLink, new SVGAParser.ParseCompletion() {
+                @Override
+                public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+
+                    Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + entryLink);
+
+                    SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
+                    imageView.setImageDrawable(drawable);
+                    imageView.startAnimation();
+
+                    binding.layEntry.setVisibility(View.VISIBLE);
+                    binding.svgImage.setVisibility(View.VISIBLE);
+
+
+                    long duration = svgaVideoEntity.getFrames() * 1000L / svgaVideoEntity.getFPS();
+
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        binding.layEntry.setVisibility(GONE);
+                        binding.svgImage.setVisibility(GONE);
+                        imageView.clear();
+                        imageView.setVisibility(GONE);
+                    }, duration);
+
+                }
+
+                @Override
+                public void onError() {
+
+                    SVGAParser parser = new SVGAParser(HostLiveAudioActivity.this);
+                    try {
+                        parser.decodeFromURL(new URL(entryLink != null && !entryLink.isEmpty() ? BuildConfig.BASE_URL + entryLink : ""), new SVGAParser.ParseCompletion() {
+                            @Override
+                            public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                                SVGADynamicEntity dynamicEntity = new SVGADynamicEntity();
+                                dynamicEntity.setDynamicImage(BuildConfig.BASE_URL + entryLink, "99");
+                                SVGADrawable drawable = new SVGADrawable(svgaVideoEntity, dynamicEntity);
+                                Log.d(TAG, "onComplete: from server==========" + BuildConfig.BASE_URL + entryLink);
+                                imageView.setImageDrawable(drawable);
+                                imageView.startAnimation();
+
+                                animationDurationMillis = svgaVideoEntity.getFrames() / svgaVideoEntity.getFPS() * 1000L;
+
+                                new Handler(Objects.requireNonNull(Looper.myLooper())).postDelayed(() -> {
+                                    binding.svgImage.setVisibility(GONE);
+                                    binding.layEntry.setVisibility(GONE);
+                                    binding.svgImage.clear();
+                                }, animationDurationMillis);
+                            }
+
+                            @Override
+                            public void onError() {
+
+                            }
+                        }, null);
+                    } catch (MalformedURLException e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onAddRequested(Object[] args) {
+
+        }
+
+        @Override
+        public void onLessParticipants(Object[] args) {
+
+        }
+
+        @Override
+        public void onMuteSeat(Object[] args) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (args[0] != null) {
+                        Log.d("mute======", "run: ===muteseat.." + args[0].toString());
+                        try {
+                            JSONObject jsonObject = new JSONObject(args[0].toString());
+                            if (jsonObject.getInt("position") == -1) {
+                                int mute = (jsonObject.getInt("mute"));
+//                                viewModel.isMuted = mute != 0;
+
+                                if (jsonObject.getInt("mute") == 1 || jsonObject.getInt("mute") == 2) {
+                                    binding.ivMute.setVisibility(View.VISIBLE);
+                                } else {
+                                    rtcEngine().setEnableSpeakerphone(true);
+
+                                    AudioManager audioManager;
+                                    audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                                    if (audioManager != null) {
+                                        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                                        audioManager.setSpeakerphoneOn(true);
+                                    }
+
+                                    binding.ivMute.setVisibility(View.GONE);
+                                }
+                            }
+                        } catch (JSONException e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onLockSeat(Object[] args) {
+
+        }
+
+        @Override
+        public void onChangeTheme(Object[] args) {
+            runOnUiThread(() -> {
+                if (args[0] != null) {
+                    Log.d(TAG, "call: changeTheme" + args[0]);
+
+                    try {
+                        JSONObject jsonObject = new JSONObject(args[0].toString());
+                        String image = jsonObject.getString("background");
+                        Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).placeholder(R.drawable.default_bg_audioroom).into(binding.mainImg);
+
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onSeat(Object[] args) {
+            Log.d(TAG, "onSeat: args[0] =================== " + Arrays.toString(args));
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (args[0] != null) {
+                        String data = args[0].toString();
+                        JsonParser parser = new JsonParser();
+                        JsonElement mJson = parser.parse(data);
+                        Log.d(TAG, "run: ====" + data);
+                        Gson gson = new Gson();
+                        liveUser = gson.fromJson(mJson, PkAudioLiveUserRoot.UsersItem.class);
+                        bookedSeatItemList = liveUser.getSeat();
+                        binding.tvRcoins.setText(RayziUtils.formatCoin(liveUser.getRCoin()));
+
+                        Log.d(TAG, "run: ====seat mute + " + liveUser.getAudioRoomConfig().isHostMute());
+
+                        if (viewModel.isMuted) {
+                            binding.ivMute.setVisibility(View.VISIBLE);
+                        } else {
+                            // ✅ CRITICAL FIX: Only enable speaker if NO headphones or Bluetooth
+                            if (audioRouteManager != null &&
+                                    !audioRouteManager.isHeadphonesConnected() &&
+                                    !audioRouteManager.isBluetoothConnected()) {
+
+                                rtcEngine().setEnableSpeakerphone(true);
+
+                                AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                                if (audioManager != null) {
+                                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                                    audioManager.setSpeakerphoneOn(true);
+                                }
+                            } else {
+                                // Maintain current audio routing
+                                AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                                if (audioManager != null) {
+                                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+
+                                    if (audioRouteManager.isHeadphonesConnected()) {
+                                        rtcEngine().setEnableSpeakerphone(false);
+                                        audioManager.setSpeakerphoneOn(false);
+                                    }
+                                }
+                            }
+
+                            binding.ivMute.setVisibility(GONE);
+                        }
+
+                        if (liveUser.getSeat().size() >= 15) {
+                            gridLayoutManager.setSpanCount(5);
+                        } else {
+                            gridLayoutManager.setSpanCount(4);
+                        }
+
+                        seatAdapter.updateData(liveUser.getSeat());
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onBlock(Object[] args) {
+            Log.d(TAG, "onBlock: " + args[0].toString());
+            runOnUiThread(() -> {
+                if (args[0] != null) {
+                    Object data = args[0];
+                    try {
+                        JSONObject jsonObject = new JSONObject(data.toString());
+                        JSONArray blockedList = jsonObject.getJSONArray("blocked");
+                        for (int i = 0; i < blockedList.length(); i++) {
+                            Log.d(TAG, "block user : " + blockedList.get(i).toString());
+                            if (blockedList.get(i).toString().equals(sessionManager.getUser().getId())) {
+                                Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_are_blocked_by_host), Toast.LENGTH_SHORT).show();
+                                new Handler(Looper.myLooper()).postDelayed(() -> confirmedEndLive(), 500);
+                            }
+                        }
+
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+
+        }
+
+
+        @Override
+        public void onBanned(Object[] args) {
+            Log.d(TAG, "onBanned: " + args[0].toString());
+            runOnUiThread(() -> {
+                if (args[0] != null) {
+                    Object data = args[0];
+                    try {
+                        JSONObject jsonObject = new JSONObject(data.toString());
+                        JSONArray blockedList = jsonObject.getJSONArray("blocked");
+                        for (int i = 0; i < blockedList.length(); i++) {
+                            String blockedId = blockedList.optString(i, "");
+
+                            Log.d(TAG, "onBanned: " + blockedId.toString());
+                            String blockedUserId = jsonObject.optString("blockedUserId", "");
+                            String currentUserId = sessionManager.getUser().getId();
+
+                            if (blockedUserId.equals(currentUserId)) {
+                                if (binding != null && !isFinishing()) {
+//                                        Toast.makeText(HostPKLiveActivity.this, R.string.you_are_blocked_by_host, Toast.LENGTH_SHORT).show();
+                                    new Handler(Looper.myLooper()).postDelayed(() -> endLive(), 500);
+                                }
+                            }
+                        }
+
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onBannedUserList(Object[] args) {
+            Log.d(TAG, "onBannedUserList: ");
+            if (args[0] != null) {
+                try {
+                    blockUserList = new JSONArray(args[0].toString());
+                } catch (JSONException e) {
+                    throw new RuntimeException(e);
+                }
+                Log.d(TAG, "createGlobal: event blockedUserList args0 " + args[0].toString());
+            }
+        }
+
+        @Override
+        public void onBlockUserAlert(Object[] args) {
+            Log.d(TAG, "onBlock: " + args[0].toString());
+            runOnUiThread(() -> {
+                Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_are_blocked_by_host), Toast.LENGTH_SHORT).show();
+                confirmedEndLive();
+            });
+        }
+
+        @Override
+        public void onGetUser(Object[] args) {
+            Log.d(TAG, "onGetUser: " + args[0].toString());
+            runOnUiThread(() -> {
+                if (args[0] != null) {
+                    String data = args[0].toString();
+                    JsonParser parser = new JsonParser();
+                    JsonElement mJson = parser.parse(data);
+                    Gson gson = new Gson();
+                    GuestProfileRoot.User userData = gson.fromJson(mJson, GuestProfileRoot.User.class);
+
+                    if (userData != null) {
+                        doUserTask(userData, userListPosition, viewerListItem);
+                    }
+                    customDialogClass.dismiss();
+                }
+            });
+        }
+
+        @Override
+        public void onGetUser2(Object[] args) {
+            runOnUiThread(() -> {
+                if (args[0] != null) {
+                    String data = args[0].toString();
+                    JsonParser parser = new JsonParser();
+                    JsonElement mJson = parser.parse(data);
+                    Gson gson = new Gson();
+                    GuestProfileRoot.User userData = gson.fromJson(mJson, GuestProfileRoot.User.class);
+
+                    if (userData != null) {
+                        if (!isFinishing()) {
+                            if (userData.getUserId().equals(liveUser.getLiveUserId())) {
+                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false);
+                            } else {
+                                userProfileBottomSheet.show(false, userData, "", false);
+                            }
+                        }
+                    }
+                    customDialogClass.dismiss();
+                }
+            });
+
+        }
+
+        @Override
+        public void onInvite(Object[] args) {
+
+        }
+
+        @Override
+        public void onLiveEnd(Object[] argr) {
+
+        }
+
+        @Override
+        public void onReactionReceived(Object[] args1) {
+            handleReactionReceived(args1);
+        }
+
+        @Override
+        public void onRoomNameChange(Object[] args) {
+            runOnUiThread(() -> {
+                try {
+                    JSONObject jsonObject = new JSONObject(args[0].toString());
+                    binding.tvName.setText(jsonObject.getString("roomName"));
+                    liveUser.setRoomName(jsonObject.getString("roomName"));
+                } catch (JSONException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+
+        @Override
+        public void onRoomImageChange(Object[] args) {
+            runOnUiThread(() -> {
+                liveUser.setRoomImage(args[0].toString());
+                Glide.with(HostLiveAudioActivity.this).load(args[0].toString()).into(binding.imgProfile);
+            });
+        }
+    };
+
+    private void handleReactionReceived(Object[] args1) {
+
+        runOnUiThread(() -> {
+            if (args1[0] != null) {
+                try {
+                    Log.d(TAG, "onReactionReceived: " + args1[0].toString());
+                    JSONObject jsonObject = new JSONObject(args1[0].toString());
+                    String imageUrl = jsonObject.getString("image");
+                    if (jsonObject.getInt("position") == -1) {
+                        UserRoot.User user = new Gson().fromJson(jsonObject.getString("user"), UserRoot.User.class);
+                        LiveStramComment liveStramComment = new LiveStramComment("", user, false, liveUser.getLiveStreamingId(), jsonObject.getString("image"), "reaction", "");
+                        viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
+                        scrollAdapterLogic();
+
+                    } else if (jsonObject.getInt("position") == -2) {
+                        hostReaction.setReaction(binding.imgHostReaction, imageUrl, 7000, this);
+
+                        Log.d(TAG, "handleReactionReceived: ===> " + jsonObject.getInt("position"));
+                    } else {
+
+                        int position1 = jsonObject.getInt("position");
+                        String reactionImage = jsonObject.getString("image");
+                        int agoraUid = seatAdapter.getList().get(position1).getAgoraUid();
+                        seatAdapter.setReaction(agoraUid, reactionImage);
+                    }
+                } catch (JSONException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
+    }
+
+    private static class ReactionRunner {
+        final Handler handler = new Handler(Looper.getMainLooper());
+        Runnable currentTask;
+        boolean isRunning;
+
+        void setReaction(ImageView iv, String imageUrl, int duration, Context ctx) {
+            // Cancel any ongoing reaction
+            if (isRunning && currentTask != null) {
+                handler.removeCallbacks(currentTask);
+                iv.setImageDrawable(null);
+                isRunning = false;
+            }
+
+            isRunning = true;
+            Glide.with(ctx)
+                    .asGif()
+                    .load(imageUrl)
+                    .listener(new RequestListener<GifDrawable>() {
+                        @Override
+                        public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model, @NonNull Target<GifDrawable> target, boolean isFirstResource) {
+                            isRunning = false;
+                            return false;
+                        }
+
+                        @Override
+                        public boolean onResourceReady(@NonNull GifDrawable resource, @NonNull Object model, Target<GifDrawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
+                            iv.setImageDrawable(resource);
+                            resource.start();
+
+                            currentTask = () -> {
+                                iv.setImageDrawable(null);
+                                isRunning = false;
+                            };
+                            handler.postDelayed(currentTask, duration);
+                            return true;
+                        }
+                    })
+                    .into(iv);
+        }
+    }
+
+    private void scrollAdapterLogic() {
+        binding.rvComments.scrollToPosition(0);
+    }
+
+    @Override
+    public void onBackPressed() {
+        endLive();
+    }
+
+    private void endLive() {
+        Log.d(TAG, "endLive: ==== ");
+        if (!isFinishing()) {
+            new PopupBuilder(this).showLiveEndPopup(new PopupBuilder.OnMultiButtonPopupLister() {
+                @Override
+                public void onClickContinue() {
+                    PkAudioLiveUserRoot.UsersItem.AudioRoomConfig audioRoomConfig = new PkAudioLiveUserRoot.UsersItem.AudioRoomConfig();
+                    audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 1);
+                    if (rtcEngine() != null) {
+                        rtcEngine().muteLocalAudioStream(viewModel.isMuted);
+                    }
+                    Log.d(TAG, "onClickCancel: === isHostMute" + viewModel.isMuted);
+                    confirmedEndLive();
+                }
+
+                @Override
+                public void onClickCancel() {
+                    if (checkOverlayDisplayPermission()) {
+                        sessionManager.saveBooleanValue("isHostKeep", true);
+                        setRoomActiveStatus(true, true);
+                        startService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class).putExtra("image", sessionManager.getUser().getImage()));
+                        finish();
+                    } else {
+                        requestOverlayDisplayPermission();
+                    }
+                    if (rtcEngine() != null) {
+                        rtcEngine().muteLocalAudioStream(viewModel.isMuted);
+                    }
+                    PkAudioLiveUserRoot.UsersItem.AudioRoomConfig audioRoomConfig = new PkAudioLiveUserRoot.UsersItem.AudioRoomConfig();
+                    audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 0);
+                    Log.d(TAG, "onClickCancel: === isHostMute" + viewModel.isMuted);
+                    liveUser.setAudioRoomConfig(audioRoomConfig);
+                    sessionManager.saveLiveUserForBackground(liveUser);
+                    sessionManager.setIsAudioRoomBackground(true);
+                    sessionManager.setIsAudioRoomExit(false);
+                }
+            });
+        }
+    }
+
+    private void setRoomActiveStatus(boolean isActive) {
+        setRoomActiveStatus(isActive, null);
+    }
+
+    private void setRoomActiveStatus(boolean isActive, @Nullable Boolean isHostExists) {
+        if (liveUser == null) return;
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("liveUserId", liveUser.getId());
+        jsonObject.addProperty("isActive", isActive);
+        if (isHostExists != null) {
+            jsonObject.addProperty("isHostExists", isHostExists);
+        }
+
+        Call<RestResponse> call = RetrofitBuilder.create().toggleRoomStatus(jsonObject);
+        call.enqueue(new Callback<RestResponse>() {
+            @Override
+            public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    Log.d(TAG, "Room status toggled to: " + isActive + " hostExists=" + isHostExists);
+                } else {
+                    Log.d(TAG, "Failed to toggle room status, response error");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RestResponse> call, Throwable t) {
+                Log.d(TAG, "Failed to toggle room status: " + t.getMessage());
+            }
+        });
+    }
+
+    private void confirmedEndLive() {
+        JSONObject jsonObject = new JSONObject();
+        try {
+            jsonObject.put("liveUserId", liveUser.getId());
+            jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+        } catch (JSONException e) {
+            throw new RuntimeException(e);
+        }
+        MySocketManager.getInstance().getSocket().emit("audioLiveHostRemove", jsonObject);
+        Log.d(TAG, "confirmedEndLive: ===audioLiveHostRemove");
+        if (rtcEngine() != null) {
+            rtcEngine().leaveChannel();
+        }
+
+        sessionManager.saveBooleanValue("isHostKeep", false);
+        // ✅ FIX: Fully exiting — clear background data and hide the background button
+        sessionManager.saveLiveUserForBackground(null);
+        sessionManager.setIsAudioRoomBackground(false);
+        sessionManager.setIsAudioRoomExit(true);
+        BaseActivity.STATUS_LIVE = false;
+        finish();
+    }
+
+    private void joinChannel() {
+        try {
+            if (rtcEngine() != null) {
+                rtcEngine().setChannelProfile(Constants.CHANNEL_PROFILE_LIVE_BROADCASTING);
+                String tkn = RtcTokenBuilderSample.main(liveUser.getChannel() + "audio",
+                        sessionManager.getSetting().getAgoraKey(),
+                        sessionManager.getSetting().getAgoraCertificate());
+                rtcEngine().joinChannel(tkn, liveUser.getChannel() + "audio", "", liveUser.getAgoraUID());
+                Log.d("fatal", "onCreate: audio live" + liveUser.getChannel());
+                rtcEngine().enableAudioVolumeIndication(1000, 3, true);
+
+                // ✅ CRITICAL FIX: Set audio routing based on connected devices
+                new Handler().postDelayed(() -> {
+                    if (audioRouteManager != null) {
+                        if (audioRouteManager.isHeadphonesConnected()) {
+                            // Route to wired headphones
+                            Log.d(TAG, "joinChannel: Routing to wired headphones");
+                            rtcEngine().setEnableSpeakerphone(false);
+                            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                            if (am != null) {
+                                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                                am.setSpeakerphoneOn(false);
+                            }
+                        } else if (audioRouteManager.isBluetoothConnected()) {
+                            // Bluetooth routing handled by AudioRouteManager
+                            Log.d(TAG, "joinChannel: Using Bluetooth routing");
+                        } else {
+                            // Default to speaker
+                            Log.d(TAG, "joinChannel: Routing to speaker");
+                            rtcEngine().setEnableSpeakerphone(true);
+                            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                            if (am != null) {
+                                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                                am.setSpeakerphoneOn(true);
+                            }
+                        }
+                    } else {
+                        // Fallback if audioRouteManager is null
+                        rtcEngine().setEnableSpeakerphone(true);
+                    }
+                }, 300);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void startBroadcast() {
+
+        Log.d(TAG, "startBroadcast: ");
+        try {
+            if (rtcEngine() != null) {
+                rtcEngine().setClientRole(Constants.CLIENT_ROLE_BROADCASTER);
+                rtcEngine().enableAudio();
+                rtcEngine().disableVideo();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @SuppressLint("SetTextI18n")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
+        MySocketManager.getInstance().addAudioRoomHandler(audioRoomHandler);
+        MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);
+        giftReceiveAdapter = new GiftReceiveAdapter(HostLiveAudioActivity.this);
+
+        viewModel = ViewModelProviders.of(this, new ViewModelFactory(new HostLiveViewModel()).createFor()).get(HostLiveViewModel.class);
+        giftViewModel = ViewModelProviders.of(this, new ViewModelFactory(new EmojiSheetViewModel()).createFor()).get(EmojiSheetViewModel.class);
+        ReactionsViewModel reactionsViewModel = ViewModelProviders.of(this, new ViewModelFactory(new ReactionsViewModel()).createFor()).get(ReactionsViewModel.class);
+        sessionManager = new SessionManager(this);
+        hostAPICall = new HostAPICall(this, "audio");
+        giftViewModel.initEmojiSheet(this);
+        giftViewModel.getGiftCategory();
+        binding.setViewModel(viewModel);
+
+        emojiBottomsheetFragment = new EmojiBottomSheetFragment(true);
+
+        bottomSheetReactions = new BottomSheetReactions(this);
+        reactionsViewModel.loadReactions(bottomSheetReactions::loadData);
+
+        LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+        layoutManager.setStackFromEnd(false);   // anchor at bottom
+        layoutManager.setReverseLayout(true); // natural order
+        binding.rvComments.setLayoutManager(layoutManager);
+
+        userProfileBottomSheet = new UserProfileBottomSheet(this);
+        binding.rvComments.scrollToPosition(
+                viewModel.liveStramCommentAdapter.getItemCount() - 1
+        );
+        viewModel.initLister();
+
+        initializeAudioRouteManager();
+        setAudioOutputRoute();
+        setAudioToSpeaker();
+
+        gridLayoutManager = new GridLayoutManager(this, 4);
+        binding.rvSeat.setLayoutManager(gridLayoutManager);
+        seatAdapter = new SeatAdapter(HostLiveAudioActivity.this, sessionManager);
+        binding.rvSeat.setAdapter(seatAdapter);
+
+        if (isMyServiceRunning()) {
+            stopService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class));
+        }
+
+        Intent intent = getIntent();
+
+        if (intent != null) {
+            String data = intent.getStringExtra(Const.DATA);
+            String privacy = intent.getStringExtra(Const.PRIVACY);
+
+            if (data != null && !data.isEmpty() && !data.equals("null")) {
+                liveUser = new Gson().fromJson(data, PkAudioLiveUserRoot.UsersItem.class);
+            }
+        }
+
+        if (liveUser == null) {
+            liveUser = sessionManager.getLiveUserForBackground();
+        }
+
+        if (liveUser == null) {
+            Toast.makeText(this, "Error loading room data", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
+        liveUser.setAgoraUID(1);
+        binding.tvRcoins.setText(RayziUtils.formatCoin(liveUser.getRCoin()));
+
+        if (sessionManager.getIsAudioRoomExit()) {
+                    Call<RestResponse> call = RetrofitBuilder.create().getNotification(sessionManager.getUser().getId());
+                    call.enqueue(new Callback<>() {
+                        @Override
+                        public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                            if (response.isSuccessful() && response.body() != null) {
+                                RestResponse responseBody = response.body();
+                                if (responseBody.isStatus()) {
+                                    Log.d(TAG, "Notifications retrieved successfully.");
+                                } else {
+                                    Log.w(TAG, "Failed to fetch notifications: " + responseBody.getMessage());
+                                }
+                            } else {
+                                Log.w(TAG, "Unsuccessful response, code: " + response.code());
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Call<RestResponse> call, Throwable t) {
+                            Log.e(TAG, "Error fetching notifications", t);
+                        }
+                    });
+
+                }
+
+                assert liveUser != null;
+                Log.d(TAG, "onCreate: live room id " + liveUser.getLiveStreamingId());
+                JSONObject jsonObject = new JSONObject();
+                try {
+                    jsonObject.put("liveUserId", sessionManager.getUser().getId());
+                    jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                    if (sessionManager.getIsAudioRoomExit()) {
+                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_HOST_JOIN_AUDIO_ROOM, jsonObject);
+                    }
+                    Log.d(TAG, "onCreate: liveRoomConnect emitted...");
+                    Log.d(TAG, "onCreate: hostJoinAudioRoom emitted...");
+                } catch (JSONException e) {
+                    throw new RuntimeException(e);
+                }
+
+
+                binding.tvName.setText(liveUser.getRoomName());
+                RayziUtils.marqueeText(binding.tvName);
+
+                binding.tvUniqueId.setText(getString(R.string.id) + sessionManager.getUser().getUniqueId());
+                Glide.with(this).load(liveUser.getRoomImage()).apply(MainApplication.requestOptions).circleCrop().into(binding.imgProfile);
+
+                binding.mainHostProfileImage.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage(), 20);
+                binding.mainHostnameCount.setText(liveUser.getName());
+                bookedSeatItemList = liveUser.getSeat();
+
+                //TODO Blocklist
+                JSONObject jsonObject1 = new JSONObject();
+                try {
+                    jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
+                } catch (JSONException e) {
+                    throw new RuntimeException(e);
+                }
+                MySocketManager.getInstance().getSocket().emit(Const.LIVE_BLOCKLIST_UPDATED, jsonObject1);
+                Log.d(TAG, "onCreate: LIVE_BLOCKLIST_UPDATED emitted.. " + jsonObject1.toString());
+
+                seatAdapter.addData(liveUser.getSeat());
+
+        rtcStatsView = findViewById(R.id.single_host_rtc_stats);
+        initLister();
+        joinChannel();
+        BaseActivity.STATUS_LIVE = true;
+        startBroadcast();
+        setRoomActiveStatus(true, true); // Activate room when host joins
+        if (liveUser.getBackground() != null && !liveUser.getBackground().isEmpty()) {
+            Log.d(TAG, "onCreate:  ====> " + liveUser.getBackground());
+            Glide.with(HostLiveAudioActivity.this).load(liveUser.getBackground()).thumbnail(Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + liveUser.getBackground())).placeholder(R.drawable.default_bg_audioroom).into(binding.mainImg);
+        } else {
+            Glide.with(HostLiveAudioActivity.this).load(R.drawable.default_bg_audioroom).into(binding.mainImg);
+        }
+
+        binding.rvGift.setAdapter(giftReceiveAdapter);
+        binding.tvViewUserCount.setText("1");
+        binding.tvNoOneJoined.setVisibility(View.GONE);
+
+        if (liveUser.getRoomWelcome() != null) {
+            viewModel.liveStramCommentAdapter.addSingleComment(null);
+            LiveStramComment liveStreamComment1 = new LiveStramComment("Announcement : " + liveUser.getRoomWelcome(), sessionManager.getUser(), true, liveUser.getLiveStreamingId(), "", "comment", "");
+            viewModel.liveStramCommentAdapter.addSingleComment(liveStreamComment1);
+        } else {
+            viewModel.liveStramCommentAdapter.addSingleComment(null);
+            LiveStramComment liveStreamComment1 = new LiveStramComment(getString(R.string.announcement_welcome_to_room), sessionManager.getUser(), true, liveUser.getLiveStreamingId(), "", "comment", "");
+            viewModel.liveStramCommentAdapter.addSingleComment(liveStreamComment1);
+        }
+
+        if (rtcEngine() != null) {
+            rtcEngine().muteLocalAudioStream(false);
+        }
+
+        if (sessionManager.getLiveUserForBackground() != null && sessionManager.getLiveUserForBackground().getAudioRoomConfig() != null) {
+            int isMuted = sessionManager.getLiveUserForBackground().getAudioRoomConfig().isHostMute();
+            viewModel.isMuted = isMuted != 0;
+            if (rtcEngine() != null) {
+                rtcEngine().muteLocalAudioStream(viewModel.isMuted);
+            }
+            Log.e(TAG, "initLister: >>>>>>>>>>>>>  " + viewModel.isMuted);
+            JsonObject muteObj = new JsonObject();
+            muteObj.addProperty("position", -1);
+            muteObj.addProperty("liveUserMongoId", liveUser.getId());
+            muteObj.addProperty("liveUserId", liveUser.getLiveUserId());
+            Log.d(TAG, "onMuteMic: liveUser.getLiveStreamingId() === " + liveUser.getLiveStreamingId());
+            muteObj.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+            muteObj.addProperty("agoraId", liveUser.getAgoraUID());
+
+            muteObj.addProperty("mute", (viewModel.isMuted) ? 1 : 0);
+            muteObj.addProperty("mutedUserId", sessionManager.getUser().getId());
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, muteObj);
+            Log.d(TAG, "onCreate: hostMute===" + viewModel.isMuted);
+            if (viewModel.isMuted) {
+                binding.ivMute.setVisibility(View.VISIBLE);
+                binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_mute));
+            } else {
+
+                rtcEngine().setEnableSpeakerphone(true);
+
+                AudioManager audioManager;
+                audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (audioManager != null) {
+                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    audioManager.setSpeakerphoneOn(true);
+                }
+
+                binding.ivMute.setVisibility(GONE);
+                binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_unmute));
+            }
+            // ✅ FIX: Don't null out background data here — we still need it if the
+            // activity is recreated. Clear the audioRoomConfig so mute is NOT re-applied
+            // on next start. Let confirmedEndLive() handle the full cleanup.
+            liveUser.setAudioRoomConfig(null);
+            sessionManager.saveLiveUserForBackground(liveUser);
+
+        }
+
+    }
+
+
+// Replace your initializeAudioRouteManager() method with this:
+
+    private void initializeAudioRouteManager() {
+        // Initialize Text-to-Speech for voice announcements
+        textToSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int result = textToSpeech.setLanguage(Locale.US);
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    Log.e(TAG, "TTS language not supported");
+                }
+            }
+        });
+
+        // Initialize Audio Route Manager
+        audioRouteManager = new AudioRouteManager(this, new AudioRouteManager.AudioRouteListener() {
+            @Override
+            public void onBluetoothConnected(String deviceName) {
+                runOnUiThread(() -> {
+                    String message = "Bluetooth connected: " + deviceName;
+                    Toast.makeText(HostLiveAudioActivity.this, message, Toast.LENGTH_SHORT).show();
+                    speakMessage("Bluetooth device " + deviceName + " connected");
+
+                    // ✅ Let Agora handle routing automatically
+                });
+            }
+
+            @Override
+            public void onBluetoothDisconnected() {
+                runOnUiThread(() -> {
+                    Toast.makeText(HostLiveAudioActivity.this,
+                            "Bluetooth disconnected, switching to speaker",
+                            Toast.LENGTH_SHORT).show();
+                    speakMessage("Bluetooth disconnected");
+
+                    // Only switch to speaker if no headphones
+                    if (!audioRouteManager.isHeadphonesConnected() && rtcEngine() != null) {
+                        new Handler().postDelayed(() -> {
+                            rtcEngine().setEnableSpeakerphone(true);
+                        }, 500); // Small delay for stability
+                    }
+                });
+            }
+
+            @Override
+            public void onHeadphonesConnected() {
+                runOnUiThread(() -> {
+                    Toast.makeText(HostLiveAudioActivity.this, "Headphones connected", Toast.LENGTH_SHORT).show();
+                    speakMessage("Headphones connected");
+
+                    if (rtcEngine() != null) {
+                        rtcEngine().setEnableSpeakerphone(false);   // FIX
+                    }
+
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    am.stopBluetoothSco();
+                    am.setBluetoothScoOn(false);
+                });
+            }
+
+
+            @Override
+            public void onHeadphonesDisconnected() {
+                runOnUiThread(() -> {
+                    Toast.makeText(HostLiveAudioActivity.this,
+                            "Headphones disconnected, switching to speaker",
+                            Toast.LENGTH_SHORT).show();
+                    speakMessage("Headphones disconnected");
+
+                    // Switch back to speaker only if no Bluetooth
+                    if (!audioRouteManager.isBluetoothConnected() && rtcEngine() != null) {
+                        new Handler().postDelayed(() -> {
+                            rtcEngine().setEnableSpeakerphone(true);
+                        }, 500); // Small delay for stability
+                    }
+                });
+            }
+
+            @Override
+            public void onSpeakerMode() {
+                runOnUiThread(() -> {
+                    Toast.makeText(HostLiveAudioActivity.this,
+                            "Switched to speaker mode",
+                            Toast.LENGTH_SHORT).show();
+
+                    if (rtcEngine() != null) {
+                        rtcEngine().setEnableSpeakerphone(true);
+                    }
+                });
+            }
+        });
+
+        audioRouteManager.registerReceivers();
+    }
+
+    private void setAudioOutputRoute() {
+        if (audioRouteManager == null) {
+            setAudioToSpeaker();
+            return;
+        }
+
+        if (audioRouteManager.isBluetoothConnected()) {
+            Log.d(TAG, "setAudioOutputRoute: Routing to Bluetooth");
+            setAudioToBluetooth();
+        } else if (audioRouteManager.isHeadphonesConnected()) {
+            Log.d(TAG, "setAudioOutputRoute: Routing to Headphones");
+            setAudioToHeadphones();
+        } else {
+            Log.d(TAG, "setAudioOutputRoute: Routing to Speaker");
+            setAudioToSpeaker();
+        }
+    }
+
+    private void setAudioToBluetooth() {
+        if (rtcEngine() != null) {
+            rtcEngine().setEnableSpeakerphone(false);
+        }
+
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) {
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audioManager.stopBluetoothSco();  // Stop first
+            audioManager.startBluetoothSco();  // Then start
+            audioManager.setBluetoothScoOn(true);
+            audioManager.setSpeakerphoneOn(false);
+        }
+    }
+
+    private void setAudioToHeadphones() {
+        if (rtcEngine() != null) {
+            rtcEngine().setEnableSpeakerphone(false);
+        }
+
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) {
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audioManager.setSpeakerphoneOn(false);  // This routes to headphones
+            audioManager.stopBluetoothSco();
+            audioManager.setBluetoothScoOn(false);
+        }
+    }
+
+    private void setAudioToSpeaker() {
+        if (rtcEngine() != null) {
+            rtcEngine().setEnableSpeakerphone(true);
+        }
+
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) {
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audioManager.setSpeakerphoneOn(true);
+            audioManager.stopBluetoothSco();
+            audioManager.setBluetoothScoOn(false);
+        }
+    }
+
+    private void speakMessage(String message) {
+        if (textToSpeech != null) {
+            textToSpeech.speak(message, TextToSpeech.QUEUE_FLUSH, null, null);
+        }
+    }
+
+    public void onClickSendComment(View view) {
+        String comment = binding.etComment.getText().toString();
+        if (!comment.isEmpty()) {
+            binding.etComment.setText("");
+            JSONObject jsonObject = new JSONObject();
+            try {
+                jsonObject.put("comment", comment);
+                jsonObject.put("user", new Gson().toJson(sessionManager.getUser()));
+                jsonObject.put("isJoined", false);
+                jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.put("userId", sessionManager.getUser().getId());
+            } catch (JSONException e) {
+                throw new RuntimeException(e);
+            }
+            LiveStramComment liveStramComment = new LiveStramComment(comment, sessionManager.getUser(), false, liveUser.getLiveStreamingId(), "", "comment", "");
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_COMMENT_AUDIO, new Gson().toJson(liveStramComment));
+        }
+    }
+
+    private void initLister() {
+        setupMusicSocketListener();
+        binding.btnMusic.setOnClickListener(v -> {
+            showMusicPlayerDialog();
+        });
+        
+        viewModel.clickedComment.observe(this, user -> {
+            getUser2(user.getId());
+        });
+
+        viewModel.clickedUser.observe(this, user -> {
+            try {
+                getUser2(user.get("userId").toString());
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+        });
+
+        binding.imgGame.setOnClickListener(v -> {
+            new BottomSheetGameList(this, (gameItem, position) -> {
+                if (position == 0) {
+                    new BottomSheetGameCasino(this, gameItem.getLink(), () -> {
+                        MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
+                        Log.d(TAG, "onDismiss: counts:..." + sessionManager.getUser().getDiamond());
+                    });
+                } else if (position == 1) {
+                    new DialogGame(this, gameItem.getLink(), () ->
+                            MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
+                } else {
+                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), () ->
+                            MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
+                }
+            });
+        });
+
+        binding.btnMute.setOnClickListener(v -> {
+            if (rtcEngine() != null) {
+                viewModel.isMuted = !viewModel.isMuted;
+                rtcEngine().muteLocalAudioStream(viewModel.isMuted);
+                Log.e(TAG, "initLister: >>>>>>>>>>>>>  " + viewModel.isMuted);
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", -1);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveUserId", liveUser.getLiveUserId());
+                Log.d(TAG, "onMuteMic: liveUser.getLiveStreamingId() === " + liveUser.getLiveStreamingId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("agoraId", liveUser.getAgoraUID());
+                jsonObject.addProperty("mute", (viewModel.isMuted) ? 1 : 0);
+                jsonObject.addProperty("mutedUserId", sessionManager.getUser().getId());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
+                if (viewModel.isMuted) {
+                    binding.ivMute.setVisibility(View.VISIBLE);
+                    binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_mute));
+                } else {
+                    rtcEngine().setEnableSpeakerphone(true);
+
+                    AudioManager audioManager;
+                    audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (audioManager != null) {
+                        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                        audioManager.setSpeakerphoneOn(true);
+                    }
+
+                    binding.ivMute.setVisibility(GONE);
+                    binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_unmute));
+                }
+            }
+        });
+
+        binding.btnSetting.setOnClickListener(v -> {
+            if (HostLiveAudioActivity.this.isFinishing() || HostLiveAudioActivity.this.isDestroyed()) {
+                return;
+            }
+
+            new BottomSheetAudioRoomSetting(HostLiveAudioActivity.this, liveUser, new BottomSheetAudioRoomSetting.RoomSettingListener() {
+                @Override
+                public void onRoomNameChanged(BottomSheetAudioroomSettingsBinding audioRoomSettingsBinding) {
+                    new BottomSheetAudioRoomName(HostLiveAudioActivity.this, liveUser, audioRoomSettingsBinding.tvName::setText);
+                }
+
+                @Override
+                public void onRoomImageChanged(BottomSheetAudioroomSettingsBinding audioRoomSettingsBinding) {
+                    launchPhotoPicker();
+                }
+
+                @Override
+                public void onSeatSizeChanged(BottomSheetAudioroomSettingsBinding audioRoomSettingsBinding) {
+                    new BottomSheetAudioRoomWheatMode(HostLiveAudioActivity.this, liveUser.getSeat().size(), new BottomSheetAudioRoomWheatMode.OnSeatClickListener() {
+                        @SuppressLint("SetTextI18n")
+                        @Override
+                        public void onSeatClick(int seatCount) {
+                            JSONObject jsonObject = new JSONObject();
+                            try {
+                                jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                                jsonObject.put("seatCount", seatCount);
+                            } catch (JSONException e) {
+                                throw new RuntimeException(e);
+                            }
+                            MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_SEAT_COUNT, jsonObject);
+                            Toast.makeText(HostLiveAudioActivity.this, getString(R.string.seat_update), Toast.LENGTH_SHORT).show();
+                            audioRoomSettingsBinding.tvSeatCount.setText(seatCount + getString(R.string.people));
+                        }
+                    });
+                }
+
+                @Override
+                public void onRoomWelcomeMessageChanged(BottomSheetAudioroomSettingsBinding audioRoomSettings) {
+                    new BottomSheetAudioRoomWelcomeMsg(HostLiveAudioActivity.this, liveUser, text -> {
+                        audioRoomSettings.tvWelcomeMsg.setText(text);
+                        liveUser.setRoomWelcome(text);
+                    });
+                }
+
+                @Override
+                public void onRoomPasscodeChanged(BottomSheetAudioroomSettingsBinding audioRoomSettings) {
+                    new BottomSheetAudioRoomChangePasscode(HostLiveAudioActivity.this, liveUser, RoomPasscode -> {
+                        audioRoomSettings.tvPassCode.setText(RoomPasscode);
+                        liveUser.setPrivateCode(Integer.parseInt(RoomPasscode));
+                    });
+
+                }
+
+                @Override
+                public void onRoomBackgroundChanged() {
+                    new BottomSheetOptions(HostLiveAudioActivity.this, image -> {
+
+                        Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).into(binding.mainImg);
+                        JSONObject jsonObject = new JSONObject();
+                        try {
+                            jsonObject.put("liveUserMongoId", liveUser.getId());
+                            jsonObject.put("background", image);
+                            jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                            jsonObject.put("isDefault", true);
+
+                            Log.d(TAG, "onRoomBackgroundChanged:  ====> " + image);
+
+                            liveUser.setBackground(image);
+                        } catch (JSONException e) {
+                            e.printStackTrace();
+                        }
+                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_CHANGE_THEME, jsonObject);
+                    });
+                }
+
+                @Override
+                public void onBannedUser() {
+                    Log.d(TAG, "Blocked Users List: " + blockUserList.toString());
+
+                    new BottomSheetBannedList(HostLiveAudioActivity.this, blockUserList, new BottomSheetBannedList.OnclickListener() {
+                        @Override
+                        public void onUnblockClick(String id) {
+                            try {
+
+                                JSONObject jsonObject1 = new JSONObject();
+                                jsonObject1.put("blocked", blockedUsersList);
+                                jsonObject1.put("type", "unblock");
+                                jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
+                                jsonObject1.put("blockedUserId", id);
+                                MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
+                            } catch (JSONException e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    });
+                }
+
+                @Override
+                public void onRoomClose() {
+                    new PopupBuilder(HostLiveAudioActivity.this).deletePopup(getString(R.string.are_you_sure_you_want_to_delete_your_room), new PopupBuilder.OnMultiButtonPopupLister() {
+                        @Override
+                        public void onClickContinue() {
+                            RetrofitBuilder.create().deleteRoom(sessionManager.getUser().getId()).enqueue(new Callback<RestResponse>() {
+                                @Override
+                                public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                                    if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                                        confirmedEndLive();
+                                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.your_room_deleted_successfully), Toast.LENGTH_SHORT).show();
+                                        sessionManager.setIsAudioRoomBackground(false);
+                                        Log.d(TAG, "Room deleted successfully.");
+                                    } else {
+                                        Log.w(TAG, "Failed to delete room: " + (response.body() != null ? response.body().getMessage() : "No message"));
+                                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.failed_to_delete_room), Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+
+                                @Override
+                                public void onFailure(Call<RestResponse> call, Throwable t) {
+                                    Log.e(TAG, "Error deleting room", t);
+                                    Toast.makeText(HostLiveAudioActivity.this, getString(R.string.something_went_wrong_text), Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onClickCancel() {
+
+                        }
+                    });
+                }
+            });
+        });
+
+        binding.btnClose.setOnClickListener(v -> endLive());
+
+        binding.ivShare.setOnClickListener(v -> {
+            binding.ivShare.setEnabled(false);
+            BranchUniversalObject buo = new BranchUniversalObject().setCanonicalIdentifier("content/12345").setTitle("Watch My room").setContentDescription("By : " + sessionManager.getUser().getName()).setContentImageUrl(sessionManager.getUser().getImage()).setContentMetadata(new ContentMetadata().addCustomMetadata("type", "AUDIO_LIVE").addCustomMetadata(Const.DATA, new Gson().toJson(liveUser)));
+            LinkProperties lp = new LinkProperties().setChannel("facebook").setFeature("sharing").setCampaign("content 123 launch").setStage("new user").addControlParameter("", "").addControlParameter("", Long.toString(Calendar.getInstance().getTimeInMillis()));
+            buo.generateShortUrl(this, lp, (url, error) -> {
+                try {
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType("text/plain");
+                    String shareMessage = url;
+                    shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage);
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.choose_one)));
+                    binding.ivShare.setEnabled(true);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
+        });
+
+        binding.btnReaction.setOnClickListener(view -> bottomSheetReactions.show());
+        bottomSheetReactions.setOnReactionClickListener(reaction -> {
+            Log.d(TAG, "initLister: " + reaction.getImage());
+            try {
+                JSONObject jsonObject = new JSONObject();
+                jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.put("position", -2); // for host
+                jsonObject.put("image", reaction.getImage());
+                jsonObject.put("user", new Gson().toJson(sessionManager.getUser()));
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_SEND_REACTION, jsonObject);
+            } catch (Exception o) {
+                o.printStackTrace();
+            }
+        });
+
+        giftViewModel.finalGift.observe(this, giftItem -> {
+            if (giftItem != null) {
+                double totalCoin = giftItem.getCoin() * giftItem.getCount();
+                if (sessionManager.getUser().getDiamond() < totalCoin) {
+                    Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                try {
+                    if (!giftViewModel.userListAdapter.getCurrentList().isEmpty()) {
+                        List<String> selectedUsers = giftViewModel.userListAdapter.getCurrentList().stream().filter(UserSelectableClass::isSelected).map(user -> user.getSeatItem().getUserId()).collect(Collectors.toList());
+
+                        List<String> selectedUsersName = giftViewModel.userListAdapter.getCurrentList().stream()
+                                .filter(UserSelectableClass::isSelected)
+                                .map(user -> user.getSeatItem().getName())
+                                .collect(Collectors.toList());
+                        if (selectedUsers.isEmpty()) {
+                            Toast.makeText(this, getString(R.string.select_at_least_one_user), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        JSONObject jsonObject = new JSONObject();
+                        jsonObject.put("senderUserId", sessionManager.getUser().getId());
+                        jsonObject.put("receiverUserId", Arrays.toString(selectedUsers.toArray()));
+                        jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                        jsonObject.put("hostId", liveUser.getLiveUserId());
+                        jsonObject.put("userName", sessionManager.getUser().getName());
+                        jsonObject.put("receiverUserName", Arrays.toString(selectedUsersName.toArray()));
+                        jsonObject.put("coin", giftItem.getCoin() * giftItem.getCount());
+                        jsonObject.put("gift", new Gson().toJson(giftItem));
+                        jsonObject.put("giftCount", giftItem.getCount());
+                        jsonObject.put("timeStamp", System.currentTimeMillis());
+                        jsonObject.put("liveType", "audio");
+                        int i = selectedUsers.size();
+                        double totalGiftCoin = giftItem.getCoin() * i;
+                        double totalDiamond = sessionManager.getUser().getDiamond();
+
+                        Log.d(TAG, "receiverUserId: " + i);
+                        Log.d(TAG, "totalGiftCoin: " + totalGiftCoin);
+                        Log.d(TAG, "totalDiamond: " + totalDiamond);
+                        if (totalDiamond >= totalGiftCoin) {
+                            MySocketManager.getInstance().getSocket().emit(Const.EVENT_NORMAL_USER_GIFT, jsonObject);
+                        } else {
+                            Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
+                        }
+                    } else {
+                        Toast.makeText(this, getString(R.string.don_t_have_user_to_sent_a_gift_wait_for_user), Toast.LENGTH_SHORT).show();
+                    }
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+
+        seatAdapter.setOnSeatClick((seatItem, position) -> {
+            doWork(seatItem, position);
+            selfPosition = position;
+        });
+
+        userProfileBottomSheet.setOnUserTapListener(userDummy -> {
+            blockedUsersList.put(userDummy.getUserId());
+
+            try {
+                JSONObject jsonObject1 = new JSONObject();
+                jsonObject1.put("blocked", blockedUsersList);
+                jsonObject1.put("type", "block");
+                jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject1.put("blockedUserId", userDummy.getUserId());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+        });
+
+
+        binding.options.setOnClickListener(v -> {
+            new BottomSheetOptions(HostLiveAudioActivity.this, image -> {
+                Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).into(binding.mainImg);
+
+                JSONObject jsonObject = new JSONObject();
+                try {
+                    jsonObject.put("liveUserMongoId", liveUser.getId());
+                    jsonObject.put("background", image);
+                    jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                    sessionManager.saveStringValue(Const.THEME_STR, image);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_CHANGE_THEME, jsonObject);
+                Log.d(TAG, "onGalleryClick: " + jsonObject.toString());
+
+            });
+
+        });
+
+    }
+
+    private void launchPhotoPicker() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pickMedia.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build());
+        } else {
+            // Fallback for pre-Android 13
+            Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            startActivityForResult(intent, REQUEST_CODE_PICK_IMAGE);
+        }
+    }
+
+    private void doWork(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, int i) {
+        Log.e(TAG, "doWork: >>>>>>>>>>  " + i);
+
+        if (seatItem.isReserved() && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
+            new PopupBuilder(this).showRemovePopup(() -> {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", i);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+
+                Log.d(TAG, "doWork: remove sit by it self" + jsonObject.toString());
+
+            });
+            return;
+        }
+
+        if (seatItem.isReserved()) {
+            getUser(seatItem.getUserId(), i, seatItem);
+            return;
+        }
+
+        new BottomSheetHostMic(HostLiveAudioActivity.this, seatItem, new BottomSheetHostMic.OnClickListener() {
+            @Override
+            public void onTakeMic() {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", i);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("userId", sessionManager.getUser().getId());
+                jsonObject.addProperty("name", sessionManager.getUser().getName());
+                jsonObject.addProperty("country", sessionManager.getUser().getCountry());
+                jsonObject.addProperty("agoraUid", liveUser.getAgoraUID());
+                jsonObject.addProperty("image", sessionManager.getUser().getImage());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_PARTICIPATED, jsonObject);
+            }
+
+            @Override
+            public void onGiveMic() {
+                if (finalArray != null && finalArray.length() > 0) {
+                    Log.e(TAG, "onGiveMic: Click>>>>>>>>>>>>>>>>>>>>>> if condition");
+
+                    new BottomSheetViewersUsers(HostLiveAudioActivity.this, finalArray, userDummy -> {
+                        try {
+                            Log.e(TAG, "onGiveMic: >>>>>>>>>>>>>>>try catch");
+                            Log.d(TAG, "onGiveMic: userDummy.toString() ==  " + userDummy.toString());
+                            Log.d(TAG, "onGiveMic: userDummy.toString() ==  i " + i);
+                            Log.d(TAG, "onGiveMic: userDummy.toString() ==  liveUser.getId() " + liveUser.getId());
+                            Log.d(TAG, "onGiveMic: userDummy.toString() ==  liveUser.getLiveStreamingId() " + liveUser.getLiveStreamingId());
+                            JsonObject jsonObject = new JsonObject();
+                            jsonObject.addProperty("position", i);
+                            jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                            jsonObject.addProperty("userId", userDummy.get("userId").toString());
+                            jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                            jsonObject.addProperty("name", userDummy.get("name").toString());
+                            jsonObject.addProperty("country", userDummy.get("country").toString());
+                            jsonObject.addProperty("agoraUid", -1);
+                            jsonObject.addProperty("image", userDummy.get("image").toString());
+                            jsonObject.addProperty("avatarFrame", userDummy.get("avatarFrameImage").toString());
+                            MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_REQUESTED, jsonObject);
+                            Log.d(TAG, "onGiveMic: emit(Const.EVENT_ADD_REQUESTED=== " + jsonObject.toString());
+                        } catch (JSONException e) {
+                            e.printStackTrace();
+                            Log.d(TAG, "onGiveMic: catch  == " + e.getMessage());
+                        }
+                    });
+                } else {
+                    Toast.makeText(HostLiveAudioActivity.this, getString(R.string.there_s_no_user_to_invite_on_mic), Toast.LENGTH_SHORT).show();
+                }
+
+            }
+
+            @Override
+            public void onLockMic() {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", i);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("lock", !seatItem.isLock());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LOCK_SEAT, jsonObject);
+            }
+
+            @Override
+            public void onMuteMic() {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", i);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveUserId", liveUser.getLiveUserId());
+                Log.d(TAG, "onMuteMic: liveUser.getLiveStreamingId() === " + liveUser.getLiveStreamingId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("agoraId", seatItem.getAgoraUid());
+                jsonObject.addProperty("mute", (seatItem.isMute() == 1 || seatItem.isMute() == 2) ? 0 : 2);
+                jsonObject.addProperty("mutedUserId", seatItem.getUserId());
+                if (rtcEngine() != null) {
+                    rtcEngine().muteRemoteAudioStream(seatItem.getAgoraUid(), true);
+                }
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
+            }
+
+            @Override
+            public void onCancelClick() {
+
+            }
+
+            @Override
+            public void onClickRemove() {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", i);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+
+            }
+        });
+    }
+
+    private void setupMusicSocketListener() {
+        // Remove any existing listener first to avoid duplicates
+        MySocketManager.getInstance().getSocket().off("roomMusicUpdate");
+        
+        // Listen for music updates from socket
+        MySocketManager.getInstance().getSocket().on("roomMusicUpdate", args -> {
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONObject data = (org.json.JSONObject) args[0];
+                    String action = data.getString("action");
+                    String musicName = data.getString("musicName");
+                    
+                    if (action.equals("add")) {
+                        currentPlayingMusicName = musicName;
+                        Toast.makeText(this, "Music playing: " + musicName, Toast.LENGTH_SHORT).show();
+                    } else {
+                        if (currentPlayingMusicName.equals(musicName)) {
+                            currentPlayingMusicName = "";
+                        }
+                        Toast.makeText(this, "Music stopped: " + musicName, Toast.LENGTH_SHORT).show();
+                    }
+                } catch (org.json.JSONException e) {
+                    e.printStackTrace();
+                }
+            });
+        });
+    }
+
+    private void emitMusicUpdate(MusicModel music) {
+        try {
+            org.json.JSONObject jsonObject = new org.json.JSONObject();
+            jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+            jsonObject.put("musicId", music.getId());
+            jsonObject.put("musicName", music.getName());
+            jsonObject.put("musicPath", music.getPath());
+            jsonObject.put("action", music.isAdded() ? "add" : "remove");
+            
+            MySocketManager.getInstance().getSocket().emit("roomMusicUpdate", jsonObject);
+            
+            if (music.isAdded()) {
+                currentPlayingMusicName = music.getName();
+                if (rtcEngine() != null) {
+                    rtcEngine().startAudioMixing(music.getPath(), false, -1, 1);
+                }
+                Toast.makeText(this, "Music playing: " + music.getName(), Toast.LENGTH_SHORT).show();
+            } else {
+                if (currentPlayingMusicName.equals(music.getName())) {
+                    currentPlayingMusicName = "";
+                }
+                if (rtcEngine() != null) {
+                    rtcEngine().stopAudioMixing();
+                }
+                Toast.makeText(this, "Music stopped: " + music.getName(), Toast.LENGTH_SHORT).show();
+            }
+        } catch (org.json.JSONException e) {
+            e.printStackTrace();
+        }
+    }
+    private void showMusicPlayerDialog() {
+        // Host is always the room creator
+        boolean isRoomCreator = true;
+        
+        Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.dialog_music_player);
+        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 
+                                      android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        
+        RecyclerView rvAddedMusicList = dialog.findViewById(R.id.rvAddedMusicList);
+        TextView btnAddMusic = dialog.findViewById(R.id.btnAddMusic);
+        ImageView btnBack = dialog.findViewById(R.id.btnBack);
+        TextView tvEmptyMessage = dialog.findViewById(R.id.tvEmptyMessage);
+        
+        // Setup adapter for added music
+        final AddedMusicAdapter[] adapterHolder = new AddedMusicAdapter[1];
+        adapterHolder[0] = new AddedMusicAdapter(new AddedMusicAdapter.OnMusicActionListener() {
+            @Override
+            public void onPlayClick(MusicModel music, int position) {
+                playMusic(music);
+                if (adapterHolder[0] != null) {
+                    if (isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
+                        // Music will be resumed
+                        adapterHolder[0].setMusicPaused(false);
+                    } else if (!isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
+                        // Music will be paused
+                        adapterHolder[0].setMusicPaused(true);
+                    } else {
+                        // New music will play
+                        adapterHolder[0].setCurrentPlayingMusic(music.getId());
+                    }
+                }
+            }
+            
+            @Override
+            public void onRemoveClick(MusicModel music, int position) {
+                addedMusicList.remove(music);
+                if (adapterHolder[0] != null) {
+                    adapterHolder[0].removeMusic(music);
+                }
+                
+                // Stop music if currently playing
+                if (music.getId().equals(currentPlayingMusicId)) {
+                    stopMusic();
+                }
+                
+                // Show/hide empty message
+                if (addedMusicList.isEmpty()) {
+                    tvEmptyMessage.setVisibility(View.VISIBLE);
+                    rvAddedMusicList.setVisibility(View.GONE);
+                }
+                
+                Toast.makeText(HostLiveAudioActivity.this, "Music removed", Toast.LENGTH_SHORT).show();
+            }
+        });
+        
+        AddedMusicAdapter addedAdapter = adapterHolder[0];
+        
+        rvAddedMusicList.setLayoutManager(new LinearLayoutManager(this));
+        rvAddedMusicList.setAdapter(addedAdapter);
+        addedAdapter.setAddedMusicList(addedMusicList);
+        
+        // Show/hide empty message
+        if (addedMusicList.isEmpty()) {
+            tvEmptyMessage.setVisibility(View.VISIBLE);
+            rvAddedMusicList.setVisibility(View.GONE);
+        } else {
+            tvEmptyMessage.setVisibility(View.GONE);
+            rvAddedMusicList.setVisibility(View.VISIBLE);
+        }
+        
+        // Add music button click
+        btnAddMusic.setOnClickListener(v -> {
+            dialog.dismiss();
+            showAddMusicDialog(addedAdapter, tvEmptyMessage, rvAddedMusicList);
+        });
+        
+        // Back button click
+        btnBack.setOnClickListener(v -> dialog.dismiss());
+        
+        dialog.show();
+    }
+    
+    private void showAddMusicDialog(AddedMusicAdapter addedAdapter, TextView tvEmptyMessage, RecyclerView rvAddedMusicList) {
+        Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.dialog_add_music);
+        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 
+                                      android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        
+        RecyclerView rvMusicList = dialog.findViewById(R.id.rvMusicList);
+        SearchView searchView = dialog.findViewById(R.id.searchView);
+        ImageView btnBack = dialog.findViewById(R.id.btnBack);
+        TextView btnDone = dialog.findViewById(R.id.btnDone);
+        
+        // Setup adapter for device music
+        final MusicAdapter[] adapterHolder = new MusicAdapter[1];
+        adapterHolder[0] = new MusicAdapter(new MusicAdapter.OnMusicClickListener() {
+            @Override
+            public void onMusicClick(MusicModel music, int position) {
+                // Toggle add/remove
+                if (music.isAdded()) {
+                    // Remove from added list
+                    music.setAdded(false);
+                    addedMusicList.remove(music);
+                } else {
+                    // Add to added list
+                    music.setAdded(true);
+                    addedMusicList.add(music);
+                }
+                if (adapterHolder[0] != null) {
+                    adapterHolder[0].notifyItemChanged(position);
+                }
+            }
+        });
+        
+        MusicAdapter adapter = adapterHolder[0];
+        
+        rvMusicList.setLayoutManager(new LinearLayoutManager(this));
+        rvMusicList.setAdapter(adapter);
+        
+        // Load device music files
+        loadDeviceMusic(adapter);
+        
+        // Search functionality
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                return false;
+            }
+            
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                adapter.filter(newText);
+                return true;
+            }
+        });
+        
+        // Back button
+        btnBack.setOnClickListener(v -> {
+            dialog.dismiss();
+            showMusicPlayerDialog();
+        });
+        
+        // Done button
+        btnDone.setOnClickListener(v -> {
+            dialog.dismiss();
+            
+            // Update added music adapter
+            if (addedAdapter != null) {
+                addedAdapter.setAddedMusicList(addedMusicList);
+            }
+            
+            // Show/hide empty message
+            if (addedMusicList.isEmpty()) {
+                if (tvEmptyMessage != null) tvEmptyMessage.setVisibility(View.VISIBLE);
+                if (rvAddedMusicList != null) rvAddedMusicList.setVisibility(View.GONE);
+            } else {
+                if (tvEmptyMessage != null) tvEmptyMessage.setVisibility(View.GONE);
+                if (rvAddedMusicList != null) rvAddedMusicList.setVisibility(View.VISIBLE);
+            }
+            
+            showMusicPlayerDialog();
+        });
+        
+        dialog.show();
+    }
+    
+    private void playMusic(MusicModel music) {
+        try {
+            // Check if same music is paused - resume it
+            if (isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
+                isMusicPaused = false;
+                
+                // Resume Agora audio mixing
+                if (rtcEngine() != null) {
+                    rtcEngine().resumeAudioMixing();
+                }
+                
+                Toast.makeText(this, "Resumed: " + music.getName(), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            // Check if same music is playing - pause it
+            if (!isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
+                isMusicPaused = true;
+                
+                // Pause Agora audio mixing
+                if (rtcEngine() != null) {
+                    rtcEngine().pauseAudioMixing();
+                }
+                
+                Toast.makeText(this, "Paused: " + music.getName(), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            // Stop current music if different music is playing
+            if (rtcEngine() != null && !currentPlayingMusicId.isEmpty()) {
+                rtcEngine().stopAudioMixing();
+            }
+            
+            // Play new music using Agora audio mixing only
+            currentPlayingMusicId = music.getId();
+            currentPlayingMusicName = music.getName();
+            isMusicPaused = false;
+            
+            if (rtcEngine() != null) {
+                rtcEngine().startAudioMixing(music.getPath(), false, -1, 1);
+            }
+            
+            Toast.makeText(this, "Playing: " + music.getName(), Toast.LENGTH_SHORT).show();
+            
+            // Emit socket event
+            emitMusicUpdate(music);
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Error playing music", Toast.LENGTH_SHORT).show();
+        }
+    }
+    
+    private void stopMusic() {
+        try {
+            if (rtcEngine() != null) {
+                rtcEngine().stopAudioMixing();
+            }
+            
+            currentPlayingMusicId = "";
+            currentPlayingMusicName = "";
+            isMusicPaused = false;
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+    
+    private void loadDeviceMusic(MusicAdapter adapter) {
+        // Check permission
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, 
+                    Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, 
+                        new String[]{Manifest.permission.READ_MEDIA_AUDIO}, 101);
+                return;
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, 
+                    Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, 
+                        new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 101);
+                return;
+            }
+        }
+        
+        List<MusicModel> musicList = new ArrayList<>();
+        
+        Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+        String[] projection = {
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.DURATION
+        };
+        
+        String selection = MediaStore.Audio.Media.IS_MUSIC + "!= 0";
+        Cursor cursor = getContentResolver().query(uri, projection, selection, null, MediaStore.Audio.Media.TITLE + " ASC");
+        
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String id = cursor.getString(0);
+                String name = cursor.getString(1);
+                String path = cursor.getString(2);
+                long durationMs = cursor.getLong(3);
+                
+                String duration = String.format("%02d:%02d", 
+                    TimeUnit.MILLISECONDS.toMinutes(durationMs),
+                    TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60);
+                
+                musicList.add(new MusicModel(id, name, path, duration));
+            }
+            cursor.close();
+        }
+        
+        adapter.setMusicList(musicList);
+    }
+
+    public void onclickGiftIcon(View view) {
+        if (!emojiBottomsheetFragment.isAdded()) {
+            giftViewModel.users.clear();
+            giftViewModel.users.add(new UserSelectableClass(new PkAudioLiveUserRoot.UsersItem.SeatItem(liveUser.getImage(), liveUser.getCountry(), true, "Host", false, liveUser.getAgoraUID(), 0, true, liveUser.getId(), -1, false, liveUser.getLiveUserId())));
+
+            liveUser.getSeat().stream().filter(PkAudioLiveUserRoot.UsersItem.SeatItem::isReserved).map(UserSelectableClass::new).forEach(giftViewModel.users::add);
+            emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
+        }
+    }
+
+    private void getUser(String userId, int postion, PkAudioLiveUserRoot.UsersItem.SeatItem seatItem) {
+        customDialogClass.show();
+        userListPosition = postion;
+        viewerListItem = seatItem;
+        Log.d(TAG, "getUser: userListPosition ======" + userListPosition);
+        Log.d(TAG, "getUser: viewerListItem ======" + viewerListItem);
+        try {
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("fromUserId", sessionManager.getUser().getId());
+            jsonObject.put("toUserId", userId);
+            Log.d(TAG, "getUser:request  " + jsonObject);
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_GET_USER, jsonObject);
+
+        } catch (JSONException e) {
+            e.printStackTrace();
+            customDialogClass.dismiss();
+        }
+    }
+
+    private void getUser2(String userId) {
+        customDialogClass.show();
+        try {
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("fromUserId", sessionManager.getUser().getId());
+            jsonObject.put("toUserId", userId);
+            Log.d(TAG, "getUser:request  " + jsonObject);
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_GET_USER_2, jsonObject);
+
+        } catch (JSONException e) {
+            e.printStackTrace();
+            customDialogClass.dismiss();
+        }
+    }
+
+    private void doUserTask(GuestProfileRoot.User userData, int position, PkAudioLiveUserRoot.UsersItem.SeatItem seatItem) {
+
+        new BottomSheetViewersUserProfile(this, seatItem, userData, new BottomSheetViewersUserProfile.OnClickListener() {
+            @Override
+            public void onUnMute(BottomSheetOnlineProfileBinding sheetDialogBinding) {
+
+                int currentMute = seatItem.isMute(); // 0=none, 1=self, 2=host
+
+                if (currentMute == 1) {
+                    // User muted themselves → host cannot unmute
+//                    Toast.makeText(HostLiveAudioActivity.this,
+//                            getString(R.string.user_self_muted_only_user_can_unmute),
+//                            Toast.LENGTH_SHORT).show();
+
+                    new PopupBuilder(HostLiveAudioActivity.this)
+                            .showPopUpWithVector(R.drawable.vector_info,
+                                    getString(R.string.cannot_unmute_user),
+                                    getString(R.string.this_user_has_muted_themselves_only_they_can_unmute),
+                                    getString(R.string.okay), new PopupBuilder.OnPopupClickListener() {
+                                        @Override
+                                        public void onClickContinue() {
+
+                                        }
+                                    });
+
+                    // Keep UI reflecting "muted"
+                    sheetDialogBinding.txtMic.setText(getString(R.string.unmute_mic));
+                    Glide.with(HostLiveAudioActivity.this)
+                            .load(R.drawable.speaker_off)
+                            .into(sheetDialogBinding.mute);
+                    return;
+                }
+
+                // Build payload
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", position);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveUserId", liveUser.getLiveUserId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("agoraId", seatItem.getAgoraUid());
+                jsonObject.addProperty("mutedUserId", seatItem.getUserId());
+
+                if (currentMute == 2) {
+                    // Host-muted → host may unmute (set to 0)
+                    jsonObject.addProperty("mute", 0);
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
+
+                    seatItem.setMute(0); // update local state if you have a setter
+                    sheetDialogBinding.txtMic.setText(getString(R.string.mute_mic));
+                    Glide.with(HostLiveAudioActivity.this)
+                            .load(R.drawable.speaker)
+                            .into(sheetDialogBinding.mute);
+
+                } else { // currentMute == 0 (unmuted) → host mutes (set to 2)
+                    jsonObject.addProperty("mute", 2);
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
+
+                    seatItem.setMute(2);
+                    sheetDialogBinding.txtMic.setText(getString(R.string.unmute_mic));
+                    Glide.with(HostLiveAudioActivity.this)
+                            .load(R.drawable.speaker_off)
+                            .into(sheetDialogBinding.mute);
+                }
+            }
+
+
+            @Override
+            public void onRemoveSeat() {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", position);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("userId", seatItem.getUserId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("name", sessionManager.getUser().getName());
+                jsonObject.addProperty("country", sessionManager.getUser().getCountry());
+                jsonObject.addProperty("agoraUid", liveUser.getAgoraUID());
+                jsonObject.addProperty("removedUserID", seatItem.getUserId());
+                jsonObject.addProperty("image", sessionManager.getUser().getImage());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+
+            }
+
+            @Override
+            public void onKickOut() {
+
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", position);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("removedUserID", seatItem.getUserId());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+                blockedUsersList.put(seatItem.getUserId());
+                Log.d(TAG, "initLister: blocked " + blockedUsersList.toString());
+                try {
+                    JSONObject jsonObject1 = new JSONObject();
+                    jsonObject1.put("blocked", blockedUsersList);
+                    jsonObject1.put("type", "block");
+                    jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
+                    jsonObject1.put("blockedUserId", seatItem.getUserId());
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+
+            @Override
+            public void inviteUser() {
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", position);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("userId", userData.getUserId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("name", userData.getName());
+                jsonObject.addProperty("country", userData.getCountry());
+                jsonObject.addProperty("agoraUid", -1);
+                jsonObject.addProperty("image", userData.getImage());
+                jsonObject.addProperty("avatarFrame", userData.getAvatarFrameImage());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_REQUESTED, jsonObject);
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+    }
+
+    @Override
+    public void onErr(int err) {
+        Log.d(TAG, "onErr: " + err);
+    }
+
+    @Override
+    public void onConnectionLost() {
+        Log.d(TAG, "onConnectionLost: ");
+    }
+
+    @Override
+    public void onVideoStopped() {
+        Log.d(TAG, "onVideoStopped: ");
+    }
+
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (sessionManager.getUser().isHost()) {
+            hostAPICall.stopApiCallLoop();
+        }
+        endLive();
+        MySocketManager.getInstance().removeAudioRoomHandler(audioRoomHandler);
+        MySocketManager.getInstance().removeSocketConnectHandler(socketConnectHandler);
+        MySocketManager.getInstance().getSocket().off("roomMusicUpdate");
+        if (rtcEngine() != null) {
+            rtcEngine().stopAudioMixing();
+        }
+        statsManager().clearAllData();
+        BaseActivity.STATUS_LIVE = false;
+
+        if (audioRouteManager != null) {
+            audioRouteManager.unregisterReceivers();
+        }
+
+        if (textToSpeech != null) {
+            textToSpeech.stop();
+            textToSpeech.shutdown();
+        }
+    }
+
+    @Override
+    public void onFirstRemoteVideoDecoded(int uid, int width, int height, int elapsed) {
+    }
+
+    @Override
+    public void onLeaveChannel(IRtcEngineEventHandler.RtcStats stats) {
+        Log.d(TAG, "onLeaveChannel: stts " + stats);
+    }
+
+    @Override
+    public void onJoinChannelSuccess(String channel, int uid, int elapsed) {
+        Log.d(TAG, "onJoinChannelSuccess: chanel " + channel + " uid" + uid + "  elapsed " + elapsed);
+        this.uuid = uid;
+    }
+
+    @Override
+    public void onUserOffline(int uid, int reason) {
+        Log.d(TAG, "onUserOffline: " + uid + " reason" + reason);
+
+    }
+
+    @Override
+    public void onUserJoined(int uid, int elapsed) {
+        Log.d(TAG, "onUserJoined: " + uid + "  elapsed" + elapsed);
+    }
+
+    @Override
+    public void onLastmileQuality(int quality) {
+        Log.d(TAG, "onLastmileQuality: ");
+    }
+
+    @Override
+    public void onLastmileProbeResult(IRtcEngineEventHandler.LastmileProbeResult result) {
+        Log.d(TAG, "onLastmileProbeResult: ");
+    }
+
+    @Override
+    public void onLocalVideoStats(IRtcEngineEventHandler.LocalVideoStats stats) {
+        Log.d(TAG, "onLocalVideoStats: ");
+        if (!statsManager().isEnabled()) return;
+
+    }
+
+    @Override
+    public void onRtcStats(IRtcEngineEventHandler.RtcStats stats) {
+        runOnUiThread(() -> {
+            if (rtcStatsView != null && rtcStatsView.getVisibility() == View.VISIBLE) {
+                rtcStatsView.setLocalStats(stats.rxKBitRate, stats.rxPacketLossRate, stats.txKBitRate, stats.txPacketLossRate);
+            }
+        });
+
+    }
+
+    @Override
+    public void onNetworkQuality(int uid, int txQuality, int rxQuality) {
+        if (!statsManager().isEnabled()) return;
+
+        StatsData data = statsManager().getStatsData(uid);
+        if (data == null) return;
+
+        data.setSendQuality(statsManager().qualityToString(txQuality));
+        data.setRecvQuality(statsManager().qualityToString(rxQuality));
+    }
+
+    @Override
+    public void onRemoteVideoStats(IRtcEngineEventHandler.RemoteVideoStats stats) {
+
+        RemoteStatsData data = (RemoteStatsData) statsManager().getStatsData(stats.uid);
+        if (data == null) return;
+
+        data.setWidth(stats.width);
+        data.setHeight(stats.height);
+        data.setFramerate(stats.rendererOutputFrameRate);
+        data.setVideoDelay(stats.delay);
+    }
+
+    @Override
+    public void onAudioVolumeIndication(IRtcEngineEventHandler.AudioVolumeInfo[] speakers, int totalVolume) {
+
+//        Log.d(TAG, "onAudioVolumeIndication: speakers.length  " + speakers.length);
+//        Log.d(TAG, "onAudioVolumeIndication: totalVolume  " + totalVolume);
+//        Log.d(TAG, "onAudioVolumeIndication: host.getAgoraUID()  " + liveUser.getAgoraUID());
+        runOnUiThread(() -> {
+
+            if (totalVolume <= 0) return;
+            for (IRtcEngineEventHandler.AudioVolumeInfo info : speakers) {
+                if (info.uid == 0) {
+                    info.uid = liveUser.getAgoraUID();
+//                    info.channelId = liveUser.getChannel();
+                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            binding.animationView1.setVisibility(View.GONE);
+                        }
+                    }, 1500);
+                    binding.animationView1.setVisibility(View.VISIBLE);
+
+                } else {
+                    seatAdapter.onAudioVolumeIndication(speakers);
+                }
+            }
+
+
+            for (IRtcEngineEventHandler.AudioVolumeInfo speaker : speakers) {
+//                Log.d(TAG, "onAudioVolumeIndication: uid " + speaker.uid);
+//                Log.d(TAG, "onAudioVolumeIndication: channelid" + speaker.channelId);
+//                Log.d(TAG, "onAudioVolumeIndication: volumne" + speaker.volume);
+//                Log.d(TAG, "onAudioVolumeIndication: vad" + speaker.vad);
+            }
+
+        });
+    }
+
+    @Override
+    public void onActiveSpeaker(int uid) {
+        Log.d(TAG, "onActiveSpeaker: " + uid);
+    }
+
+    @Override
+    public void onAudioMixingStateChanged(int state, int reason) {
+
+    }
+
+    @Override
+    public void onTokenPrivilegeWillExpire(String token) {
+        Log.d(TAG, "onTokenPrivilegeWillExpire: ");
+        try {
+            if (rtcEngine() != null) {
+                String tkn = RtcTokenBuilderSample.main(liveUser.getChannel(), sessionManager.getSetting().getAgoraKey(), sessionManager.getSetting().getAgoraCertificate());
+                rtcEngine().renewToken(tkn);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+    }
+
+    @Override
+    public void onRequestToken() {
+        Log.d(TAG, "onRequestToken: ");
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    @Override
+    public void onAudioRouteChanged(int routing) {
+        if (audioRouteManager == null) return;
+
+        // Log current route
+        String currentRoute = audioRouteManager.getCurrentRoute();
+        Log.d(TAG, "Agora audio route changed. Current route: " + currentRoute);
+
+        // Detailed checks
+        if (audioRouteManager.isBluetoothConnected()) {
+            Log.d(TAG, "Bluetooth earphones connected");
+        } else if (audioRouteManager.isHeadphonesConnected()) {
+            Log.d(TAG, "Wired headphones connected");
+        } else {
+            Log.d(TAG, "Using phone speaker");
+        }
+
+        // Avoid forcing route changes manually – it causes conflicts
+    }
+
+
+    @Override
+    public void onRemoteAudioStats(IRtcEngineEventHandler.RemoteAudioStats stats) {
+
+        if (!statsManager().isEnabled()) return;
+
+        RemoteStatsData data = (RemoteStatsData) statsManager().getStatsData(stats.uid);
+        if (data == null) return;
+
+        data.setAudioNetDelay(stats.networkTransportDelay);
+        data.setAudioNetJitter(stats.jitterBufferDelay);
+        data.setAudioLoss(stats.audioLossRate);
+        data.setAudioQuality(statsManager().qualityToString(stats.quality));
+    }
+
+    @Override
+    public void onChannelMediaRelayStateChanged(int state, int code) {
+
+    }
+
+    @Override
+    public void onChannelMediaRelayEvent(int code) {
+
+    }
+
+    @Override
+    public void onFirstLocalAudioFramePublished(int elapsed) {
+        Log.d(TAG, "onFirstLocalAudioFramePublished: " + elapsed);
+    }
+
+    @Override
+    public void onFirstRemoteAudioFrame(int uid, int elapsed) {
+        Log.d(TAG, "onFirstRemoteAudioFrame: " + uid);
+    }
+
+    @Override
+    public void onUserMuteAudio(int uid, boolean muted) {
+        Log.d(TAG, "onUserMuteAudio: " + uid);
+    }
+
+    private Handler reactionHandler = new Handler();
+    private Runnable currentReactionRunnable;
+    private boolean isReactionRunning = false;
+
+    public void setUpReaction(String image, ImageView imgHostReaction, int duration) {
+        // If a reaction is already running, cancel it
+        if (isReactionRunning && currentReactionRunnable != null) {
+            reactionHandler.removeCallbacks(currentReactionRunnable);
+            imgHostReaction.setImageDrawable(null); // Clear the current reaction
+            isReactionRunning = false;
+        }
+
+        // Set up the new reaction
+        isReactionRunning = true;
+        Glide.with(this).load(image).listener(new RequestListener<Drawable>() {
+            @Override
+            public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
+                isReactionRunning = false;
+                return false;
+            }
+
+            @Override
+            public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
+                // Define a new runnable for the current reaction
+                currentReactionRunnable = new Runnable() {
+                    @Override
+                    public void run() {
+                        imgHostReaction.setImageDrawable(null); // Clear the reaction after the duration
+                        isReactionRunning = false;
+                    }
+                };
+
+                // Schedule the runnable to execute after the specified duration
+                reactionHandler.postDelayed(currentReactionRunnable, duration);
+                return false;
+            }
+        }).into(imgHostReaction);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_CODE_PICK_IMAGE && resultCode == RESULT_OK) {
+
+            RequestOptions requestOptions = new RequestOptions();
+            requestOptions = requestOptions.transforms(new CenterCrop(), new RoundedCorners(16));
+
+            Glide.with(this).load(data.getData()).apply(requestOptions).into(binding.imgProfile);
+            String[] filePathColumn = {DATA};
+            Cursor cursor = this.getContentResolver().query(data.getData(), filePathColumn, null, null, null);
+            cursor.moveToFirst();
+            int columnIndex = cursor.getColumnIndex(filePathColumn[0]);
+            picturePath = cursor.getString(columnIndex);
+            cursor.close();
+
+            RequestBody liveUserIdBody = RequestBody.create(MediaType.parse("text/plain"), liveUser.getLiveUserId());
+
+            HashMap<String, RequestBody> map = new HashMap<>();
+            MultipartBody.Part body = null;
+
+            if (picturePath != null) {
+                File file = new File(picturePath);
+                RequestBody requestFile = RequestBody.create(MediaType.parse("multipart/form-data"), file);
+                body = MultipartBody.Part.createFormData("roomImage", file.getName(), requestFile);
+            }
+            map.put("liveUserId", liveUserIdBody);
+
+            Call<RestResponse> call = RetrofitBuilder.create().updateRoomImage(map, body);
+            call.enqueue(new Callback<>() {
+                @Override
+                public void onResponse(@NonNull Call<RestResponse> call, Response<RestResponse> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.room_image_updated), Toast.LENGTH_SHORT).show();
+                        Log.d(TAG, "Room image updated successfully.");
+                    } else {
+                        Log.w(TAG, "Failed to update room image: " + (response.body() != null ? response.body().getMessage() : "No message"));
+                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.update_failed), Toast.LENGTH_SHORT).show();
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<RestResponse> call, Throwable t) {
+                    Log.e(TAG, "Error updating room image", t);
+                    Toast.makeText(HostLiveAudioActivity.this, getString(R.string.upload_failed), Toast.LENGTH_SHORT).show();
+                }
+            });
+
+        }
+
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        statsManager().clearAllData();
+
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        Log.d(TAG, "onStop: isFinishing ===== " + isFinishing());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionManager.getUser().isHost()) {
+            hostAPICall.startApiCallLoop();
+        }
+    }
+}

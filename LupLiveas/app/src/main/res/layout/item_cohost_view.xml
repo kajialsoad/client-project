@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <RelativeLayout
+        android:layout_width="95dp"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/_5sdp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="95dp"
+                android:layout_height="115dp"
+                app:cardBackgroundColor="#19000000"
+                app:strokeColor="@color/white"
+                app:cardCornerRadius="@dimen/_10sdp"
+                app:strokeWidth="1dp">
+
+                <RelativeLayout
+                    android:layout_width="95dp"
+                    android:layout_height="115dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivBg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/black_alpha_20"
+                        android:scaleType="centerCrop" />
+
+                    <RelativeLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true">
+
+                        <com.airbnb.lottie.LottieAnimationView
+                            android:id="@+id/indicatior"
+                            android:layout_width="65dp"
+                            android:layout_height="65dp"
+                            android:layout_centerInParent="true"
+                            android:visibility="gone"
+                            app:lottie_autoPlay="true"
+                            app:lottie_loop="true"
+                            app:lottie_rawRes="@raw/chat_room_mic_flow" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/imgProfile"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
+                            android:layout_centerInParent="true"
+                            android:src="@drawable/profile_placeholder"
+                            android:visibility="gone" />
+
+                        <FrameLayout
+                            android:layout_width="95dp"
+                            android:layout_height="115dp"
+                            android:clipChildren="true"
+                            android:clipToPadding="true">
+
+                            <com.live.luplive.agora.ui.VideoGridContainer
+                                android:id="@+id/mVideoGridContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:clipChildren="true"
+                                android:clipToPadding="true" />
+
+                            <com.google.android.exoplayer2.ui.PlayerView
+                                android:id="@+id/playerView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                app:use_controller="false"
+                                android:visibility="gone"
+                                app:resize_mode="zoom"
+                                app:surface_type="texture_view"/>
+                        </FrameLayout>
+                    </RelativeLayout>
+
+                    <TextView
+                        android:id="@+id/tvName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentBottom="true"
+                        android:layout_centerHorizontal="true"
+                        android:layout_marginBottom="5dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:maxLength="8"
+                        android:shadowColor="@color/black_back"
+                        android:shadowRadius="2"
+                        android:text="aaaaaaaaa"
+                        android:textColor="@color/white"
+                        android:textSize="12dp" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivMute"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:layout_marginEnd="@dimen/_5sdp"
+            android:src="@drawable/mute" />
+
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/videoMicOn"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_alignParentEnd="true"
+            android:layout_height="@dimen/_14sdp"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:layout_marginEnd="@dimen/_5sdp"
+            android:visibility="gone"
+            app:lottie_autoPlay="true"
+            app:lottie_loop="true"
+            app:lottie_rawRes="@raw/wave" />
+    </RelativeLayout>
+</layout>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+
+    </data>
+
+    <LinearLayout
+        android:id="@+id/choiceLay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:animateLayoutChanges="true"
+        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+        android:orientation="vertical">
+
+        <include layout="@layout/bottom_sheet_view" />
+
+        <TextView
+            android:id="@+id/takeMic"
+            style="@style/commonTextStyle"
+            android:layout_width="match_parent"
+            android:layout_gravity="center"
+            android:paddingVertical="@dimen/_15sdp"
+            android:text="@string/take_the_mic"
+            android:textColor="@color/hintColor"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvGiveRemove"
+            style="@style/commonTextStyle"
+            android:layout_width="match_parent"
+            android:layout_gravity="center"
+            android:paddingVertical="@dimen/_15sdp"
+            android:text="@string/give_the_mic"
+            android:textColor="@color/hintColor" />
+
+        <include layout="@layout/custom_line_view" />
+
+        <TextView
+            android:id="@+id/tvLock"
+            style="@style/commonTextStyle"
+            android:layout_width="match_parent"
+            android:layout_gravity="center"
+            android:paddingVertical="@dimen/_15sdp"
+            android:text="@string/lock_the_mic"
+            android:textColor="@color/hintColor" />
+
+        <include layout="@layout/custom_line_view" />
+
+        <TextView
+            android:id="@+id/tvMute"
+            style="@style/commonTextStyle"
+            android:layout_width="match_parent"
+            android:layout_gravity="center"
+            android:paddingVertical="@dimen/_15sdp"
+            android:text="@string/mute_the_mic"
+            android:textColor="@color/hintColor" />
+
+        <include layout="@layout/custom_line_view" />
+
+        <TextView
+            android:id="@+id/cancel"
+            style="@style/commonTextStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:paddingVertical="@dimen/_15sdp"
+            android:text="@string/cancel"
+            android:textColor="@color/red" />
+    </LinearLayout>
+</layout>
