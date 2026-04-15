@@ -95,10 +95,18 @@
 
                     <RelativeLayout
                         android:id="@+id/imgUser1"
-                        android:layout_width="70dp"
-                        android:layout_height="70dp"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
                         android:layout_centerInParent="true"
                         android:layout_gravity="center">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/mainHostSeatIcon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_centerInParent="true"
+                            android:src="@drawable/audio_seats"
+                            android:visibility="gone" />
 
                         <com.live.luplive.utils.UserProfileImageView
                             android:id="@+id/mainHostProfileImage"

@@ -23,7 +23,7 @@
             android:paddingVertical="@dimen/_15sdp"
             android:text="@string/take_the_mic"
             android:textColor="@color/hintColor"
-            android:visibility="gone" />
+            android:visibility="visible" />
 
         <TextView
             android:id="@+id/tvGiveRemove"

@@ -15,8 +15,12 @@ public class BottomSheetHostMic {
     BottomSheetDialog bottomSheetDialog;
     Context context;
 
-
+    // Overloaded constructor for backward compatibility (defaults to non-host behavior)
     public BottomSheetHostMic(Context context, PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, OnClickListener onClickListener) {
+        this(context, seatItem, false, onClickListener);
+    }
+
+    public BottomSheetHostMic(Context context, PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, boolean isHost, OnClickListener onClickListener) {
         bottomSheetDialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         this.context = context;
 
@@ -25,6 +29,11 @@ public class BottomSheetHostMic {
         BottomSheetHostMicBinding sheetDialogBinding = DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.bottom_sheet_host_mic, null, false);
         bottomSheetDialog.setContentView(sheetDialogBinding.getRoot());
         bottomSheetDialog.show();
+
+        // Hide "Sit here" option for host when clicking empty seats
+        if (isHost) {
+            sheetDialogBinding.takeMic.setVisibility(android.view.View.GONE);
+        }
 
         if (seatItem.isMute() == 1) {
             sheetDialogBinding.tvMute.setText(R.string.unmute);

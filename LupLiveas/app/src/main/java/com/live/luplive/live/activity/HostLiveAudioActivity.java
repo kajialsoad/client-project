@@ -183,6 +183,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     int selfPosition = 0;
     private int userListPosition = 0;
     private int viewerCount = 0; // Number of viewers currently in the room
+    private int hostSeatPosition = -1; // Track which seat host is sitting on (-1 means main seat)
     private HostLiveViewModel viewModel;
     private EmojiSheetViewModel giftViewModel;
     private PkAudioLiveUserRoot.UsersItem liveUser;
@@ -833,9 +834,39 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
                         Log.d(TAG, "run: ====seat mute + " + liveUser.getAudioRoomConfig().isHostMute());
 
-                        if (viewModel.isMuted) {
-                            binding.ivMute.setVisibility(View.VISIBLE);
+                        // Check if host is sitting on any seat (1-8)
+                        boolean isHostOnSeat = false;
+                        hostSeatPosition = -1; // Reset to main seat
+                        for (int j = 0; j < liveUser.getSeat().size(); j++) {
+                            PkAudioLiveUserRoot.UsersItem.SeatItem seat = liveUser.getSeat().get(j);
+                            if (seat.isReserved() && seat.getUserId().equals(sessionManager.getUser().getId())) {
+                                isHostOnSeat = true;
+                                hostSeatPosition = j; // Store the seat position
+                                break;
+                            }
+                        }
+
+                        // Hide main host profile image if host is on a seat, show seat icon only
+                        if (isHostOnSeat) {
+                            binding.mainHostProfileImage.setVisibility(GONE);
+                            binding.imgHostReaction.setVisibility(GONE);
+                            binding.mainHostSeatIcon.setVisibility(View.VISIBLE);
+                            binding.mainHostnameCount.setVisibility(GONE); // Hide name when host is on seat
+                            binding.ivMute.setVisibility(GONE); // Hide mute icon on main seat
                         } else {
+                            binding.mainHostProfileImage.setVisibility(View.VISIBLE);
+                            binding.imgHostReaction.setVisibility(View.VISIBLE);
+                            binding.mainHostSeatIcon.setVisibility(GONE);
+                            binding.mainHostnameCount.setVisibility(View.VISIBLE); // Show name when host is on main seat
+                            // Show mute icon on main seat if muted
+                            if (viewModel.isMuted) {
+                                binding.ivMute.setVisibility(View.VISIBLE);
+                            } else {
+                                binding.ivMute.setVisibility(GONE);
+                            }
+                        }
+
+                        if (viewModel.isMuted) {
                             // ✅ CRITICAL FIX: Only enable speaker if NO headphones or Bluetooth
                             if (audioRouteManager != null &&
                                     !audioRouteManager.isHeadphonesConnected() &&
@@ -1707,7 +1738,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 rtcEngine().muteLocalAudioStream(viewModel.isMuted);
                 Log.e(TAG, "initLister: >>>>>>>>>>>>>  " + viewModel.isMuted);
                 JsonObject jsonObject = new JsonObject();
-                jsonObject.addProperty("position", -1);
+                jsonObject.addProperty("position", hostSeatPosition); // Use actual seat position
                 jsonObject.addProperty("liveUserMongoId", liveUser.getId());
                 jsonObject.addProperty("liveUserId", liveUser.getLiveUserId());
                 Log.d(TAG, "onMuteMic: liveUser.getLiveStreamingId() === " + liveUser.getLiveStreamingId());
@@ -1717,7 +1748,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 jsonObject.addProperty("mutedUserId", sessionManager.getUser().getId());
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
                 if (viewModel.isMuted) {
-                    binding.ivMute.setVisibility(View.VISIBLE);
+                    // Only show mute icon on main seat if host is NOT on a seat
+                    if (hostSeatPosition == -1) {
+                        binding.ivMute.setVisibility(View.VISIBLE);
+                    }
                     binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_mute));
                 } else {
                     rtcEngine().setEnableSpeakerphone(true);
@@ -2014,6 +2048,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private void doWork(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, int i) {
         Log.e(TAG, "doWork: >>>>>>>>>>  " + i);
 
+        // If host clicks on their own seat, show option to remove/change seat
         if (seatItem.isReserved() && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
             new PopupBuilder(this).showRemovePopup(() -> {
                 JsonObject jsonObject = new JsonObject();
@@ -2029,12 +2064,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             return;
         }
 
+        // If seat is occupied by another user, show user profile with remove option
         if (seatItem.isReserved()) {
             getUser(seatItem.getUserId(), i, seatItem);
             return;
         }
 
-        new BottomSheetHostMic(HostLiveAudioActivity.this, seatItem, new BottomSheetHostMic.OnClickListener() {
+        // If seat is empty, show all options including "Sit here" so host can change seats
+        new BottomSheetHostMic(HostLiveAudioActivity.this, seatItem, false, new BottomSheetHostMic.OnClickListener() {
             @Override
             public void onTakeMic() {
                 JsonObject jsonObject = new JsonObject();
@@ -2779,13 +2816,23 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 if (info.uid == 0) {
                     info.uid = liveUser.getAgoraUID();
 //                    info.channelId = liveUser.getChannel();
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            binding.animationView1.setVisibility(View.GONE);
+                    
+                    // If host is on main seat, show main seat animation
+                    if (hostSeatPosition == -1) {
+                        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                binding.animationView1.setVisibility(View.GONE);
+                            }
+                        }, 1500);
+                        binding.animationView1.setVisibility(View.VISIBLE);
+                    } else {
+                        // Host is on a specific seat, animate only that seat
+                        if (hostSeatPosition >= 0 && hostSeatPosition < liveUser.getSeat().size()) {
+                            liveUser.getSeat().get(hostSeatPosition).setAnimate(true);
+                            seatAdapter.notifyItemChanged(hostSeatPosition);
                         }
-                    }, 1500);
-                    binding.animationView1.setVisibility(View.VISIBLE);
+                    }
 
                 } else {
                     seatAdapter.onAudioVolumeIndication(speakers);

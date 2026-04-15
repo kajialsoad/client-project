@@ -33,22 +33,22 @@
 
                 <RelativeLayout
                     android:id="@+id/image"
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
                     android:layout_centerInParent="true">
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivSeatBg"
-                        android:layout_width="80dp"
-                        android:layout_height="80dp"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
                         android:layout_centerInParent="true"
                         android:src="@drawable/profile_round_bg"
                         android:visibility="gone" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/muteMicSeat"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
                         android:layout_centerInParent="true"
                         android:visibility="gone" />
 
@@ -61,8 +61,8 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/avatarFrameImage"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
                         android:layout_centerInParent="true"
                         android:visibility="visible" />
 
