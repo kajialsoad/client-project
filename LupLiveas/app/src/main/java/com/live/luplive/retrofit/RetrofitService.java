@@ -403,4 +403,7 @@ public interface RetrofitService {
 
     @POST("liveUser/toggleRoomStatus")
     Call<RestResponse> toggleRoomStatus(@Body JsonObject jsonObject);
+
+    @HTTP(method = "DELETE", path = "liveUser/deleteAudioRoom", hasBody = true)
+    Call<RestResponse> deleteAudioRoom(@Body JsonObject jsonObject);
 }

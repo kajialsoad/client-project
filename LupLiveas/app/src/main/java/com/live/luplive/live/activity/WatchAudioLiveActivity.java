@@ -237,6 +237,40 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         }
 
         @Override
+        public void onRoomDeleted(Object[] args) {
+            // ✅ NEW: Handle room_deleted event
+            runOnUiThread(() -> {
+                Log.d(TAG, "onRoomDeleted: Room has been deleted");
+                Toast.makeText(WatchAudioLiveActivity.this, 
+                    "Room has been deleted by the host", Toast.LENGTH_SHORT).show();
+                
+                // Leave channel
+                if (rtcEngine() != null) {
+                    rtcEngine().leaveChannel();
+                }
+                
+                finish();
+            });
+        }
+
+        @Override
+        public void onRoomForceClose(Object[] args) {
+            // ✅ NEW: Handle room_force_close event
+            runOnUiThread(() -> {
+                Log.d(TAG, "onRoomForceClose: Room has been force closed");
+                Toast.makeText(WatchAudioLiveActivity.this, 
+                    "Room has been closed", Toast.LENGTH_SHORT).show();
+                
+                // Leave channel
+                if (rtcEngine() != null) {
+                    rtcEngine().leaveChannel();
+                }
+                
+                finish();
+            });
+        }
+
+        @Override
         public void onLiveEndByEnd(Object[] args) {
 
         }

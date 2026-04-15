@@ -303,6 +303,45 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
 
         @Override
+        public void onRoomDeleted(Object[] args) {
+            // ✅ NEW: Handle room_deleted event
+            runOnUiThread(() -> {
+                Log.d(TAG, "onRoomDeleted: Room has been deleted");
+                Toast.makeText(HostLiveAudioActivity.this, 
+                    "Room has been deleted", Toast.LENGTH_SHORT).show();
+                
+                // Clear session data
+                sessionManager.setIsAudioRoomExit(true);
+                sessionManager.saveLiveUserForBackground(null);
+                sessionManager.saveBooleanValue("isHostKeep", false);
+                
+                // Leave channel
+                if (rtcEngine() != null) {
+                    rtcEngine().leaveChannel();
+                }
+                
+                finish();
+            });
+        }
+
+        @Override
+        public void onRoomForceClose(Object[] args) {
+            // ✅ NEW: Handle room_force_close event
+            runOnUiThread(() -> {
+                Log.d(TAG, "onRoomForceClose: Room has been force closed");
+                Toast.makeText(HostLiveAudioActivity.this, 
+                    "Room has been closed by the host", Toast.LENGTH_SHORT).show();
+                
+                // Leave channel
+                if (rtcEngine() != null) {
+                    rtcEngine().leaveChannel();
+                }
+                
+                finish();
+            });
+        }
+
+        @Override
         public void onHostEnter(Object[] args) {
         }
 
@@ -1235,12 +1274,56 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
 
         sessionManager.saveBooleanValue("isHostKeep", false);
-        // ✅ FIX: Fully exiting — clear background data and hide the background button
-        sessionManager.saveLiveUserForBackground(null);
+        // ✅ FIX: Host Quiet করলে room থাকবে, video icon থাকবে
+        // শুধু host temporarily বের হচ্ছে, room delete হচ্ছে না
+        sessionManager.saveLiveUserForBackground(liveUser); // ✅ Room data রাখা হচ্ছে
         sessionManager.setIsAudioRoomBackground(false);
-        sessionManager.setIsAudioRoomExit(true);
+        sessionManager.setIsAudioRoomExit(false); // ✅ FALSE = video icon দেখাবে
         BaseActivity.STATUS_LIVE = false;
         finish();
+    }
+
+    // ✅ NEW: Delete audio room permanently
+    private void deleteAudioRoom() {
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("liveUserId", liveUser.getLiveUserId());
+        
+        Call<RestResponse> call = RetrofitBuilder.create().deleteAudioRoom(jsonObject);
+        call.enqueue(new Callback<RestResponse>() {
+            @Override
+            public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    // ✅ Room deleted successfully
+                    sessionManager.setIsAudioRoomExit(true);  // Video icon hide করবে
+                    sessionManager.saveLiveUserForBackground(null);
+                    sessionManager.saveBooleanValue("isHostKeep", false);
+                    sessionManager.setIsAudioRoomBackground(false);
+                    
+                    // Leave channel and emit socket event
+                    if (rtcEngine() != null) {
+                        rtcEngine().leaveChannel();
+                    }
+                    
+                    BaseActivity.STATUS_LIVE = false;
+                    
+                    Toast.makeText(HostLiveAudioActivity.this, 
+                        getString(R.string.your_room_deleted_successfully), Toast.LENGTH_SHORT).show();
+                    Log.d(TAG, "✅ Room deleted successfully.");
+                    finish();
+                } else {
+                    Log.w(TAG, "Failed to delete room: " + (response.body() != null ? response.body().getMessage() : "No message"));
+                    Toast.makeText(HostLiveAudioActivity.this, 
+                        getString(R.string.failed_to_delete_room), Toast.LENGTH_SHORT).show();
+                }
+            }
+            
+            @Override
+            public void onFailure(Call<RestResponse> call, Throwable t) {
+                Log.e(TAG, "Error deleting room", t);
+                Toast.makeText(HostLiveAudioActivity.this, 
+                    getString(R.string.something_went_wrong_text), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void joinChannel() {
@@ -1871,31 +1954,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     new PopupBuilder(HostLiveAudioActivity.this).deletePopup(getString(R.string.are_you_sure_you_want_to_delete_your_room), new PopupBuilder.OnMultiButtonPopupLister() {
                         @Override
                         public void onClickContinue() {
-                            RetrofitBuilder.create().deleteRoom(sessionManager.getUser().getId()).enqueue(new Callback<RestResponse>() {
-                                @Override
-                                public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
-                                    if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
-                                        confirmedEndLive();
-                                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.your_room_deleted_successfully), Toast.LENGTH_SHORT).show();
-                                        sessionManager.setIsAudioRoomBackground(false);
-                                        Log.d(TAG, "Room deleted successfully.");
-                                    } else {
-                                        Log.w(TAG, "Failed to delete room: " + (response.body() != null ? response.body().getMessage() : "No message"));
-                                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.failed_to_delete_room), Toast.LENGTH_SHORT).show();
-                                    }
-                                }
-
-                                @Override
-                                public void onFailure(Call<RestResponse> call, Throwable t) {
-                                    Log.e(TAG, "Error deleting room", t);
-                                    Toast.makeText(HostLiveAudioActivity.this, getString(R.string.something_went_wrong_text), Toast.LENGTH_SHORT).show();
-                                }
-                            });
+                            // ✅ FIX: Use new deleteAudioRoom API
+                            deleteAudioRoom();
                         }
 
                         @Override
                         public void onClickCancel() {
-
+                            // Do nothing
                         }
                     });
                 }

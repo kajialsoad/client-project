@@ -93,12 +93,16 @@ io.on("connect", async (socket) => {
     socket.join(data.liveStreamingId);
     io.in(data.liveStreamingId).emit("hostJoinAudioRoom", data);
 
+    // ✅ FIX: Host ALWAYS can rejoin, even if room is inactive
     const liveUserObj = await LiveUser.findOneAndUpdate(
       {
         liveStreamingId: data.liveStreamingId,
         liveUserId: data.liveUserId,
       },
-      { isHostExists: true, isActive: true },
+      { 
+        isHostExists: true, 
+        isActive: true  // ✅ Host ঢুকলে room automatically active হবে
+      },
       { new: true }
     );
 
@@ -1676,15 +1680,21 @@ io.on("connect", async (socket) => {
       { new: true } // Return the updated document
     );
 
-    // Auto-deactivate room if empty
+    // ✅ FIX: Room থাকবে, শুধু isActive update হবে participant count অনুযায়ী
     if (updatedLiveUser) {
       const activeViewsCount = updatedLiveUser.view ? updatedLiveUser.view.filter(v => v.isAdd === true).length : 0;
+      
+      // ✅ CORRECT LOGIC: participant_count > 0 → active, else → inactive
       if (activeViewsCount === 0) {
         updatedLiveUser.isActive = false;
         await updatedLiveUser.save();
-        console.log("Room auto-deactivated because host left and no viewers.");
+        console.log("✅ Room deactivated (host left, no viewers). Room still exists, just inactive.");
         io.emit("room_state_update", { liveUser: updatedLiveUser, action: "inactive" });
       } else {
+        // Viewers আছে, room active থাকবে
+        updatedLiveUser.isActive = true;
+        await updatedLiveUser.save();
+        console.log("✅ Room still active (host left but viewers present).");
         io.emit("update_participant_count", { liveStreamingId: updatedLiveUser.liveStreamingId, count: activeViewsCount });
       }
     }

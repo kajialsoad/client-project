@@ -400,6 +400,22 @@ public class MySocketManager {
             }
         });
 
+        // ✅ NEW: Listen for room_deleted event
+        socket.on("room_deleted", args1 -> {
+            Log.d(TAG, "createGlobal: room_deleted");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onRoomDeleted(args1);
+            }
+        });
+
+        // ✅ NEW: Listen for room_force_close event
+        socket.on("room_force_close", args1 -> {
+            Log.d(TAG, "createGlobal: room_force_close");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onRoomForceClose(args1);
+            }
+        });
+
         socket.on(Const.EVENT_PK_START, args1 -> {
             Log.d(TAG, "createGlobal: EVENT_PK_START  " + args1[0].toString());
             for (LiveHandler liveHandler : liveHandlerList) {

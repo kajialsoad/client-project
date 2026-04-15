@@ -41,4 +41,6 @@ router.post("/toggleRoomStatus", checkAccessWithKey(), LiveUserController.toggle
 
 router.get("/fixAudioRooms", LiveUserController.fixAudioRooms);
 
+router.delete("/deleteAudioRoom", checkAccessWithKey(), LiveUserController.deleteAudioRoom);
+
 module.exports = router;

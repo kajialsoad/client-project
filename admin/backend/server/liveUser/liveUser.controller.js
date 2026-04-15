@@ -49,6 +49,17 @@ const getParticipantCount = (liveUser) => {
   return activeViewerCount + hostCount;
 };
 
+// ✅ NEW: Check if user can join room (Host override)
+const canUserJoinRoom = (room, userId) => {
+  // Host ALWAYS can join, even if room is inactive
+  if (room.liveUserId && room.liveUserId.toString() === userId.toString()) {
+    return true;
+  }
+  
+  // Regular users can only join if room is active
+  return room.isActive === true;
+};
+
 exports.generateToken = async (req, res) => {
   try {
     if (!req.query.channelName) {
@@ -1565,5 +1576,62 @@ exports.fixAudioRooms = async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
+// ✅ NEW: Delete audio room permanently
+exports.deleteAudioRoom = async (req, res) => {
+  try {
+    const { liveUserId } = req.body;
+    
+    if (!liveUserId) {
+      return res.status(400).json({ 
+        status: false, 
+        message: "liveUserId is required" 
+      });
+    }
+    
+    // Find the room first to get liveStreamingId
+    const room = await LiveUser.findOne({ 
+      liveUserId: liveUserId,
+      audio: true 
+    });
+    
+    if (!room) {
+      return res.status(404).json({ 
+        status: false, 
+        message: "Room not found" 
+      });
+    }
+    
+    // Delete the room
+    await LiveUser.findByIdAndDelete(room._id);
+    
+    // Emit socket event to notify all users
+    if (global.io) {
+      global.io.emit("room_deleted", { 
+        liveUserId: liveUserId,
+        liveStreamingId: room.liveStreamingId 
+      });
+      
+      // Kick all users from the room
+      global.io.in(room.liveStreamingId).emit("room_force_close", {
+        message: "Room has been deleted by the host"
+      });
+    }
+    
+    console.log(`✅ Room deleted successfully: ${room._id}`);
+    
+    return res.status(200).json({ 
+      status: true, 
+      message: "Room deleted successfully" 
+    });
+    
+  } catch (error) {
+    console.error("Error deleting room:", error);
+    return res.status(500).json({ 
+      status: false, 
+      error: error.message || "Server Error"
+    });
   }
 };

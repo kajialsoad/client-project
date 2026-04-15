@@ -166,7 +166,9 @@ public class FloatingButtonService extends Service {
 
             removeFloatingView();
 
-            sessionManager.setIsAudioRoomExit(true);
+            // ✅ FIX: Host Quiet করলে video icon hide করবে না
+            // শুধু regular user exit করলে hide করবে
+            // sessionManager.setIsAudioRoomExit(true); // ❌ এটা comment out
 
             if (isMyServiceRunning()) {
                 stopService(new Intent(this, FloatingButtonService.class));

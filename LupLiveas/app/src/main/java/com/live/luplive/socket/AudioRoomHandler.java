@@ -52,4 +52,8 @@ public interface AudioRoomHandler {
     void onAudioLiveHostRemove(Object[] args);
 
     void onTotalRoomCoins(Object[] args);
+
+    void onRoomDeleted(Object[] args);
+
+    void onRoomForceClose(Object[] args);
 }
