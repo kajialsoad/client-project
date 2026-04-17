@@ -50,14 +50,33 @@ public class DialogGame {
         if (webView != null) {
             webView.setBackgroundColor(Color.TRANSPARENT);
             webView.setWebViewClient(new SafeWebViewClient());
+            
+            // Enable JavaScript and other settings
             webView.getSettings().setJavaScriptEnabled(true);
             webView.getSettings().setDomStorageEnabled(true);
+            webView.getSettings().setLoadWithOverviewMode(true);
+            webView.getSettings().setUseWideViewPort(true);
+            webView.getSettings().setBuiltInZoomControls(false);
+            webView.getSettings().setDisplayZoomControls(false);
+            webView.getSettings().setSupportZoom(false);
+            webView.getSettings().setDefaultTextEncodingName("utf-8");
+            
+            // Enable mixed content (HTTP + HTTPS)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            }
 
             String userId = (sessionManager.getUser() != null && sessionManager.getUser().getId() != null)
                     ? sessionManager.getUser().getId() : "";
-            webView.loadUrl(gameUrl + "?id=" + userId);
+            
+            String finalUrl = gameUrl + "?id=" + userId;
+            
+            Log.d(TAG, "🎮 Loading Game URL: " + finalUrl);
+            Log.d(TAG, "🎮 Game URL: " + gameUrl);
+            Log.d(TAG, "🎮 User ID: " + userId);
+            
+            webView.loadUrl(finalUrl);
             WebView.setWebContentsDebuggingEnabled(true);
-            Log.d("DialogGame", gameUrl+ "?id=" + userId);
         }
 
         binding.loader.setVisibility(View.VISIBLE);
@@ -97,11 +116,13 @@ public class DialogGame {
     private class SafeWebViewClient extends WebViewClient {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            Log.d(TAG, "🎮 Page Started: " + url);
             if (binding != null) binding.loader.setVisibility(View.VISIBLE);
         }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            Log.d(TAG, "🎮 Loading URL: " + url);
             if (view != null && url != null) {
                 view.loadUrl(url);
                 return true;
@@ -111,18 +132,24 @@ public class DialogGame {
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            Log.d(TAG, "✅ Page Finished: " + url);
             if (binding != null) binding.loader.setVisibility(View.GONE);
         }
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            Log.e(TAG, "WebView Error: " + (error != null ? error.getErrorCode() : "unknown"));
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                Log.e(TAG, "❌ WebView Error: " + error.getErrorCode() + " - " + error.getDescription());
+                Log.e(TAG, "❌ Failed URL: " + request.getUrl());
+            } else {
+                Log.e(TAG, "❌ WebView Error: " + (error != null ? error.getErrorCode() : "unknown"));
+            }
             if (binding != null) binding.loader.setVisibility(View.GONE);
         }
 
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-            Log.e(TAG, "WebView RenderProcessGone: " + (detail != null ? detail.toString() : "unknown"));
+            Log.e(TAG, "❌ WebView RenderProcessGone: " + (detail != null ? detail.toString() : "unknown"));
             if (view != null) view.destroy();
             return true;
         }
