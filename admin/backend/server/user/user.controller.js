@@ -1835,6 +1835,8 @@ exports.getExternalGames = async (req, res) => {
     return res.status(500).json({ status: false, message: error.message });
   }
 };
+
+exports.assignTag = async (req, res) => {
   try {
     const { userId, tagId, action = "add" } = req.body;
 
