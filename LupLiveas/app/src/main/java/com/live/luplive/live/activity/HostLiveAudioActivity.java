@@ -1273,12 +1273,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             rtcEngine().leaveChannel();
         }
 
+        // ✅ FIX: Host Exit করলে:
+        // 1. Room data save থাকবে (rejoin এর জন্য)
+        // 2. isAudioRoomExit = true (অন্য room join করতে পারবে)
+        // 3. FloatingButtonService start করবে (video icon দেখাবে rejoin এর জন্য)
         sessionManager.saveBooleanValue("isHostKeep", false);
-        // ✅ FIX: Host Quiet করলে room থাকবে, video icon থাকবে
-        // শুধু host temporarily বের হচ্ছে, room delete হচ্ছে না
         sessionManager.saveLiveUserForBackground(liveUser); // ✅ Room data রাখা হচ্ছে
         sessionManager.setIsAudioRoomBackground(false);
-        sessionManager.setIsAudioRoomExit(false); // ✅ FALSE = video icon দেখাবে
+        sessionManager.setIsAudioRoomExit(true); // ✅ TRUE = can join other rooms
+        
+        // ✅ Start FloatingButtonService to show video icon for rejoin (same as Keep button)
+        startService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class)
+            .putExtra("image", sessionManager.getUser().getImage()));
+        
         BaseActivity.STATUS_LIVE = false;
         finish();
     }

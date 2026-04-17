@@ -129,7 +129,10 @@ public class LiveFragmentMain extends BaseFragment {
             doTransition(Const.BOTTOM_TO_UP);
         });
 
-        if (!sessionManager.getIsAudioRoomBackground()) {
+        // ✅ FIX: Show video icon if room data exists (Keep OR Exit button)
+        boolean hasAudioRoomData = sessionManager.getLiveUserForBackground() != null;
+        
+        if (!hasAudioRoomData) {
             binding.layBackgroundAudio.setVisibility(View.GONE);
         } else {
             binding.layBackgroundAudio.setVisibility(View.VISIBLE);
@@ -285,7 +288,11 @@ public class LiveFragmentMain extends BaseFragment {
         if (!requireActivity().isFinishing()) {
             binding.ivProfile.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage(), 15);
         }
-        if (sessionManager.getIsAudioRoomBackground()) {
+        
+        // ✅ FIX: Show video icon if room data exists (Keep OR Exit button)
+        boolean hasAudioRoomData = sessionManager.getLiveUserForBackground() != null;
+        
+        if (hasAudioRoomData) {
             binding.layBackgroundAudio.setVisibility(View.VISIBLE);
             binding.layBackgroundAudio.setOnClickListener(view -> {
                 if (sessionManager.getIsUserBackgroundLive()) {

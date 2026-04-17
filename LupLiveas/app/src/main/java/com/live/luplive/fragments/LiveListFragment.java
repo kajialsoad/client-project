@@ -263,9 +263,25 @@ public class LiveListFragment extends BaseFragment {
                                 }
                             });
                         } else {
-                            if (sessionManager.getIsAudioRoomExit()) {
-
-                                if (userDummy.isAudio() && !userDummy.isIsFake() && !userDummy.isIsPkMode()) {
+                            // ✅ FIX: Check if clicking on their own saved room (host rejoin)
+                            boolean isOwnSavedRoom = false;
+                            if (sessionManager.getLiveUserForBackground() != null) {
+                                String savedRoomId = sessionManager.getLiveUserForBackground().getLiveUserId();
+                                if (savedRoomId != null && savedRoomId.equals(currentUserId)) {
+                                    isOwnSavedRoom = true;
+                                }
+                            }
+                            
+                            // ✅ Allow join if: 1) Has exited (can join any room) OR 2) Clicking own saved room
+                            if (sessionManager.getIsAudioRoomExit() || isOwnSavedRoom) {
+                                
+                                if (isOwnSavedRoom) {
+                                    // ✅ Rejoining own room as host
+                                    Intent intent = new Intent(requireActivity(), HostLiveAudioActivity.class);
+                                    intent.putExtra(Const.DATA, new Gson().toJson(sessionManager.getLiveUserForBackground()));
+                                    intent.putExtra(Const.PRIVACY, "Public");
+                                    startActivity(intent);
+                                } else if (userDummy.isAudio() && !userDummy.isIsFake() && !userDummy.isIsPkMode()) {
                                     startActivity(new Intent(requireActivity(), WatchAudioLiveActivity.class).putExtra(Const.DATA, new Gson().toJson(userDummy)));
                                 } else if (userDummy.isIsFake() && !userDummy.isAudio() && !userDummy.isIsPkMode()) {
                                     startActivity(new Intent(requireActivity(), FakeWatchLiveActivity.class).putExtra(Const.DATA, new Gson().toJson(userDummy)));
@@ -279,8 +295,9 @@ public class LiveListFragment extends BaseFragment {
                                     singleLiveUserEventFire(userDummy);
                                 }
                             } else {
-                                // ✅ FIX: If clicking their CURRENT background room, resume it instead of showing an error
+                                // ✅ User is in a room and trying to join different room
                                 if (currentUserId.equals(backgroundLiveChannel)) {
+                                    // Same room - allow rejoin
                                     if (sessionManager.getBooleanValue("isHostKeep")) {
                                         Intent intent = new Intent(requireActivity(), HostLiveAudioActivity.class);
                                         intent.putExtra(Const.DATA, new Gson().toJson(sessionManager.getLiveUserForBackground()));
@@ -290,6 +307,7 @@ public class LiveListFragment extends BaseFragment {
                                         startActivity(new Intent(requireActivity(), WatchAudioLiveActivity.class).putExtra(Const.DATA, new Gson().toJson(userDummy)));
                                     }
                                 } else {
+                                    // Different room - show error
                                     new PopupBuilder(requireActivity()).showSimplePopup(getString(R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live), getString(R.string.dismiss), new PopupBuilder.OnPopupClickListener() {
                                         @Override
                                         public void onClickContinue() {
