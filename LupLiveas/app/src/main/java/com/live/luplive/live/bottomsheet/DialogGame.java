@@ -22,6 +22,11 @@ import androidx.databinding.DataBindingUtil;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.DialogGameBinding;
+import com.live.luplive.retrofit.RetrofitBuilder;
+import com.google.gson.JsonObject;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class DialogGame {
     private static final String TAG = "DialogGame";
@@ -68,14 +73,60 @@ public class DialogGame {
 
             String userId = (sessionManager.getUser() != null && sessionManager.getUser().getId() != null)
                     ? sessionManager.getUser().getId() : "";
+
+            if (gameUrl != null && (gameUrl.contains("lucky-fruit.vercel.app") || gameUrl.contains("funint.site"))) {
+                // External game API integration
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("token", "187871878");
+                jsonObject.addProperty("userid", userId);
+                
+                String username = sessionManager.getUser() != null && sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "User";
+                jsonObject.addProperty("username", username);
+                
+                String avatar = sessionManager.getUser() != null && sessionManager.getUser().getImage() != null ? sessionManager.getUser().getImage() : "";
+                jsonObject.addProperty("avater", avatar);
+                
+                double balance = sessionManager.getUser() != null ? sessionManager.getUser().getDiamond() : 0;
+                jsonObject.addProperty("balance", balance);
+
+                RetrofitBuilder.create().validateExternalGameUser("https://funint.site/api/user-integration", jsonObject)
+                    .enqueue(new Callback<JsonObject>() {
+                        @Override
+                        public void onResponse(@NonNull Call<JsonObject> call, @NonNull Response<JsonObject> response) {
+                            if (response.isSuccessful() && response.body() != null) {
+                                JsonObject body = response.body();
+                                if (body.has("status") && body.get("status").getAsBoolean()) {
+                                    String finalUrl = gameUrl;
+                                    if (finalUrl.contains("?")) {
+                                        finalUrl += "&userid=" + userId + "&token=187871878";
+                                    } else {
+                                        finalUrl += "?userid=" + userId + "&token=187871878";
+                                    }
+                                    Log.d(TAG, "🎮 Loading External Game URL: " + finalUrl);
+                                    webView.loadUrl(finalUrl);
+                                    return;
+                                }
+                            }
+                            Log.e(TAG, "❌ External game validation failed");
+                            dismiss(onDialogDismissListener);
+                        }
+
+                        @Override
+                        public void onFailure(@NonNull Call<JsonObject> call, @NonNull Throwable t) {
+                            Log.e(TAG, "❌ External game validation error", t);
+                            dismiss(onDialogDismissListener);
+                        }
+                    });
+            } else {
+                String finalUrl = gameUrl + "?id=" + userId;
+                
+                Log.d(TAG, "🎮 Loading Game URL: " + finalUrl);
+                Log.d(TAG, "🎮 Game URL: " + gameUrl);
+                Log.d(TAG, "🎮 User ID: " + userId);
+                
+                webView.loadUrl(finalUrl);
+            }
             
-            String finalUrl = gameUrl + "?id=" + userId;
-            
-            Log.d(TAG, "🎮 Loading Game URL: " + finalUrl);
-            Log.d(TAG, "🎮 Game URL: " + gameUrl);
-            Log.d(TAG, "🎮 User ID: " + userId);
-            
-            webView.loadUrl(finalUrl);
             WebView.setWebContentsDebuggingEnabled(true);
         }
 

@@ -15,8 +15,17 @@ import com.live.luplive.live.adapter.GameListAdapter;
 import com.live.luplive.profile.modelclass.SettingRoot;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.live.luplive.retrofit.RetrofitBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class BottomSheetGameList {
 
@@ -51,29 +60,62 @@ public class BottomSheetGameList {
         GameListAdapter gameListAdapter = new GameListAdapter();
         sheetDialogBinding.rvGameList.setAdapter(gameListAdapter);
 
-        List<SettingRoot.Game> games = null;
+        List<SettingRoot.Game> games = new ArrayList<>();
         try {
-            if (sessionManager.getSetting() != null) {
-                games = sessionManager.getSetting().getGame();
+            if (sessionManager.getSetting() != null && sessionManager.getSetting().getGame() != null) {
+                games.addAll(sessionManager.getSetting().getGame());
             }
         } catch (Exception e) {
             Log.e(TAG, "Error getting game list from SessionManager", e);
         }
 
-        int size = (games != null) ? games.size() : 0;
+        int size = games.size();
         Log.d(TAG, "BottomSheetGameList: getGame == " + size);
 
-        if (games != null && !games.isEmpty()) {
-            gameListAdapter.submitList(games);
+        if (!games.isEmpty()) {
+            gameListAdapter.submitList(new ArrayList<>(games));
             gameListAdapter.setClickGameList((gameItem, position) -> {
                 if (gameListLister != null && gameItem != null) {
                     gameListLister.onClickGame(gameItem, position);
                 }
                 dismiss();
             });
-        } else {
-            // sheetDilogBinding.tvNoData.setVisibility(View.VISIBLE);
         }
+
+        // Fetch external games
+        RetrofitBuilder.create().getExternalGames("https://funint.site/api/games")
+            .enqueue(new Callback<JsonObject>() {
+                @Override
+                public void onResponse(@NonNull Call<JsonObject> call, @NonNull Response<JsonObject> response) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        JsonObject body = response.body();
+                        if (body.has("status") && body.get("status").getAsBoolean() && body.has("data")) {
+                            JsonArray dataArray = body.getAsJsonArray("data");
+                            for (JsonElement element : dataArray) {
+                                JsonObject gameObj = element.getAsJsonObject();
+                                SettingRoot.Game externalGame = new SettingRoot.Game();
+                                externalGame.setId(gameObj.has("id") ? gameObj.get("id").getAsString() : "");
+                                externalGame.setName(gameObj.has("name") ? gameObj.get("name").getAsString() : "");
+                                externalGame.setLink(gameObj.has("curl") ? gameObj.get("curl").getAsString() : "");
+                                externalGame.setImage("https://funint.site/favicon.ico"); // default or fetch if available
+                                games.add(externalGame);
+                            }
+                            gameListAdapter.submitList(new ArrayList<>(games));
+                            gameListAdapter.setClickGameList((gameItem, position) -> {
+                                if (gameListLister != null && gameItem != null) {
+                                    gameListLister.onClickGame(gameItem, position);
+                                }
+                                dismiss();
+                            });
+                        }
+                    }
+                }
+
+                @Override
+                public void onFailure(@NonNull Call<JsonObject> call, @NonNull Throwable t) {
+                    Log.e(TAG, "Failed to fetch external games", t);
+                }
+            });
 
         sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
 

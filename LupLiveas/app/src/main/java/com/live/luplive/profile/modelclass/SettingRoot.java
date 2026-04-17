@@ -334,6 +334,13 @@ public class SettingRoot {
             return image;
         }
 
+        public void setName(String name) { this.name = name; }
+        public void setLink(String link) { this.link = link; }
+        public void setId(String id) { this.id = id; }
+        public void setImage(String image) { this.image = image; }
+        public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+        public void setUpdatedAt(String updatedAt) { this.updatedAt = updatedAt; }
+
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
