@@ -70,7 +70,11 @@ public class DialogGame {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                 webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
             }
-
+            
+            // Allow local storage
+            webView.getSettings().setAllowFileAccess(true);
+            webView.getSettings().setDomStorageEnabled(true);
+            
             String userId = (sessionManager.getUser() != null && sessionManager.getUser().getId() != null)
                     ? sessionManager.getUser().getId() : "";
 
@@ -109,19 +113,30 @@ public class DialogGame {
                                     // Make sure we load the URL on the main thread
                                     webView.post(() -> {
                                         webView.loadUrl(finalUrl);
-                                        if (binding != null) binding.loader.setVisibility(View.GONE);
                                     });
                                     return;
+                                } else {
+                                    Log.e(TAG, "❌ External game validation failed: status is false or missing");
+                                    if (body.has("message")) {
+                                        Log.e(TAG, "❌ Error message: " + body.get("message").getAsString());
+                                    }
                                 }
+                            } else {
+                                Log.e(TAG, "❌ External game validation response unsuccessful. Code: " + response.code());
                             }
-                            Log.e(TAG, "❌ External game validation failed");
-                            dismiss(onDialogDismissListener);
+                            
+                            // If validation fails, dismiss the dialog
+                            webView.post(() -> {
+                                dismiss(onDialogDismissListener);
+                            });
                         }
 
                         @Override
                         public void onFailure(@NonNull Call<JsonObject> call, @NonNull Throwable t) {
                             Log.e(TAG, "❌ External game validation error", t);
-                            dismiss(onDialogDismissListener);
+                            webView.post(() -> {
+                                dismiss(onDialogDismissListener);
+                            });
                         }
                     });
             } else {
