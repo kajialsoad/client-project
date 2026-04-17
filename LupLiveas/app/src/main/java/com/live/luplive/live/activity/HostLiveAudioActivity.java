@@ -1807,16 +1807,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         binding.imgGame.setOnClickListener(v -> {
             new BottomSheetGameList(this, (gameItem, position) -> {
-                if (position == 0) {
+                String gameName = gameItem.getName() != null ? gameItem.getName().toLowerCase() : "";
+                if (gameName.contains("teen patti") || gameName.contains("teenpatti")) {
+                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), () -> {
+                        MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
+                        Log.d(TAG, "onDismiss: counts:..." + sessionManager.getUser().getDiamond());
+                    });
+                } else if (gameName.contains("casino") || position == 0) { // Fallback for position 0 if name is empty
                     new BottomSheetGameCasino(this, gameItem.getLink(), () -> {
                         MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
                         Log.d(TAG, "onDismiss: counts:..." + sessionManager.getUser().getDiamond());
                     });
-                } else if (position == 1) {
-                    new DialogGame(this, gameItem.getLink(), () ->
-                            MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
                 } else {
-                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), () ->
+                    new DialogGame(this, gameItem.getLink(), () ->
                             MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
                 }
             });

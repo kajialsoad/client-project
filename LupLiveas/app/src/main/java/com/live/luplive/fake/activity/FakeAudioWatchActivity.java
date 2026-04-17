@@ -491,15 +491,16 @@ public class FakeAudioWatchActivity extends BaseActivity {
 
         binding.imgGame.setOnClickListener(v -> {
             new BottomSheetGameList(this, (gameItem, position) -> {
-                if (position == 0) {
+                String gameName = gameItem.getName() != null ? gameItem.getName().toLowerCase() : "";
+                if (gameName.contains("teen patti") || gameName.contains("teenpatti")) {
+                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), () -> MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
+                } else if (gameName.contains("casino") || position == 0) {
                     new BottomSheetGameCasino(this, gameItem.getLink(), () -> {
                         MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
                         Log.d(TAG, "onDismiss: couns:..." + sessionManager.getUser().getDiamond());
                     });
-                } else if (position == 1) {
-                    new DialogGame(this, gameItem.getLink(), () -> MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
                 } else {
-                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), () -> MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
+                    new DialogGame(this, gameItem.getLink(), () -> MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId()));
                 }
             });
         });

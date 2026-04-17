@@ -97,7 +97,7 @@ public class BottomSheetGameList {
                                 externalGame.setId(gameObj.has("id") ? gameObj.get("id").getAsString() : "");
                                 externalGame.setName(gameObj.has("name") ? gameObj.get("name").getAsString() : "");
                                 externalGame.setLink(gameObj.has("curl") ? gameObj.get("curl").getAsString() : "");
-                                externalGame.setImage("https://raw.githubusercontent.com/kajialsoad/LUP-MAIN-UPDATE-/master/LupLiveas/app/src/main/res/drawable-xxhdpi/ic_launcher.png"); // Using a valid fallback image
+                                externalGame.setImage("https://img.icons8.com/color/144/000000/controller.png"); // Fallback controller icon
                                 games.add(externalGame);
                             }
                             gameListAdapter.submitList(new ArrayList<>(games));

@@ -1885,7 +1885,15 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
 
         binding.imgGame.setOnClickListener(v -> {
             new BottomSheetGameList(this, (gameItem, position) -> {
-                if (position == 0) {
+                String gameName = gameItem.getName() != null ? gameItem.getName().toLowerCase() : "";
+                if (gameName.contains("teen patti") || gameName.contains("teenpatti")) {
+                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), new BottomSheetGameTeenPatti.OnDialogDismissListener() {
+                        @Override
+                        public void onDismiss() {
+                            MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
+                        }
+                    });
+                } else if (gameName.contains("casino") || position == 0) {
                     new BottomSheetGameCasino(this, gameItem.getLink(), new BottomSheetGameCasino.OnDialogDismissListener() {
                         @Override
                         public void onDismiss() {
@@ -1893,15 +1901,8 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                             Log.d(TAG, "onDismiss: couns:..." + sessionManager.getUser().getDiamond());
                         }
                     });
-                } else if (position == 1) {
-                    new DialogGame(this, gameItem.getLink(), new DialogGame.OnDialogDismissListener() {
-                        @Override
-                        public void onDismiss() {
-                            MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
-                        }
-                    });
                 } else {
-                    new BottomSheetGameTeenPatti(this, gameItem.getLink(), new BottomSheetGameTeenPatti.OnDialogDismissListener() {
+                    new DialogGame(this, gameItem.getLink(), new DialogGame.OnDialogDismissListener() {
                         @Override
                         public void onDismiss() {
                             MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());

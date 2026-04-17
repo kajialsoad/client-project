@@ -466,10 +466,13 @@ public class FakeWatchLiveActivity extends BaseActivity {
     private void openGameList() {
         new BottomSheetGameList(this, (item, pos) -> {
             Runnable dismissAction = () -> MySocketManager.getInstance().getSocket().emit(Const.USER_COIN_UPDATE, sessionManager.getUser().getId());
-            switch (pos) {
-                case 0 -> new BottomSheetGameCasino(this, item.getLink(), dismissAction::run);
-                case 1 -> new DialogGame(this, item.getLink(), dismissAction::run);
-                case 2 -> new BottomSheetGameTeenPatti(this, item.getLink(), dismissAction::run);
+            String gameName = item.getName() != null ? item.getName().toLowerCase() : "";
+            if (gameName.contains("teen patti") || gameName.contains("teenpatti")) {
+                new BottomSheetGameTeenPatti(this, item.getLink(), dismissAction::run);
+            } else if (gameName.contains("casino") || pos == 0) {
+                new BottomSheetGameCasino(this, item.getLink(), dismissAction::run);
+            } else {
+                new DialogGame(this, item.getLink(), dismissAction::run);
             }
         });
     }
