@@ -65,6 +65,8 @@ public class DialogGame {
             webView.getSettings().setDisplayZoomControls(false);
             webView.getSettings().setSupportZoom(false);
             webView.getSettings().setDefaultTextEncodingName("utf-8");
+            webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
+            webView.setWebChromeClient(new android.webkit.WebChromeClient());
             
             // Enable mixed content (HTTP + HTTPS)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
