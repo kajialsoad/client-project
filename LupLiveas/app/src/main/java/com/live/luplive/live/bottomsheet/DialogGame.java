@@ -10,6 +10,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
+import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -55,27 +56,29 @@ public class DialogGame {
         if (webView != null) {
             webView.setBackgroundColor(Color.TRANSPARENT);
             webView.setWebViewClient(new SafeWebViewClient());
-            
-            // Enable JavaScript and other settings
-            webView.getSettings().setJavaScriptEnabled(true);
-            webView.getSettings().setDomStorageEnabled(true);
-            webView.getSettings().setLoadWithOverviewMode(true);
-            webView.getSettings().setUseWideViewPort(true);
-            webView.getSettings().setBuiltInZoomControls(false);
-            webView.getSettings().setDisplayZoomControls(false);
-            webView.getSettings().setSupportZoom(false);
-            webView.getSettings().setDefaultTextEncodingName("utf-8");
-            webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
             webView.setWebChromeClient(new android.webkit.WebChromeClient());
+            
+            // Enable JavaScript and all necessary storage/access settings for modern SPAs
+            android.webkit.WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setDatabaseEnabled(true);
+            settings.setAllowFileAccess(true);
+            settings.setAllowContentAccess(true);
+            settings.setLoadWithOverviewMode(true);
+            settings.setUseWideViewPort(true);
+            settings.setBuiltInZoomControls(false);
+            settings.setDisplayZoomControls(false);
+            settings.setSupportZoom(false);
+            settings.setDefaultTextEncodingName("utf-8");
+            settings.setJavaScriptCanOpenWindowsAutomatically(true);
+            settings.setMediaPlaybackRequiresUserGesture(false);
             
             // Enable mixed content (HTTP + HTTPS)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-                webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
             }
-            
-            // Allow local storage
-            webView.getSettings().setAllowFileAccess(true);
-            webView.getSettings().setDomStorageEnabled(true);
             
             String userId = (sessionManager.getUser() != null && sessionManager.getUser().getId() != null)
                     ? sessionManager.getUser().getId() : "";
@@ -201,30 +204,36 @@ public class DialogGame {
         }
 
         @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return false;
+        }
+
+        @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
-            Log.d(TAG, "🎮 Loading URL: " + url);
-            if (view != null && url != null) {
-                view.loadUrl(url);
-                return true;
-            }
             return false;
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             Log.d(TAG, "✅ Page Finished: " + url);
-            if (binding != null) binding.loader.setVisibility(View.GONE);
+            // Hide loader with postDelayed to ensure JS has time to render
+            if (binding != null && binding.loader != null) {
+                binding.loader.postDelayed(() -> binding.loader.setVisibility(View.GONE), 500);
+            }
         }
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                Log.e(TAG, "❌ WebView Error: " + error.getErrorCode() + " - " + error.getDescription());
+                // Only log the error code to prevent huge dumps from HTML bodies
+                Log.e(TAG, "❌ WebView Error: " + error.getErrorCode());
                 Log.e(TAG, "❌ Failed URL: " + request.getUrl());
             } else {
                 Log.e(TAG, "❌ WebView Error: " + (error != null ? error.getErrorCode() : "unknown"));
             }
-            if (binding != null) binding.loader.setVisibility(View.GONE);
+            if (binding != null && binding.loader != null) {
+                binding.loader.setVisibility(View.GONE);
+            }
         }
 
         @Override
