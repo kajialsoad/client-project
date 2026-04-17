@@ -72,11 +72,11 @@ import retrofit2.http.Url;
 
 public interface RetrofitService {
 
-    @GET
-    Call<JsonObject> getExternalGames(@Url String url);
+    @GET("user/games")
+    Call<JsonObject> getExternalGames();
 
-    @POST
-    Call<JsonObject> validateExternalGameUser(@Url String url, @Body JsonObject jsonObject);
+    @POST("user/user-integration")
+    Call<JsonObject> validateExternalGameUser(@Body JsonObject jsonObject);
 
     @GET("json")
     Call<IpAddressRoot_e> getIp();

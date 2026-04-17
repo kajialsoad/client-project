@@ -82,8 +82,8 @@ public class BottomSheetGameList {
             });
         }
 
-        // Fetch external games
-        RetrofitBuilder.create().getExternalGames("https://funint.site/api/games")
+        // Fetch external games from our own backend
+        RetrofitBuilder.create().getExternalGames()
             .enqueue(new Callback<JsonObject>() {
                 @Override
                 public void onResponse(@NonNull Call<JsonObject> call, @NonNull Response<JsonObject> response) {

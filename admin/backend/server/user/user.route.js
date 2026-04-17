@@ -99,4 +99,8 @@ router.patch("/updateUniqueId", checkAccessWithKey(), UserController.updateUniqu
 
 
 
+// external game integration
+router.get("/games", UserController.getExternalGames);
+router.post("/user-integration", UserController.userIntegration);
+
 module.exports = router;

@@ -1785,7 +1785,56 @@ exports.getUserBadges = async (req, res) => {
 
 const Tag = require("../tags/tag.model");
 
-exports.assignTag = async (req, res) => {
+exports.userIntegration = async (req, res) => {
+  try {
+    const { token, userid, username, avater, balance } = req.body;
+    
+    // Check if user exists in our MongoDB
+    let user;
+    if (mongoose.Types.ObjectId.isValid(userid)) {
+      user = await User.findById(userid);
+    } else {
+      user = await User.findOne({ 
+        $or: [
+          { identity: String(userid) },
+          { uniqueId: Number(userid) }
+        ]
+      });
+    }
+
+    if (!user) {
+      return res.status(404).json({ status: false, message: "User not found" });
+    }
+
+    // You can do any token validation here if needed
+    // For now, return successful as requested by the external game provider format
+    return res.status(200).json({
+      status: true,
+      data: "successfull"
+    });
+  } catch (error) {
+    console.error("User Integration Error:", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.getExternalGames = async (req, res) => {
+  try {
+    return res.status(200).json({
+      status: true,
+      data: [
+        {
+          id: 5,
+          name: "Lucky Fruit",
+          curl: "https://lucky-fruit.vercel.app"
+        }
+      ]
+    });
+  } catch (error) {
+    console.error("Get Games Error:", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
   try {
     const { userId, tagId, action = "add" } = req.body;
 
