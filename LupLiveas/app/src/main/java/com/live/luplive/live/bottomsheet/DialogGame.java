@@ -96,14 +96,21 @@ public class DialogGame {
                             if (response.isSuccessful() && response.body() != null) {
                                 JsonObject body = response.body();
                                 if (body.has("status") && body.get("status").getAsBoolean()) {
-                                    String finalUrl = gameUrl;
-                                    if (finalUrl.contains("?")) {
-                                        finalUrl += "&userid=" + userId + "&token=187871878";
+                                    String tempUrl = gameUrl;
+                                    if (tempUrl.contains("?")) {
+                                        tempUrl += "&userid=" + userId + "&token=187871878";
                                     } else {
-                                        finalUrl += "?userid=" + userId + "&token=187871878";
+                                        tempUrl += "?userid=" + userId + "&token=187871878";
                                     }
+                                    
+                                    final String finalUrl = tempUrl;
                                     Log.d(TAG, "🎮 Loading External Game URL: " + finalUrl);
-                                    webView.loadUrl(finalUrl);
+                                    
+                                    // Make sure we load the URL on the main thread
+                                    webView.post(() -> {
+                                        webView.loadUrl(finalUrl);
+                                        if (binding != null) binding.loader.setVisibility(View.GONE);
+                                    });
                                     return;
                                 }
                             }

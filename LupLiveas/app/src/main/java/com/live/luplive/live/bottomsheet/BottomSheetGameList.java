@@ -93,11 +93,11 @@ public class BottomSheetGameList {
                             JsonArray dataArray = body.getAsJsonArray("data");
                             for (JsonElement element : dataArray) {
                                 JsonObject gameObj = element.getAsJsonObject();
-                                SettingRoot.Game externalGame = new SettingRoot.Game();
+                                SettingRoot.Game externalGame = new SettingRoot().new Game();
                                 externalGame.setId(gameObj.has("id") ? gameObj.get("id").getAsString() : "");
                                 externalGame.setName(gameObj.has("name") ? gameObj.get("name").getAsString() : "");
                                 externalGame.setLink(gameObj.has("curl") ? gameObj.get("curl").getAsString() : "");
-                                externalGame.setImage("https://funint.site/favicon.ico"); // default or fetch if available
+                                externalGame.setImage("https://raw.githubusercontent.com/kajialsoad/LUP-MAIN-UPDATE-/master/LupLiveas/app/src/main/res/drawable-xxhdpi/ic_launcher.png"); // Using a valid fallback image
                                 games.add(externalGame);
                             }
                             gameListAdapter.submitList(new ArrayList<>(games));
