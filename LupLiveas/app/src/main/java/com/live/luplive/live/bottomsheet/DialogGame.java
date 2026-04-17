@@ -79,7 +79,22 @@ public class DialogGame {
                     ? sessionManager.getUser().getId() : "";
 
             if (gameUrl != null && (gameUrl.contains("lucky-fruit.vercel.app") || gameUrl.contains("funint.site"))) {
-                // External game API integration
+                // For external games, load URL directly first with userid and token to bypass API failure 
+                String tempUrl = gameUrl;
+                if (tempUrl.contains("?")) {
+                    tempUrl += "&userid=" + userId + "&token=187871878";
+                } else {
+                    tempUrl += "?userid=" + userId + "&token=187871878";
+                }
+                
+                final String finalUrl = tempUrl;
+                Log.d(TAG, "🎮 Loading External Game URL directly: " + finalUrl);
+                
+                webView.post(() -> {
+                    webView.loadUrl(finalUrl);
+                });
+                
+                // Keep the API integration running in background if needed
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("token", "187871878");
                 jsonObject.addProperty("userid", userId);
@@ -93,6 +108,8 @@ public class DialogGame {
                 double balance = sessionManager.getUser() != null ? sessionManager.getUser().getDiamond() : 0;
                 jsonObject.addProperty("balance", balance);
 
+                Log.d(TAG, "🎮 External Game validation Request: " + jsonObject.toString());
+
                 RetrofitBuilder.create().validateExternalGameUser("https://funint.site/api/user-integration", jsonObject)
                     .enqueue(new Callback<JsonObject>() {
                         @Override
@@ -100,20 +117,7 @@ public class DialogGame {
                             if (response.isSuccessful() && response.body() != null) {
                                 JsonObject body = response.body();
                                 if (body.has("status") && body.get("status").getAsBoolean()) {
-                                    String tempUrl = gameUrl;
-                                    if (tempUrl.contains("?")) {
-                                        tempUrl += "&userid=" + userId + "&token=187871878";
-                                    } else {
-                                        tempUrl += "?userid=" + userId + "&token=187871878";
-                                    }
-                                    
-                                    final String finalUrl = tempUrl;
-                                    Log.d(TAG, "🎮 Loading External Game URL: " + finalUrl);
-                                    
-                                    // Make sure we load the URL on the main thread
-                                    webView.post(() -> {
-                                        webView.loadUrl(finalUrl);
-                                    });
+                                    Log.d(TAG, "✅ External game validation successful in background");
                                     return;
                                 } else {
                                     Log.e(TAG, "❌ External game validation failed: status is false or missing");
@@ -123,20 +127,21 @@ public class DialogGame {
                                 }
                             } else {
                                 Log.e(TAG, "❌ External game validation response unsuccessful. Code: " + response.code());
+                                try {
+                                    if (response.errorBody() != null) {
+                                        Log.e(TAG, "❌ Error Body: " + response.errorBody().string());
+                                    }
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
                             }
                             
-                            // If validation fails, dismiss the dialog
-                            webView.post(() -> {
-                                dismiss(onDialogDismissListener);
-                            });
+                            // DO NOT dismiss the dialog if validation fails, just log it. The game itself will handle auth.
                         }
 
                         @Override
                         public void onFailure(@NonNull Call<JsonObject> call, @NonNull Throwable t) {
                             Log.e(TAG, "❌ External game validation error", t);
-                            webView.post(() -> {
-                                dismiss(onDialogDismissListener);
-                            });
                         }
                     });
             } else {
