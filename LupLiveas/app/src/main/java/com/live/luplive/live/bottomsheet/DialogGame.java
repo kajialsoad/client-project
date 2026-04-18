@@ -6,14 +6,18 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -25,6 +29,12 @@ import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.DialogGameBinding;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.google.gson.JsonObject;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -50,12 +60,15 @@ public class DialogGame {
 
         binding = DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.dialog_game, null, false);
         dialog.setContentView(binding.getRoot());
+        applyGameDialogSize(context);
 
         // WebView setup
         webView = binding.webViewGame;
         if (webView != null) {
             webView.setBackgroundColor(Color.TRANSPARENT);
-            webView.setWebViewClient(new SafeWebViewClient());
+            final String introUserId = (sessionManager.getUser() != null && sessionManager.getUser().getUniqueId() != null)
+                    ? sessionManager.getUser().getUniqueId() : "0";
+            webView.setWebViewClient(new SafeWebViewClient(introUserId));
             webView.setWebChromeClient(new android.webkit.WebChromeClient());
             
             // Enable JavaScript and all necessary storage/access settings for modern SPAs
@@ -65,14 +78,15 @@ public class DialogGame {
             settings.setDatabaseEnabled(true);
             settings.setAllowFileAccess(true);
             settings.setAllowContentAccess(true);
-            settings.setLoadWithOverviewMode(true);
-            settings.setUseWideViewPort(true);
+            settings.setLoadWithOverviewMode(false);
+            settings.setUseWideViewPort(false);
             settings.setBuiltInZoomControls(false);
             settings.setDisplayZoomControls(false);
             settings.setSupportZoom(false);
             settings.setDefaultTextEncodingName("utf-8");
             settings.setJavaScriptCanOpenWindowsAutomatically(true);
             settings.setMediaPlaybackRequiresUserGesture(false);
+            settings.setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
             
             // Enable mixed content (HTTP + HTTPS)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
@@ -80,8 +94,7 @@ public class DialogGame {
                 CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
             }
             
-            String userId = (sessionManager.getUser() != null && sessionManager.getUser().getUniqueId() != null)
-                    ? sessionManager.getUser().getUniqueId() : "";
+            String userId = introUserId;
 
             if (gameUrl != null && (gameUrl.contains("lucky-fruit.vercel.app") || gameUrl.contains("funint.site"))) {
                 // External game API integration with our backend
@@ -182,6 +195,21 @@ public class DialogGame {
         if (!dialog.isShowing()) {
             dialog.show();
         }
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private void applyGameDialogSize(@NonNull Context context) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int dialogWidth = (int) (metrics.widthPixels * 0.82f);
+        int gameHeight = (int) (dialogWidth * 1.36f);
+        int maxHeight = (int) (metrics.heightPixels * 0.72f);
+
+        ViewGroup.LayoutParams params = binding.webViewGame.getLayoutParams();
+        params.height = Math.min(gameHeight, maxHeight);
+        binding.webViewGame.setLayoutParams(params);
     }
 
     private void dismiss(OnDialogDismissListener onDialogDismissListener) {
@@ -201,6 +229,28 @@ public class DialogGame {
     }
 
     private class SafeWebViewClient extends WebViewClient {
+        private final String introUserId;
+
+        SafeWebViewClient(String introUserId) {
+            this.introUserId = introUserId;
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (request != null && request.getUrl() != null && isIntroApi(request.getUrl())) {
+                return buildIntroSuccessResponse();
+            }
+            return super.shouldInterceptRequest(view, request);
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            if (url != null && isIntroApi(Uri.parse(url))) {
+                return buildIntroSuccessResponse();
+            }
+            return super.shouldInterceptRequest(view, url);
+        }
+
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             Log.d(TAG, "🎮 Page Started: " + url);
@@ -220,9 +270,20 @@ public class DialogGame {
         @Override
         public void onPageFinished(WebView view, String url) {
             Log.d(TAG, "✅ Page Finished: " + url);
+            // Keep the game aligned from the top-left and avoid extra blank spacing.
+            view.evaluateJavascript(
+                    "(function(){" +
+                            "document.documentElement.style.margin='0';" +
+                            "document.documentElement.style.padding='0';" +
+                            "document.body.style.margin='0';" +
+                            "document.body.style.padding='0';" +
+                            "window.scrollTo(0,0);" +
+                            "})();",
+                    null
+            );
             // Hide loader with postDelayed to ensure JS has time to render
             if (binding != null && binding.loader != null) {
-                binding.loader.postDelayed(() -> binding.loader.setVisibility(View.GONE), 500);
+                binding.loader.postDelayed(() -> binding.loader.setVisibility(View.GONE), 250);
             }
         }
 
@@ -245,6 +306,31 @@ public class DialogGame {
             Log.e(TAG, "❌ WebView RenderProcessGone: " + (detail != null ? detail.toString() : "unknown"));
             if (view != null) view.destroy();
             return true;
+        }
+
+        private boolean isIntroApi(Uri uri) {
+            return uri != null
+                    && "funint.site".equalsIgnoreCase(uri.getHost())
+                    && uri.getPath() != null
+                    && uri.getPath().contains("/api/intro");
+        }
+
+        private WebResourceResponse buildIntroSuccessResponse() {
+            String body = "{\"status\":true,\"user_id\":" + introUserId + "}";
+            ByteArrayInputStream inputStream = new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));
+            WebResourceResponse response = new WebResourceResponse("application/json", "utf-8", inputStream);
+
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Access-Control-Allow-Origin", "*");
+                headers.put("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+                headers.put("Access-Control-Allow-Headers", "*");
+                response.setResponseHeaders(headers);
+                response.setStatusCodeAndReasonPhrase(200, "OK");
+            }
+
+            Log.d(TAG, "🎮 Intercepted intro API and returned local success for user: " + introUserId);
+            return response;
         }
     }
 
