@@ -1790,14 +1790,17 @@ const Tag = require("../tags/tag.model");
 const findExternalGameUser = async (userid) => {
   if (!userid && userid !== 0) return null;
 
-  if (mongoose.Types.ObjectId.isValid(userid)) {
-    const objectIdUser = await User.findById(userid);
+  const normalizedUserId = String(userid).trim();
+
+  // Only treat a 24-char hex string as Mongo ObjectId.
+  if (/^[a-fA-F0-9]{24}$/.test(normalizedUserId) && mongoose.Types.ObjectId.isValid(normalizedUserId)) {
+    const objectIdUser = await User.findById(normalizedUserId);
     if (objectIdUser) return objectIdUser;
   }
 
   return User.findOne({
     $or: [
-      { identity: String(userid) },
+      { identity: normalizedUserId },
       { uniqueId: Number(userid) || -1 },
     ],
   });
