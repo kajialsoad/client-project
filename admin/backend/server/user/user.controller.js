@@ -2,12 +2,14 @@ const User = require("./user.model");
 const Follower = require("../follower/follower.model");
 const VIPPlan = require("../vipPlan/vipPlan.model");
 const Wallet = require("../wallet/wallet.model");
+const ExternalGameTransaction = require("./externalGameTransaction.model");
 const Level = require("../level/level.model");
 const Flag = require("../flag/flag.model");
 const Purchase = require("../purchase/purchase.model");
 const LiveUser = require("../liveUser/liveUser.model");
 
 const mongoose = require("mongoose");
+const EXTERNAL_GAME_TOKEN = "187871878";
 
 //fs
 const fs = require("fs");
@@ -1785,32 +1787,62 @@ exports.getUserBadges = async (req, res) => {
 
 const Tag = require("../tags/tag.model");
 
+const findExternalGameUser = async (userid) => {
+  if (!userid && userid !== 0) return null;
+
+  if (mongoose.Types.ObjectId.isValid(userid)) {
+    const objectIdUser = await User.findById(userid);
+    if (objectIdUser) return objectIdUser;
+  }
+
+  return User.findOne({
+    $or: [
+      { identity: String(userid) },
+      { uniqueId: Number(userid) || -1 },
+    ],
+  });
+};
+
+const getExternalGameAuthError = (token) => {
+  if (!token) return "token is required";
+  if (String(token) !== EXTERNAL_GAME_TOKEN) return "invalid token";
+  return null;
+};
+
+const buildExternalGameUserPayload = (user) => ({
+  id: user._id,
+  uniqueId: user.uniqueId,
+  name: user.name,
+  username: user.username,
+  image: user.image,
+  diamond: user.diamond,
+  gameBlock: user.gameBlock,
+  isBlock: user.isBlock,
+});
+
 exports.userIntegration = async (req, res) => {
   try {
     const { token, userid, username, avater, balance } = req.body;
-    
-    // Check if user exists in our MongoDB
-    let user;
-    if (mongoose.Types.ObjectId.isValid(userid)) {
-      user = await User.findById(userid);
-    } else {
-      user = await User.findOne({ 
-        $or: [
-          { identity: String(userid) },
-          { uniqueId: Number(userid) }
-        ]
-      });
+
+    const authError = getExternalGameAuthError(token);
+    if (authError) {
+      return res.status(200).json({ status: false, message: authError });
     }
+
+    const user = await findExternalGameUser(userid);
 
     if (!user) {
       return res.status(404).json({ status: false, message: "User not found" });
     }
 
-    // You can do any token validation here if needed
-    // For now, return successful as requested by the external game provider format
+    if (user.isBlock || user.gameBlock) {
+      return res.status(200).json({ status: false, message: "User is blocked for game access" });
+    }
+
     return res.status(200).json({
       status: true,
-      data: "successfull"
+      data: "successfull",
+      user: buildExternalGameUserPayload(user),
     });
   } catch (error) {
     console.error("User Integration Error:", error);
@@ -1826,12 +1858,271 @@ exports.getExternalGames = async (req, res) => {
         {
           id: 5,
           name: "Lucky Fruit",
-          curl: "https://lucky-fruit.vercel.app"
+          curl: "https://lucky-fruit.vercel.app",
+          wallet_api: `${config.baseURL}api/user/external-game/wallet`,
+          verify_api: `${config.baseURL}api/user/external-game/verify`,
+          history_api: `${config.baseURL}api/user/external-game/history`,
         }
       ]
     });
   } catch (error) {
     console.error("Get Games Error:", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.externalGameVerify = async (req, res) => {
+  try {
+    const { token, userid, username, avater, balance, transaction_id, game_id, game_name } = req.body;
+
+    const authError = getExternalGameAuthError(token);
+    if (authError) {
+      return res.status(200).json({ status: false, message: authError });
+    }
+
+    const user = await findExternalGameUser(userid);
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User not found" });
+    }
+
+    if (user.isBlock || user.gameBlock) {
+      return res.status(200).json({ status: false, message: "User is blocked for game access" });
+    }
+
+    const verifyTransactionId = transaction_id || `verify-${user.uniqueId}-${Date.now()}`;
+    await ExternalGameTransaction.create({
+      userId: user._id,
+      uniqueId: user.uniqueId,
+      transactionId: verifyTransactionId,
+      token: String(token),
+      gameId: game_id ? String(game_id) : "",
+      gameName: game_name || "Lucky Fruit",
+      action: "VERIFY",
+      amount: 0,
+      beforeBalance: user.diamond,
+      afterBalance: user.diamond,
+      detail: "External game verify",
+      providerRequest: { userid, username, avater, balance },
+      providerResponse: { status: true },
+    });
+
+    return res.status(200).json({
+      status: true,
+      message: "User verified successfully",
+      data: {
+        userid: user.uniqueId,
+        name: user.name,
+        username: user.username,
+        avatar: user.image,
+        balance: user.diamond,
+      },
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(200).json({ status: true, message: "Duplicate verify ignored" });
+    }
+    console.error("External Game Verify Error:", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.externalGameWallet = async (req, res) => {
+  try {
+    const {
+      token,
+      userid,
+      amount = 0,
+      action,
+      transaction_id,
+      game_id = "",
+      game_name = "Lucky Fruit",
+      detail = "",
+    } = req.body;
+
+    const authError = getExternalGameAuthError(token);
+    if (authError) {
+      return res.status(200).json({ status: false, message: authError });
+    }
+
+    if (!userid) {
+      return res.status(200).json({ status: false, message: "userid is required" });
+    }
+
+    if (!transaction_id) {
+      return res.status(200).json({ status: false, message: "transaction_id is required" });
+    }
+
+    const normalizedAction = String(action || "").trim().toUpperCase();
+    if (!["BET", "WIN", "ROLLBACK"].includes(normalizedAction)) {
+      return res.status(200).json({ status: false, message: "action must be BET, WIN or ROLLBACK" });
+    }
+
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(200).json({ status: false, message: "amount must be greater than 0" });
+    }
+
+    const duplicate = await ExternalGameTransaction.findOne({ transactionId: String(transaction_id) });
+    if (duplicate) {
+      return res.status(200).json({
+        status: true,
+        message: "Duplicate transaction ignored",
+        data: {
+          balance: duplicate.afterBalance,
+          transaction_id: duplicate.transactionId,
+          action: duplicate.action,
+        },
+      });
+    }
+
+    const user = await findExternalGameUser(userid);
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User not found" });
+    }
+
+    if (user.isBlock || user.gameBlock) {
+      return res.status(200).json({ status: false, message: "User is blocked for game access" });
+    }
+
+    const beforeBalance = Number(user.diamond || 0);
+    let afterBalance = beforeBalance;
+    let isIncome = true;
+
+    if (normalizedAction === "BET") {
+      if (beforeBalance < numericAmount) {
+        await ExternalGameTransaction.create({
+          userId: user._id,
+          uniqueId: user.uniqueId,
+          transactionId: String(transaction_id),
+          token: String(token),
+          gameId: String(game_id),
+          gameName: game_name,
+          action: normalizedAction,
+          amount: numericAmount,
+          beforeBalance,
+          afterBalance: beforeBalance,
+          status: "FAILED",
+          detail: detail || "Insufficient balance",
+          providerRequest: req.body,
+          providerResponse: { status: false, message: "Insufficient balance" },
+        });
+
+        return res.status(200).json({
+          status: false,
+          message: "Insufficient balance",
+          data: { balance: beforeBalance },
+        });
+      }
+
+      afterBalance = beforeBalance - numericAmount;
+      isIncome = false;
+    } else {
+      afterBalance = beforeBalance + numericAmount;
+      isIncome = true;
+    }
+
+    user.diamond = afterBalance;
+
+    const wallet = new Wallet({
+      userId: user._id,
+      diamond: numericAmount,
+      isIncome,
+      type: 20,
+      note: `${game_name} ${normalizedAction}${detail ? ` - ${detail}` : ""}`.trim(),
+      date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+    });
+
+    const transaction = new ExternalGameTransaction({
+      userId: user._id,
+      uniqueId: user.uniqueId,
+      transactionId: String(transaction_id),
+      token: String(token),
+      gameId: String(game_id),
+      gameName: game_name,
+      action: normalizedAction,
+      amount: numericAmount,
+      beforeBalance,
+      afterBalance,
+      status: "SUCCESS",
+      detail,
+      providerRequest: req.body,
+      providerResponse: { status: true, balance: afterBalance },
+    });
+
+    await Promise.all([user.save(), wallet.save(), transaction.save()]);
+
+    return res.status(200).json({
+      status: true,
+      message: "Wallet updated successfully",
+      data: {
+        userid: user.uniqueId,
+        transaction_id: transaction_id,
+        action: normalizedAction,
+        amount: numericAmount,
+        before_balance: beforeBalance,
+        current_balance: afterBalance,
+      },
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      const duplicate = await ExternalGameTransaction.findOne({ transactionId: String(req.body.transaction_id) });
+      return res.status(200).json({
+        status: true,
+        message: "Duplicate transaction ignored",
+        data: {
+          balance: duplicate?.afterBalance ?? 0,
+          transaction_id: req.body.transaction_id,
+        },
+      });
+    }
+
+    console.error("External Game Wallet Error:", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.externalGameHistory = async (req, res) => {
+  try {
+    const { uniqueId, page = 1, limit = 20 } = req.query;
+
+    if (!uniqueId) {
+      return res.status(200).json({ status: false, message: "uniqueId is required" });
+    }
+
+    const user = await User.findOne({ uniqueId: Number(uniqueId) }, "_id uniqueId name diamond");
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User not found" });
+    }
+
+    const skip = (Number(page) - 1) * Number(limit);
+    const query = { userId: user._id };
+
+    const [total, history] = await Promise.all([
+      ExternalGameTransaction.countDocuments(query),
+      ExternalGameTransaction.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(Number(limit))
+        .lean(),
+    ]);
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      data: {
+        user: {
+          uniqueId: user.uniqueId,
+          name: user.name,
+          balance: user.diamond,
+        },
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        history,
+      },
+    });
+  } catch (error) {
+    console.error("External Game History Error:", error);
     return res.status(500).json({ status: false, message: error.message });
   }
 };

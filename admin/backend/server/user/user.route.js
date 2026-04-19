@@ -102,5 +102,8 @@ router.patch("/updateUniqueId", checkAccessWithKey(), UserController.updateUniqu
 // external game integration
 router.get("/games", UserController.getExternalGames);
 router.post("/user-integration", UserController.userIntegration);
+router.post("/external-game/verify", UserController.externalGameVerify);
+router.post("/external-game/wallet", UserController.externalGameWallet);
+router.get("/external-game/history", UserController.externalGameHistory);
 
 module.exports = router;
