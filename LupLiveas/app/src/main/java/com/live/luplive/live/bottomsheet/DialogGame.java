@@ -41,6 +41,7 @@ import retrofit2.Response;
 
 public class DialogGame {
     private static final String TAG = "DialogGame";
+    private static final String EXTERNAL_GAME_TOKEN = "bdfhg45hjfgjh";
     private DialogGameBinding binding;
     private Dialog dialog;
     private WebView webView;
@@ -99,7 +100,7 @@ public class DialogGame {
             if (gameUrl != null && (gameUrl.contains("lucky-fruit.vercel.app") || gameUrl.contains("funint.site"))) {
                 // External game API integration with our backend
                 JsonObject jsonObject = new JsonObject();
-                jsonObject.addProperty("token", "187871878");
+                jsonObject.addProperty("token", EXTERNAL_GAME_TOKEN);
                 jsonObject.addProperty("userid", userId);
                 
                 String username = sessionManager.getUser() != null && sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "User";
@@ -122,9 +123,9 @@ public class DialogGame {
                                 if (body.has("status") && body.get("status").getAsBoolean()) {
                                     String tempUrl = gameUrl;
                                     if (tempUrl.contains("?")) {
-                                        tempUrl += "&userid=" + userId + "&token=187871878";
+                                        tempUrl += "&userid=" + userId + "&token=" + EXTERNAL_GAME_TOKEN;
                                     } else {
-                                        tempUrl += "?userid=" + userId + "&token=187871878";
+                                        tempUrl += "?userid=" + userId + "&token=" + EXTERNAL_GAME_TOKEN;
                                     }
                                     
                                     final String finalUrl = tempUrl;

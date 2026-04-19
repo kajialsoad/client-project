@@ -9,7 +9,7 @@ const Purchase = require("../purchase/purchase.model");
 const LiveUser = require("../liveUser/liveUser.model");
 
 const mongoose = require("mongoose");
-const EXTERNAL_GAME_TOKEN = "187871878";
+const EXTERNAL_GAME_TOKEN = "bdfhg45hjfgjh";
 
 //fs
 const fs = require("fs");
@@ -1855,6 +1855,8 @@ exports.userIntegration = async (req, res) => {
 
 exports.getExternalGames = async (req, res) => {
   try {
+    const apiBaseURL = config.baseURL.endsWith("/") ? config.baseURL.slice(0, -1) : config.baseURL;
+
     return res.status(200).json({
       status: true,
       data: [
@@ -1862,9 +1864,13 @@ exports.getExternalGames = async (req, res) => {
           id: 5,
           name: "Lucky Fruit",
           curl: "https://lucky-fruit.vercel.app",
-          wallet_api: `${config.baseURL}api/user/external-game/wallet`,
-          verify_api: `${config.baseURL}api/user/external-game/verify`,
-          history_api: `${config.baseURL}api/user/external-game/history`,
+          token: EXTERNAL_GAME_TOKEN,
+          integration_mode: "api",
+          games_api: "https://funint.site/api/games",
+          user_integration_api: "https://funint.site/api/user-integration",
+          wallet_api: `${apiBaseURL}/user/external-game/wallet`,
+          verify_api: `${apiBaseURL}/user/external-game/verify`,
+          history_api: `${apiBaseURL}/user/external-game/history`,
         }
       ]
     });
