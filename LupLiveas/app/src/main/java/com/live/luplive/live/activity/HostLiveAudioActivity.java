@@ -2158,6 +2158,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 jsonObject.addProperty("country", sessionManager.getUser().getCountry());
                 jsonObject.addProperty("agoraUid", liveUser.getAgoraUID());
                 jsonObject.addProperty("image", sessionManager.getUser().getImage());
+                jsonObject.addProperty("avatarFrame", sessionManager.getUser().getAvatarFrameImage());
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_PARTICIPATED, jsonObject);
             }
 

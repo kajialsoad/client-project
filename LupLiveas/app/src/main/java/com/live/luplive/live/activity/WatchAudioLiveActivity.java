@@ -911,6 +911,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 for (int i = 0; i < jsonArray.length(); i++) {
                                     JSONObject seatJson = jsonArray.getJSONObject(i);
                                     if (seatJson.getBoolean("reserved") &&
+                                            seatJson.has("userId") && !seatJson.isNull("userId") &&
                                             seatJson.getString("userId").equals(host.getLiveUserId())) {
                                         isHostOnSeat = true;
                                         break;
