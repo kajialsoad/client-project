@@ -2152,6 +2152,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("position", i);
                 jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
                 jsonObject.addProperty("userId", sessionManager.getUser().getId());
                 jsonObject.addProperty("name", sessionManager.getUser().getName());
                 jsonObject.addProperty("country", sessionManager.getUser().getCountry());

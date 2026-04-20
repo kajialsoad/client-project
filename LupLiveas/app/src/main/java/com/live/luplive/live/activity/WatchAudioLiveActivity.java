@@ -904,8 +904,21 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 binding.ivMute.setVisibility(GONE);
                             }
                             Log.d(TAG, "run: === watch set isHostMute + " + isHostMute);
+                            
+                            boolean isHostOnSeat = false;
+                            JSONArray jsonArray = jsonObject.optJSONArray("seat");
+                            if (jsonArray != null) {
+                                for (int i = 0; i < jsonArray.length(); i++) {
+                                    JSONObject seatJson = jsonArray.getJSONObject(i);
+                                    if (seatJson.getBoolean("reserved") &&
+                                            seatJson.getString("userId").equals(host.getLiveUserId())) {
+                                        isHostOnSeat = true;
+                                        break;
+                                    }
+                                }
+                            }
 
-                            if (hostExists) {
+                            if (hostExists && !isHostOnSeat) {
                                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                                 binding.ivPlaceholder.setVisibility(GONE);
@@ -2454,18 +2467,32 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             for (IRtcEngineEventHandler.AudioVolumeInfo info : speakers) {
                 Log.d("onAudioVolumeIndication", "onAudioVolumeIndication: uid " + info.uid);
                 Log.d("onAudioVolumeIndication", "onAudioVolumeIndication: volumne" + info.volume);
-                if (info.uid == 1) {
+                if (info.uid == 1 || info.uid == host.getAgoraUID()) {
                     Log.d("onAudioVolumeIndication", "onAudioVolumeIndication: host is speaking ");
                     info.uid = host.getAgoraUID();
 //                    info.channelId = host.getChannel();
 
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            binding.animationView1.setVisibility(GONE);
+                    boolean isHostOnSeat = false;
+                    if (host != null && host.getSeat() != null) {
+                        for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : host.getSeat()) {
+                            if (seat.isReserved() && seat.getUserId() != null && seat.getUserId().equals(host.getLiveUserId())) {
+                                isHostOnSeat = true;
+                                break;
+                            }
                         }
-                    }, 1500);
-                    binding.animationView1.setVisibility(VISIBLE);
+                    }
+
+                    if (!isHostOnSeat) {
+                        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                binding.animationView1.setVisibility(GONE);
+                            }
+                        }, 1500);
+                        binding.animationView1.setVisibility(VISIBLE);
+                    } else {
+                        seatAdapter.onAudioVolumeIndicationSingle(info);
+                    }
 
                 } else {
                     if (isHost && info.uid == 0) {

@@ -89,7 +89,7 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     public void onAudioVolumeIndication(IRtcEngineEventHandler.AudioVolumeInfo[] speakers) {
         for (IRtcEngineEventHandler.AudioVolumeInfo info : speakers) {
             for (int i = 0; i < seatList.size(); i++) {
-                if (info.uid == seatList.get(i).getAgoraUid()) {
+                if (seatList.get(i).isReserved() && info.uid == seatList.get(i).getAgoraUid()) {
                     Log.d(TAG, "onAudioVolumeIndication: INADAPTER " + info.uid + "  user:pos " + i + "agoraUID " + seatList.get(i).getAgoraUid());
                     seatList.get(i).setAnimate(true);
                     notifyItemChanged(i);
@@ -101,7 +101,7 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     public void onAudioVolumeIndicationSingle(IRtcEngineEventHandler.AudioVolumeInfo info) {
 
         for (int i = 0; i < seatList.size(); i++) {
-            if (info.uid == seatList.get(i).getAgoraUid()) {
+            if (seatList.get(i).isReserved() && info.uid == seatList.get(i).getAgoraUid()) {
                 Log.d(TAG, "onAudioVolumeIndication: INADAPTER " + info.uid + "  user:pos " + i + "agoraUID " + seatList.get(i).getAgoraUid());
                 seatList.get(i).setAnimate(true);
                 notifyItemChanged(i);
