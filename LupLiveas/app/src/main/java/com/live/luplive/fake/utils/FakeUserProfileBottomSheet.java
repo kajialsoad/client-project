@@ -148,12 +148,18 @@ public class FakeUserProfileBottomSheet {
             // User type badges
             if (user.isHost()) {
                 sheetDialogBinding.tvType.setVisibility(View.VISIBLE);
+                sheetDialogBinding.tvType.getLayoutParams().width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                sheetDialogBinding.tvType.getLayoutParams().height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
                 sheetDialogBinding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_user_place, 0, 0, 0);
                 sheetDialogBinding.tvType.setText(R.string.creator);
+                sheetDialogBinding.tvType.setBackgroundResource(R.drawable.bg_audio_profile_chip);
             } else if (user.isAgency()) {
                 sheetDialogBinding.tvType.setVisibility(View.VISIBLE);
-                sheetDialogBinding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency, 0, 0, 0);
+                sheetDialogBinding.tvType.getLayoutParams().width = context.getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
+                sheetDialogBinding.tvType.getLayoutParams().height = context.getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
+                sheetDialogBinding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
                 sheetDialogBinding.tvType.setText(R.string.agency);
+                sheetDialogBinding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
             } else {
                 sheetDialogBinding.tvType.setVisibility(View.GONE);
             }
@@ -167,8 +173,11 @@ public class FakeUserProfileBottomSheet {
 
             if (user.isCoinSeller()) {
                 sheetDialogBinding.tvCoinType.setVisibility(View.VISIBLE);
-                sheetDialogBinding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency, 0, 0, 0);
+                sheetDialogBinding.tvCoinType.getLayoutParams().width = context.getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
+                sheetDialogBinding.tvCoinType.getLayoutParams().height = context.getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
+                sheetDialogBinding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0, 0, 0);
                 sheetDialogBinding.tvCoinType.setText(R.string.coin_seller);
+                sheetDialogBinding.tvCoinType.setBackgroundResource(R.drawable.bg_d_seller_hd);
             } else {
                 sheetDialogBinding.tvCoinType.setVisibility(View.GONE);
             }

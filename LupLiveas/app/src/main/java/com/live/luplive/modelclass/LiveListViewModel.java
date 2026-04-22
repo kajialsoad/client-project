@@ -188,7 +188,14 @@ public class LiveListViewModel extends ViewModel {
             Log.d(TAG, "Adapter list submitted. Count= ==>" + liveListAdapter.getItemCount());
 
             if (!isLoadMore) liveUserList.clear();
-            liveUserList.addAll(users);
+            
+            for (PkAudioLiveUserRoot.UsersItem user : users) {
+                if (user.getView() == 0) {
+                    continue;
+                }
+                liveUserList.add(user);
+            }
+            
             addFilteredFakeUsers();
             mergeCurrentBackgroundHostRoom();
             noDataFound.set(false);
@@ -204,6 +211,8 @@ public class LiveListViewModel extends ViewModel {
             hasMoreData = false;
             noDataFound.set(liveUserList.isEmpty());
         }
+
+
 
         liveListAdapter.submitList(new ArrayList<>(liveUserList));
 
@@ -234,6 +243,9 @@ public class LiveListViewModel extends ViewModel {
     private void mergeCurrentBackgroundHostRoom() {
         if (sessionManager == null || !sessionManager.getIsAudioRoomBackground()) return;
 
+        // If the user explicitly exited the room, do not merge it!
+        if (sessionManager.getIsAudioRoomExit()) return;
+
         PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
         if (backgroundRoom == null || !backgroundRoom.isAudio()) return;
 
@@ -242,6 +254,11 @@ public class LiveListViewModel extends ViewModel {
             default -> false;
         };
         if (!shouldShowInCurrentTab) return;
+
+        // Ensure the host themselves is counted as at least 1 viewer
+        if (backgroundRoom.getView() <= 0) {
+            backgroundRoom.setView(1);
+        }
 
         liveUserList.removeIf(item -> isSameRoom(item, backgroundRoom));
         liveUserList.add(0, backgroundRoom);

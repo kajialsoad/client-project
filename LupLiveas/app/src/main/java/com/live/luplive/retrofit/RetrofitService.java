@@ -176,6 +176,11 @@ public interface RetrofitService {
     @POST("/follower/followUnfollow")
     Call<FollowUnfollowResponse> toggleFollowUnfollow(@Body JsonObject jsonObject);
 
+    @GET("/follower/followUnfollow")
+    Call<FollowUnfollowResponse> toggleFollowUnfollowLegacy(@Query("fromUserId") String fromUserId,
+                                                            @Query("toUserId") String toUserId,
+                                                            @Query("liveStreamingId") String liveStreamingId);
+
     @POST("/follower/followingList")
     Call<GuestUsersListRoot> getFollowingList(@Body JsonObject jsonObject);
 

@@ -12,7 +12,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.databinding.DataBindingUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -23,7 +22,9 @@ import com.live.luplive.TagsResponse;
 import com.live.luplive.activity.MyBadgesActivity;
 import com.live.luplive.chat.activity.ChatActivity;
 import com.live.luplive.databinding.BottomSheetUserProfileBinding;
+import com.live.luplive.modelclass.BadgeResponse;
 import com.live.luplive.modelclass.GuestProfileRoot;
+import com.live.luplive.modelclass.MySvgaPurchaseModel;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.retrofit.UserApiCall;
@@ -69,9 +70,6 @@ public class UserProfileBottomSheet {
         userApiCall = new UserApiCall(context);
         sheetDialogBinding = DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.bottom_sheet_user_profile, null, false);
         bottomSheetDialog.setContentView(sheetDialogBinding.getRoot());
-
-
-
     }
 
     public OnUserTapListener getOnUserTapListener() {
@@ -90,10 +88,10 @@ public class UserProfileBottomSheet {
 
         try {
             String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
-            boolean isSelf = currentUserId.equalsIgnoreCase(user.getUserId());
+            String initialTargetId = safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId();
+            boolean isSelf = currentUserId.equalsIgnoreCase(initialTargetId);
 
             sheetDialogBinding.imgUser.setOnClickListener(view -> {
-
                 Intent intent = new Intent(context, MyBadgesActivity.class);
                 intent.putExtra("image", user.getImage());
                 intent.putExtra("username", user.getUsername());
@@ -101,19 +99,13 @@ public class UserProfileBottomSheet {
                 intent.putExtra("age", user.getAge());
                 intent.putExtra("level", user.getLevel().getName());
                 intent.putExtra("uniqueId", user.getUniqueId());
-                intent.getBooleanExtra("isFollow", user.isFollow());
-                intent.putExtra("userId", user.getUserId());
+                intent.putExtra("isFollow", user.isFollow());
+                intent.putExtra("userId", safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId());
                 intent.putExtra("status", "1");
                 context.startActivity(intent);
-
             });
             getUserBadges(user.getUniqueId());
-
-
-
-            // Block button visibility
-            sheetDialogBinding.btnBlock.setVisibility((isWatchAudioActivity || isSelf) ? View.GONE : View.VISIBLE);
-
+            sheetDialogBinding.btnBlock.setVisibility(isSelf ? View.GONE : View.VISIBLE);
             sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
 
             if (isHost) {
@@ -133,32 +125,24 @@ public class UserProfileBottomSheet {
             }
 
             try {
-              /*  Glide.with(context)
-                        .load(user.getImage())
-                        .apply(MainApplication.requestOptions)
-                        .circleCrop()
-                        .placeholder(R.drawable.profile_placeholder)
-                        .error(R.drawable.profile_placeholder)
-                        .into(sheetDilogBinding.imgUser);*/
-
                 sheetDialogBinding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage(), 30);
             } catch (Exception e) {
                 Log.w(TAG, "Error loading user image", e);
             }
 
-            sheetDialogBinding.tvNameTitle.setText(user.getName());
             sheetDialogBinding.tvName.setText(user.getName());
-            sheetDialogBinding.tvAge.setText(String.valueOf(user.getAge()));
-            sheetDialogBinding.tvCountry.setText(user.getCountry());
+            sheetDialogBinding.tvAge.setText("Age " + user.getAge());
+            sheetDialogBinding.tvCountry.setText(safeString(user.getCountry()));
             if (user.getLevel() != null) {
                 sheetDialogBinding.tvLevel.setText(user.getLevel().getName());
             }
             sheetDialogBinding.tvPosts.setText(String.valueOf(user.getPost()));
             sheetDialogBinding.tvFollowrs.setText(String.valueOf(user.getFollowers()));
             sheetDialogBinding.tvVideos.setText(String.valueOf(user.getVideo()));
+            sheetDialogBinding.tvAge.setVisibility(user.getAge() > 0 ? View.VISIBLE : View.GONE);
+            sheetDialogBinding.tvCountry.setVisibility(safeString(user.getCountry()).isEmpty() ? View.GONE : View.VISIBLE);
 
             sheetDialogBinding.tvFollowStatus.setText(user.isFollow() ? context.getString(R.string.following) : context.getString(R.string.follow));
-
             sheetDialogBinding.userId.setText(safeString("ID: " + user.getUniqueId()));
 
             sheetDialogBinding.tvFollowStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(
@@ -168,9 +152,6 @@ public class UserProfileBottomSheet {
                     0
             );
 
-            sheetDialogBinding.lytFollowUnfollow.setBackgroundResource(user.isFollow()
-                    ? R.drawable.bg_following
-                    : R.drawable.bg_follow);
             sheetDialogBinding.pdFollow.setVisibility(View.GONE);
 
             sheetDialogBinding.copy.setOnClickListener(v -> {
@@ -185,47 +166,53 @@ public class UserProfileBottomSheet {
             // User type badges
             if (user.isHost()) {
                 sheetDialogBinding.tvType.setVisibility(View.VISIBLE);
-                sheetDialogBinding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_user_place, 0, 0, 0);
+                sheetDialogBinding.tvType.getLayoutParams().width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                sheetDialogBinding.tvType.getLayoutParams().height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                sheetDialogBinding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_user_place, 0, 0, 0);
                 sheetDialogBinding.tvType.setText(R.string.creator);
+                sheetDialogBinding.tvType.setBackgroundResource(R.drawable.bg_audio_profile_chip);
             } else if (user.isAgency()) {
                 sheetDialogBinding.tvType.setVisibility(View.VISIBLE);
-                sheetDialogBinding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency, 0, 0, 0);
+                sheetDialogBinding.tvType.getLayoutParams().width = context.getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
+                sheetDialogBinding.tvType.getLayoutParams().height = context.getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
+                sheetDialogBinding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
                 sheetDialogBinding.tvType.setText(R.string.agency);
+                sheetDialogBinding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
             } else {
                 sheetDialogBinding.tvType.setVisibility(View.GONE);
             }
 
             if (user.isVIP()) {
                 sheetDialogBinding.tvVIPType.setVisibility(View.VISIBLE);
-                sheetDialogBinding.tvVIPType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_crown, 0, 0, 0);
+                sheetDialogBinding.tvVIPType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_crown, 0, 0, 0);
             } else {
                 sheetDialogBinding.tvVIPType.setVisibility(View.GONE);
             }
 
             if (user.isCoinSeller()) {
                 sheetDialogBinding.tvCoinType.setVisibility(View.VISIBLE);
-                sheetDialogBinding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency, 0, 0, 0);
+                sheetDialogBinding.tvCoinType.getLayoutParams().width = context.getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
+                sheetDialogBinding.tvCoinType.getLayoutParams().height = context.getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
+                sheetDialogBinding.tvCoinType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0, 0, 0);
                 sheetDialogBinding.tvCoinType.setText(R.string.coin_seller);
+                sheetDialogBinding.tvCoinType.setBackgroundResource(R.drawable.bg_d_seller_hd);
             } else {
                 sheetDialogBinding.tvCoinType.setVisibility(View.GONE);
             }
-
-
-
-            // Follow/unfollow button logic
             sheetDialogBinding.lytFollowUnfollow.setOnClickListener(v -> {
                 sheetDialogBinding.lytFollowUnfollow.setEnabled(false);
                 sheetDialogBinding.pdFollow.setVisibility(View.VISIBLE);
                 sheetDialogBinding.tvFollowStatus.setVisibility(View.INVISIBLE);
 
-                userApiCall.followUnfollowUser(!user.isFollow(), user.getUserId(), liveStreamingId, new UserApiCall.OnFollowUnfollowListener() {
+                String targetId = safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId();
+                userApiCall.followUnfollowUser(!user.isFollow(), targetId, liveStreamingId, new UserApiCall.OnFollowUnfollowListener() {
                     @Override
                     public void onFollowSuccess() {
                         sheetDialogBinding.pdFollow.setVisibility(View.GONE);
                         user.setFollow(true);
-                        sheetDialogBinding.tvFollowStatus.setText(R.string.unfollow);
+                        sheetDialogBinding.tvFollowStatus.setText(R.string.following);
                         sheetDialogBinding.tvFollowStatus.setVisibility(View.VISIBLE);
-                        sheetDialogBinding.lytFollowUnfollow.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.lightGray1));
+                        sheetDialogBinding.tvFollowStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_following_fill, 0, 0, 0);
                         sheetDialogBinding.lytFollowUnfollow.setEnabled(true);
                     }
 
@@ -235,7 +222,7 @@ public class UserProfileBottomSheet {
                         user.setFollow(false);
                         sheetDialogBinding.tvFollowStatus.setText(R.string.follow);
                         sheetDialogBinding.tvFollowStatus.setVisibility(View.VISIBLE);
-                        sheetDialogBinding.lytFollowUnfollow.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.tintColor));
+                        sheetDialogBinding.tvFollowStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.icon_follow_fill, 0, 0, 0);
                         sheetDialogBinding.lytFollowUnfollow.setEnabled(true);
                     }
 
@@ -249,7 +236,6 @@ public class UserProfileBottomSheet {
                 });
             });
 
-            // Message button logic
             sheetDialogBinding.btnMessage.setOnClickListener(view -> {
                 try {
                     Intent intent = new Intent(context, ChatActivity.class)
@@ -261,10 +247,22 @@ public class UserProfileBottomSheet {
                 }
             });
 
-            // Block button logic
             sheetDialogBinding.btnBlock.setOnClickListener(v -> {
                 if (onUserTapListener != null) {
                     onUserTapListener.onBlockClick(user);
+                } else {
+                    String targetId = safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId();
+                    userApiCall.blockUnblock(targetId, new UserApiCall.OnBlockUnblockListener() {
+                        @Override
+                        public void onBlockSuccess() {
+                            Toast.makeText(context, R.string.blocked_successfully, Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onUnblockSuccess() {
+                            Toast.makeText(context, R.string.unblocked_successfully, Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 }
                 bottomSheetDialog.dismiss();
             });
@@ -314,7 +312,6 @@ public class UserProfileBottomSheet {
                     }
                 });
     }
-
 
     private static String safeString(@Nullable String str) {
         return str == null ? "" : str;

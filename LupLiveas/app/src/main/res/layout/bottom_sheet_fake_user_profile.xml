@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
 
@@ -83,63 +84,89 @@
                 android:id="@+id/tvCountry"
                 style="@style/commonLabelStyle"
                 android:layout_marginStart="@dimen/_5sdp"
-                android:backgroundTint="#1886DA"
-                android:includeFontPadding="false"
-                android:text="@string/india" />
+                android:background="@drawable/bg_audio_profile_chip"
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:text="@string/india"
+                android:textColor="@android:color/white" />
 
             <TextView
                 android:id="@+id/tvAge"
                 style="@style/commonLabelStyle"
                 android:layout_marginStart="@dimen/_5sdp"
-                android:backgroundTint="@color/purple"
-                android:drawablePadding="@dimen/_5sdp"
+                android:background="@drawable/bg_audio_profile_chip"
+                android:drawablePadding="@dimen/_4sdp"
+                android:paddingHorizontal="@dimen/_8sdp"
                 android:text="21"
+                android:textColor="@android:color/white"
                 app:drawableStartCompat="@drawable/gender_audio" />
 
-            <TextView
-                android:id="@+id/tvLevel"
-                style="@style/commonLabelStyle"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:backgroundTint="#FF1E8B"
-                android:includeFontPadding="false"
-                android:text="Lv. 1" />
         </LinearLayout>
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_5sdp">
+            android:layout_marginTop="@dimen/_5sdp"
+            android:gravity="bottom">
+
+            <TextView
+                android:id="@+id/tvLevel"
+                android:layout_width="@dimen/badge_level_width"
+                android:layout_height="@dimen/badge_level_height"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:background="@drawable/bg_level_chip"
+                android:drawablePadding="@dimen/_4sdp"
+                android:gravity="center"
+                android:paddingHorizontal="9dp"
+                android:text="Lv. 1"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                app:drawableStartCompat="@drawable/ic_level_badge" />
+
+            <TextView
+                android:id="@+id/tvCoinType"
+                android:layout_width="@dimen/badge_d_seller_width"
+                android:layout_height="@dimen/badge_d_seller_height"
+                android:layout_marginStart="@dimen/_5sdp"
+                android:background="@drawable/bg_d_seller_hd"
+                android:drawablePadding="2dp"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/coin_seller"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_d_seller_badge" />
 
             <TextView
                 android:id="@+id/tvType"
-                style="@style/commonLabelStyle"
+                android:layout_width="@dimen/badge_agency_width"
+                android:layout_height="@dimen/badge_agency_height"
                 android:layout_marginStart="@dimen/_5sdp"
-                android:backgroundTint="#ED6B0C"
-                android:drawablePadding="@dimen/_5sdp"
+                android:background="@drawable/bg_agency_hd"
+                android:drawablePadding="2dp"
+                android:gravity="center_vertical"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/agency"
-                android:textSize="@dimen/_10sdp"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
                 android:visibility="gone"
-                app:drawableStartCompat="@drawable/ic_agency" />
+                app:drawableStartCompat="@drawable/ic_agency_badge" />
 
             <TextView
                 android:id="@+id/tvVIPType"
                 style="@style/commonLabelStyle"
                 android:layout_marginStart="@dimen/_5sdp"
-                android:backgroundTint="#FEAD2A"
-                android:drawablePadding="@dimen/_5sdp"
+                android:background="@drawable/bg_audio_profile_chip"
+                android:drawablePadding="@dimen/_4sdp"
+                android:paddingHorizontal="@dimen/_8sdp"
                 android:text="@string/vip"
+                android:textColor="@android:color/white"
                 android:visibility="gone"
                 app:drawableStartCompat="@drawable/ic_crown" />
-
-            <TextView
-                android:id="@+id/tvCoinType"
-                style="@style/commonLabelStyle"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:backgroundTint="@color/purple_color"
-                android:drawablePadding="@dimen/_5sdp"
-                android:text="@string/bd"
-                android:visibility="gone"
-                app:drawableStartCompat="@drawable/ic_agency" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 

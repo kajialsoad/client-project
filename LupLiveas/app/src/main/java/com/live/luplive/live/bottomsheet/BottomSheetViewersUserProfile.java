@@ -6,17 +6,18 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.databinding.DataBindingUtil;
 
-import com.bumptech.glide.Glide;
 import com.live.luplive.R;
 import com.live.luplive.databinding.BottomSheetOnlineProfileBinding;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.modelclass.GuestProfileRoot;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 public class BottomSheetViewersUserProfile {
@@ -34,6 +35,13 @@ public class BottomSheetViewersUserProfile {
         if (bottomSheetDialog.getWindow() != null) {
             bottomSheetDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
+        bottomSheetDialog.setOnShowListener(dialog -> {
+            BottomSheetDialog d = (BottomSheetDialog) dialog;
+            FrameLayout bottomSheet = d.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (bottomSheet != null) {
+                BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
+        });
 
         BottomSheetOnlineProfileBinding binding = DataBindingUtil.inflate(
                 LayoutInflater.from(context),
@@ -68,33 +76,47 @@ public class BottomSheetViewersUserProfile {
 
         binding.userName.setText(safeString(userData.getName()));
         binding.userId.setText(safeString("ID: " + userData.getUniqueId()));
-        binding.gender.setText(safeString(userData.getGender()));
+        binding.tvAge.setText("Age " + userData.getAge());
         binding.location.setText(safeString(userData.getCountry()));
         binding.tvLevel.setText(userData.getLevel() != null ? safeString(userData.getLevel().getName()) : "");
+        binding.tvFollowrs.setText(String.valueOf(userData.getFollowers()));
+        binding.tvVideos.setText(String.valueOf(userData.getVideo()));
+        binding.tvPosts.setText(String.valueOf(userData.getPost()));
 
-        if (userData.isVIP()) {
+        binding.tvAge.setVisibility(userData.getAge() > 0 ? View.VISIBLE : View.GONE);
+        binding.location.setVisibility(TextUtils.isEmpty(userData.getCountry()) ? View.GONE : View.VISIBLE);
+        binding.tvLevel.setVisibility(userData.getLevel() != null && !TextUtils.isEmpty(userData.getLevel().getName()) ? View.VISIBLE : View.GONE);
+
+        if (userData.isHost()) {
             binding.tvType.setVisibility(View.VISIBLE);
-            binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_crown, 0, 0, 0);
-            binding.tvType.setText(context.getString(R.string.vip));
-        } else if (userData.isHost()) {
-            binding.tvType.setVisibility(View.VISIBLE);
+            binding.tvType.getLayoutParams().width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+            binding.tvType.getLayoutParams().height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
             binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_user_place,0,0,0);
             binding.tvType.setText(context.getString(R.string.creator));
+            binding.tvType.setBackgroundResource(R.drawable.bg_audio_profile_chip);
         } else if (userData.isAgency()) {
             binding.tvType.setVisibility(View.VISIBLE);
-            binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_agency,0,0,0);
+            binding.tvType.getLayoutParams().width = context.getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
+            binding.tvType.getLayoutParams().height = context.getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
+            binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_agency_badge,0,0,0);
             binding.tvType.setText(context.getString(R.string.agency));
+            binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
         } else {
             binding.tvType.setVisibility(View.GONE);
         }
 
         if (userData.isCoinSeller()) {
             binding.tvCoinType.setVisibility(View.VISIBLE);
-            binding.tvCoinType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_agency, 0,0,0);
+            binding.tvCoinType.getLayoutParams().width = context.getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
+            binding.tvCoinType.getLayoutParams().height = context.getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
+            binding.tvCoinType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0,0,0);
             binding.tvCoinType.setText(context.getString(R.string.coin_seller));
+            binding.tvCoinType.setBackgroundResource(R.drawable.bg_d_seller_hd);
         } else {
             binding.tvCoinType.setVisibility(View.GONE);
         }
+
+        binding.layVIPType.setVisibility(userData.isVIP() ? View.VISIBLE : View.GONE);
 
         binding.copy.setOnClickListener(v -> {
             if (userData != null && userData.getUniqueId() != null) {
@@ -119,17 +141,15 @@ public class BottomSheetViewersUserProfile {
         // Mute/unmute mic text & icon
         boolean isMuted = seatItem.isMute() == 1 || seatItem.isMute() == 2;
         binding.txtMic.setText(isMuted ? R.string.unmute_mic : R.string.mute_mic);
-        Glide.with(context)
-                .load(isMuted ? R.drawable.speaker_off : R.drawable.speaker)
-                .into(binding.mute);
+        binding.mute.setImageResource(isMuted ? R.drawable.speaker_off : R.drawable.speaker);
 
         // Seat action text & icon
         if (seatItem.isReserved()) {
             binding.txtSeat.setText(R.string.remove_mic);
-            Glide.with(context).load(R.drawable.remove_sit).into(binding.seat);
+            binding.seat.setImageResource(R.drawable.remove_sit);
         } else {
             binding.txtSeat.setText(R.string.invite_mic);
-            Glide.with(context).load(R.drawable.take_sit).into(binding.seat);
+            binding.seat.setImageResource(R.drawable.take_sit);
         }
     }
 

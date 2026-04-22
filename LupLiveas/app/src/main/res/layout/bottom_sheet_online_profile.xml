@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
 
@@ -9,246 +10,372 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:background="@drawable/bg_audio_profile_sheet"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="@dimen/_14sdp">
 
         <RelativeLayout
+            android:id="@+id/detailLay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-            android:backgroundTint="#361544">
+            android:background="@drawable/bg_audio_profile_card"
+            android:padding="@dimen/_12sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnClose"
-                style="@style/closeButtonStyle" />
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_alignParentEnd="true"
+                android:background="@drawable/bg_audio_profile_action_outline"
+                android:padding="6dp"
+                android:src="@drawable/button_close"
+                app:tint="@android:color/white" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.live.luplive.utils.UserProfileImageView
+                    android:id="@+id/userImg"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:layout_marginTop="@dimen/_4sdp" />
+
+                <TextView
+                    android:id="@+id/userName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:maxLines="1"
+                    android:text="@string/dummy_name"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/_17sdp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/userId"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:text="ID: 15485185"
+                        android:textColor="#D0DAE7"
+                        android:textSize="@dimen/_10sdp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/copy"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="@dimen/_6sdp"
+                        android:src="@drawable/icon_copy"
+                        app:tint="#D0DAE7" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvLevel"
+                        android:layout_width="@dimen/badge_level_width"
+                        android:layout_height="@dimen/badge_level_height"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:background="@drawable/bg_level_chip"
+                        android:drawablePadding="@dimen/_4sdp"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="Level 1"
+                        android:textColor="@android:color/white"
+                        android:textSize="14sp"
+                        app:drawableStartCompat="@drawable/ic_level_badge" />
+
+                    <TextView
+                        android:id="@+id/tvCoinType"
+                        android:layout_width="@dimen/badge_d_seller_width"
+                        android:layout_height="@dimen/badge_d_seller_height"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:background="@drawable/bg_d_seller_hd"
+                        android:drawablePadding="2dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="@string/coin_seller"
+                        android:textColor="@android:color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_d_seller_badge" />
+
+                    <TextView
+                        android:id="@+id/tvType"
+                        android:layout_width="@dimen/badge_agency_width"
+                        android:layout_height="@dimen/badge_agency_height"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:background="@drawable/bg_agency_hd"
+                        android:drawablePadding="2dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="9dp"
+                        android:paddingEnd="9dp"
+                        android:text="@string/agency"
+                        android:textColor="@android:color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_agency_badge" />
+
+                    <LinearLayout
+                        android:id="@+id/layVIPType"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:background="@drawable/bg_audio_profile_chip"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/_8sdp"
+                        android:paddingTop="@dimen/_4sdp"
+                        android:paddingEnd="@dimen/_10sdp"
+                        android:paddingBottom="@dimen/_4sdp"
+                        android:visibility="gone">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivVIPType"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:src="@drawable/ic_crown"
+                            app:tint="@android:color/white" />
+
+                        <TextView
+                            android:id="@+id/tvVIPType"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_4sdp"
+                            android:text="@string/vip"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_10sdp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvAge"
+                        style="@style/commonLabelStyle"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:background="@drawable/bg_audio_profile_chip"
+                        android:drawablePadding="@dimen/_4sdp"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:text="Age 18"
+                        android:textColor="@android:color/white"
+                        app:drawableStartCompat="@drawable/gender_audio" />
+
+                    <TextView
+                        android:id="@+id/location"
+                        style="@style/commonLabelStyle"
+                        android:layout_marginEnd="@dimen/_6sdp"
+                        android:background="@drawable/bg_audio_profile_chip"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:text="@string/india"
+                        android:textColor="@android:color/white" />
+
+                </LinearLayout>
+            </LinearLayout>
         </RelativeLayout>
 
         <LinearLayout
-            android:id="@+id/detailLay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <com.live.luplive.utils.UserProfileImageView
-                android:id="@+id/userImg"
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/_3sdp" />
-
-            <TextView
-                android:id="@+id/userName"
-                style="@style/commonTextStyle"
-                android:layout_marginTop="@dimen/_5sdp"
-                android:fontFamily="@font/airbnb_cereal_bold"
-                android:singleLine="true"
-                android:text="@string/dummy_name"
-                android:textSize="@dimen/_14sdp" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginVertical="@dimen/_5sdp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/userId"
-                    style="@style/commonHintTextStyle"
-                    android:singleLine="true"
-                    android:text="ID: 15485185"
-                    android:textSize="@dimen/_10sdp"
-                    android:textColor="@color/hintColor2" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/copy"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="5dp"
-                    android:src="@drawable/icon_copy" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="5dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/location"
-                    style="@style/commonTextStyle"
-                    android:layout_marginEnd="@dimen/_5sdp"
-                    android:background="@drawable/bg_5dp"
-                    android:backgroundTint="#1886DA"
-                    android:includeFontPadding="false"
-                    android:paddingHorizontal="@dimen/_5sdp"
-                    android:paddingVertical="@dimen/_3sdp"
-                    android:text="@string/india"
-                    android:textSize="@dimen/_10sdp" />
-
-                <TextView
-                    android:id="@+id/gender"
-                    style="@style/commonTextStyle"
-                    android:layout_marginEnd="@dimen/_5sdp"
-                    android:background="@drawable/bg_5dp"
-                    android:backgroundTint="#9848FF"
-                    android:drawablePadding="@dimen/_3sdp"
-                    android:includeFontPadding="false"
-                    android:paddingHorizontal="@dimen/_5sdp"
-                    android:paddingVertical="@dimen/_3sdp"
-                    android:text="@string/female"
-                    android:textSize="@dimen/_10sdp"
-                    app:drawableStartCompat="@drawable/ic_female" />
-
-                <TextView
-                    android:id="@+id/tvLevel"
-                    style="@style/commonLabelStyle"
-                    android:backgroundTint="#FF1E8B"
-                    android:includeFontPadding="false"
-                    android:text="Lv. 1" />
-
-                <LinearLayout
-                    android:id="@+id/layVIPType"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_5sdp"
-                    android:background="@drawable/bg_5dp_radius"
-                    android:backgroundTint="#FEAD2A"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="@dimen/_5sdp"
-                    android:paddingVertical="@dimen/_2sdp"
-                    android:visibility="gone">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivVIPType"
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_crown"
-                        app:tint="@color/white" />
-
-                    <TextView
-                        android:id="@+id/tvVIPType"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_3sdp"
-                        android:text="@string/vip"
-                        android:textColor="@color/white" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_5sdp">
-
-                <TextView
-                    android:id="@+id/tvType"
-                    style="@style/commonLabelStyle"
-                    android:layout_marginStart="@dimen/_5sdp"
-                    android:backgroundTint="#ED6B0C"
-                    android:drawablePadding="@dimen/_5sdp"
-                    android:text="@string/agency"
-                    android:visibility="gone"
-                    app:drawableStartCompat="@drawable/ic_agency" />
-
-                <TextView
-                    android:id="@+id/tvCoinType"
-                    style="@style/commonLabelStyle"
-                    android:layout_marginStart="@dimen/_5sdp"
-                    android:backgroundTint="#F4B707"
-                    android:drawablePadding="@dimen/_5sdp"
-                    android:text="@string/coin_seller"
-                    android:visibility="gone"
-                    app:drawableStartCompat="@drawable/ic_agency" />
-            </androidx.appcompat.widget.LinearLayoutCompat>
-        </LinearLayout>
-
-        <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_10sdp"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_marginBottom="@dimen/_20sdp"
-            android:background="@drawable/bg_20dp"
-            android:backgroundTint="@color/white_10"
-            android:paddingVertical="@dimen/_10sdp">
+            android:layout_marginTop="@dimen/_12sdp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/_6sdp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_audio_profile_stat"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="@dimen/_10sdp">
+
+                <TextView
+                    android:id="@+id/tvFollowrs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="0"
+                    android:textColor="#0B0B13"
+                    android:textSize="@dimen/_15sdp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_2sdp"
+                    android:text="@string/followers"
+                    android:textColor="#4D6374"
+                    android:textSize="@dimen/_10sdp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_audio_profile_stat"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="@dimen/_10sdp">
+
+                <TextView
+                    android:id="@+id/tvVideos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="0"
+                    android:textColor="#0B0B13"
+                    android:textSize="@dimen/_15sdp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_2sdp"
+                    android:text="@string/shorts"
+                    android:textColor="#4D6374"
+                    android:textSize="@dimen/_10sdp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_6sdp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_audio_profile_stat"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="@dimen/_10sdp">
+
+                <TextView
+                    android:id="@+id/tvPosts"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="0"
+                    android:textColor="#0B0B13"
+                    android:textSize="@dimen/_15sdp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_2sdp"
+                    android:text="@string/posts"
+                    android:textColor="#4D6374"
+                    android:textSize="@dimen/_10sdp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_14sdp"
+            android:layout_marginBottom="@dimen/_6sdp"
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/unMuteMic"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="@dimen/_6sdp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_audio_profile_action_outline"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/mute"
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="@dimen/_40sdp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/speaker" />
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/speaker"
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:id="@+id/txtMic"
-                    style="@style/commonTextStyle"
-                    android:layout_marginTop="@dimen/_7sdp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
                     android:text="@string/mute_mic"
-                    android:textColor="@color/hintColor2"
+                    android:textColor="@android:color/white"
                     android:textSize="@dimen/_11sdp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/removeSit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="@dimen/_3sdp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/bg_audio_profile_action_primary"
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/seat"
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="@dimen/_40sdp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/remove_sit" />
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/remove_sit"
+                    app:tint="@android:color/white" />
 
                 <TextView
                     android:id="@+id/txtSeat"
-                    style="@style/commonTextStyle"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="@dimen/_7sdp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
                     android:text="@string/remove_seat"
-                    android:textColor="@color/hintColor2"
+                    android:textColor="@android:color/white"
                     android:textSize="@dimen/_11sdp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/kickOut"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="@dimen/_6sdp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/bg_audio_profile_action_danger"
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="@dimen/_40sdp"
-                    android:layout_gravity="center"
-                    android:padding="2dp"
-                    android:src="@drawable/ic_kick_out" />
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_kick_out"
+                    app:tint="@android:color/white" />
 
                 <TextView
-                    style="@style/commonTextStyle"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="@dimen/_7sdp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
                     android:text="@string/kick_out"
-                    android:textColor="@color/hintColor2"
+                    android:textColor="@android:color/white"
                     android:textSize="@dimen/_11sdp" />
             </LinearLayout>
-        </androidx.appcompat.widget.LinearLayoutCompat>
+        </LinearLayout>
     </LinearLayout>
 </layout>

@@ -369,7 +369,7 @@
     <string name="posts">Posts</string>
     <string name="creator">Creator</string>
     <string name="agency">Agency</string>
-    <string name="coin_seller">Coin Seller</string>
+    <string name="coin_seller">D Seller</string>
     <string name="invite_for_pk">Invite for Pk</string>
     <string name="invite">Invite</string>
     <string name="live">Live</string>
@@ -679,4 +679,8 @@
         <item>Normal</item>
         <item>High</item>
     </string-array>
+
+    <string name="equip">Equip</string>
+    <string name="unequip">Unequip</string>
+    <string name="unlock_now">Unlock Now</string>
 </resources>

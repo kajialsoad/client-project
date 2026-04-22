@@ -22,102 +22,184 @@
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/viewpagerMain"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_1sdp"
-                android:layout_above="@id/layoutCoordinator"
-                android:background="@drawable/gradient_bg_radius_50"
-                android:visibility="gone" />
+                android:layout_height="match_parent"
+                android:layout_above="@+id/layoutCoordinator" />
 
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/layoutCoordinator"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true">
 
-                <!-- Modern Bottom Navigation Container -->
+                <!-- Custom Modern Bottom Navigation -->
                 <FrameLayout
                     android:id="@+id/bottomNavContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/_75sdp"
                     android:layout_gravity="bottom"
-                    android:paddingHorizontal="@dimen/_24sdp"
-                    android:paddingBottom="@dimen/_1sdp">
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
 
-                    <!-- Rounded Background Card with No Shadow -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/bottomNavCard"
+                    <!-- Custom Curved Background -->
+                    <com.live.luplive.utils.CurvedBottomBarBackground
+                        android:id="@+id/curvedBackground"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_56sdp"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="@dimen/_28sdp"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="0dp">
+                        android:layout_height="@dimen/_60sdp"
+                        android:layout_gravity="bottom" />
 
-                        <RelativeLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent">
+                    <!-- 4 Tabs Container -->
+                    <LinearLayout
+                        android:id="@+id/tabsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_60sdp"
+                        android:layout_gravity="bottom"
+                        android:orientation="horizontal"
+                        android:weightSum="4">
 
-                            <!-- Bottom Navigation View -->
-                            <com.google.android.material.bottomnavigation.BottomNavigationView
-                                android:id="@+id/bottomNavigationView"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:background="@color/transparent"
-                                android:elevation="@dimen/_5sdp"
-                                app:elevation="0dp"
-                                app:itemBackground="@android:color/transparent"
-                                app:itemIconSize="@dimen/_40sdp"
-                                app:itemRippleColor="@android:color/transparent"
-                                app:labelVisibilityMode="unlabeled"
-                                app:menu="@menu/bottom_nav_menu" />
+                        <!-- Tab 1: Home -->
+                        <LinearLayout
+                            android:id="@+id/tabHome"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="bottom|center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingBottom="@dimen/_8sdp"
+                            android:clickable="true"
+                            android:focusable="true">
 
-                            <!-- Center FAB Placeholder -->
-                            <View
-                                android:layout_width="@dimen/_56sdp"
-                                android:layout_height="match_parent"
-                                android:layout_centerHorizontal="true" />
+                            <ImageView
+                                android:id="@+id/iconHome"
+                                android:layout_width="@dimen/_20sdp"
+                                android:layout_height="@dimen/_20sdp"
+                                android:layout_marginBottom="@dimen/_2sdp"
+                                android:src="@drawable/homenew"
+                                app:tint="#8C8C8C"
+                                android:visibility="invisible" />
 
-                        </RelativeLayout>
+                            <TextView
+                                android:id="@+id/textHome"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Home"
+                                android:textColor="#00B3FF"
+                                android:textSize="@dimen/_9sdp"
+                                android:fontFamily="@font/airbnb_cereal_medium" />
+                        </LinearLayout>
 
-                    </com.google.android.material.card.MaterialCardView>
+                        <!-- Tab 2: Meet Room -->
+                        <LinearLayout
+                            android:id="@+id/tabMeetRoom"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="bottom|center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingBottom="@dimen/_8sdp"
+                            android:clickable="true"
+                            android:focusable="true">
 
-                    <!-- Center Floating Action Button -->
-                    <com.google.android.material.floatingactionbutton.FloatingActionButton
-                        android:id="@+id/ivLive"
+                            <ImageView
+                                android:id="@+id/iconMeetRoom"
+                                android:layout_width="@dimen/_20sdp"
+                                android:layout_height="@dimen/_20sdp"
+                                android:layout_marginBottom="@dimen/_2sdp"
+                                android:src="@drawable/callnllnew"
+                                app:tint="#8C8C8C" />
+
+                            <TextView
+                                android:id="@+id/textMeetRoom"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Meet Room"
+                                android:textColor="#8C8C8C"
+                                android:textSize="@dimen/_9sdp"
+                                android:fontFamily="@font/airbnb_cereal_medium" />
+                        </LinearLayout>
+
+                        <!-- Tab 3: Post -->
+                        <LinearLayout
+                            android:id="@+id/tabPost"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="bottom|center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingBottom="@dimen/_8sdp"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:id="@+id/iconPost"
+                                android:layout_width="@dimen/_20sdp"
+                                android:layout_height="@dimen/_20sdp"
+                                android:layout_marginBottom="@dimen/_2sdp"
+                                android:src="@drawable/postnew"
+                                app:tint="#8C8C8C" />
+
+                            <TextView
+                                android:id="@+id/textPost"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Post"
+                                android:textColor="#8C8C8C"
+                                android:textSize="@dimen/_9sdp"
+                                android:fontFamily="@font/airbnb_cereal_medium" />
+                        </LinearLayout>
+
+                        <!-- Tab 4: Message -->
+                        <LinearLayout
+                            android:id="@+id/tabMessage"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="bottom|center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingBottom="@dimen/_8sdp"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:id="@+id/iconMessage"
+                                android:layout_width="@dimen/_20sdp"
+                                android:layout_height="@dimen/_20sdp"
+                                android:layout_marginBottom="@dimen/_2sdp"
+                                android:src="@drawable/meesengnew"
+                                app:tint="#8C8C8C" />
+
+                            <TextView
+                                android:id="@+id/textMessage"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Message"
+                                android:textColor="#8C8C8C"
+                                android:textSize="@dimen/_9sdp"
+                                android:fontFamily="@font/airbnb_cereal_medium" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- Floating Selected Icon (Moves) -->
+                    <androidx.cardview.widget.CardView
+                        android:id="@+id/floatingCircle"
                         android:layout_width="@dimen/_52sdp"
                         android:layout_height="@dimen/_52sdp"
-                        android:layout_gravity="center_horizontal|top"
-                        android:contentDescription="@string/app_name"
-                        android:elevation="0dp"
-                        android:scaleType="center"
-                        app:fabCustomSize="@dimen/_52sdp"
-                        android:src="@drawable/menu_icon_lives"
-                        app:backgroundTint="@color/white"
-                        app:borderWidth="0dp"
-                        app:elevation="0dp"
-                        app:fabSize="normal"
-                        app:maxImageSize="@dimen/_50sdp"
-                        app:pressedTranslationZ="0dp"
-                        app:tint="@null"
-                        android:visibility="gone"
-                        app:useCompatPadding="false" />
+                        android:layout_gravity="bottom"
+                        android:layout_marginBottom="@dimen/_18sdp"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="@dimen/_26sdp"
+                        app:cardElevation="@dimen/_6sdp">
+
+                        <ImageView
+                            android:id="@+id/floatingIcon"
+                            android:layout_width="@dimen/_24sdp"
+                            android:layout_height="@dimen/_24sdp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/homenew"
+                            app:tint="#00B3FF" />
+                    </androidx.cardview.widget.CardView>
 
                 </FrameLayout>
-
-                <!-- Old BottomAppBar (Keep for compatibility, but hidden) -->
-                <com.google.android.material.bottomappbar.BottomAppBar
-                    android:id="@+id/bottomAppBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom"
-                    android:backgroundTint="#F4E02B"
-                    android:visibility="gone"
-                    app:elevation="50dp"
-                    app:fabCradleMargin="5dp"
-                    app:fabCradleRoundedCornerRadius="10dp"
-                    app:fabCradleVerticalOffset="10dp" />
 
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

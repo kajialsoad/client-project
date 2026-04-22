@@ -199,10 +199,26 @@ public class GuestActivity extends BaseActivity {
         }
 
         binding.tvType.setVisibility(user.isAgency() ? View.VISIBLE : View.GONE);
+        if (user.isAgency()) {
+            binding.tvType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
+            binding.tvType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
+            binding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
+            binding.tvType.setText(R.string.agency);
+            binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
+        }
 
         binding.tvHostType.setVisibility(user.isHost() ? View.VISIBLE : View.GONE);
 
         binding.tvVIPType.setVisibility(user.isIsVIP() ? View.VISIBLE : View.GONE);
+
+        binding.tvCoinType.setVisibility(user.isCoinSeller() ? View.VISIBLE : View.GONE);
+        if (user.isCoinSeller()) {
+            binding.tvCoinType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
+            binding.tvCoinType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
+            binding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0, 0, 0);
+            binding.tvCoinType.setText(R.string.coin_seller);
+            binding.tvCoinType.setBackgroundResource(R.drawable.bg_d_seller_hd);
+        }
 
         if (!isFinishing() && !isDestroyed()) {
             Glide.with(this).load(user.getImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser2);

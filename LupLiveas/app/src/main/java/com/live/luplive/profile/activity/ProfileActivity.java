@@ -363,8 +363,23 @@ public class ProfileActivity extends BaseActivity {
 
     private void setupRoleIndicators() {
         binding.tvType.setVisibility(sessionManager.getUser().isAgency() ? View.VISIBLE : View.GONE);
+        if (sessionManager.getUser().isAgency()) {
+            binding.tvType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
+            binding.tvType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
+            binding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
+            binding.tvType.setText(R.string.agency);
+            binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
+        }
         binding.tvHostType.setVisibility(sessionManager.getUser().isHost() ? View.VISIBLE : View.GONE);
         binding.tvVIPType.setVisibility(sessionManager.getUser().isIsVIP() ? View.VISIBLE : View.GONE);
+        binding.tvCoinType.setVisibility(sessionManager.getUser().isCoinSeller() ? View.VISIBLE : View.GONE);
+        if (sessionManager.getUser().isCoinSeller()) {
+            binding.tvCoinType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
+            binding.tvCoinType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
+            binding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0, 0, 0);
+            binding.tvCoinType.setText(R.string.coin_seller);
+            binding.tvCoinType.setBackgroundResource(R.drawable.bg_d_seller_hd);
+        }
     }
 
 

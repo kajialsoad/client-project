@@ -130,8 +130,10 @@ public class AvatarViewModel extends ViewModel {
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
                     sessionManager.saveUser(response.body().getUser());
                     svgaItem.setPurchase(true);
-                    binding.btnPurchase.setText(R.string.select);
-                    binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.btn_bg));
+                    binding.btnPurchase.setText(R.string.equip);
+                    binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.btn_bg_outline_primary));
+                    binding.btnPurchase.setTextColor(android.graphics.Color.parseColor("#00B3FF"));
+                    binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
                     avatarListAdapter.submitList(new ArrayList<>(currentList));
                     isPurchasedMutable.postValue(true);
                     Log.d(TAG, "onResponse: Purchase successful ");
@@ -168,15 +170,15 @@ public class AvatarViewModel extends ViewModel {
 
                     if (!isSelected) {
                         svgaItem.setSelected(false);
-                        binding.btnPurchase.setText(R.string.select);
-                        binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.btn_bg));
-
+                        binding.btnPurchase.setText(R.string.equip);
+                        binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.btn_bg_outline_primary));
+                        binding.btnPurchase.setTextColor(android.graphics.Color.parseColor("#00B3FF"));
                         binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
                     } else {
                         svgaItem.setSelected(true);
-                        binding.btnPurchase.setText(R.string.selected);
+                        binding.btnPurchase.setText(R.string.unequip);
                         binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.selected_btn_bg));
-
+                        binding.btnPurchase.setTextColor(android.graphics.Color.parseColor("#FF5757"));
                         Drawable endDrawable = ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.icon_selected);
                         binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, endDrawable, null);
                     }

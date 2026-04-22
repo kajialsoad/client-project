@@ -144,7 +144,10 @@
                             android:id="@+id/tvLevel"
                             style="@style/commonLabelStyle"
                             android:layout_marginStart="@dimen/_5sdp"
-                            android:backgroundTint="@color/pink"
+                            android:background="@drawable/bg_level_chip"
+                            android:drawablePadding="@dimen/_4sdp"
+                            android:minWidth="84dp"
+                            android:paddingHorizontal="@dimen/_10sdp"
                             android:text="Lv.  " />
 
                         <TextView
@@ -162,14 +165,13 @@
 
                         <TextView
                             android:id="@+id/tvType"
-                            style="@style/commonLabelStyle"
+                            android:layout_width="@dimen/badge_agency_width"
+                            android:layout_height="@dimen/badge_agency_height"
                             android:layout_marginStart="@dimen/_5sdp"
                             android:layout_marginBottom="@dimen/_7sdp"
-                            android:backgroundTint="#FF5722"
-                            android:drawablePadding="@dimen/_5sdp"
-                            android:text="@string/agency"
+                            android:background="@drawable/badge_agency_figma"
                             android:visibility="gone"
-                            app:drawableStartCompat="@drawable/ic_agency" />
+                            tools:ignore="ContentDescription" />
 
                         <TextView
                             android:id="@+id/tvHostType"
@@ -191,6 +193,16 @@
                             android:text="@string/vip"
                             android:visibility="gone"
                             app:drawableStartCompat="@drawable/ic_crown" />
+
+                        <TextView
+                            android:id="@+id/tvCoinType"
+                            android:layout_width="@dimen/badge_d_seller_width"
+                            android:layout_height="@dimen/badge_d_seller_height"
+                            android:layout_marginStart="@dimen/_5sdp"
+                            android:layout_marginBottom="@dimen/_7sdp"
+                            android:background="@drawable/badge_d_seller_figma"
+                            android:visibility="gone"
+                            tools:ignore="ContentDescription" />
                     </androidx.appcompat.widget.LinearLayoutCompat>
 
                     <TextView

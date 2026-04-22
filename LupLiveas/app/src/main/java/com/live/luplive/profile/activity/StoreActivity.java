@@ -1,5 +1,6 @@
 package com.live.luplive.profile.activity;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -14,12 +15,15 @@ import androidx.core.content.res.ResourcesCompat;
 import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.FragmentActivity;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.live.luplive.R;
 import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.databinding.ActivityStoreBinding;
+import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.profile.adapter.LiveViewPagerAdapter;
+import com.live.luplive.profile.fragment.MyWalletActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +37,7 @@ public class StoreActivity extends BaseActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_store);
-        getWindow().setStatusBarColor(Color.parseColor("#360D46"));
+        getWindow().setStatusBarColor(Color.parseColor("#D1F1FF"));
 
         setupUI();
         setupListeners();
@@ -65,6 +69,29 @@ public class StoreActivity extends BaseActivity {
 
     private void setupListeners() {
         binding.ivBack.setOnClickListener(v -> finish());
+        
+        View.OnClickListener topUpClickListener = v -> {
+            startActivity(new Intent(StoreActivity.this, MyWalletActivity.class));
+        };
+        
+        binding.btnTopUp.setOnClickListener(topUpClickListener);
+        binding.lytUserInfo.setOnClickListener(topUpClickListener);
+    }
+    
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionManager != null && sessionManager.getUser() != null) {
+            UserRoot.User user = sessionManager.getUser();
+            binding.tvUserName.setText(user.getName() != null ? user.getName() : "");
+            binding.tvDiamonds.setText(String.valueOf(user.getDiamond()));
+            
+            Glide.with(this)
+                 .load(user.getImage())
+                 .placeholder(R.drawable.profile_placeholder)
+                 .circleCrop()
+                 .into(binding.imgProfile);
+        }
     }
 
     private View createTabView(int position, @NonNull String title) {
@@ -74,11 +101,13 @@ public class StoreActivity extends BaseActivity {
 
         // Initial style (handled again later in onTabSelected)
         if (position == 0) {
-            view.setBackgroundResource(R.drawable.store_tab_selected_background);
+            view.setBackgroundResource(R.drawable.bg_20dp);
+            view.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#00B3FF")));
             tabTextView.setTextColor(ContextCompat.getColor(this, R.color.white));
         } else {
             view.setBackgroundResource(0);
-            tabTextView.setTextColor(ContextCompat.getColor(this, R.color.tabDeselected));
+            view.setBackgroundTintList(null);
+            tabTextView.setTextColor(Color.parseColor("#626262"));
         }
         return view;
     }
@@ -109,12 +138,14 @@ public class StoreActivity extends BaseActivity {
         TextView textView = customView.findViewById(R.id.tvPaymentName);
         if (textView != null) {
             if (isSelected) {
-                customView.setBackgroundResource(R.drawable.store_tab_selected_background);
+                customView.setBackgroundResource(R.drawable.bg_20dp);
+                customView.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#00B3FF")));
                 textView.setTextColor(ContextCompat.getColor(this, R.color.white));
                 textView.setTypeface(getTabFont(true));
             } else {
                 customView.setBackgroundResource(0);
-                textView.setTextColor(ContextCompat.getColor(this, R.color.tabDeselected));
+                customView.setBackgroundTintList(null);
+                textView.setTextColor(Color.parseColor("#626262"));
                 textView.setTypeface(getTabFont(false));
             }
         }

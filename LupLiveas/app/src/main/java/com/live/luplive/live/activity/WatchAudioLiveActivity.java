@@ -201,10 +201,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             if (hostExists) {
                                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
+                                binding.mainHostnameCount.setVisibility(VISIBLE);
                                 binding.ivPlaceholder.setVisibility(GONE);
                             } else {
                                 binding.ivPlaceholder.setVisibility(VISIBLE);
                                 binding.mainHostProfileImage.setVisibility(GONE);
+                                binding.mainHostnameCount.setVisibility(GONE);
+                                binding.ivMute.setVisibility(GONE);
                             }
                             int currentViewers = viewModel.liveViewUserAdapter != null ? viewModel.liveViewUserAdapter.getItemCount() : 0;
                             int count = currentViewers + (hostExists ? 1 : 0);
@@ -226,6 +229,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 hostExists = true;
                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
                 binding.mainHostProfileImage.setVisibility(VISIBLE);
+                binding.mainHostnameCount.setVisibility(VISIBLE);
                 binding.ivPlaceholder.setVisibility(GONE);
 
                 // Recalculate view count including host
@@ -520,10 +524,14 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     try {
                         JSONArray jsonArray = new JSONArray(args1.toString());
                         JSONArray finalArray = new JSONArray();
+                        String hostId = host.getId();
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
-                            if (jsonObject.getBoolean("isAdd")) {
-                                finalArray.put(jsonObject);
+                            if (jsonObject.getBoolean("isAdd") && !jsonObject.optString("userId").equals(hostId)) {
+                                // TODO: Temporary fix to remove backend bot/ghost user "munna"
+                                if (!jsonObject.optString("name").equalsIgnoreCase("munna") && !jsonObject.optString("userId").equals("69e5de7418e55e3a6ce420ad")) {
+                                    finalArray.put(jsonObject);
+                                }
                             }
                         }
 
@@ -781,8 +789,20 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 }
                             }
                         } else {
+                            boolean isHostOnSeat = false;
+                            if (host != null && host.getSeat() != null) {
+                                for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : host.getSeat()) {
+                                    if (seat.isReserved() && seat.getUserId() != null && seat.getUserId().equals(host.getLiveUserId())) {
+                                        isHostOnSeat = true;
+                                        break;
+                                    }
+                                }
+                            }
+
                             if (json.getInt("mute") == 1 || json.getInt("mute") == 2) {
-                                binding.ivMute.setVisibility(VISIBLE);
+                                if (!isHostOnSeat) {
+                                    binding.ivMute.setVisibility(VISIBLE);
+                                }
                             } else {
                                 // ✅ Same fix as above
                                 if (audioRouteManager != null &&
@@ -870,7 +890,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             Log.d("mute======", "seat: ========" + isHostMute);
 
                             if (isHostMute == 1) {
-                                binding.ivMute.setVisibility(VISIBLE);
+                                // Do not set visibility here yet
                             } else {
                                 // ✅ CRITICAL FIX: Only enable speaker if NO headphones or Bluetooth connected
                                 if (audioRouteManager != null &&
@@ -900,8 +920,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                         }
                                     }
                                 }
-
-                                binding.ivMute.setVisibility(GONE);
                             }
                             Log.d(TAG, "run: === watch set isHostMute + " + isHostMute);
                             
@@ -922,10 +940,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             if (hostExists && !isHostOnSeat) {
                                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
+                                binding.mainHostnameCount.setVisibility(VISIBLE);
+                                if (isHostMute == 1) {
+                                    binding.ivMute.setVisibility(VISIBLE);
+                                } else {
+                                    binding.ivMute.setVisibility(GONE);
+                                }
                                 binding.ivPlaceholder.setVisibility(GONE);
                             } else {
                                 binding.ivPlaceholder.setVisibility(VISIBLE);
                                 binding.mainHostProfileImage.setVisibility(GONE);
+                                binding.mainHostnameCount.setVisibility(GONE);
+                                binding.ivMute.setVisibility(GONE);
                             }
                         } catch (JSONException e) {
                             throw new RuntimeException(e);
@@ -1407,6 +1433,30 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             
             // Assume host exists initially if they created the room
             hostExists = true;
+
+            // Check if host is already on a bottom seat initially
+            boolean isHostOnSeatInitially = false;
+            if (host.getSeat() != null) {
+                for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : host.getSeat()) {
+                    if (seat.isReserved() && seat.getUserId() != null && seat.getUserId().equals(host.getLiveUserId())) {
+                        isHostOnSeatInitially = true;
+                        break;
+                    }
+                }
+            }
+
+            if (isHostOnSeatInitially) {
+                binding.ivPlaceholder.setVisibility(VISIBLE);
+                binding.mainHostProfileImage.setVisibility(GONE);
+                binding.mainHostnameCount.setVisibility(GONE);
+                binding.ivMute.setVisibility(GONE);
+            } else {
+                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
+                binding.mainHostProfileImage.setVisibility(VISIBLE);
+                binding.mainHostnameCount.setVisibility(VISIBLE);
+                binding.ivPlaceholder.setVisibility(GONE);
+            }
+
             // ✅ FIX: Display at least 1 (the host) even if backend returns 0
             int initialCount = Math.max(1, host.getView());
             binding.tvViewUserCount.setText(String.valueOf(initialCount));
@@ -1508,7 +1558,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             binding.rvComments.scrollToPosition(viewModel.liveStramCommentAdapter.getItemCount() - 1);
 
             if (host.getAudioRoomConfig() != null && host.getAudioRoomConfig().isHostMute() == 1) {
-                binding.ivMute.setVisibility(VISIBLE);
+                if (!isHostOnSeatInitially) {
+                    binding.ivMute.setVisibility(VISIBLE);
+                }
             } else {
                 rtcEngine().setEnableSpeakerphone(true);
 
@@ -1743,7 +1795,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             jsonObject.addProperty("name", sessionManager.getUser().getName());
             jsonObject.addProperty("country", sessionManager.getUser().getCountry());
             jsonObject.addProperty("agoraUid", MY_UID);
-            jsonObject.addProperty("mute", selfPos.isMute());
+            jsonObject.addProperty("mute", viewModel.isMuted ? 1 : 0);
             jsonObject.addProperty("image", sessionManager.getUser().getImage());
             jsonObject.addProperty("avatarFrame", sessionManager.getUser().getAvatarFrameImage());
 
@@ -2492,6 +2544,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         }, 1500);
                         binding.animationView1.setVisibility(VISIBLE);
                     } else {
+                        binding.animationView1.setVisibility(GONE);
                         seatAdapter.onAudioVolumeIndicationSingle(info);
                     }
 

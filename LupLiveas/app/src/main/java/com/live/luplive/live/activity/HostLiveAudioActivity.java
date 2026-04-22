@@ -629,10 +629,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     try {
                         jsonArray = new JSONArray(args[0].toString());
                         finalArray = new JSONArray();
+                        String hostId = sessionManager.getUser().getId();
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
-                            if (jsonObject.getBoolean("isAdd")) {
-                                finalArray.put(jsonObject);
+                            if (jsonObject.getBoolean("isAdd") && !jsonObject.optString("userId").equals(hostId)) {
+                                // TODO: Temporary fix to remove backend bot/ghost user "munna"
+                                if (!jsonObject.optString("name").equalsIgnoreCase("munna") && !jsonObject.optString("userId").equals("69e5de7418e55e3a6ce420ad")) {
+                                    finalArray.put(jsonObject);
+                                }
                             }
                         }
                         if (viewModel != null && viewModel.liveViewUserAdapter != null) {
@@ -2159,6 +2163,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 jsonObject.addProperty("agoraUid", liveUser.getAgoraUID());
                 jsonObject.addProperty("image", sessionManager.getUser().getImage());
                 jsonObject.addProperty("avatarFrame", sessionManager.getUser().getAvatarFrameImage());
+                jsonObject.addProperty("mute", viewModel.isMuted ? 1 : 0);
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_PARTICIPATED, jsonObject);
             }
 

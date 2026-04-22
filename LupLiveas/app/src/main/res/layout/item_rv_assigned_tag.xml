@@ -8,7 +8,8 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/_5sdp"
+        android:layout_marginHorizontal="@dimen/_6sdp"
+        android:layout_marginVertical="@dimen/_4sdp"
         android:gravity="center">
 
         <androidx.appcompat.widget.LinearLayoutCompat
@@ -21,8 +22,10 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivAgency"
-                android:layout_width="@dimen/_55sdp"
-                android:layout_height="@dimen/_55sdp"
+                android:layout_width="@dimen/_92sdp"
+                android:layout_height="@dimen/_92sdp"
+                android:adjustViewBounds="true"
+                android:scaleType="fitCenter"
                 android:src="@drawable/assigned_tag" />
 
             <TextView
@@ -34,7 +37,8 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:gravity="top|center_horizontal"
                 android:textColor="@color/white"
-                android:textSize="@dimen/_9sdp" />
+                android:textSize="@dimen/_9sdp"
+                android:visibility="gone" />
         </androidx.appcompat.widget.LinearLayoutCompat>
     </LinearLayout>
 </layout>

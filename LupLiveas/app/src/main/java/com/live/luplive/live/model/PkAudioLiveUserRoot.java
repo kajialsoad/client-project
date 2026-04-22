@@ -321,6 +321,10 @@ public class PkAudioLiveUserRoot {
             return pkImageArray;
         }
 
+        public void setView(int view) {
+            this.view = view;
+        }
+
         public int getView() {
             return view;
         }

@@ -71,16 +71,28 @@ public class AvatarListAdapter extends ListAdapter<SvgaListRoot.DataItem, Avatar
                     .into(binding.avatarFrame);
 
             if (svgaItem.isIsPurchase()) {
-                binding.btnPurchase.setText(R.string.select);
-                binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.btn_bg));
-                binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
-            }
-
-            if (svgaItem.isIsSelected()) {
-                binding.btnPurchase.setText(R.string.selected);
-                binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.selected_btn_bg));
-                Drawable endDrawable = ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.icon_selected);
-                binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, endDrawable, null);
+                if (svgaItem.isIsSelected()) {
+                    binding.btnPurchase.setText(R.string.unequip);
+                    binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.selected_btn_bg));
+                    Drawable endDrawable = ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.icon_selected);
+                    binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, endDrawable, null);
+                    binding.btnPurchase.setTextColor(android.graphics.Color.parseColor("#FF5757"));
+                } else {
+                    binding.btnPurchase.setText(R.string.equip);
+                    binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.btn_bg_outline_primary));
+                    binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+                    binding.btnPurchase.setTextColor(android.graphics.Color.parseColor("#00B3FF"));
+                }
+            } else {
+                if (svgaItem.getDiamond() > 0) {
+                    binding.btnPurchase.setText(R.string.purchase);
+                } else {
+                    binding.btnPurchase.setText(R.string.unlock_now);
+                }
+                binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.bg_btn_purchase_store));
+                Drawable startDrawable = ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.ic_lock_purchase);
+                binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(startDrawable, null, null, null);
+                binding.btnPurchase.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), R.color.white));
             }
 
             binding.btnPurchase.setOnClickListener(v -> {

@@ -304,18 +304,13 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
         applyLiveIconVisibility(sessionManager == null || sessionManager.isGlobalLiveEnabled());
         refreshGlobalLiveStatus();
-        binding.ivLive.setOnClickListener(view -> {
-            startActivity(new Intent(this, GotoLiveActivity.class));
-            overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_PRESS);
-        });
-
+        // binding.ivLive removed
+        
         revealMainContentWhenReady(); // Fade in main content after loading
     }
 
     private void applyLiveIconVisibility(boolean isLiveEnabled) {
-        binding.ivLive.setVisibility(isLiveEnabled ? View.VISIBLE : View.GONE);
-        binding.ivLive.setEnabled(isLiveEnabled);
+        // Green button removed as per design
     }
 
     private void refreshGlobalLiveStatus() {
@@ -411,50 +406,78 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     }
 
     private void setupBottomNavigation() {
-        if (binding.bottomNavigationView != null) {
-
-            binding.bottomNavigationView.setItemIconTintList(null);
-            binding.bottomNavigationView.setSelectedItemId(R.id.miHome);
-
-            binding.bottomNavigationView.setOnItemSelectedListener(item -> {
-                int itemId = item.getItemId();
-
-                if (itemId == R.id.miHome) {
-                    position = 0;
-                    setViewPagerItem(0);
-                    return true;
-
-                } else if (itemId == R.id.miRandomCall) {
-
-                    // 👉 Random Call ক্লিক করলে নতুন Activity
-                    Intent intent = new Intent(MainActivity.this, GotoLiveActivity.class);
-                    startActivity(intent);
-
-                    // 👉 BottomNavigation আগের মতো Home এ থাকবে
-                    binding.bottomNavigationView.setSelectedItemId(R.id.miHome);
-
-                    return false; // খুব গুরুত্বপূর্ণ
-
-                } else if (itemId == R.id.miFeed) {
-                    position = 2;
-                    setViewPagerItem(2);
-                    return true;
-
-                } else if (itemId == R.id.miMessage) {
-                    position = 3;
-                    setViewPagerItem(3);
-                    return true;
-                }
-
-                return false;
+        if (binding.curvedBackground != null) {
+            // Tab click listeners
+            binding.tabHome.setOnClickListener(v -> selectTab(0));
+            binding.tabMeetRoom.setOnClickListener(v -> {
+                // Meet Room / Random Call opens new Activity
+                Intent intent = new Intent(MainActivity.this, GotoLiveActivity.class);
+                startActivity(intent);
             });
+            binding.tabPost.setOnClickListener(v -> selectTab(2));
+            binding.tabMessage.setOnClickListener(v -> selectTab(3));
+
+            // Select initial tab
+            binding.tabHome.post(() -> selectTab(0));
+        }
+    }
+
+    private void selectTab(int index) {
+        position = index;
+        setViewPagerItem(index);
+        
+        // Reset all tabs
+        binding.iconHome.setVisibility(View.VISIBLE);
+        binding.textHome.setTextColor(Color.parseColor("#8C8C8C"));
+        binding.iconMeetRoom.setVisibility(View.VISIBLE);
+        binding.textMeetRoom.setTextColor(Color.parseColor("#8C8C8C"));
+        binding.iconPost.setVisibility(View.VISIBLE);
+        binding.textPost.setTextColor(Color.parseColor("#8C8C8C"));
+        binding.iconMessage.setVisibility(View.VISIBLE);
+        binding.textMessage.setTextColor(Color.parseColor("#8C8C8C"));
+        
+        View selectedTab = null;
+        int iconRes = R.drawable.homenew;
+        
+        if (index == 0) {
+            selectedTab = binding.tabHome;
+            binding.iconHome.setVisibility(View.INVISIBLE);
+            binding.textHome.setTextColor(Color.parseColor("#00B3FF"));
+            iconRes = R.drawable.homenew;
+        } else if (index == 2) {
+            selectedTab = binding.tabPost;
+            binding.iconPost.setVisibility(View.INVISIBLE);
+            binding.textPost.setTextColor(Color.parseColor("#00B3FF"));
+            iconRes = R.drawable.postnew;
+        } else if (index == 3) {
+            selectedTab = binding.tabMessage;
+            binding.iconMessage.setVisibility(View.INVISIBLE);
+            binding.textMessage.setTextColor(Color.parseColor("#00B3FF"));
+            iconRes = R.drawable.meesengnew;
+        }
+
+        if (selectedTab != null) {
+            binding.floatingIcon.setImageResource(iconRes);
+            
+            // Calculate center of selected tab
+            float targetX = selectedTab.getX() + (selectedTab.getWidth() / 2f);
+            
+            // Animate curved background
+            binding.curvedBackground.animateCurveTo(targetX);
+            
+            // Animate floating circle horizontally
+            float circleTargetX = targetX - (binding.floatingCircle.getWidth() / 2f);
+            binding.floatingCircle.animate()
+                .x(circleTargetX)
+                .setDuration(400)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.8f))
+                .start();
         }
     }
 
     public void changeFragment(int position, int id) {
         this.position = position;
-        binding.bottomNavigationView.setSelectedItemId(id);
-        setViewPagerItem(position);
+        selectTab(position);
     }
 
     private void setViewPagerItem(int position) {
@@ -626,10 +649,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         if (binding.viewpagerMain != null && binding.viewpagerMain.getCurrentItem() == 0) {
             new PopupBuilder(this).showExitPopup(super::onBackPressed);
         } else if (binding.viewpagerMain != null) {
-            setViewPagerItem(0);
-            if (binding.bottomNavigationView != null) {
-                binding.bottomNavigationView.setSelectedItemId(R.id.miHome);
-            }
+            selectTab(0);
         }
     }
 
