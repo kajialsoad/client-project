@@ -63,3 +63,6 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Figma Design Files
+.figma/
