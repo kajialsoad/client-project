@@ -209,9 +209,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 binding.mainHostnameCount.setVisibility(GONE);
                                 binding.ivMute.setVisibility(GONE);
                             }
-                            int currentViewers = viewModel.liveViewUserAdapter != null ? viewModel.liveViewUserAdapter.getItemCount() : 0;
-                            int count = currentViewers + (hostExists ? 1 : 0);
-                            binding.tvViewUserCount.setText(String.valueOf(count));
+                            updateRealTimeViewCount();
 
                         } catch (JSONException e) {
                             e.printStackTrace();
@@ -232,11 +230,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 binding.mainHostnameCount.setVisibility(VISIBLE);
                 binding.ivPlaceholder.setVisibility(GONE);
 
-                // Recalculate view count including host
-                int currentViewers = viewModel.liveViewUserAdapter != null
-                        ? viewModel.liveViewUserAdapter.getItemCount() : 0;
-                int count = currentViewers + 1; // +1 for host
-                binding.tvViewUserCount.setText(String.valueOf(count));
+                updateRealTimeViewCount();
             });
         }
 
@@ -528,10 +522,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
                             if (jsonObject.getBoolean("isAdd") && !jsonObject.optString("userId").equals(hostId)) {
-                                // TODO: Temporary fix to remove backend bot/ghost user "munna"
-                                if (!jsonObject.optString("name").equalsIgnoreCase("munna") && !jsonObject.optString("userId").equals("69e5de7418e55e3a6ce420ad")) {
-                                    finalArray.put(jsonObject);
-                                }
+                                finalArray.put(jsonObject);
                             }
                         }
 
@@ -544,8 +535,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             }
                         }
                         viewModel.liveViewUserAdapter.submitList(userList);
-                        int count = finalArray.length() + (hostExists ? 1 : 0);
-                        binding.tvViewUserCount.setText(String.valueOf(count));
+                        updateRealTimeViewCount();
                         Log.d(TAG, "views2 : " + jsonArray);
                     } catch (JSONException e) {
                         Log.d(TAG, "207: ");
@@ -577,6 +567,38 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     }
                 }
             });
+        }
+
+        private void updateRealTimeViewCount() {
+            java.util.Set<String> uniqueUsers = new java.util.HashSet<>();
+
+            // 1. Add host
+            if (hostExists && host != null && host.getLiveUserId() != null) {
+                uniqueUsers.add(host.getLiveUserId());
+            }
+
+            // 2. Add people on seats
+            if (bookedSeatItemList != null) {
+                for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : bookedSeatItemList) {
+                    if (seat.isReserved() && seat.getUserId() != null && !seat.getUserId().isEmpty()) {
+                        uniqueUsers.add(seat.getUserId());
+                    }
+                }
+            }
+
+            // 3. Add audiences
+            if (viewModel != null && viewModel.liveViewUserAdapter != null) {
+                java.util.List<JSONObject> audiences = viewModel.liveViewUserAdapter.getCurrentList();
+                for (JSONObject user : audiences) {
+                    String uId = user.optString("userId");
+                    if (uId != null && !uId.isEmpty()) {
+                        uniqueUsers.add(uId);
+                    }
+                }
+            }
+
+            int totalCount = uniqueUsers.size();
+            binding.tvViewUserCount.setText(String.valueOf(totalCount));
         }
 
         private void triggerNextEntryEffect() {
@@ -968,6 +990,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 gridLayoutManager.setSpanCount(4);
                             }
                             seatAdapter.updateData(userData.getSeat());
+                            updateRealTimeViewCount();
                         });
                         coHostList.clear();
                         for (int i = 0; i < userData.getSeat().size(); i++) {
