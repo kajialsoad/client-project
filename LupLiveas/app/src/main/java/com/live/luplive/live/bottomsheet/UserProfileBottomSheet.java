@@ -13,6 +13,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.databinding.DataBindingUtil;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.live.luplive.R;
@@ -20,6 +21,7 @@ import com.live.luplive.SessionManager;
 import com.live.luplive.TagsAdapter;
 import com.live.luplive.TagsResponse;
 import com.live.luplive.activity.MyBadgesActivity;
+import com.live.luplive.adapter.BadgesAdapter;
 import com.live.luplive.chat.activity.ChatActivity;
 import com.live.luplive.databinding.BottomSheetUserProfileBinding;
 import com.live.luplive.modelclass.BadgeResponse;
@@ -105,6 +107,7 @@ public class UserProfileBottomSheet {
                 context.startActivity(intent);
             });
             getUserBadges(user.getUniqueId());
+            getUserSquareBadges(user.getUniqueId());
             sheetDialogBinding.btnBlock.setVisibility(isSelf ? View.GONE : View.VISIBLE);
             sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
 
@@ -309,6 +312,32 @@ public class UserProfileBottomSheet {
                     public void onFailure(@NonNull Call<TagsResponse> call,
                                           @NonNull Throwable throwable) {
 
+                    }
+                });
+    }
+
+    private void getUserSquareBadges(String userId) {
+        RetrofitBuilder.create().getUserBadges(userId)
+                .enqueue(new Callback<>() {
+                    @Override
+                    public void onResponse(@NonNull Call<BadgeResponse> call,
+                                           @NonNull Response<BadgeResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            BadgeResponse res = response.body();
+                            if (res.isStatus() && res.getBadges() != null && !res.getBadges().isEmpty()) {
+                                GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 3);
+                                sheetDialogBinding.rvSquareBadges.setLayoutManager(gridLayoutManager);
+                                sheetDialogBinding.rvSquareBadges.setAdapter(
+                                        new BadgesAdapter(res.getBadges(), context, detail -> {
+                                            // Handle click
+                                        })
+                                );
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<BadgeResponse> call, @NonNull Throwable t) {
                     }
                 });
     }

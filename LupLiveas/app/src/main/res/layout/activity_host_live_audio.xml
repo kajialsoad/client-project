@@ -80,13 +80,13 @@
                 android:orientation="vertical">
 
                 <RelativeLayout
-                    android:layout_width="95dp"
-                    android:layout_height="95dp">
+                    android:layout_width="110dp"
+                    android:layout_height="110dp">
 
                     <com.airbnb.lottie.LottieAnimationView
                         android:id="@+id/animation_view1"
-                        android:layout_width="90dp"
-                        android:layout_height="90dp"
+                        android:layout_width="110dp"
+                        android:layout_height="110dp"
                         android:layout_centerInParent="true"
                         android:visibility="gone"
                         app:lottie_autoPlay="true"
@@ -95,25 +95,32 @@
 
                     <RelativeLayout
                         android:id="@+id/imgUser1"
-                        android:layout_width="60dp"
-                        android:layout_height="60dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_centerInParent="true"
                         android:layout_gravity="center">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/mainHostSeatIcon"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_width="75dp"
+                            android:layout_height="75dp"
                             android:layout_centerInParent="true"
                             android:src="@drawable/audio_seats"
                             android:visibility="gone" />
 
                         <com.live.luplive.utils.UserProfileImageView
                             android:id="@+id/mainHostProfileImage"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_width="75dp"
+                            android:layout_height="75dp"
                             android:layout_centerInParent="true"
                             android:src="@drawable/profile_placeholder" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/mainHostAvatarFrame"
+                            android:layout_width="75dp"
+                            android:layout_height="75dp"
+                            android:layout_centerInParent="true"
+                            android:visibility="visible" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/imgHostReaction"

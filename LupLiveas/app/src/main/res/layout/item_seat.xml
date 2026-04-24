@@ -19,12 +19,12 @@
             <RelativeLayout
                 android:id="@+id/laySeat"
                 android:layout_width="match_parent"
-                android:layout_height="90dp">
+                android:layout_height="100dp">
 
                 <com.airbnb.lottie.LottieAnimationView
                     android:id="@+id/animation_view1"
-                    android:layout_width="90dp"
-                    android:layout_height="90dp"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
                     android:layout_centerInParent="true"
                     android:visibility="gone"
                     app:lottie_autoPlay="true"
@@ -33,8 +33,8 @@
 
                 <RelativeLayout
                     android:id="@+id/image"
-                    android:layout_width="80dp"
-                    android:layout_height="80dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_centerInParent="true">
 
                     <androidx.appcompat.widget.AppCompatImageView
@@ -54,15 +54,15 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/userImage"
-                        android:layout_width="60dp"
-                        android:layout_height="60dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_centerInParent="true"
                         android:src="@drawable/audio_seats" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/avatarFrameImage"
-                        android:layout_width="60dp"
-                        android:layout_height="60dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_centerInParent="true"
                         android:visibility="visible" />
 

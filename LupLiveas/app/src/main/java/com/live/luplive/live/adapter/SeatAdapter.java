@@ -144,6 +144,33 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         Log.d(TAG, "setImage: " + seatItem.toString());
 
         binding.avatarFrameImage.setVisibility(View.VISIBLE);
+        
+        // Dynamic sizing: if user has frame, make it bigger (75dp), otherwise normal (60dp)
+        int imageSize = (seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty()) ? 
+                        (int) (75 * context.getResources().getDisplayMetrics().density) : 
+                        (int) (60 * context.getResources().getDisplayMetrics().density);
+        
+        ViewGroup.LayoutParams userImageParams = binding.userImage.getLayoutParams();
+        userImageParams.width = imageSize;
+        userImageParams.height = imageSize;
+        binding.userImage.setLayoutParams(userImageParams);
+        
+        ViewGroup.LayoutParams frameParams = binding.avatarFrameImage.getLayoutParams();
+        frameParams.width = imageSize;
+        frameParams.height = imageSize;
+        binding.avatarFrameImage.setLayoutParams(frameParams);
+        
+        // Also resize background and mute icons
+        ViewGroup.LayoutParams bgParams = binding.ivSeatBg.getLayoutParams();
+        bgParams.width = imageSize;
+        bgParams.height = imageSize;
+        binding.ivSeatBg.setLayoutParams(bgParams);
+        
+        ViewGroup.LayoutParams muteSeatParams = binding.muteMicSeat.getLayoutParams();
+        muteSeatParams.width = imageSize;
+        muteSeatParams.height = imageSize;
+        binding.muteMicSeat.setLayoutParams(muteSeatParams);
+        
         if (seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty()) {
             binding.userImage.setPadding(10, 10, 10, 10);
         } else {

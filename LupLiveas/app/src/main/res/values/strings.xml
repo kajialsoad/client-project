@@ -40,7 +40,7 @@
     <string name="host_request">Host Request</string>
     <string name="bio">𝐋𝐢𝐟𝐞 𝐝𝐨𝐞𝐬𝐧’𝐭 𝐚𝐥𝐰𝐚𝐲𝐬 𝐠𝐢𝐯𝐞 𝐮 𝐚 𝐬𝐞𝐜𝐨𝐧𝐝 𝐜𝐡𝐚𝐧𝐜𝐞🤗💞💙 𝐔 𝐧𝐞𝐯𝐞𝐫 𝐠𝐞𝐭 𝐚 𝐬𝐞𝐜𝐨𝐧𝐝 𝐜𝐡𝐚𝐧𝐜𝐞 𝐭𝐨 𝐜𝐫𝐞𝐚𝐭𝐞 𝐭𝐡𝐞 𝐟𝐢𝐫𝐬𝐭 𝐢𝐦𝐩𝐫𝐞𝐬𝐬𝐢𝐨𝐧😊💛💚💜 𝐒𝐨 𝐦𝐚𝐤𝐞 𝐮𝐫 𝐟𝐢𝐫𝐬𝐭 𝐜𝐡𝐚𝐧𝐜𝐞 𝐜𝐨𝐮𝐧𝐭☺️💝💖❤️</string>
     <string name="no_data_found">No Data Found</string>
-    <string name="avatar_frame_special">Special Avatar Frame</string>
+    <string name="avatar_frame_special">Premium</string>
 
     <string name="offline_recharge">Offline Recharge</string>
     <string name="my_posts">My Posts</string>
@@ -202,13 +202,15 @@
     <string name="personal_photo">Personal Photo</string>
     <string name="_4_bank_details">4. Bank Details</string>
     <string name="enter_your_bank_details">Enter your bank details</string>
-    <string name="admission_car">Admission Car</string>
+    <string name="admission_car">Arrival Effects</string>
     <string name="enter_bio_text">Enter Bio</string>
     <string name="select_personal_photo">Select Personal Photo</string>
     <string name="image_file_not_found">Image file not found</string>
     <string name="host_request_send">Host Request Send</string>
     <string name="try_after_some_time">Please try After Some Time</string>
-    <string name="avatar_frame">Avatar Frame</string>
+    <string name="avatar_frame">Exclusive Frames</string>
+    <string name="exclusive_frames">Exclusive Frames</string>
+    <string name="premium">Premium</string>
     <string name="super_star">Super Star</string>
     <string name="you_don_t_have_required_diamonds">You don\\\'t have required Diamonds!</string>
     <string name="diamond_star">Diamond Star</string>
@@ -578,7 +580,7 @@
     <string name="enter_bio_here">Enter bio here..</string>
     <string name="hey_there">Hey there!</string>
     <string name="follow_back">Follow Back</string>
-    <string name="purchase">Purchase</string>
+    <string name="purchase">Unlock Now</string>
     <string name="select">Select</string>
     <string name="selected">Selected</string>
     <string name="method_2_desc">Invite your friends to join using your referral code. Earn rewards every time your code is used!</string>

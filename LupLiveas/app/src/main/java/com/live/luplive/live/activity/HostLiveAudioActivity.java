@@ -922,12 +922,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         // Hide main host profile image if host is on a seat, show seat icon only
                         if (isHostOnSeat) {
                             binding.mainHostProfileImage.setVisibility(GONE);
+                            binding.mainHostAvatarFrame.setVisibility(GONE);
                             binding.imgHostReaction.setVisibility(GONE);
                             binding.mainHostSeatIcon.setVisibility(View.VISIBLE);
                             binding.mainHostnameCount.setVisibility(GONE); // Hide name when host is on seat
                             binding.ivMute.setVisibility(GONE); // Hide mute icon on main seat
                         } else {
                             binding.mainHostProfileImage.setVisibility(View.VISIBLE);
+                            // Show avatar frame only if host has one
+                            if (sessionManager.getUser().getAvatarFrameImage() != null && !sessionManager.getUser().getAvatarFrameImage().isEmpty()) {
+                                binding.mainHostAvatarFrame.setVisibility(View.VISIBLE);
+                            } else {
+                                binding.mainHostAvatarFrame.setVisibility(GONE);
+                            }
                             binding.imgHostReaction.setVisibility(View.VISIBLE);
                             binding.mainHostSeatIcon.setVisibility(GONE);
                             binding.mainHostnameCount.setVisibility(View.VISIBLE); // Show name when host is on main seat
@@ -1549,6 +1556,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 Glide.with(this).load(liveUser.getRoomImage()).apply(MainApplication.requestOptions).circleCrop().into(binding.imgProfile);
 
                 binding.mainHostProfileImage.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage(), 20);
+                
+                // Load host avatar frame
+                if (sessionManager.getUser().getAvatarFrameImage() != null && !sessionManager.getUser().getAvatarFrameImage().isEmpty()) {
+                    Glide.with(this).load(BuildConfig.BASE_URL + sessionManager.getUser().getAvatarFrameImage()).into(binding.mainHostAvatarFrame);
+                    binding.mainHostAvatarFrame.setVisibility(View.VISIBLE);
+                } else {
+                    binding.mainHostAvatarFrame.setVisibility(View.GONE);
+                }
+                
                 binding.mainHostnameCount.setText(liveUser.getName());
                 bookedSeatItemList = liveUser.getSeat();
 
