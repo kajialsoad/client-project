@@ -202,6 +202,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_8sdp"
+                android:orientation="horizontal"
                 android:clipToPadding="false"
                 tools:itemCount="8"
                 tools:listitem="@layout/user_badges" />

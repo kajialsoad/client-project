@@ -11,8 +11,9 @@
         android:layout_height="@dimen/_25sdp"
         android:fontFamily="@font/airbnb_cereal_medium"
         android:gravity="center"
+        android:singleLine="true"
         android:textColor="#626262"
-        android:textSize="@dimen/_11sdp" />
+        android:textSize="@dimen/_9sdp" />
 </LinearLayout>
 
 

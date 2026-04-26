@@ -22,8 +22,8 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivAgency"
-                android:layout_width="@dimen/_110sdp"
-                android:layout_height="@dimen/_32sdp"
+                android:layout_width="@dimen/_75sdp"
+                android:layout_height="@dimen/_22sdp"
                 android:adjustViewBounds="false"
                 android:scaleType="fitXY"
                 android:src="@drawable/assigned_tag" />

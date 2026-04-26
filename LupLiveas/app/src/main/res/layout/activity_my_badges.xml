@@ -15,7 +15,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:orientation="vertical">
 
             <RelativeLayout
@@ -50,7 +50,7 @@
             <LinearLayout
                 android:id="@+id/lysec"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginTop="-52dp"
                 android:background="@drawable/bg_audio_profile_panel"
                 android:orientation="vertical"
@@ -494,6 +494,11 @@
                         <include layout="@layout/not_data_found" />
                     </RelativeLayout>
                 </FrameLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
 
                 <LinearLayout
                     android:id="@+id/linearLayout"

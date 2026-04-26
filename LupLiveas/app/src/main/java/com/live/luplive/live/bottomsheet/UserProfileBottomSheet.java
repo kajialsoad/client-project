@@ -325,8 +325,8 @@ public class UserProfileBottomSheet {
                         if (response.isSuccessful() && response.body() != null) {
                             BadgeResponse res = response.body();
                             if (res.isStatus() && res.getBadges() != null && !res.getBadges().isEmpty()) {
-                                GridLayoutManager gridLayoutManager = new GridLayoutManager(context, 3);
-                                sheetDialogBinding.rvSquareBadges.setLayoutManager(gridLayoutManager);
+                                LinearLayoutManager layoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
+                                sheetDialogBinding.rvSquareBadges.setLayoutManager(layoutManager);
                                 sheetDialogBinding.rvSquareBadges.setAdapter(
                                         new BadgesAdapter(res.getBadges(), context, detail -> {
                                             // Handle click
