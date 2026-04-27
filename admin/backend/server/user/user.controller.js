@@ -572,43 +572,22 @@ exports.loginSignup = async (req, res) => {
     }
 
     let userQuery, userNameExist, flag;
-    if (req.body.loginType == 0) {
-      if (!req.body.email) {
-        return res.status(200).json({ status: false, message: "email must be required!" });
-      }
-
-      userQuery = await User.findOne({
-        email: req.body.email.trim(),
-        loginType: 0,
-      }).populate("level liveJoinSvga avatarFrame");
-
-      if (userQuery) {
-        console.log("with email login");
-
-        if (userQuery.isBlock) {
-          return res.status(200).json({ status: false, message: "You are blocked by admin!" });
-        }
-
-        userQuery.fcmToken = req?.body?.fcmToken;
-        userQuery.identity = req?.body?.identity || userQuery?.identity;
-        userQuery.lastLogin = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
-        await userQuery.save();
-
-        return res.status(200).json({ status: true, message: "Success", user: userQuery });
-      }
-    }
-
+    // Check if user exists by email FIRST to link accounts even if Firebase UID (identity) changes
     userQuery = await User.findOne({
-      $and: [{ identity: req.body.identity }, { email: req.body.email }],
+      email: req.body.email.trim(),
     }).populate("level liveJoinSvga avatarFrame");
 
     if (userQuery) {
+      console.log("with email login / updating identity");
+
       if (userQuery.isBlock) {
         console.log("user is blocked in loginSignup:  ", userQuery.isBlock);
         return res.status(200).json({ status: false, message: "You are blocked by admin!" });
       }
 
-      userQuery.fcmToken = req.body.fcmToken;
+      // Update identity with new Firebase UID
+      userQuery.identity = req.body.identity || userQuery.identity;
+      userQuery.fcmToken = req.body.fcmToken || userQuery.fcmToken;
       userQuery.lastLogin = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
       await userQuery.save();
 

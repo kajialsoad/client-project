@@ -1,0 +1,146 @@
+{
+  "project_info": {
+    "project_number": "577980524087",
+    "firebase_url": "https://luplive-2a6e5-default-rtdb.firebaseio.com",
+    "project_id": "luplive-2a6e5",
+    "storage_bucket": "luplive-2a6e5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:577980524087:android:265e2bfb26f20bd65381b2",
+        "android_client_info": {
+          "package_name": "Luplive.com"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "577980524087-8kd3oah6dodn934d7ak2nbho36o99ja7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "Luplive.com",
+            "certificate_hash": "283399a3791afc8fb0fbe46ae6c8f5f0a5490500"
+          }
+        },
+        {
+          "client_id": "577980524087-ntkj9l7rr2tv3tt89m28kjbrs2oogu5b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "Luplive.com",
+            "certificate_hash": "a95b95bc723f4d6a8203abb022963b1d4fbcf8fc"
+          }
+        },
+        {
+          "client_id": "577980524087-3jjidgj82tsahmub5fuvnirmj42tmqnf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDx5SNKJCX3K0K60Fx97viwbzh42q_5mbQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "577980524087-3jjidgj82tsahmub5fuvnirmj42tmqnf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:577980524087:android:4b9a9626b8b7f6ae5381b2",
+        "android_client_info": {
+          "package_name": "Luplive.comm"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "577980524087-nipj3qd7je0qd6ai8peqqbucvrb33k4s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "Luplive.comm",
+            "certificate_hash": "283399a3791afc8fb0fbe46ae6c8f5f0a5490500"
+          }
+        },
+        {
+          "client_id": "577980524087-pc7jkr50v876lifq4s7tr2j5db3f4nv3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "Luplive.comm",
+            "certificate_hash": "a95b95bc723f4d6a8203abb022963b1d4fbcf8fc"
+          }
+        },
+        {
+          "client_id": "577980524087-3jjidgj82tsahmub5fuvnirmj42tmqnf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDx5SNKJCX3K0K60Fx97viwbzh42q_5mbQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "577980524087-3jjidgj82tsahmub5fuvnirmj42tmqnf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:577980524087:android:2ed025b7e7820d425381b2",
+        "android_client_info": {
+          "package_name": "com.live.luplive"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "577980524087-76jcasmole59t6gtv81fc518meomf9k2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.live.luplive",
+            "certificate_hash": "a95b95bc723f4d6a8203abb022963b1d4fbcf8fc"
+          }
+        },
+        {
+          "client_id": "577980524087-dkf7ou8b2ivt8pf9nn5spnpd5t0hc7h6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.live.luplive",
+            "certificate_hash": "283399a3791afc8fb0fbe46ae6c8f5f0a5490500"
+          }
+        },
+        {
+          "client_id": "577980524087-3jjidgj82tsahmub5fuvnirmj42tmqnf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDx5SNKJCX3K0K60Fx97viwbzh42q_5mbQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "577980524087-3jjidgj82tsahmub5fuvnirmj42tmqnf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
