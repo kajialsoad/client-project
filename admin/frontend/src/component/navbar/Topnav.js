@@ -6,7 +6,7 @@ import Card1 from "../../assets/images/card.jpeg";
 import Card2 from "../../assets/images/card2.jpg";
 
 // routing
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 // alert
 import { warning } from "../../util/Alert";
@@ -33,6 +33,89 @@ import { OPEN_NOTIFICATION_DIALOG } from "../../store/notification/types";
 import NotificationDialog from "../dialog/NotificationDialog";
 
 
+// ── Page Title Map: route path → display name ───────────────────────────────
+const PAGE_TITLE_MAP = {
+  '/admin/dashboard':           null,           // Dashboard — no title bar
+  '/admin/banner':              'Banner',
+  '/admin/adminProfile':        'Admin Profile',
+  '/admin/mainPlan':            'Plans',
+  '/admin/coinplan':            'Coin Plan',
+  '/admin/vipplan':             'VIP Plan',
+  '/admin/planHistory':         'Plan History',
+  '/admin/coinplan/history':    'Coin Plan History',
+  '/admin/vipplan/history':     'VIP Plan History',
+  '/admin/giftCategory':        'Gift Category',
+  '/admin/gift':                'Gift',
+  '/admin/gift/dialog':         'Add Gift',
+  '/admin/song':                'Song',
+  '/admin/song/dialog':         'Add Song',
+  '/admin/hashtag':             'Hashtag',
+  '/admin/level':               'Level',
+  '/admin/user':                'Users',
+  '/admin/user/detail':         'User Detail',
+  '/admin/user/history':        'User History',
+  '/admin/liveuser':            'Live Users',
+  '/admin/badge':               'Badge',
+  '/admin/tags':                'Tags',
+  '/admin/fakeUser':            'Fake User',
+  '/admin/fake/fakeUserdialog': 'Fake User Dialog',
+  '/admin/fake/fakePkUserdialog':    'Fake PK User',
+  '/admin/fake/fakeAudioUserdialog': 'Fake Audio User',
+  '/admin/mainPost':            'Posts',
+  '/admin/post':                'Post',
+  '/admin/post/fake':           'Fake Post',
+  '/admin/post/detail':         'Post Detail',
+  '/admin/post/dialog':         'Add Fake Post',
+  '/admin/mainVideo':           'Videos',
+  '/admin/video':               'Video',
+  '/admin/video/fake':          'Fake Video',
+  '/admin/video/detail':        'Video Detail',
+  '/admin/video/dialog':        'Add Fake Video',
+  '/admin/setting':             'Settings',
+  '/admin/Setting':             'Settings',
+  '/admin/reportedUser':        'Reported Users',
+  '/admin/advertisement':       'Advertisement',
+  '/admin/accessRoles':         'Access Roles',
+  '/admin/staff':               'Staff',
+  '/admin/auditHistory':        'Audit History',
+  '/admin/coinSeller':          'Coin Seller',
+  '/admin/coinSeller/history':  'Coin Seller History',
+  '/admin/userRedeemRequest':   'User Redeem Request',
+  '/admin/hostRequest':         'Host Request',
+  '/admin/sticker':             'Sticker',
+  '/admin/avatarFrame':         'Avatar Frame',
+  '/admin/entryEffect':         'Entry Effect',
+  '/admin/game':                'Game',
+  '/admin/gameHistory':         'Game History',
+  '/admin/reaction':            'Reaction',
+  '/admin/theme':               'Theme',
+  '/admin/agency':              'Agency',
+  '/admin/agencyHistory':       'Agency History',
+  '/admin/agencyRedeemRequest': 'Agency Redeem Request',
+  '/admin/agency/agencyWiseHost': 'Agency Wise Host',
+  '/admin/allSettlement':       'All Settlement',
+  '/admin/pending':             'Settlement Pending',
+  '/admin/solved':              'Settlement Solved',
+  '/admin/hostpending':         'Host Settlement Pending',
+  '/admin/hostsolved':          'Host Settlement Solved',
+  '/admin/complainRequest':     'Complain Request',
+  '/admin/comment':             'Fake Comment',
+};
+
+// Returns display name for the current path, or auto-generates from path segment
+const getPageTitle = (pathname) => {
+  if (PAGE_TITLE_MAP.hasOwnProperty(pathname)) {
+    return PAGE_TITLE_MAP[pathname];
+  }
+  // fallback: extract last segment and title-case it
+  const segment = pathname.split('/').filter(Boolean).pop() || '';
+  return segment
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, (c) => c.toUpperCase())
+    .trim();
+};
+// ────────────────────────────────────────────────────────────────────────────
+
 // Returns true if logged-in user is a Staff member
 const isStaffLogin = () => {
   try {
@@ -45,6 +128,8 @@ const isStaffLogin = () => {
 const Topnav = (props) => {
   const [modalOpen, setModalOpen] = useState(false);
   const isStaff = isStaffLogin();
+  const location = useLocation();
+  const pageTitle = getPageTitle(location.pathname);
 
 
   const handleClose = () => setModalOpen(false);
@@ -167,6 +252,38 @@ const Topnav = (props) => {
               </ul>
             </div></div>
         </nav>
+
+        {/* ── Page Title Bar — shown on every page except Dashboard ── */}
+        {pageTitle && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            padding: '8px 20px',
+            background: 'linear-gradient(90deg, rgba(255,59,130,0.12) 0%, rgba(255,59,130,0.04) 100%)',
+            borderBottom: '2px solid rgba(255,59,130,0.35)',
+            borderTop: '1px solid rgba(255,255,255,0.05)',
+          }}>
+            <span style={{
+              color: '#ff3b82',
+              fontSize: '13px',
+              fontWeight: '400',
+              letterSpacing: '0.3px',
+              opacity: 0.7,
+            }}>
+              Admin
+            </span>
+            <span style={{ color: 'rgba(255,255,255,0.3)', margin: '0 8px', fontSize: '13px' }}>›</span>
+            <span style={{
+              color: '#fff',
+              fontSize: '14px',
+              fontWeight: '600',
+              letterSpacing: '0.3px',
+            }}>
+              {pageTitle}
+            </span>
+          </div>
+        )}
+
         <NotificationDialog />
       </div>
 
