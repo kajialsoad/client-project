@@ -265,10 +265,10 @@ const Admin = () => {
               <Route path="/accessRoles" element={<AdminOnlyRoute element={<AccessRoles />} />} />
               <Route path="/staff" element={<AdminOnlyRoute element={<Staff />} />} />
               <Route path="/auditHistory" element={<AdminOnlyRoute element={<AuditHistory />} />} />
-              <Route path="/coinSeller" element={<StaffPermissionRoute element={<CoinSeller />} modulePath="admin/coinSeller" />} />
+              <Route path="/coinSeller" element={<AdminOnlyRoute element={<CoinSeller />} />} />
               <Route
                 path="/coinSeller/history"
-                element={<StaffPermissionRoute element={<CoinSellerHistory />} modulePath="admin/coinSeller" />}
+                element={<AdminOnlyRoute element={<CoinSellerHistory />} />}
               />
               <Route
                 path="/userRedeemRequest"

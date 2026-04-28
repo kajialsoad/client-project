@@ -147,7 +147,7 @@ const Navbar = () => {
             </li>
           )}
 
-          {canView(staffPerms, 'admin/coinSeller') && (
+          {!staffPerms && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Coin Seller">
               <Link to="/admin/coinSeller" className="nav-link">
                 <span className="sidenav__icon"><i data-feather="dollar-sign"></i></span>
