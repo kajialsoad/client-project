@@ -16,33 +16,7 @@ const HostRequest = () => {
 
   return (
     <>
-      <div className="page-title">
-        <div className="row">
-          <div className="col-12 col-md-6 order-md-1 order-last">
-            <h3 className="mb-3 text-white">Host Request</h3>
-          </div>
-          <div className="col-12 col-md-6 order-md-2 order-first">
-            <nav
-              aria-label="breadcrumb"
-              className="breadcrumb-header float-start float-lg-end"
-            >
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
-                  <Link to="/admin/dashboard" className="text-danger">
-                    Dashboard
-                  </Link>
-                </li>
-                <li className="breadcrumb-item active" aria-current="page">
-                  Redeem
-                </li>
-                <li className="breadcrumb-item active" aria-current="page">
-                  Pending Redeem
-                </li>
-              </ol>
-            </nav>
-          </div>
-        </div>
-      </div>
+      <div style={{ height: '10px' }}></div> {/* Spacer */}
       <div className="row">
         <div className="col-12">
           <div className="my-2 mb-4">

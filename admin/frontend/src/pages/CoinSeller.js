@@ -40,25 +40,13 @@ const CoinSeller = (props) => {
 
   useEffect(() => {
     props.getCoinSeller(activePage, rowsPerPage, search);
-  }, [activePage, rowsPerPage]);
+  }, [activePage, rowsPerPage, search]);
 
   useEffect(() => {
     setData(coinSeller);
   }, [coinSeller]);
 
-  // useEffect(() => {
-  //   handleSearch();
-  // }, [search, coinSeller]);
-
-  const handleBlockUnblockSwitch_ = (data) => {
-    props.liveCut(data.liveStreamingId, data?.liveUserId?._id, data?.username);
-  };
-
   const navigate = useNavigate();
-
-  const handleUserInfo = (user) => {
-    navigate({ pathname: "/admin/user/detail", state: user });
-  };
 
   const handleUserHistory = (user) => {
     navigate("/admin/coinSeller/history", { state: user });
@@ -79,88 +67,29 @@ const CoinSeller = (props) => {
     setRowsPerPage(value);
   };
 
-  const handleSearch = () => {
-    const value = search.trim().toLowerCase();
-
-    if (value) {
-      const filteredData = coinSeller.filter((data) => {
-        return (
-          data?.user?.name?.toLowerCase().includes(value) ||
-          data?.uniqueId?.toString().includes(value) ||
-          data?.coin?.toString().includes(value) ||
-          data?.spendCoin?.toString().includes(value)
-        );
-      });
-      setData(filteredData);
-    } else {
-      setData(coinSeller);
-    }
-  };
-
   const handleOpen = () => {
-
     dispatch({ type: OPEN_COINSELLER_DIALOGUE });
   };
 
-  const handleEdit = (data) => {
-    dispatch({ type: OPEN_COINSELLER_DIALOGUE, payload: data });
-  };
-
-  const handleShow_ = (value) => {
-    props.showCoinSeller(value);
-  };
-
   const handleDisable = (value) => {
-
-
     props.deleteCoinSeller(value);
   };
 
   const handleGiveCoin = (value) => {
-
     dispatch({ type: ADD_MONEY_OPEN_DIALOGUE, payload: value });
   };
 
   const handleLessCoin = (value) => {
-
-
     dispatch({ type: LESS_MONEY_OPEN_DIALOGUE, payload: value });
   };
 
   const handleGiveMobile = (value) => {
-
-
     dispatch({ type: ADD_MOBILE_OPEN_DIALOGUE, payload: value });
   };
 
   return (
     <>
-      <div className="page-title">
-        <div className="row">
-          <div className="col-12 col-md-6 order-md-1 order-last">
-            <h3 className="mb-3" style={{ color: "#e4eeff" }}>
-              Coin Seller
-            </h3>
-          </div>
-          <div className="col-12 col-md-6 order-md-2 order-first">
-            <nav
-              aria-label="breadcrumb"
-              className="breadcrumb-header float-start float-lg-end"
-            >
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item">
-                  <Link to="/admin/dashboard" className="text-danger">
-                    Dashboard
-                  </Link>
-                </li>
-                <li className="breadcrumb-item active " aria-current="page">
-                  CoinSeller
-                </li>
-              </ol>
-            </nav>
-          </div>
-        </div>
-      </div>
+      <div style={{ height: '10px' }}></div> {/* Spacer for global topnav */}
       <div className="row">
         <div className="col">
           <div className="card" id="card">
@@ -168,16 +97,16 @@ const CoinSeller = (props) => {
               <div className="row my-3">
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
                   {canCreate && (
-<button
-                    type="button"
-                    className="btn waves-effect waves-light btn-danger btn-sm float-left"
-                    onClick={handleOpen}
-                    id="CoinSellerAdd"
-                  >
-                    <i className="fa fa-plus"></i>
-                    <span className="icon_margin">New</span>
-                  </button>
-)}
+                    <button
+                      type="button"
+                      className="btn waves-effect waves-light btn-danger btn-sm float-left"
+                      onClick={handleOpen}
+                      id="CoinSellerAdd"
+                    >
+                      <i className="fa fa-plus"></i>
+                      <span className="icon_margin">New</span>
+                    </button>
+                  )}
                 </div>
                 <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right mt-3 mt-lg-0 mt-xl-0">
                   <form action="">
@@ -190,7 +119,6 @@ const CoinSeller = (props) => {
                         aria-describedby="button-addon4"
                         className="form-control bg-none border-0 rounded-pill searchBar"
                         value={search}
-                        // onChange={(e) => setSearch(e.target.value)}
                         onChange={(e) => setSearch(e.target.value)}
                         onKeyPress={(e) => {
                           if (e.key === "Enter") {
@@ -205,7 +133,6 @@ const CoinSeller = (props) => {
                         onClick={() => {
                           props.getCoinSeller(activePage, rowsPerPage, search);
                         }}
-                      // onClick={handleSearch}
                       >
                         <div id="button-addon4" className="btn text-danger">
                           <i className="fas fa-search mt-2"></i>
@@ -303,7 +230,7 @@ const CoinSeller = (props) => {
                             </Tooltip>
                           </td>
                           <td>
-                            <Tooltip title="Give Coin">
+                            <Tooltip title="Less Coin">
                               <button
                                 type="button"
                                 className="btn btn-sm btn-info"

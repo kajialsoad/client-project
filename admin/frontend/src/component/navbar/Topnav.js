@@ -259,26 +259,27 @@ const Topnav = (props) => {
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            padding: '8px 20px',
-            background: 'linear-gradient(90deg, rgba(255,59,130,0.12) 0%, rgba(255,59,130,0.04) 100%)',
-            borderBottom: '2px solid rgba(255,59,130,0.35)',
-            borderTop: '1px solid rgba(255,255,255,0.05)',
+            padding: '6px 20px',
+            background: 'rgba(255, 59, 130, 0.03)',
+            borderBottom: '1px solid rgba(255, 59, 130, 0.15)',
+            backdropFilter: 'blur(4px)',
           }}>
             <span style={{
               color: '#ff3b82',
-              fontSize: '13px',
-              fontWeight: '400',
-              letterSpacing: '0.3px',
-              opacity: 0.7,
+              fontSize: '11px',
+              fontWeight: '500',
+              textTransform: 'uppercase',
+              letterSpacing: '1px',
+              opacity: 0.6,
             }}>
               Admin
             </span>
-            <span style={{ color: 'rgba(255,255,255,0.3)', margin: '0 8px', fontSize: '13px' }}>›</span>
+            <span style={{ color: 'rgba(255,255,255,0.2)', margin: '0 10px', fontSize: '12px' }}>/</span>
             <span style={{
               color: '#fff',
-              fontSize: '14px',
-              fontWeight: '600',
-              letterSpacing: '0.3px',
+              fontSize: '13px',
+              fontWeight: '500',
+              letterSpacing: '0.5px',
             }}>
               {pageTitle}
             </span>
