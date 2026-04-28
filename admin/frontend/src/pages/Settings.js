@@ -28,13 +28,8 @@ import CloseIcon from '@mui/icons-material/Close';
 const Setting = (props) => {
   const { canCreate, canEdit, canDelete } = usePermission("admin/setting");
 
-  // ── Security Guard: Staff must NEVER access this page ──────────────────────
-  // This check runs before any render — blocks access via direct URL too
+  // Staff check — stored here but used AFTER all hooks (React rules of hooks)
   const isStaff = !!sessionStorage.getItem('staffInfo');
-  if (isStaff) {
-    return <Navigate to="/admin/dashboard" replace />;
-  }
-  // ───────────────────────────────────────────────────────────────────────────
 
   const dispatch = useDispatch();
   const setting = useSelector((state) => state.setting.setting);
@@ -458,6 +453,12 @@ const Setting = (props) => {
     setTooltipText(locationApiKey);
     setHover(false);
   };
+
+  // ── Security Guard (after all hooks — React rules of hooks) ──────────────
+  if (isStaff) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  // ───────────────────────────────────────────────────────────────────────────
 
   return (
     <>
