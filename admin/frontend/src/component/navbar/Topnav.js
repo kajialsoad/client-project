@@ -178,17 +178,18 @@ const Topnav = (props) => {
           </div>
 
           <div className="d-flex align-items-center ">
-            <div className="col-xs-12 col-sm-12 mt-3 col-md-6 col-lg-8 float-left">
-              <button
-                type="button"
-                className="btn waves-effect waves-light btn-danger btn-sm float-left"
-                onClick={handleOpen}
-
-              >
-                <span className="icon_margin"><MdNotificationsActive size={20} /></span>
-              </button>
-
-            </div>
+            {/* Notification bell — Admin only, hidden for Staff */}
+            {!isStaff && (
+              <div className="col-xs-12 col-sm-12 mt-3 col-md-6 col-lg-8 float-left">
+                <button
+                  type="button"
+                  className="btn waves-effect waves-light btn-danger btn-sm float-left"
+                  onClick={handleOpen}
+                >
+                  <span className="icon_margin"><MdNotificationsActive size={20} /></span>
+                </button>
+              </div>
+            )}
             <div className="flex-fill" id="headerNav">
 
               <ul className="navbar-nav">
