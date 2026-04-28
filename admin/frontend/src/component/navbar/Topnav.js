@@ -33,8 +33,18 @@ import { OPEN_NOTIFICATION_DIALOG } from "../../store/notification/types";
 import NotificationDialog from "../dialog/NotificationDialog";
 
 
+// Returns true if logged-in user is a Staff member
+const isStaffLogin = () => {
+  try {
+    return !!sessionStorage.getItem('staffInfo');
+  } catch {
+    return false;
+  }
+};
+
 const Topnav = (props) => {
   const [modalOpen, setModalOpen] = useState(false);
+  const isStaff = isStaffLogin();
 
 
   const handleClose = () => setModalOpen(false);
@@ -131,14 +141,19 @@ const Topnav = (props) => {
                       <i data-feather="user"></i>Profile
                     </Link>
 
-                    <div className="dropdown-divider"></div>
-                    <Link
-                      className="dropdown-item"
-                      to="/admin/setting"
-                      onClick={handleDrawer}
-                    >
-                      <i data-feather="settings"></i>Settings
-                    </Link>
+                    {/* Settings — Admin only, hidden for Staff */}
+                    {!isStaff && (
+                      <>
+                        <div className="dropdown-divider"></div>
+                        <Link
+                          className="dropdown-item"
+                          to="/admin/setting"
+                          onClick={handleDrawer}
+                        >
+                          <i data-feather="settings"></i>Settings
+                        </Link>
+                      </>
+                    )}
 
                     <a
                       href={() => false}

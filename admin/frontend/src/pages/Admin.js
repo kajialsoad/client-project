@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import '../assets/js/main.min.js';
 
 // router
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 
 // css
 import '../assets/css/main.min.css';
@@ -81,6 +81,13 @@ import PlanHistory from './PlanHistory.js';
 import AccessRoles from './AccessRoles.js';
 import Staff from './Staff.js';
 import AuditHistory from './AuditHistory.js';
+
+
+// Guard: only admins can access this route (not staff)
+const AdminOnlyRoute = ({ element }) => {
+  const isStaff = !!sessionStorage.getItem('staffInfo');
+  return isStaff ? <Navigate to="/admin/dashboard" replace /> : element;
+};
 
 const Admin = () => {
   const location = useLocation();
@@ -233,7 +240,8 @@ const Admin = () => {
               <Route path="/video/detail" element={<VideoDetail />} />
               <Route path="/video/dialog" element={<FakeVideoPage />} />
 
-              <Route path="/setting" element={<Setting />} />
+              <Route path="/setting" element={<AdminOnlyRoute element={<Setting />} />} />
+
               <Route path="/reportedUser" element={<ReportedUserTable />} />
               <Route path="/advertisement" element={<Advertisement />} />
               <Route path="/accessRoles" element={<AccessRoles />} />

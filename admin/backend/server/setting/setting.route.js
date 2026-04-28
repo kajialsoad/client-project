@@ -7,25 +7,36 @@ const upload = multer({ storage });
 
 const SettingController = require("./setting.controller");
 
-const checkAccessWithKey = require("../../checkAccess");
+const adminMiddleware = require("../middleware/admin.middleware");
 
-// Public endpoint for mobile app - no authentication required
+// Middleware: Block Staff from accessing sensitive setting endpoints (Admin only)
+const adminOnly = (req, res, next) => {
+  if (req.isStaff === true) {
+    return res.status(403).json({
+      status: false,
+      message: "Access Denied: Settings are restricted to Admin only.",
+    });
+  }
+  next();
+};
+
+// Public endpoints for mobile app - no authentication required
 router.get("/", SettingController.getSetting);
 router.get("/getLiveStatus", SettingController.getLiveStatus);
 
-router.get("/getGameSetting", checkAccessWithKey(), SettingController.getGameSetting);
+// Admin-only endpoints — Staff is blocked at the backend level
+router.get("/getGameSetting", adminMiddleware, adminOnly, SettingController.getGameSetting);
 
-router.patch("/:settingId", checkAccessWithKey(), SettingController.update);
+router.patch("/:settingId", adminMiddleware, adminOnly, SettingController.update);
 
-router.put("/:settingId", checkAccessWithKey(), SettingController.handleSwitch);
+router.put("/:settingId", adminMiddleware, adminOnly, SettingController.handleSwitch);
 
-router.patch("/addGame/:settingId", checkAccessWithKey(), upload.single("image"), SettingController.addGame);
+router.patch("/addGame/:settingId", adminMiddleware, adminOnly, upload.single("image"), SettingController.addGame);
 
-router.patch("/updateGame/:settingId", checkAccessWithKey(), upload.single("image"), SettingController.updateGame);
+router.patch("/updateGame/:settingId", adminMiddleware, adminOnly, upload.single("image"), SettingController.updateGame);
 
-router.patch("/updateGameStatus/:gameId", checkAccessWithKey(), SettingController.updateGameStatus);
+router.patch("/updateGameStatus/:gameId", adminMiddleware, adminOnly, SettingController.updateGameStatus);
 
-router.delete("/deleteGame/:settingId", checkAccessWithKey(), SettingController.deleteGame);
+router.delete("/deleteGame/:settingId", adminMiddleware, adminOnly, SettingController.deleteGame);
 
 module.exports = router;
-    

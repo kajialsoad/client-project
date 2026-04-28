@@ -172,6 +172,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private boolean isShareInProgress = false;
     private String currentPlayingMusicId = "";
     private String currentPlayingMusicName = "";
+    private boolean isMusicPaused = false;
 
     private boolean hostExists;
     AudioRoomHandler audioRoomHandler = new AudioRoomHandler() {
@@ -2717,9 +2718,23 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     Toast.makeText(WatchAudioLiveActivity.this, "Only room creator can play music", Toast.LENGTH_SHORT).show();
                     return;
                 }
+                // Snapshot state BEFORE calling playMusic (which toggles it)
+                boolean wasPlaying = !isMusicPaused && currentPlayingMusicId.equals(music.getId());
+                boolean wasPaused = isMusicPaused && currentPlayingMusicId.equals(music.getId());
                 playMusic(music);
                 if (adapterHolder[0] != null) {
-                    adapterHolder[0].setCurrentPlayingMusic(music.getId());
+                    if (wasPaused) {
+                        // Was paused -> now resumed -> show pause icon
+                        adapterHolder[0].setMusicPaused(false);
+                        adapterHolder[0].setCurrentPlayingMusic(music.getId());
+                    } else if (wasPlaying) {
+                        // Was playing -> now paused -> show play icon
+                        adapterHolder[0].setMusicPaused(true);
+                    } else {
+                        // New music started
+                        adapterHolder[0].setCurrentPlayingMusic(music.getId());
+                        adapterHolder[0].setMusicPaused(false);
+                    }
                 }
             }
             
@@ -2796,13 +2811,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             public void onMusicClick(MusicModel music, int position) {
                 // Toggle add/remove
                 if (music.isAdded()) {
-                    // Remove from added list
                     music.setAdded(false);
-                    addedMusicList.remove(music);
+                    // Remove by ID to handle reference differences
+                    addedMusicList.removeIf(m -> m.getId().equals(music.getId()));
                 } else {
-                    // Add to added list
                     music.setAdded(true);
-                    addedMusicList.add(music);
+                    // Avoid duplicates
+                    boolean alreadyAdded = false;
+                    for (MusicModel m : addedMusicList) {
+                        if (m.getId().equals(music.getId())) { alreadyAdded = true; break; }
+                    }
+                    if (!alreadyAdded) addedMusicList.add(music);
                 }
                 if (adapterHolder[0] != null) {
                     adapterHolder[0].notifyItemChanged(position);
@@ -2815,8 +2834,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         rvMusicList.setLayoutManager(new LinearLayoutManager(this));
         rvMusicList.setAdapter(adapter);
         
-        // Load device music files
-        loadDeviceMusic(adapter);
+        // Load device music files and restore isAdded state from addedMusicList
+        loadDeviceMusicWithState(adapter);
         
         // Search functionality
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
@@ -2864,49 +2883,67 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     
     private void playMusic(MusicModel music) {
         try {
-            // Stop current music if playing
-            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                if (currentPlayingMusicId.equals(music.getId())) {
-                    // Pause current music
-                    mediaPlayer.pause();
-                    currentPlayingMusicId = "";
-                    currentPlayingMusicName = "";
-                    Toast.makeText(this, "Music paused", Toast.LENGTH_SHORT).show();
-                    return;
-                } else {
-                    mediaPlayer.stop();
+            // Check if same music is paused - resume it
+            if (isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
+                isMusicPaused = false;
+                if (rtcEngine() != null) {
+                    rtcEngine().resumeAudioMixing();
+                }
+                Log.d(TAG, "playMusic: Resumed -> " + music.getName());
+                Toast.makeText(this, "Resumed: " + music.getName(), Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Check if same music is playing - pause it
+            if (!isMusicPaused && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId())) {
+                isMusicPaused = true;
+                if (rtcEngine() != null) {
+                    rtcEngine().pauseAudioMixing();
+                }
+                Log.d(TAG, "playMusic: Paused -> " + music.getName());
+                Toast.makeText(this, "Paused: " + music.getName(), Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Stop any different music currently playing or paused
+            if (!currentPlayingMusicId.isEmpty()) {
+                if (mediaPlayer != null) {
+                    if (mediaPlayer.isPlaying()) mediaPlayer.stop();
                     mediaPlayer.release();
                     mediaPlayer = null;
                 }
+                if (rtcEngine() != null) rtcEngine().stopAudioMixing();
             }
-            
-            // Play new music
-            mediaPlayer = new MediaPlayer();
-            mediaPlayer.setDataSource(music.getPath());
-            mediaPlayer.prepare();
-            mediaPlayer.start();
-            
+
+            // Play new music using Agora audio mixing
             currentPlayingMusicId = music.getId();
             currentPlayingMusicName = music.getName();
-            
-            // Use Agora audio mixing for better quality
+            isMusicPaused = false;
+
             if (rtcEngine() != null) {
-                rtcEngine().startAudioMixing(music.getPath(), false, -1, 1);
+                int result = rtcEngine().startAudioMixing(music.getPath(), false, -1, 1);
+                Log.d(TAG, "playMusic: startAudioMixing result=" + result + " path=" + music.getPath());
+                if (result != 0) {
+                    Toast.makeText(this, "Music error code: " + result, Toast.LENGTH_SHORT).show();
+                    currentPlayingMusicId = "";
+                    isMusicPaused = false;
+                    return;
+                }
+            } else {
+                Log.e(TAG, "playMusic: rtcEngine is null!");
+                Toast.makeText(this, "Audio engine not ready", Toast.LENGTH_SHORT).show();
+                return;
             }
-            
+
             Toast.makeText(this, "Playing: " + music.getName(), Toast.LENGTH_SHORT).show();
-            
+
             // Emit socket event
             emitMusicUpdate(music);
-            
-            mediaPlayer.setOnCompletionListener(mp -> {
-                currentPlayingMusicId = "";
-                currentPlayingMusicName = "";
-            });
-            
+
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(this, "Error playing music", Toast.LENGTH_SHORT).show();
+            Log.e(TAG, "playMusic: Exception -> " + e.getMessage());
+            Toast.makeText(this, "Error playing music: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
     
@@ -2919,68 +2956,81 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 mediaPlayer.release();
                 mediaPlayer = null;
             }
-            
+
             if (rtcEngine() != null) {
                 rtcEngine().stopAudioMixing();
             }
-            
+
             currentPlayingMusicId = "";
             currentPlayingMusicName = "";
-            
+            isMusicPaused = false;
+
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
     private void loadDeviceMusic(MusicAdapter adapter) {
+        loadDeviceMusicWithState(adapter);
+    }
+
+    private void loadDeviceMusicWithState(MusicAdapter adapter) {
         // Check permission
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, 
+            if (ContextCompat.checkSelfPermission(this,
                     Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, 
-                    new String[]{Manifest.permission.READ_MEDIA_AUDIO}, 
-                    REQUEST_CODE_READ_STORAGE);
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.READ_MEDIA_AUDIO},
+                        REQUEST_CODE_READ_STORAGE);
                 return;
             }
         } else {
-            if (ContextCompat.checkSelfPermission(this, 
+            if (ContextCompat.checkSelfPermission(this,
                     Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, 
-                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 
-                    REQUEST_CODE_READ_STORAGE);
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
+                        REQUEST_CODE_READ_STORAGE);
                 return;
             }
         }
-        
+
         List<MusicModel> musicList = new ArrayList<>();
-        
+
         Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String[] projection = {
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.DISPLAY_NAME,
-            MediaStore.Audio.Media.DATA,
-            MediaStore.Audio.Media.DURATION
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.DISPLAY_NAME,
+                MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.DURATION
         };
-        
-        Cursor cursor = getContentResolver().query(uri, projection, null, null, null);
-        
+
+        String selection = MediaStore.Audio.Media.IS_MUSIC + "!= 0";
+        Cursor cursor = getContentResolver().query(uri, projection, selection, null, MediaStore.Audio.Media.DISPLAY_NAME + " ASC");
+
         if (cursor != null) {
             while (cursor.moveToNext()) {
                 String id = cursor.getString(0);
                 String name = cursor.getString(1);
                 String path = cursor.getString(2);
                 long durationMs = cursor.getLong(3);
-                
-                // Convert duration to mm:ss format
-                String duration = String.format("%d:%02d", 
-                    TimeUnit.MILLISECONDS.toMinutes(durationMs),
-                    TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60);
-                
-                musicList.add(new MusicModel(id, name, path, duration));
+
+                String duration = String.format("%02d:%02d",
+                        TimeUnit.MILLISECONDS.toMinutes(durationMs),
+                        TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60);
+
+                MusicModel model = new MusicModel(id, name, path, duration);
+                // ✅ Restore isAdded state from activity-level addedMusicList
+                for (MusicModel added : addedMusicList) {
+                    if (added.getId().equals(id)) {
+                        model.setAdded(true);
+                        break;
+                    }
+                }
+                musicList.add(model);
             }
             cursor.close();
         }
-        
+
         adapter.setMusicList(musicList);
     }
 
