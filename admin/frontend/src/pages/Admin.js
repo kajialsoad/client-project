@@ -89,6 +89,22 @@ const AdminOnlyRoute = ({ element }) => {
   return isStaff ? <Navigate to="/admin/dashboard" replace /> : element;
 };
 
+// Guard: checks staffInfo.permissions[modulePath].List === true
+// Admins (no staffInfo) always pass through.
+// Staff without List permission for that module → redirect to dashboard.
+const StaffPermissionRoute = ({ element, modulePath }) => {
+  try {
+    const raw = sessionStorage.getItem('staffInfo');
+    if (!raw) return element; // Admin — full access always
+    const info = JSON.parse(raw);
+    const perms = info?.permissions || {};
+    const hasAccess = perms[modulePath]?.List === true;
+    return hasAccess ? element : <Navigate to="/admin/dashboard" replace />;
+  } catch {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+};
+
 const Admin = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -109,12 +125,12 @@ const Admin = () => {
     const rawStaff = sessionStorage.getItem('staffInfo');
     if (rawStaff) {
       const baseURL = process.env.REACT_APP_API_BASE_URL || "https://admin.luplive.com/api/";
-      
+
       const checkProfile = async () => {
         try {
           const res = await fetch(`${baseURL}staff/profile`, {
             headers: {
-              "Authorization": sessionStorage.getItem("TOKEN"), 
+              "Authorization": sessionStorage.getItem("TOKEN"),
               "key": sessionStorage.getItem("KEY") || "BS67Rfb0Tf"
             }
           });
@@ -158,15 +174,15 @@ const Admin = () => {
           <div className="main-wrapper">
             <Routes>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/banner" element={<Banner />} />
+              <Route path="/banner" element={<StaffPermissionRoute element={<Banner />} modulePath="admin/banner" />} />
               <Route path="/adminProfile" element={<Profile />} />
               {/* Plan Module  */}
-              <Route path="/mainPlan" element={<MainPlan />} />
+              <Route path="/mainPlan" element={<StaffPermissionRoute element={<MainPlan />} modulePath="admin/mainPlan" />} />
               <Route path="/coinplan" element={<CoinPlanTable />} />
               <Route path="/vipplan" element={<VIPPlanTable />} />
 
               {/* Plan History Module  */}
-              <Route path="/planHistory" element={<PlanHistory />} />
+              <Route path="/planHistory" element={<StaffPermissionRoute element={<PlanHistory />} modulePath="admin/planHistory" />} />
               <Route
                 path="/coinplan/history"
                 element={<PurchaseCoinPlanHistoryTable />}
@@ -186,11 +202,11 @@ const Admin = () => {
               <Route path={`/hostsolved`} element={<HostSettlementSolved />} />
               <Route path={`/comment`} element={<FakeComment />} />
 
-              <Route path="/agency" element={<Agency />} />
-              <Route path="/agencyHistory" element={<AgencyHistory />} />
+              <Route path="/agency" element={<StaffPermissionRoute element={<Agency />} modulePath="admin/agency" />} />
+              <Route path="/agencyHistory" element={<StaffPermissionRoute element={<AgencyHistory />} modulePath="admin/agencyHistory" />} />
               <Route
                 path="/agencyRedeemRequest"
-                element={<AgencyRedeemRequest />}
+                element={<StaffPermissionRoute element={<AgencyRedeemRequest />} modulePath="admin/agencyRedeemRequest" />}
               />
               <Route
                 path="/agency/agencyWiseHost"
@@ -218,11 +234,11 @@ const Admin = () => {
               <Route path="/song/dialog" element={<SongDialog />} />
               <Route path="/hashtag" element={<HashtagTable />} />
               <Route path="/level" element={<LevelTable />} />
-              <Route path="/user" element={<UserTable />} />
-              <Route path="/liveuser" element={<LiveUserTable />} />
-              <Route path="/badge" element={<BadgeTable />} />
-              <Route path="/tags" element={<TagsTable />} />
-              <Route path={`/fakeUser`} element={<FakeUser />} />
+              <Route path="/user" element={<StaffPermissionRoute element={<UserTable />} modulePath="admin/user" />} />
+              <Route path="/liveuser" element={<StaffPermissionRoute element={<LiveUserTable />} modulePath="admin/liveuser" />} />
+              <Route path="/badge" element={<StaffPermissionRoute element={<BadgeTable />} modulePath="admin/badge" />} />
+              <Route path="/tags" element={<StaffPermissionRoute element={<TagsTable />} modulePath="admin/tags" />} />
+              <Route path={`/fakeUser`} element={<StaffPermissionRoute element={<FakeUser />} modulePath="admin/fakeUser" />} />
               <Route path="/user/detail" element={<UserDetail />} />
               <Route path="/user/history" element={<UserHistory />} />
 
@@ -244,34 +260,26 @@ const Admin = () => {
               {/* Also guard capital-S variant (direct URL typing) */}
               <Route path="/Setting" element={<AdminOnlyRoute element={<Setting />} />} />
 
-              <Route path="/reportedUser" element={<ReportedUserTable />} />
-              <Route path="/advertisement" element={<Advertisement />} />
-              <Route path="/accessRoles" element={<AccessRoles />} />
-              <Route path="/staff" element={<Staff />} />
-              <Route path="/auditHistory" element={<AuditHistory />} />
-              <Route path="/coinSeller" element={<CoinSeller />} />
+              <Route path="/reportedUser" element={<StaffPermissionRoute element={<ReportedUserTable />} modulePath="admin/reportedUser" />} />
+              <Route path="/advertisement" element={<StaffPermissionRoute element={<Advertisement />} modulePath="admin/advertisement" />} />
+              <Route path="/accessRoles" element={<AdminOnlyRoute element={<AccessRoles />} />} />
+              <Route path="/staff" element={<AdminOnlyRoute element={<Staff />} />} />
+              <Route path="/auditHistory" element={<AdminOnlyRoute element={<AuditHistory />} />} />
+              <Route path="/coinSeller" element={<StaffPermissionRoute element={<CoinSeller />} modulePath="admin/coinSeller" />} />
               <Route
                 path="/coinSeller/history"
-                element={<CoinSellerHistory />}
+                element={<StaffPermissionRoute element={<CoinSellerHistory />} modulePath="admin/coinSeller" />}
               />
               <Route
                 path="/userRedeemRequest"
-                element={<UserRedeemRequest />}
+                element={<StaffPermissionRoute element={<UserRedeemRequest />} modulePath="admin/userRedeemRequest" />}
               />
-              <Route
-                path="/coinSeller/history"
-                element={<CoinSellerHistory />}
-              />
-              <Route
-                path="/userRedeemRequest"
-                element={<UserRedeemRequest />}
-              />
-              <Route path="/hostRequest" element={<HostRequest />} />
+              <Route path="/hostRequest" element={<StaffPermissionRoute element={<HostRequest />} modulePath="admin/hostRequest" />} />
               <Route path="/sticker" element={<StickerTable />} />
-              <Route path="/avatarFrame" element={<Avatar />} />
-              <Route path="/entryEffect" element={<AdmissionCar />} />
-              <Route path="/game" element={<GameTable />} />
-              <Route path="/complainRequest" element={<ComplainRequest />} />
+              <Route path="/avatarFrame" element={<StaffPermissionRoute element={<Avatar />} modulePath="admin/avatarFrame" />} />
+              <Route path="/entryEffect" element={<StaffPermissionRoute element={<AdmissionCar />} modulePath="admin/entryEffect" />} />
+              <Route path="/game" element={<StaffPermissionRoute element={<GameTable />} modulePath="admin/game" />} />
+              <Route path="/complainRequest" element={<StaffPermissionRoute element={<ComplainRequest />} modulePath="admin/complainRequest" />} />
               <Route path="*" element={<Dashboard />} />
             </Routes>
           </div>
