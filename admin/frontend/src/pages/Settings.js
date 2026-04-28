@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import usePermission from "../util/usePermission";
 
 import { connect, useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 //Multi Select Dropdown
 import Multiselect from 'multiselect-react-dropdown';
@@ -28,6 +28,13 @@ import CloseIcon from '@mui/icons-material/Close';
 const Setting = (props) => {
   const { canCreate, canEdit, canDelete } = usePermission("admin/setting");
 
+  // ── Security Guard: Staff must NEVER access this page ──────────────────────
+  // This check runs before any render — blocks access via direct URL too
+  const isStaff = !!sessionStorage.getItem('staffInfo');
+  if (isStaff) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  // ───────────────────────────────────────────────────────────────────────────
 
   const dispatch = useDispatch();
   const setting = useSelector((state) => state.setting.setting);

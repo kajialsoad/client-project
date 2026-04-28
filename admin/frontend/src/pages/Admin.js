@@ -241,6 +241,8 @@ const Admin = () => {
               <Route path="/video/dialog" element={<FakeVideoPage />} />
 
               <Route path="/setting" element={<AdminOnlyRoute element={<Setting />} />} />
+              {/* Also guard capital-S variant (direct URL typing) */}
+              <Route path="/Setting" element={<AdminOnlyRoute element={<Setting />} />} />
 
               <Route path="/reportedUser" element={<ReportedUserTable />} />
               <Route path="/advertisement" element={<Advertisement />} />
