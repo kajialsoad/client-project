@@ -81,8 +81,8 @@ router.get("/getUsersUniqueIdForAgency", checkAccessWithKey(), UserController.ge
 router.get("/getUsersUniqueId", checkAccessWithKey(), UserController.getUsersUniqueId);
 router.post("/assignBadge", checkAccessWithKey(), UserController.assignBadge);
 // ───────── coin adjust + history ─────────
-router.post("/coinAdjust", UserController.coinAdjust);
-router.get ("/coinHistory",  UserController.coinHistory);
+router.post("/coinAdjust", checkAccessWithKey(), UserController.coinAdjust);
+router.get ("/coinHistory", checkAccessWithKey(), UserController.coinHistory);
 // get all badges for one user
 router.get("/getUserBadges", UserController.getUserBadges);
 
