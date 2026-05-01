@@ -1,5 +1,7 @@
 const jwt = require("jsonwebtoken");
 const config = require("./config");
+const Admin = require("./server/admin/admin.model");
+const Staff = require("./server/staff/staff.model");
 
 module.exports = () => {
   return async (req, res, next) => {
@@ -9,6 +11,17 @@ module.exports = () => {
       try {
         const decoded = jwt.verify(Authorization, config.JWT_SECRET);
         if (decoded) {
+          let user;
+          if (decoded.type === "staff") {
+            user = await Staff.findById(decoded._id).select("passwordChangedAt isActive");
+            if (!user || !user.isActive) throw new Error("Inactive staff");
+          } else {
+            user = await Admin.findById(decoded._id).select("passwordChangedAt");
+          }
+          
+          if (user && user.passwordChangedAt && decoded.iat && decoded.iat * 1000 < user.passwordChangedAt.getTime()) {
+            return res.status(401).json({ status: false, error: "Password was changed. Please log in again." });
+          }
           return next(); // Valid JWT, allow access
         }
       } catch (err) {

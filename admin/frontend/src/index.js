@@ -46,6 +46,13 @@ axios.interceptors.response.use(
     if (err.message === "Network Error") {
       console.error("Network Error:", err);
     }
+    
+    // Global 401 Error Handling (Token Invalidated)
+    if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+      sessionStorage.clear();
+      window.location.href = "/admin/login";
+    }
+
     store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
     return Promise.reject(err);
   }
