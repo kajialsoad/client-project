@@ -2,9 +2,11 @@ const express = require("express");
 const router = express.Router();
 const AdminMiddleware = require("../middleware/admin.middleware");
 const controller = require("./staff.controller");
+// Rate limiter (defined in index.js)
+const { authRateLimit } = require("../../index");
 
-// Staff login — no auth required
-router.post("/login", controller.login);
+// Staff login — rate limited, no other auth required
+router.post("/login", authRateLimit, controller.login);
 
 // Real-time Staff Profile sync
 const StaffMiddleware = require("../middleware/staff.middleware");

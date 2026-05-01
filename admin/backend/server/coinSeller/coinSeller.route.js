@@ -2,25 +2,24 @@ const express = require("express");
 const route = express.Router();
 
 const checkAccessWithSecretKey = require("../../checkAccess");
+const AdminMiddleware = require("../middleware/admin.middleware");
+const requireAdmin = require("../middleware/requireAdmin.middleware");
 
 const CoinSellerController = require("./coinSeller.controller");
 
-route.post("/create", checkAccessWithSecretKey(), CoinSellerController.create);
+// ── Admin-panel routes: require JWT (AdminMiddleware) + Admin-only role ──────
+// These are called from the admin frontend panel
 
-route.patch("/coinByadmin", checkAccessWithSecretKey(), CoinSellerController.coinByadmin);
+route.post("/create",          AdminMiddleware, requireAdmin, checkAccessWithSecretKey(), CoinSellerController.create);
+route.patch("/coinByadmin",    AdminMiddleware, requireAdmin, checkAccessWithSecretKey(), CoinSellerController.coinByadmin);
+route.patch("/coinLessByAdmin",AdminMiddleware, requireAdmin, checkAccessWithSecretKey(), CoinSellerController.coinLessByAdmin);
+route.patch("/activeOrNot",    AdminMiddleware, requireAdmin, checkAccessWithSecretKey(), CoinSellerController.activeOrNot);
+route.patch("/editMobileNumber",AdminMiddleware, requireAdmin, checkAccessWithSecretKey(), CoinSellerController.editMobileNumber);
+route.get("/getAll",           AdminMiddleware, requireAdmin, checkAccessWithSecretKey(), CoinSellerController.getAll);
 
-route.patch("/coinLessByAdmin", checkAccessWithSecretKey(), CoinSellerController.coinLessByAdmin);
-
-route.patch("/activeOrNot", checkAccessWithSecretKey(), CoinSellerController.activeOrNot);
-
-route.patch("/editMobileNumber", checkAccessWithSecretKey(), CoinSellerController.editMobileNumber);
-
-route.get("/getAll", checkAccessWithSecretKey(), CoinSellerController.getAll);
-
+// ── Client-side routes (mobile app): secretKey only, no admin role needed ────
 route.patch("/coinByCoinSeller", checkAccessWithSecretKey(), CoinSellerController.coinByCoinSeller);
-
-route.get("/", checkAccessWithSecretKey(), CoinSellerController.index);
-
-route.get("/getCoinSellerUser", checkAccessWithSecretKey(), CoinSellerController.getCoinSellerUser);
+route.get("/",                   checkAccessWithSecretKey(), CoinSellerController.index);
+route.get("/getCoinSellerUser",  checkAccessWithSecretKey(), CoinSellerController.getCoinSellerUser);
 
 module.exports = route;

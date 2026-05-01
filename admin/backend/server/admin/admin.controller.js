@@ -208,9 +208,10 @@ exports.login = async (req, res) => {
         image: admin.image,
       };
 
-      const token = jwt.sign(payload, config.JWT_SECRET);
+      const token = jwt.sign(payload, config.JWT_SECRET, { expiresIn: "8h" });
 
       return res.status(200).json({ status: true, message: "Success!!", token });
+
     } else {
       return res.status(200).json({ status: false, message: "Purchase code is invalid!!" });
     }

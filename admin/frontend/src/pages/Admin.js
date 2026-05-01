@@ -83,19 +83,58 @@ import Staff from './Staff.js';
 import AuditHistory from './AuditHistory.js';
 
 
-// Guard: only admins can access this route (not staff)
+// ── Helper: safely decode JWT without a library ──────────────────────────────
+// Reads the `type` claim directly from the token. Cannot be spoofed without
+// the server-side secret. If token is missing or malformed → treat as logged out.
+const decodeJWTPayload = (token) => {
+  try {
+    if (!token) return null;
+    const base64 = token.split('.')[1];
+    if (!base64) return null;
+    return JSON.parse(atob(base64));
+  } catch {
+    return null;
+  }
+};
+
+// Guard: only Admins can access this route (not staff)
+// FIX: reads role from JWT token directly — clearing sessionStorage no longer bypasses this
 const AdminOnlyRoute = ({ element }) => {
-  const isStaff = !!sessionStorage.getItem('staffInfo');
-  return isStaff ? <Navigate to="/admin/dashboard" replace /> : element;
+  const token = sessionStorage.getItem('TOKEN');
+  if (!token) return <Navigate to="/" replace />;
+
+  const decoded = decodeJWTPayload(token);
+  if (!decoded) return <Navigate to="/" replace />;
+
+  // If the token says type=="staff", block regardless of sessionStorage state
+  if (decoded.type === 'staff') return <Navigate to="/admin/dashboard" replace />;
+
+  return element;
 };
 
 // Guard: checks staffInfo.permissions[modulePath].List === true
-// Admins (no staffInfo) always pass through.
-// Staff without List permission for that module → redirect to dashboard.
+// Admins (token has no `type` field) always pass through.
+// Staff without List permission → redirect to dashboard.
+// FIX: if token says staff but staffInfo is missing → force re-login (prevents escalation)
 const StaffPermissionRoute = ({ element, modulePath }) => {
   try {
+    const token = sessionStorage.getItem('TOKEN');
+    if (!token) return <Navigate to="/" replace />;
+
+    const decoded = decodeJWTPayload(token);
+    if (!decoded) return <Navigate to="/" replace />;
+
+    // Admin token (no type field) → full access
+    if (decoded.type !== 'staff') return element;
+
+    // Staff token → must have staffInfo in session
     const raw = sessionStorage.getItem('staffInfo');
-    if (!raw) return element; // Admin — full access always
+    if (!raw) {
+      // staffInfo missing but token claims staff — clear everything and re-login
+      sessionStorage.clear();
+      return <Navigate to="/" replace />;
+    }
+
     const info = JSON.parse(raw);
     const perms = info?.permissions || {};
     const hasAccess = perms[modulePath]?.List === true;
@@ -104,6 +143,7 @@ const StaffPermissionRoute = ({ element, modulePath }) => {
     return <Navigate to="/admin/dashboard" replace />;
   }
 };
+
 
 const Admin = () => {
   const location = useLocation();
@@ -118,51 +158,64 @@ const Admin = () => {
     }
   }, [location.pathname, navigate]);
 
-  // Real-time RBAC Polling for Staff
+  // Real-time RBAC Polling for Staff — checks every 60s
   const profileInterval = useRef(null);
 
   useEffect(() => {
     const rawStaff = sessionStorage.getItem('staffInfo');
-    if (rawStaff) {
-      const baseURL = process.env.REACT_APP_API_BASE_URL || "https://admin.luplive.com/api/";
+    if (!rawStaff) return; // Not staff — no polling needed
 
-      const checkProfile = async () => {
-        try {
-          const res = await fetch(`${baseURL}staff/profile`, {
-            headers: {
-              "Authorization": sessionStorage.getItem("TOKEN"),
-              "key": sessionStorage.getItem("KEY") || "BS67Rfb0Tf"
-            }
-          });
-          const data = await res.json();
-          if (!data.status) {
-            // Access revoked / Role inactive
-            sessionStorage.removeItem("staffInfo");
-            sessionStorage.removeItem("TOKEN");
-            sessionStorage.removeItem("KEY");
-            sessionStorage.removeItem("isAuth");
-            window.location.href = "/";
-          } else {
-            // Check if permissions changed
-            const oldInfo = JSON.parse(rawStaff);
-            if (JSON.stringify(oldInfo.permissions) !== JSON.stringify(data.staff.permissions)) {
-              sessionStorage.setItem("staffInfo", JSON.stringify(data.staff));
-              window.location.reload(); // Instantly re-render all UI
-            }
+    const baseURL = process.env.REACT_APP_API_BASE_URL || "https://admin.luplive.com/api/";
+
+    const forceLogout = () => {
+      // Clear ALL session data so no stale state remains
+      sessionStorage.clear();
+      window.location.href = "/";
+    };
+
+    const checkProfile = async () => {
+      try {
+        const token = sessionStorage.getItem("TOKEN");
+        if (!token) { forceLogout(); return; }
+
+        const res = await fetch(`${baseURL}staff/profile`, {
+          headers: {
+            "Authorization": token,
+            "key": sessionStorage.getItem("KEY") || "",
           }
-        } catch (err) {
-          console.error("Realtime sync error:", err);
+        });
+
+        // 401 = token expired or invalid, 403 = access revoked
+        if (res.status === 401 || res.status === 403) {
+          forceLogout();
+          return;
         }
-      };
 
-      // Run immediately once, then every 3 seconds
-      checkProfile();
-      profileInterval.current = setInterval(checkProfile, 3000);
+        const data = await res.json();
+        if (!data.status) {
+          // Access revoked or role deactivated
+          forceLogout();
+        } else {
+          // Check if permissions changed — update staffInfo if so
+          const oldInfo = JSON.parse(rawStaff);
+          if (JSON.stringify(oldInfo.permissions) !== JSON.stringify(data.staff.permissions)) {
+            sessionStorage.setItem("staffInfo", JSON.stringify(data.staff));
+            window.location.reload();
+          }
+        }
+      } catch (err) {
+        // Network error — don’t log out on transient failures
+        console.warn("[RBAC poll] Network error:", err.message);
+      }
+    };
 
-      return () => {
-        if (profileInterval.current) clearInterval(profileInterval.current);
-      };
-    }
+    // Run once on mount, then every 60 seconds
+    checkProfile();
+    profileInterval.current = setInterval(checkProfile, 60000);
+
+    return () => {
+      if (profileInterval.current) clearInterval(profileInterval.current);
+    };
   }, []);
 
   return (

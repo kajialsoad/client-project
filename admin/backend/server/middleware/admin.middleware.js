@@ -18,6 +18,9 @@ module.exports = async (req, res, next) => {
       if (!staff) {
         return res.status(401).json({ status: false, message: "Staff not found" });
       }
+      if (!staff.isActive) {
+        return res.status(401).json({ status: false, message: "Staff account is deactivated" });
+      }
       req.admin = staff; // Keep req.admin for backward compatibility
       req.isStaff = true;
       req.staff = staff;
@@ -32,7 +35,11 @@ module.exports = async (req, res, next) => {
     
     next();
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({ status: false, error });
+    // Do NOT leak raw error object — return a safe generic message
+    const message = error.name === "TokenExpiredError"
+      ? "Session expired. Please log in again."
+      : "Invalid or expired token.";
+    return res.status(401).json({ status: false, message });
   }
 };
+

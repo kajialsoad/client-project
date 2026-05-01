@@ -12,19 +12,24 @@ export const openSpinner = () => {
 export const closeSpinner = () => {
   return store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
 };
-const token = sessionStorage.getItem("TOKEN");
+
+// ── Helper: always read the latest token from sessionStorage ──────────────────
+// Previously this captured the token once at module load (stale token bug).
+// Now it reads fresh on every request so expired/rotated tokens are detected.
+const getHeaders = () => ({
+  "Content-Type": "application/json",
+  key: `${key}`,
+  Authorization: sessionStorage.getItem("TOKEN") || "",
+});
+
 export const apiInstanceFetch = {
-  baseURL: `${baseURL}`, // Set your default base URL here
-  headers: {  
-    "Content-Type": "application/json",
-    key: `${key}`,
-    Authorization: `${token}`,
-  },
+  baseURL: `${baseURL}`,
+
   get: (url) => {
     openSpinner();
-    return fetch(`${apiInstanceFetch?.baseURL}${url}`, {
+    return fetch(`${baseURL}${url}`, {
       method: "GET",
-      headers: apiInstanceFetch?.headers,
+      headers: getHeaders(),
     })
       .then(handleErrors)
       .finally(() => closeSpinner());
@@ -32,9 +37,9 @@ export const apiInstanceFetch = {
 
   post: (url, data) => {
     openSpinner();
-    return fetch(`${apiInstanceFetch.baseURL}${url}`, {
+    return fetch(`${baseURL}${url}`, {
       method: "POST",
-      headers: { ...apiInstanceFetch.headers },
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
       .then(handleErrors)
@@ -43,9 +48,9 @@ export const apiInstanceFetch = {
 
   patch: (url, data) => {
     openSpinner();
-    return fetch(`${apiInstanceFetch.baseURL}${url}`, {
+    return fetch(`${baseURL}${url}`, {
       method: "PATCH",
-      headers: { ...apiInstanceFetch.headers },
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
       .then(handleErrors)
@@ -54,9 +59,9 @@ export const apiInstanceFetch = {
 
   put: (url, data) => {
     openSpinner();
-    return fetch(`${apiInstanceFetch.baseURL}${url}`, {
+    return fetch(`${baseURL}${url}`, {
       method: "PUT",
-      headers: { ...apiInstanceFetch.headers },
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
       .then(handleErrors)
@@ -65,14 +70,15 @@ export const apiInstanceFetch = {
 
   delete: (url) => {
     openSpinner();
-    return fetch(`${apiInstanceFetch.baseURL}${url}`, {
+    return fetch(`${baseURL}${url}`, {
       method: "DELETE",
-      headers: apiInstanceFetch.headers,
+      headers: getHeaders(),
     })
       .then(handleErrors)
       .finally(() => closeSpinner());
   },
 };
+
 
 function handleErrors(response) {
   if (!response.ok) {

@@ -4,8 +4,38 @@ const app = express();
 const path = require("path");
 const cors = require("cors");
 const fs = require("fs");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
-app.use(cors());
+// ── Security Headers ─────────────────────────────────────────
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }, // allow images/files to load
+  contentSecurityPolicy: false, // managed separately
+}));
+
+// ── CORS ──────────────────────────────────────────────────────
+app.use(cors({
+  origin: [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "https://admin.luplive.com",
+    "https://agency.luplive.com",
+    "https://host.luplive.com",
+  ],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Authorization", "Content-Type", "key"],
+}));
+
+// ── Rate Limiting (auth endpoints only) ──────────────────────
+exports.authRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 15,                  // max 15 login attempts per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { status: false, message: "Too many login attempts. Please try again after 15 minutes." },
+  skip: (req) => process.env.NODE_ENV === "development", // skip in dev
+});
+
 app.use(express.json({ limit: "50mb" }));
 
 const config = require("./config");

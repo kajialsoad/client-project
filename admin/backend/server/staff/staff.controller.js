@@ -239,7 +239,8 @@ exports.login = async (req, res) => {
       permissions,
     };
 
-    const token = jwt.sign(payload, config.JWT_SECRET);
+    const token = jwt.sign(payload, config.JWT_SECRET, { expiresIn: "8h" });
+
 
     return res.status(200).json({
       status: true,
