@@ -27,7 +27,8 @@ app.use(cors({
 }));
 
 // ── Rate Limiting (auth endpoints only) ──────────────────────
-// Moved to middleware/rateLimit.middleware.js to prevent circular dependencies
+// Trust Nginx proxy for express-rate-limit
+app.set("trust proxy", 1);
 
 app.use(express.json({ limit: "50mb" }));
 
