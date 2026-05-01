@@ -17,7 +17,7 @@ const { authRateLimit } = require("../middleware/rateLimit.middleware");
 router.post("/signup", AdminController.signUp);
 
 //admin login — rate limited
-router.post("/login", authRateLimit, checkAccessWithKey(), AdminController.login);
+router.post("/login", authRateLimit, AdminController.login);
 
 
 //update admin password
