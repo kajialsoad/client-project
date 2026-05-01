@@ -5,7 +5,13 @@ const Staff = require("./server/staff/staff.model");
 
 module.exports = () => {
   return async (req, res, next) => {
-    // 1. Try JWT Authentication first (for Admin/Staff frontend)
+    // 1. Try static API key first (for Mobile App / External clients)
+    const incomingKey = req.headers.key || req.body.key || req.query.key;
+    if (incomingKey && incomingKey === config.secretKey) {
+      return next();
+    }
+
+    // 2. Try JWT Authentication (for Admin/Staff frontend)
     const Authorization = req.get("Authorization");
     if (Authorization) {
       try {
@@ -25,19 +31,10 @@ module.exports = () => {
           return next(); // Valid JWT, allow access
         }
       } catch (err) {
-        // Ignore JWT error, fall through to check API key
-      }
-    }
-
-    // 2. Fallback to static API key (for Mobile App / External clients)
-    const token = req.headers.key || req.body.key || req.query.key;
-    if (token) {
-      if (token == config.secretKey) {
-        return next();
+        // Ignore JWT error, fall through to final failure
       }
     }
     
     return res.status(401).json({ status: false, error: "Unauthorized Access" });
   };
 };
-
