@@ -94,25 +94,22 @@ public class MusicAdapter extends RecyclerView.Adapter<MusicAdapter.MusicViewHol
             }
 
             btnAddRemove.setOnClickListener(v -> {
-                handleMusicClick(music, position);
+                int pos = getAdapterPosition();
+                if (pos != RecyclerView.NO_ID) handleMusicClick(music, pos);
             });
 
             itemView.setOnClickListener(v -> {
-                handleMusicClick(music, position);
+                int pos = getAdapterPosition();
+                if (pos != RecyclerView.NO_ID) handleMusicClick(music, pos);
             });
         }
         
-        private void handleMusicClick(MusicModel music, int position) {
-            if (!music.isAdded()) {
-                // Turn off all other musics
-                for (MusicModel m : musicListFull) {
-                    m.setAdded(false);
-                }
-            }
+        private void handleMusicClick(MusicModel music, int adapterPosition) {
             if (listener != null) {
-                listener.onMusicClick(music, position);
+                listener.onMusicClick(music, adapterPosition);
             }
-            notifyDataSetChanged();
+            // ✅ Only notify the clicked item - do NOT reset other items
+            notifyItemChanged(adapterPosition);
         }
     }
 }

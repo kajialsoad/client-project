@@ -1,0 +1,189 @@
+═══════════════════════════════════════════════════════════
+🚨 BLOCK ADMIRE ACCOUNT - DIRECT MONGODB COMMANDS
+═══════════════════════════════════════════════════════════
+
+STEP 1: Connect to MongoDB
+---------------------------
+mongosh "mongodb://admin:dbadmin123@72.61.242.35:27017/luplive?authSource=admin"
+
+Or use MongoDB Compass with this connection string:
+mongodb://admin:dbadmin123@72.61.242.35:27017/luplive?authSource=admin
+
+
+STEP 2: Switch to Database
+---------------------------
+use luplive
+
+
+STEP 3: Investigate ADMIRE First
+---------------------------------
+
+// View ADMIRE user details
+db.users.findOne({ uniqueId: 10000 }, { 
+  name: 1, 
+  uniqueId: 1, 
+  diamond: 1, 
+  rCoin: 1, 
+  isCoinSeller: 1, 
+  isBlock: 1,
+  ip: 1,
+  createdAt: 1 
+})
+
+// View ADMIRE coin seller record
+db.coinsellers.findOne({ uniqueId: 10000 })
+
+// Count ADMIRE transactions
+db.wallets.countDocuments({ userId: ObjectId("USER_ID_HERE") })
+
+
+STEP 4: BLOCK ADMIRE ACCOUNT (COPY ALL COMMANDS TOGETHER)
+----------------------------------------------------------
+
+// 1. Get ADMIRE's user ID first
+var admireUser = db.users.findOne({ uniqueId: 10000 });
+var admireUserId = admireUser._id;
+print("ADMIRE User ID: " + admireUserId);
+
+// 2. Get coin seller record
+var admireCS = db.coinsellers.findOne({ uniqueId: 10000 });
+var admireCoinSellerId = admireCS ? admireCS._id : null;
+print("ADMIRE Coin Seller ID: " + admireCoinSellerId);
+
+// 3. Delete coin seller record
+var deletedCS = db.coinsellers.deleteOne({ uniqueId: 10000 });
+print("✅ Coin seller deleted: " + deletedCS.deletedCount);
+
+// 4. Delete coin seller history
+var deletedHistory = db.coinsellerhistories.deleteMany({ 
+  coinSeller: admireCoinSellerId 
+});
+print("✅ History deleted: " + deletedHistory.deletedCount);
+
+// 5. Delete wallet transactions
+var deletedWallet = db.wallets.deleteMany({ 
+  userId: admireUserId 
+});
+print("✅ Wallet transactions deleted: " + deletedWallet.deletedCount);
+
+// 6. Reset user balance and block account
+var updatedUser = db.users.updateOne(
+  { uniqueId: 10000 },
+  { 
+    $set: { 
+      diamond: 0,
+      rCoin: 0,
+      isCoinSeller: false,
+      isBlock: true,
+      purchasedCoin: 0,
+      spentCoin: 0,
+      currentCoin: 0
+    } 
+  }
+);
+print("✅ User updated: " + updatedUser.modifiedCount);
+
+
+STEP 5: VERIFY ADMIRE IS BLOCKED
+---------------------------------
+
+// Check user status
+db.users.findOne({ uniqueId: 10000 }, { 
+  name: 1, 
+  uniqueId: 1, 
+  diamond: 1, 
+  rCoin: 1, 
+  isCoinSeller: 1, 
+  isBlock: 1 
+})
+
+// Should show:
+// - diamond: 0
+// - rCoin: 0
+// - isCoinSeller: false
+// - isBlock: true
+
+// Check coin seller record (should be null)
+db.coinsellers.findOne({ uniqueId: 10000 })
+
+// Check remaining coin sellers
+db.coinsellers.find().pretty()
+
+
+STEP 6: CHECK OTHER COIN SELLERS
+---------------------------------
+
+// List all remaining coin sellers
+db.coinsellers.aggregate([
+  {
+    $lookup: {
+      from: "users",
+      localField: "user",
+      foreignField: "_id",
+      as: "userDetails"
+    }
+  },
+  { $unwind: "$userDetails" },
+  {
+    $project: {
+      uniqueId: 1,
+      coin: 1,
+      spendCoin: 1,
+      isActive: 1,
+      "userDetails.name": 1,
+      "userDetails.uniqueId": 1,
+      "userDetails.diamond": 1,
+      "userDetails.rCoin": 1
+    }
+  }
+])
+
+
+═══════════════════════════════════════════════════════════
+✅ EXPECTED RESULTS AFTER BLOCKING
+═══════════════════════════════════════════════════════════
+
+ADMIRE Account:
+- Coin seller record: DELETED ✅
+- User diamond: 0 ✅
+- User rCoin: 0 ✅
+- isCoinSeller: false ✅
+- isBlock: true ✅
+- Wallet transactions: DELETED ✅
+- Coin seller history: DELETED ✅
+
+Remaining Coin Sellers:
+- Young Leah (uniqueId: 1999) - if legitimate, can keep
+
+
+═══════════════════════════════════════════════════════════
+📋 ALTERNATIVE: ONE-LINE COMMAND (DANGEROUS!)
+═══════════════════════════════════════════════════════════
+
+// ⚠️  USE WITH CAUTION - This does everything at once
+
+var admireUser = db.users.findOne({ uniqueId: 10000 }); var admireUserId = admireUser._id; var admireCS = db.coinsellers.findOne({ uniqueId: 10000 }); var admireCoinSellerId = admireCS ? admireCS._id : null; db.coinsellers.deleteOne({ uniqueId: 10000 }); db.coinsellerhistories.deleteMany({ coinSeller: admireCoinSellerId }); db.wallets.deleteMany({ userId: admireUserId }); db.users.updateOne({ uniqueId: 10000 }, { $set: { diamond: 0, rCoin: 0, isCoinSeller: false, isBlock: true, purchasedCoin: 0, spentCoin: 0, currentCoin: 0 } }); print("✅ ADMIRE blocked!");
+
+
+═══════════════════════════════════════════════════════════
+🔄 ROLLBACK (If needed)
+═══════════════════════════════════════════════════════════
+
+// Unblock ADMIRE (only if you made a mistake)
+db.users.updateOne(
+  { uniqueId: 10000 },
+  { $set: { isBlock: false } }
+)
+
+
+═══════════════════════════════════════════════════════════
+📝 NOTES
+═══════════════════════════════════════════════════════════
+
+1. Make a backup before running these commands
+2. Run commands one by one to see results
+3. Verify after each step
+4. Keep Young Leah if legitimate (9000 coins is reasonable)
+5. Monitor for new suspicious coin sellers
+
+═══════════════════════════════════════════════════════════

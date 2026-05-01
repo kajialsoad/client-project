@@ -33,7 +33,7 @@ public class AddedMusicAdapter extends RecyclerView.Adapter<AddedMusicAdapter.Mu
     }
 
     public void setAddedMusicList(List<MusicModel> list) {
-        this.addedMusicList = list;
+        this.addedMusicList = new ArrayList<>(list);
         notifyDataSetChanged();
     }
 
@@ -50,16 +50,47 @@ public class AddedMusicAdapter extends RecyclerView.Adapter<AddedMusicAdapter.Mu
             addedMusicList.remove(position);
             notifyItemRemoved(position);
         }
+        // If removed song was playing, clear state
+        if (music.getId().equals(currentPlayingMusicId)) {
+            currentPlayingMusicId = "";
+            isPaused = false;
+        }
     }
 
+    /**
+     * Call this when a new song starts playing.
+     * Previous song icon will switch to play, new song shows pause.
+     */
     public void setCurrentPlayingMusic(String musicId) {
         this.currentPlayingMusicId = musicId;
         this.isPaused = false;
         notifyDataSetChanged();
     }
-    
+
+    /**
+     * Call this when music is paused or resumed.
+     */
     public void setMusicPaused(boolean paused) {
         this.isPaused = paused;
+        notifyDataSetChanged();
+    }
+
+    /**
+     * Call this when music finishes naturally (completion listener).
+     */
+    public void onMusicCompleted() {
+        this.currentPlayingMusicId = "";
+        this.isPaused = false;
+        notifyDataSetChanged();
+    }
+
+    /**
+     * Sync adapter state with activity's current music state.
+     * Call this every time dialog is opened to restore correct icons.
+     */
+    public void syncPlayingState(String playingMusicId, boolean musicPaused) {
+        this.currentPlayingMusicId = playingMusicId == null ? "" : playingMusicId;
+        this.isPaused = musicPaused;
         notifyDataSetChanged();
     }
 
@@ -98,22 +129,30 @@ public class AddedMusicAdapter extends RecyclerView.Adapter<AddedMusicAdapter.Mu
             tvMusicName.setText(music.getName());
             tvMusicDuration.setText(music.getDuration());
 
-            // Set play/pause icon based on playing status
-            if (music.getId().equals(currentPlayingMusicId) && !isPaused) {
-                btnPlay.setImageResource(R.drawable.ic_pause);
+            // ✅ Set play/pause icon correctly:
+            // - If this song is currently playing (not paused) → show PAUSE icon
+            // - Otherwise → show PLAY icon
+            boolean isThisSongPlaying = music.getId().equals(currentPlayingMusicId) && !isPaused;
+            btnPlay.setImageResource(isThisSongPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+
+            // ✅ Highlight currently playing/paused song
+            if (music.getId().equals(currentPlayingMusicId)) {
+                tvMusicName.setAlpha(1.0f);
+                tvMusicDuration.setAlpha(1.0f);
             } else {
-                btnPlay.setImageResource(R.drawable.ic_play);
+                tvMusicName.setAlpha(0.7f);
+                tvMusicDuration.setAlpha(0.5f);
             }
 
             btnPlay.setOnClickListener(v -> {
                 if (listener != null) {
-                    listener.onPlayClick(music, position);
+                    listener.onPlayClick(music, getAdapterPosition());
                 }
             });
 
             btnRemove.setOnClickListener(v -> {
                 if (listener != null) {
-                    listener.onRemoveClick(music, position);
+                    listener.onRemoveClick(music, getAdapterPosition());
                 }
             });
         }

@@ -1,0 +1,65 @@
+═══════════════════════════════════════════════════════════
+🚨 QUICK REFERENCE: BLOCK ADMIRE IN 30 SECONDS
+═══════════════════════════════════════════════════════════
+
+CONNECTION STRING:
+mongodb://admin:dbadmin123@72.61.242.35:27017/luplive?authSource=admin
+
+═══════════════════════════════════════════════════════════
+COPY THIS ENTIRE BLOCK AND PASTE IN MONGODB SHELL:
+═══════════════════════════════════════════════════════════
+
+use luplive
+
+var admireUser = db.users.findOne({ uniqueId: 10000 });
+var admireUserId = admireUser._id;
+var admireCS = db.coinsellers.findOne({ uniqueId: 10000 });
+var admireCoinSellerId = admireCS ? admireCS._id : null;
+
+print("=== BLOCKING ADMIRE ===");
+
+db.coinsellers.deleteOne({ uniqueId: 10000 });
+print("✅ Coin seller deleted");
+
+db.coinsellerhistories.deleteMany({ coinSeller: admireCoinSellerId });
+print("✅ History deleted");
+
+db.wallets.deleteMany({ userId: admireUserId });
+print("✅ Transactions deleted");
+
+db.users.updateOne(
+  { uniqueId: 10000 },
+  { $set: { 
+    diamond: 0,
+    rCoin: 0,
+    isCoinSeller: false,
+    isBlock: true,
+    purchasedCoin: 0,
+    spentCoin: 0
+  }}
+);
+print("✅ User blocked");
+
+print("\n🎉 ADMIRE BLOCKED SUCCESSFULLY!");
+
+═══════════════════════════════════════════════════════════
+VERIFY (COPY AND PASTE):
+═══════════════════════════════════════════════════════════
+
+db.users.findOne({ uniqueId: 10000 }, { name: 1, diamond: 1, rCoin: 1, isBlock: 1, isCoinSeller: 1 })
+
+db.coinsellers.findOne({ uniqueId: 10000 })
+
+db.coinsellers.countDocuments()
+
+═══════════════════════════════════════════════════════════
+EXPECTED RESULTS:
+═══════════════════════════════════════════════════════════
+✅ diamond: 0
+✅ rCoin: 0
+✅ isBlock: true
+✅ isCoinSeller: false
+✅ Coin seller record: null
+✅ Total coin sellers: 1 (only Young Leah)
+
+═══════════════════════════════════════════════════════════

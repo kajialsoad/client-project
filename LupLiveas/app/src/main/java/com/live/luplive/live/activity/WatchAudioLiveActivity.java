@@ -173,6 +173,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private String currentPlayingMusicId = "";
     private String currentPlayingMusicName = "";
     private boolean isMusicPaused = false;
+    // ✅ Reference to open music dialog adapter for icon sync
+    private AddedMusicAdapter activeMusicAdapter = null;
 
     private boolean hostExists;
     AudioRoomHandler audioRoomHandler = new AudioRoomHandler() {
@@ -2601,7 +2603,20 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     @Override
     public void onAudioMixingStateChanged(int state, int reason) {
-
+        // state 710 = AUDIO_MIXING_STATE_STOPPED (finished naturally)
+        // state 713 = AUDIO_MIXING_STATE_FAILED
+        Log.d(TAG, "onAudioMixingStateChanged: state=" + state + " reason=" + reason);
+        if (state == 710 || state == 713) {
+            runOnUiThread(() -> {
+                currentPlayingMusicId = "";
+                currentPlayingMusicName = "";
+                isMusicPaused = false;
+                // ✅ Update dialog icon if it is currently open
+                if (activeMusicAdapter != null) {
+                    activeMusicAdapter.onMusicCompleted();
+                }
+            });
+        }
     }
 
     @Override
@@ -2688,59 +2703,51 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     }
 
     private void showMusicPlayerDialog() {
-        // Check if current user is room creator
-        boolean isRoomCreator = host.getLiveUserId() != null && 
-                               host.getLiveUserId().equals(sessionManager.getUser().getId());
-        
+        boolean isRoomCreator = host.getLiveUserId() != null &&
+                host.getLiveUserId().equals(sessionManager.getUser().getId());
+
         Dialog dialog = new Dialog(this);
         dialog.setContentView(R.layout.dialog_music_player);
-        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, 
-                                      ViewGroup.LayoutParams.WRAP_CONTENT);
+        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        
+
         RecyclerView rvAddedMusicList = dialog.findViewById(R.id.rvAddedMusicList);
         TextView btnAddMusic = dialog.findViewById(R.id.btnAddMusic);
         ImageView btnBack = dialog.findViewById(R.id.btnBack);
         TextView tvEmptyMessage = dialog.findViewById(R.id.tvEmptyMessage);
-        
-        // Hide Add button if not room creator
+
         if (!isRoomCreator) {
             btnAddMusic.setVisibility(View.GONE);
         }
-        
-        // Setup adapter for added music
+
         final AddedMusicAdapter[] adapterHolder = new AddedMusicAdapter[1];
         adapterHolder[0] = new AddedMusicAdapter(new AddedMusicAdapter.OnMusicActionListener() {
             @Override
             public void onPlayClick(MusicModel music, int position) {
-                // Only room creator can play music
                 if (!isRoomCreator) {
                     Toast.makeText(WatchAudioLiveActivity.this, "Only room creator can play music", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                // Snapshot state BEFORE calling playMusic (which toggles it)
-                boolean wasPlaying = !isMusicPaused && currentPlayingMusicId.equals(music.getId());
-                boolean wasPaused = isMusicPaused && currentPlayingMusicId.equals(music.getId());
-                playMusic(music);
+                // ✅ Snapshot state BEFORE playMusic() changes it
+                boolean wasPaused  = isMusicPaused && currentPlayingMusicId.equals(music.getId());
+                boolean wasPlaying = !isMusicPaused && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId());
+
+                playMusic(music); // ← this changes isMusicPaused & currentPlayingMusicId
+
                 if (adapterHolder[0] != null) {
                     if (wasPaused) {
-                        // Was paused -> now resumed -> show pause icon
-                        adapterHolder[0].setMusicPaused(false);
-                        adapterHolder[0].setCurrentPlayingMusic(music.getId());
+                        adapterHolder[0].syncPlayingState(currentPlayingMusicId, false);
                     } else if (wasPlaying) {
-                        // Was playing -> now paused -> show play icon
-                        adapterHolder[0].setMusicPaused(true);
+                        adapterHolder[0].syncPlayingState(currentPlayingMusicId, true);
                     } else {
-                        // New music started
-                        adapterHolder[0].setCurrentPlayingMusic(music.getId());
-                        adapterHolder[0].setMusicPaused(false);
+                        adapterHolder[0].syncPlayingState(currentPlayingMusicId, false);
                     }
                 }
             }
-            
+
             @Override
             public void onRemoveClick(MusicModel music, int position) {
-                // Only room creator can remove music
                 if (!isRoomCreator) {
                     Toast.makeText(WatchAudioLiveActivity.this, "Only room creator can remove music", Toast.LENGTH_SHORT).show();
                     return;
@@ -2749,29 +2756,27 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 if (adapterHolder[0] != null) {
                     adapterHolder[0].removeMusic(music);
                 }
-                
-                // Stop music if currently playing
                 if (music.getId().equals(currentPlayingMusicId)) {
                     stopMusic();
                 }
-                
-                // Show/hide empty message
                 if (addedMusicList.isEmpty()) {
                     tvEmptyMessage.setVisibility(View.VISIBLE);
                     rvAddedMusicList.setVisibility(View.GONE);
                 }
-                
                 Toast.makeText(WatchAudioLiveActivity.this, "Music removed", Toast.LENGTH_SHORT).show();
             }
         });
-        
+
         AddedMusicAdapter addedAdapter = adapterHolder[0];
-        
+        activeMusicAdapter = addedAdapter; // ✅ keep reference for callback icon updates
+
         rvAddedMusicList.setLayoutManager(new LinearLayoutManager(this));
         rvAddedMusicList.setAdapter(addedAdapter);
         addedAdapter.setAddedMusicList(addedMusicList);
-        
-        // Show/hide empty message
+
+        // ✅ Restore correct play/pause icon immediately when dialog opens
+        addedAdapter.syncPlayingState(currentPlayingMusicId, isMusicPaused);
+
         if (addedMusicList.isEmpty()) {
             tvEmptyMessage.setVisibility(View.VISIBLE);
             rvAddedMusicList.setVisibility(View.GONE);
@@ -2779,16 +2784,19 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             tvEmptyMessage.setVisibility(View.GONE);
             rvAddedMusicList.setVisibility(View.VISIBLE);
         }
-        
-        // Add music button click
+
         btnAddMusic.setOnClickListener(v -> {
             dialog.dismiss();
             showAddMusicDialog(addedAdapter, tvEmptyMessage, rvAddedMusicList);
         });
-        
-        // Back button click
-        btnBack.setOnClickListener(v -> dialog.dismiss());
-        
+
+        btnBack.setOnClickListener(v -> {
+            activeMusicAdapter = null;
+            dialog.dismiss();
+        });
+
+        dialog.setOnDismissListener(d -> activeMusicAdapter = null);
+
         dialog.show();
     }
     
@@ -2883,62 +2891,64 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     
     private void playMusic(MusicModel music) {
         try {
-            // Check if same music is paused - resume it
+            // ✅ Resume if same song was paused
             if (isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
                 isMusicPaused = false;
-                if (rtcEngine() != null) {
-                    rtcEngine().resumeAudioMixing();
-                }
+                if (rtcEngine() != null) rtcEngine().resumeAudioMixing();
                 Log.d(TAG, "playMusic: Resumed -> " + music.getName());
                 Toast.makeText(this, "Resumed: " + music.getName(), Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // Check if same music is playing - pause it
+            // ✅ Pause if same song is currently playing
             if (!isMusicPaused && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId())) {
                 isMusicPaused = true;
-                if (rtcEngine() != null) {
-                    rtcEngine().pauseAudioMixing();
-                }
+                if (rtcEngine() != null) rtcEngine().pauseAudioMixing();
                 Log.d(TAG, "playMusic: Paused -> " + music.getName());
                 Toast.makeText(this, "Paused: " + music.getName(), Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // Stop any different music currently playing or paused
+            // ✅ Stop any different song (clean up both Agora and MediaPlayer)
             if (!currentPlayingMusicId.isEmpty()) {
                 if (mediaPlayer != null) {
-                    if (mediaPlayer.isPlaying()) mediaPlayer.stop();
-                    mediaPlayer.release();
+                    try { if (mediaPlayer.isPlaying()) mediaPlayer.stop(); } catch (Exception ignored) {}
+                    try { mediaPlayer.release(); } catch (Exception ignored) {}
                     mediaPlayer = null;
                 }
                 if (rtcEngine() != null) rtcEngine().stopAudioMixing();
             }
 
-            // Play new music using Agora audio mixing
+            // ✅ Set state immediately so UI can update
             currentPlayingMusicId = music.getId();
             currentPlayingMusicName = music.getName();
             isMusicPaused = false;
 
-            if (rtcEngine() != null) {
-                int result = rtcEngine().startAudioMixing(music.getPath(), false, -1, 1);
-                Log.d(TAG, "playMusic: startAudioMixing result=" + result + " path=" + music.getPath());
-                if (result != 0) {
-                    Toast.makeText(this, "Music error code: " + result, Toast.LENGTH_SHORT).show();
-                    currentPlayingMusicId = "";
-                    isMusicPaused = false;
+            // ✅ Delay startAudioMixing so Agora fully releases previous session
+            //    Without this delay, the second song starts but produces no sound
+            final String musicId = music.getId();
+            final String musicPath = music.getPath();
+            final String musicName = music.getName();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (!currentPlayingMusicId.equals(musicId)) {
+                    Log.d(TAG, "playMusic: skip delayed start, song changed");
                     return;
                 }
-            } else {
-                Log.e(TAG, "playMusic: rtcEngine is null!");
-                Toast.makeText(this, "Audio engine not ready", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Toast.makeText(this, "Playing: " + music.getName(), Toast.LENGTH_SHORT).show();
-
-            // Emit socket event
-            emitMusicUpdate(music);
+                if (rtcEngine() == null) {
+                    Log.e(TAG, "playMusic: rtcEngine null in delayed start");
+                    return;
+                }
+                int result = rtcEngine().startAudioMixing(musicPath, false, -1, 1);
+                Log.d(TAG, "playMusic: startAudioMixing result=" + result + " path=" + musicPath);
+                if (result != 0) {
+                    runOnUiThread(() -> Toast.makeText(this, "Music error: " + result, Toast.LENGTH_SHORT).show());
+                    currentPlayingMusicId = "";
+                    isMusicPaused = false;
+                } else {
+                    runOnUiThread(() -> Toast.makeText(this, "Playing: " + musicName, Toast.LENGTH_SHORT).show());
+                    emitMusicUpdate(music);
+                }
+            }, 300);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -2946,6 +2956,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             Toast.makeText(this, "Error playing music: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
+
     
     private void stopMusic() {
         try {
