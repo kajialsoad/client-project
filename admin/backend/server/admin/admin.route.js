@@ -9,8 +9,9 @@ const AdminController = require("./admin.controller");
 
 const AdminMiddleware = require("../middleware/admin.middleware");
 const checkAccessWithKey = require("../../checkAccess");
-// Rate limiter (defined in index.js)
-const { authRateLimit } = require("../../index");
+// Rate limiter
+const { authRateLimit } = require("../middleware/rateLimit.middleware");
+
 
 //create admin (only allowed once)
 router.post("/signup", AdminController.signUp);
