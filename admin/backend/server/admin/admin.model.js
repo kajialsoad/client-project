@@ -9,6 +9,7 @@ const adminSchema = new Schema(
     password: String,
     image: { type: String, default: null },
     purchaseCode: { type: String, default: null },
+    passwordChangedAt: Date,
   },
   {
     timestamps: true,

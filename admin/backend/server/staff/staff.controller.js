@@ -133,6 +133,7 @@ exports.update = async (req, res) => {
     // Only update password if provided (triggers pre-save hash)
     if (password && password.trim()) {
       staff.password = password.trim();
+      staff.passwordChangedAt = new Date(Date.now() - 1000);
       staff.markModified("password");
     } else {
       // Skip hashing if password not changed

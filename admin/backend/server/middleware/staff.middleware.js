@@ -21,6 +21,10 @@ module.exports = async (req, res, next) => {
       return res.status(401).json({ status: false, message: "Staff account is inactive or not found" });
     }
 
+    if (staff.passwordChangedAt && decoded.iat && decoded.iat * 1000 < staff.passwordChangedAt.getTime()) {
+      return res.status(401).json({ status: false, message: "Password was changed. Please log in again." });
+    }
+
     req.staff = staff;
     req.permissions = staff.role?.permissions ? Object.fromEntries(staff.role.permissions) : {};
     next();

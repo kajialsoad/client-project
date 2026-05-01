@@ -28,6 +28,7 @@ const staffSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    passwordChangedAt: Date,
   },
   {
     timestamps: true,

@@ -310,7 +310,7 @@ exports.updatePassword = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(newPass, 10);
-    const updateResult = await Admin.updateOne({ _id: req.admin._id }, { $set: { password: hashedPassword } });
+    const updateResult = await Admin.updateOne({ _id: req.admin._id }, { $set: { password: hashedPassword, passwordChangedAt: new Date(Date.now() - 1000) } });
 
     if (updateResult.modifiedCount === 0) {
       return res.status(400).json({
@@ -463,7 +463,7 @@ exports.setPassword = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(newPass, 10);
 
-    const updated = await Admin.updateOne({ _id: req.params.adminId }, { $set: { password: hashedPassword } });
+    const updated = await Admin.updateOne({ _id: req.params.adminId }, { $set: { password: hashedPassword, passwordChangedAt: new Date(Date.now() - 1000) } });
 
     if (updated.modifiedCount === 0) {
       return res.status(400).json({

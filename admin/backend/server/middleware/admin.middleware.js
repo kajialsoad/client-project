@@ -21,6 +21,9 @@ module.exports = async (req, res, next) => {
       if (!staff.isActive) {
         return res.status(401).json({ status: false, message: "Staff account is deactivated" });
       }
+      if (staff.passwordChangedAt && decodeToken.iat && decodeToken.iat * 1000 < staff.passwordChangedAt.getTime()) {
+        return res.status(401).json({ status: false, message: "Password was changed. Please log in again." });
+      }
       req.admin = staff; // Keep req.admin for backward compatibility
       req.isStaff = true;
       req.staff = staff;
@@ -28,6 +31,9 @@ module.exports = async (req, res, next) => {
       const admin = await Admin.findById(decodeToken._id);
       if (!admin) {
         return res.status(401).json({ status: false, message: "Admin not found" });
+      }
+      if (admin.passwordChangedAt && decodeToken.iat && decodeToken.iat * 1000 < admin.passwordChangedAt.getTime()) {
+        return res.status(401).json({ status: false, message: "Password was changed. Please log in again." });
       }
       req.admin = admin;
       req.isStaff = false;
