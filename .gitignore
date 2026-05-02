@@ -80,3 +80,7 @@ admin/backend/reset_user_coins.js
 admin/backend/reset_all_users_rcoin.js
 admin/backend/check_total_diamonds.js
 admin/backend/set_all_diamonds_150.js
+
+# Security Investigation Reports (Contains sensitive information)
+SECURITY_INVESTIGATION_REPORT.md
+SECURITY_REPORT_BANGLA.md

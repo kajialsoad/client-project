@@ -1,4 +1,4 @@
-const { Client } = require('ssh2');
+const { Client } = require('ssh3');
 const conn = new Client();
 const crypto = require('crypto');
 

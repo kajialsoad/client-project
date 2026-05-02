@@ -5,6 +5,7 @@ public class MusicModel {
     private String name;
     private String path;
     private String duration;
+    private long durationMs; // ✅ Authoritative duration in milliseconds
     private boolean isAdded;
 
     public MusicModel(String id, String name, String path, String duration) {
@@ -12,6 +13,16 @@ public class MusicModel {
         this.name = name;
         this.path = path;
         this.duration = duration;
+        this.durationMs = 0; // Will be set from metadata
+        this.isAdded = false;
+    }
+
+    public MusicModel(String id, String name, String path, String duration, long durationMs) {
+        this.id = id;
+        this.name = name;
+        this.path = path;
+        this.duration = duration;
+        this.durationMs = durationMs;
         this.isAdded = false;
     }
 
@@ -45,6 +56,14 @@ public class MusicModel {
 
     public void setDuration(String duration) {
         this.duration = duration;
+    }
+
+    public long getDurationMs() {
+        return durationMs;
+    }
+
+    public void setDurationMs(long durationMs) {
+        this.durationMs = durationMs;
     }
 
     public boolean isAdded() {

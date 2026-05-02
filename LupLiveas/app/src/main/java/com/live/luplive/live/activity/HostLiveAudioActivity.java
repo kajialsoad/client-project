@@ -12,9 +12,12 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
+import android.content.SharedPreferences;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -155,6 +158,7 @@ import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
+import com.live.luplive.live.bottomsheet.AudioMixerBottomSheet;
 
 public class HostLiveAudioActivity extends AgoraBaseActivity {
 
@@ -304,40 +308,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         @Override
         public void onRoomDeleted(Object[] args) {
-            // ✅ NEW: Handle room_deleted event
             runOnUiThread(() -> {
-                Log.d(TAG, "onRoomDeleted: Room has been deleted");
-                Toast.makeText(HostLiveAudioActivity.this, 
-                    "Room has been deleted", Toast.LENGTH_SHORT).show();
-                
-                // Clear session data
-                sessionManager.setIsAudioRoomExit(true);
-                sessionManager.saveLiveUserForBackground(null);
-                sessionManager.saveBooleanValue("isHostKeep", false);
-                
-                // Leave channel
-                if (rtcEngine() != null) {
-                    rtcEngine().leaveChannel();
-                }
-                
-                finish();
+                Log.d(TAG, "onRoomDeleted: Room deleted event received, but finish() is disabled for testing.");
+                Toast.makeText(HostLiveAudioActivity.this, "DEBUG: Room Deleted Event Received", Toast.LENGTH_SHORT).show();
             });
         }
 
         @Override
         public void onRoomForceClose(Object[] args) {
-            // ✅ NEW: Handle room_force_close event
             runOnUiThread(() -> {
-                Log.d(TAG, "onRoomForceClose: Room has been force closed");
-                Toast.makeText(HostLiveAudioActivity.this, 
-                    "Room has been closed by the host", Toast.LENGTH_SHORT).show();
-                
-                // Leave channel
-                if (rtcEngine() != null) {
-                    rtcEngine().leaveChannel();
-                }
-                
-                finish();
+                Log.d(TAG, "onRoomForceClose: Force close event received, but finish() is disabled for testing.");
+                Toast.makeText(HostLiveAudioActivity.this, "DEBUG: Force Close Event Received", Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -389,16 +370,20 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         @Override
         public void onComment(Object[] args) {
-            if (args[0] != null) {
+            if (args != null && args.length > 0 && args[0] != null) {
                 Log.d(TAG, "onComment: " + args[0].toString());
                 runOnUiThread(() -> {
-                    String data = args[0].toString();
-                    if (!data.isEmpty()) {
-                        LiveStramComment liveStramComment = new Gson().fromJson(data.toString(), LiveStramComment.class);
-                        if (liveStramComment != null) {
-                            viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
-                            scrollAdapterLogic();
+                    try {
+                        String data = args[0].toString();
+                        if (!data.isEmpty() && data.startsWith("{")) {
+                            LiveStramComment liveStramComment = new Gson().fromJson(data, LiveStramComment.class);
+                            if (liveStramComment != null) {
+                                viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
+                                scrollAdapterLogic();
+                            }
                         }
+                    } catch (Exception e) {
+                        Log.e(TAG, "onComment error: " + e.getMessage());
                     }
                 });
             }
@@ -407,62 +392,44 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         @Override
         public void onGift(Object[] args) {
-
             runOnUiThread(() -> {
-                if (args.length > 0 && args[0] != null) {
-                    String data = args[0].toString();
-                    Log.d(TAG, "onGift: 0 =================>>>>> " + args[0]);
-                    try {
-                        JSONObject jsonObject = new JSONObject(data);
-                        if (jsonObject.get("gift") != null) {
-                            // Add the gift data to the queue
-                            giftQueue.add(jsonObject);
-                            // Start processing if not already running
-                            if (!isGiftDisplaying) {
-                                processNextGift();
+                try {
+                    if (args != null && args.length > 0 && args[0] != null) {
+                        String data = args[0].toString();
+                        if (data.startsWith("{")) {
+                            JSONObject jsonObject = new JSONObject(data);
+                            if (jsonObject.has("gift") && !jsonObject.isNull("gift")) {
+                                giftQueue.add(jsonObject);
+                                if (!isGiftDisplaying) {
+                                    processNextGift();
+                                }
+                            }
+                            coin = jsonObject.optInt("coin", 0);
+                        }
+                    }
+
+                    if (args != null && args.length > 1 && args[1] != null) {
+                        String data1 = args[1].toString();
+                        if (data1.startsWith("{")) {
+                            UserRoot.User user = new Gson().fromJson(data1, UserRoot.User.class);
+                            if (user != null && user.getId().equals(sessionManager.getUser().getId())) {
+                                sessionManager.saveUser(user);
+                                giftViewModel.localUserCoin.setValue(user.getDiamond());
                             }
                         }
-
-                        coin = jsonObject.getInt("coin");
-
-
-                    } catch (JSONException e) {
-                        e.printStackTrace();
                     }
-                }
 
-                // Handle sender details (args[1])
-                if (args.length > 1 && args[1] != null) {
-                    try {
-                        JSONObject jsonObject = new JSONObject(args[1].toString());
-                        Log.d(TAG, "onGift 1: =================>>>>> " + jsonObject.toString());
-                        UserRoot.User user = new Gson().fromJson(jsonObject.toString(), UserRoot.User.class);
-                        if (user != null && user.getId().equals(sessionManager.getUser().getId())) {
-                            sessionManager.saveUser(user);
-                            giftViewModel.localUserCoin.setValue(user.getDiamond());
+                    if (args != null && args.length > 2 && args[2] != null) {
+                        String data2 = args[2].toString();
+                        if (data2.startsWith("{")) {
+                            UserRoot.User host = new Gson().fromJson(data2, UserRoot.User.class);
+                            // handle host update if needed
                         }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
                     }
-                }
-
-                // Handle host details (args[2])
-                if (args.length > 2 && args[2] != null) {
-                    try {
-                        Log.d(TAG, "onGift2: =================>>>>> " + args[2].toString());
-                        JSONObject jsonObject = new JSONObject(args[2].toString());
-                        UserRoot.User host = new Gson().fromJson(jsonObject.toString(), UserRoot.User.class);
-                        if (host != null && host.getId().equals(sessionManager.getUser().getId())) {
-//                            updateCoin = updateCoin + coin;
-//                            sessionManager.saveInt("updateCoin",updateCoin);
-//                            binding.tvRcoins.setText(String.valueOf(host.getRCoin()));
-                        }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "onGift error: " + e.getMessage());
                 }
             });
-
         }
 
 
@@ -1311,20 +1278,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
         MySocketManager.getInstance().getSocket().emit("audioLiveHostRemove", jsonObject);
         Log.d(TAG, "confirmedEndLive: ===audioLiveHostRemove");
-        if (rtcEngine() != null) {
-            rtcEngine().leaveChannel();
+        
+        // ✅ CRITICAL: Only leave Agora if NOT keeping in background
+        if (!sessionManager.getBooleanValue("isHostKeep")) {
+            if (rtcEngine() != null) {
+                rtcEngine().leaveChannel();
+            }
         }
 
-        // ✅ FIX: Host Exit করলে:
-        // 1. Room data save থাকবে (rejoin এর জন্য)
-        // 2. isAudioRoomExit = true (অন্য room join করতে পারবে)
-        // 3. FloatingButtonService start করবে (video icon দেখাবে rejoin এর জন্য)
         sessionManager.saveBooleanValue("isHostKeep", false);
-        sessionManager.saveLiveUserForBackground(liveUser); // ✅ Room data রাখা হচ্ছে
+        sessionManager.saveLiveUserForBackground(liveUser);
         sessionManager.setIsAudioRoomBackground(false);
-        sessionManager.setIsAudioRoomExit(true); // ✅ TRUE = can join other rooms
+        sessionManager.setIsAudioRoomExit(true);
         
-        // ✅ Start FloatingButtonService to show video icon for rejoin (same as Keep button)
         startService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class)
             .putExtra("image", sessionManager.getUser().getImage()));
         
@@ -1493,6 +1459,22 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             if (data != null && !data.isEmpty() && !data.equals("null")) {
                 liveUser = new Gson().fromJson(data, PkAudioLiveUserRoot.UsersItem.class);
             }
+        }
+
+        // ✅ RESTORE PLAYLIST CACHE
+        try {
+            String savedJson = getSharedPreferences("lup_music", MODE_PRIVATE).getString("saved_playlist", null);
+            if (savedJson != null && !savedJson.isEmpty()) {
+                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MusicModel>>(){}.getType();
+                ArrayList<MusicModel> cachedList = new Gson().fromJson(savedJson, type);
+                if (cachedList != null) {
+                    addedMusicList.clear();
+                    addedMusicList.addAll(cachedList);
+                    Log.d(TAG, "Playlist restored from cache. Size: " + addedMusicList.size());
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Playlist restore error: " + e.getMessage());
         }
 
         if (liveUser == null) {
@@ -1841,7 +1823,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private void initLister() {
         setupMusicSocketListener();
         binding.btnMusic.setOnClickListener(v -> {
-            showMusicPlayerDialog();
+            try {
+                if (isFinishing() || isDestroyed()) return;
+                showMusicPlayerDialog();
+            } catch (Exception e) {
+                Log.e(TAG, "btnMusic click error: " + e.getMessage());
+                Toast.makeText(this, "Unable to open mixer: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
         });
         
         viewModel.clickedComment.observe(this, user -> {
@@ -2355,95 +2343,210 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     // ✅ Keep reference to active music dialog adapter so we can update icon from callbacks
     private AddedMusicAdapter activeMusicAdapter = null;
 
+    private AudioMixerBottomSheet activeMixerSheet = null;
+    private long cachedAudioDuration = 0; // ✅ Changed to long for milliseconds
+    private boolean pendingSeekToSavedPosition = false;
+    private boolean hasAppliedSeek = false; // ✅ Guard against duplicate seek
+    
+    // ✅ Position smoothing variables
+    private long lastRawPosition = 0;
+    private long lastDisplayPosition = 0;
+    private long lastPositionUpdateTime = 0;
+    private static final float POSITION_SMOOTHING_FACTOR = 0.3f;
+
+    // ✅ DEPRECATED: No longer needed - using metadata duration directly
+    // private int parseDurationToMs(String durationStr) {
+    //     if (durationStr == null || !durationStr.contains(":")) return 0;
+    //     String[] parts = durationStr.split(":");
+    //     try {
+    //         if (parts.length == 2) {
+    //             return (Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1])) * 1000;
+    //         } else if (parts.length == 3) {
+    //             return (Integer.parseInt(parts[0]) * 3600 + Integer.parseInt(parts[1]) * 60 + Integer.parseInt(parts[2])) * 1000;
+    //         }
+    //     } catch (Exception ignored) {}
+    //     return 0;
+    // }
+
     private void showMusicPlayerDialog() {
-        // Host is always the room creator
-        boolean isRoomCreator = true;
+        if (isFinishing() || isDestroyed()) return;
+        
+        try {
+            // ✅ Clean up any existing sheet reference to avoid "not associated with manager" error
+            if (activeMixerSheet != null) {
+                if (activeMixerSheet.isAdded()) {
+                    activeMixerSheet.dismissAllowingStateLoss();
+                }
+                activeMixerSheet = null;
+            }
+            
+            if (addedMusicList == null) {
+                addedMusicList = new ArrayList<>();
+            }
 
-        Dialog dialog = new Dialog(this);
-        dialog.setContentView(R.layout.dialog_music_player);
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            // ✅ Create FRESH instance every time for stability
+            activeMixerSheet = com.live.luplive.live.bottomsheet.AudioMixerBottomSheet.Companion
+                    .newInstance(addedMusicList);
 
-        RecyclerView rvAddedMusicList = dialog.findViewById(R.id.rvAddedMusicList);
-        TextView btnAddMusic = dialog.findViewById(R.id.btnAddMusic);
-        ImageView btnBack = dialog.findViewById(R.id.btnBack);
-        TextView tvEmptyMessage = dialog.findViewById(R.id.tvEmptyMessage);
+        activeMixerSheet.setOnPlayPauseClicked(music -> {
+            if (music != null) {
+                playMusic(music);
+                if (activeMixerSheet != null) {
+                    activeMixerSheet.setPlaying(!isMusicPaused);
+                }
+            }
+        });
 
-        final AddedMusicAdapter[] adapterHolder = new AddedMusicAdapter[1];
-        adapterHolder[0] = new AddedMusicAdapter(new AddedMusicAdapter.OnMusicActionListener() {
-            @Override
-            public void onPlayClick(MusicModel music, int position) {
-                // ✅ Snapshot state BEFORE playMusic() changes it
-                boolean wasPaused   = isMusicPaused && currentPlayingMusicId.equals(music.getId());
-                boolean wasPlaying  = !isMusicPaused && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId());
+        activeMixerSheet.setOnPlayNextClicked(() -> {
+            playNextMusic();
+        });
 
-                playMusic(music); // ← this changes isMusicPaused & currentPlayingMusicId
+        activeMixerSheet.setOnPlayPreviousClicked(() -> {
+            playPreviousMusic();
+        });
 
-                if (adapterHolder[0] != null) {
-                    if (wasPaused) {
-                        // was paused → now resumed → show ⏸
-                        adapterHolder[0].syncPlayingState(currentPlayingMusicId, false);
-                    } else if (wasPlaying) {
-                        // was playing → now paused → show ▶
-                        adapterHolder[0].syncPlayingState(currentPlayingMusicId, true);
-                    } else {
-                        // new song started → show ⏸ for new, ▶ for others
-                        adapterHolder[0].syncPlayingState(currentPlayingMusicId, false);
+        activeMixerSheet.setOnAddMusicClicked(() -> {
+            // Repurposed: Just a placeholder or used to trigger something else if needed
+        });
+
+        activeMixerSheet.setOnMusicPicked(music -> {
+            if (music == null) return;
+            
+            boolean found = false;
+            for (int i = 0; i < addedMusicList.size(); i++) {
+                if (addedMusicList.get(i).getId().equals(music.getId())) {
+                    addedMusicList.remove(i);
+                    music.setAdded(false);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                music.setAdded(true);
+                addedMusicList.add(music);
+            }
+            
+            // ✅ Sync back to sheet IMMEDIATELY
+            if (activeMixerSheet != null) {
+                activeMixerSheet.updatePlaylist(addedMusicList);
+            }
+            
+            // ✅ PERSIST PLAYLIST CACHE
+            try {
+                String json = new Gson().toJson(addedMusicList);
+                getSharedPreferences("lup_music", MODE_PRIVATE).edit().putString("saved_playlist", json).apply();
+            } catch (Exception e) {
+                Log.e(TAG, "Playlist save error: " + e.getMessage());
+            }
+            
+            // Log for debug
+            Log.d(TAG, "Music picked: " + music.getName() + " | Added: " + music.isAdded());
+        });
+
+        activeMixerSheet.setOnSeekToRequested(progress -> {
+            long totalDuration = cachedAudioDuration > 0 ? cachedAudioDuration : (rtcEngine() != null ? rtcEngine().getAudioMixingDuration() : 0);
+            if (totalDuration > 0) {
+                int seekPos = (int) (totalDuration * (progress / 100f));
+                
+                if (rtcEngine() != null) rtcEngine().setAudioMixingPosition(seekPos);
+                
+                SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
+                prefs.edit().putInt(currentPlayingMusicId, seekPos).apply();
+            }
+        });
+
+        // Mic volume
+        activeMixerSheet.setOnMicVolumeChanged(vol -> {
+            if (rtcEngine() != null) {
+                rtcEngine().adjustRecordingSignalVolume(vol);
+            }
+        });
+
+        // Music volume
+        activeMixerSheet.setOnMusicVolumeChanged(vol -> {
+            if (rtcEngine() != null) {
+                rtcEngine().adjustAudioMixingVolume((int) vol);
+            }
+        });
+
+        // Effect selection
+        activeMixerSheet.setOnEffectSelected(effectName -> {
+            if (rtcEngine() == null) return;
+            Log.d(TAG, "Effect selected: " + effectName);
+            
+            // Reset to default first to avoid overlapping effects
+            rtcEngine().setAudioEffectPreset(io.agora.rtc2.Constants.AUDIO_EFFECT_OFF);
+            rtcEngine().setVoiceBeautifierPreset(io.agora.rtc2.Constants.VOICE_BEAUTIFIER_OFF);
+
+            if (effectName == null) return;
+
+            switch (effectName.toLowerCase()) {
+                case "ktv":
+                    rtcEngine().setAudioEffectPreset(io.agora.rtc2.Constants.ROOM_ACOUSTICS_KTV);
+                    break;
+                case "studio":
+                    rtcEngine().setAudioEffectPreset(io.agora.rtc2.Constants.ROOM_ACOUSTICS_STUDIO);
+                    break;
+                case "phonograph":
+                    rtcEngine().setAudioEffectPreset(io.agora.rtc2.Constants.ROOM_ACOUSTICS_PHONOGRAPH);
+                    break;
+                case "karaoke":
+                    rtcEngine().setVoiceBeautifierPreset(io.agora.rtc2.Constants.SINGING_BEAUTIFIER);
+                    break;
+                case "magnetic":
+                    rtcEngine().setVoiceBeautifierPreset(io.agora.rtc2.Constants.CHAT_BEAUTIFIER_MAGNETIC);
+                    break;
+            }
+        });
+
+        activeMixerSheet.setOnIntelligentAudioToggled(enabled -> {
+            if (rtcEngine() == null) return;
+            // ✅ Enable AI Noise Suppression and Auto Gain Control
+            rtcEngine().setParameters("{\"che.audio.enable.nsng\":" + enabled + "}");
+            rtcEngine().setParameters("{\"che.audio.enable.agc\":" + enabled + "}");
+            Log.d(TAG, "Intelligent Audio: " + enabled);
+        });
+
+        activeMixerSheet.setOnPitchChanged(pitch -> {
+            if (rtcEngine() == null) return;
+            // Agora pitch range is 0.5 to 2.0 (1.0 is normal)
+            // Our UI pitch level is -4 to +4
+            double agoraPitch = 1.0 + (pitch * 0.125); // Maps -4..4 to 0.5..1.5
+            rtcEngine().setLocalVoicePitch(agoraPitch);
+            Log.d(TAG, "Pitch changed: " + agoraPitch);
+        });
+
+        // ✅ SHOW FIRST, then set state if needed
+        if (!activeMixerSheet.isAdded()) {
+            activeMixerSheet.show(getSupportFragmentManager(),
+                    com.live.luplive.live.bottomsheet.AudioMixerBottomSheet.TAG);
+            
+            // ✅ Use post to ensure fragment is attached before calling its methods
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                    if (!currentPlayingMusicId.isEmpty()) {
+                        MusicModel current = null;
+                        for (MusicModel m : addedMusicList) {
+                            if (m.getId().equals(currentPlayingMusicId)) {
+                                current = m;
+                                break;
+                            }
+                        }
+                        if (current != null) {
+                            activeMixerSheet.setCurrentTrack(current);
+                            activeMixerSheet.setPlaying(!isMusicPaused);
+                        }
                     }
                 }
-            }
-
-            @Override
-            public void onRemoveClick(MusicModel music, int position) {
-                addedMusicList.remove(music);
-                if (adapterHolder[0] != null) {
-                    adapterHolder[0].removeMusic(music);
-                }
-                if (music.getId().equals(currentPlayingMusicId)) {
-                    stopMusic();
-                }
-                if (addedMusicList.isEmpty()) {
-                    tvEmptyMessage.setVisibility(View.VISIBLE);
-                    rvAddedMusicList.setVisibility(View.GONE);
-                }
-                Toast.makeText(HostLiveAudioActivity.this, "Music removed", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        AddedMusicAdapter addedAdapter = adapterHolder[0];
-        activeMusicAdapter = addedAdapter; // ✅ keep reference for callback updates
-
-        rvAddedMusicList.setLayoutManager(new LinearLayoutManager(this));
-        rvAddedMusicList.setAdapter(addedAdapter);
-        addedAdapter.setAddedMusicList(addedMusicList);
-
-        // ✅ Restore correct play/pause icon state immediately when dialog opens
-        addedAdapter.syncPlayingState(currentPlayingMusicId, isMusicPaused);
-
-        if (addedMusicList.isEmpty()) {
-            tvEmptyMessage.setVisibility(View.VISIBLE);
-            rvAddedMusicList.setVisibility(View.GONE);
-        } else {
-            tvEmptyMessage.setVisibility(View.GONE);
-            rvAddedMusicList.setVisibility(View.VISIBLE);
+            }, 200);
         }
-
-        btnAddMusic.setOnClickListener(v -> {
-            dialog.dismiss();
-            showAddMusicDialog(addedAdapter, tvEmptyMessage, rvAddedMusicList);
-        });
-
-        btnBack.setOnClickListener(v -> {
-            activeMusicAdapter = null;
-            dialog.dismiss();
-        });
-
-        dialog.setOnDismissListener(d -> activeMusicAdapter = null);
-
-        dialog.show();
+    } catch (Exception e) {
+        Log.e(TAG, "showMusicPlayerDialog error: " + e.getMessage());
     }
-    
+}
+
+    // ─── Add Music (device picker) — opened from the mixer sheet ─────────────
+
     private void showAddMusicDialog(AddedMusicAdapter addedAdapter, TextView tvEmptyMessage, RecyclerView rvAddedMusicList) {
         Dialog dialog = new Dialog(this);
         dialog.setContentView(R.layout.dialog_add_music);
@@ -2515,12 +2618,12 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         btnDone.setOnClickListener(v -> {
             dialog.dismiss();
             
-            // Update added music adapter
+            // Update added music adapter (for old UI if still active)
             if (addedAdapter != null) {
                 addedAdapter.setAddedMusicList(addedMusicList);
             }
             
-            // Show/hide empty message
+            // Show/hide empty message (for old UI if still active)
             if (addedMusicList.isEmpty()) {
                 if (tvEmptyMessage != null) tvEmptyMessage.setVisibility(View.VISIBLE);
                 if (rvAddedMusicList != null) rvAddedMusicList.setVisibility(View.GONE);
@@ -2528,73 +2631,153 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 if (tvEmptyMessage != null) tvEmptyMessage.setVisibility(View.GONE);
                 if (rvAddedMusicList != null) rvAddedMusicList.setVisibility(View.VISIBLE);
             }
-            
-            showMusicPlayerDialog();
+
+            // Sync with new Mixer BottomSheet if open
+            if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                activeMixerSheet.updatePlaylist(addedMusicList);
+            }
         });
         
         dialog.show();
     }
     
+    private void playNextMusic() {
+        try {
+            if (addedMusicList == null || addedMusicList.isEmpty()) {
+                Log.d(TAG, "playNextMusic: List empty");
+                return;
+            }
+            int nextIndex = 0;
+            if (!currentPlayingMusicId.isEmpty()) {
+                for (int i = 0; i < addedMusicList.size(); i++) {
+                    if (addedMusicList.get(i).getId().equals(currentPlayingMusicId)) {
+                        nextIndex = (i + 1) % addedMusicList.size();
+                        break;
+                    }
+                }
+            }
+            
+            final int finalNextIndex = nextIndex;
+            runOnUiThread(() -> {
+                playMusic(addedMusicList.get(finalNextIndex));
+                if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                    activeMixerSheet.setCurrentTrack(addedMusicList.get(finalNextIndex));
+                    activeMixerSheet.setPlaying(true);
+                }
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "playNextMusic error: " + e.getMessage());
+        }
+    }
+
+    private void playPreviousMusic() {
+        if (addedMusicList == null || addedMusicList.isEmpty()) return;
+        int prevIndex = addedMusicList.size() - 1;
+        if (!currentPlayingMusicId.isEmpty()) {
+            for (int i = 0; i < addedMusicList.size(); i++) {
+                if (addedMusicList.get(i).getId().equals(currentPlayingMusicId)) {
+                    prevIndex = (i - 1 + addedMusicList.size()) % addedMusicList.size();
+                    break;
+                }
+            }
+        }
+        playMusic(addedMusicList.get(prevIndex));
+        if (activeMixerSheet != null) {
+            activeMixerSheet.setCurrentTrack(addedMusicList.get(prevIndex));
+            activeMixerSheet.setPlaying(true);
+        }
+    }
+
     private void playMusic(MusicModel music) {
         try {
-            // Check if same music is paused - resume it
+            // ✅ Resume if same song was paused
             if (isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
                 isMusicPaused = false;
-                if (rtcEngine() != null) {
-                    rtcEngine().resumeAudioMixing();
-                }
+                if (rtcEngine() != null) rtcEngine().resumeAudioMixing();
+                
+                // Restart tracker
+                musicTrackerHandler.removeCallbacks(musicTrackerRunnable);
+                musicTrackerHandler.post(musicTrackerRunnable);
+
                 Log.d(TAG, "playMusic: Resumed -> " + music.getName());
                 Toast.makeText(this, "Resumed: " + music.getName(), Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // Check if same music is playing - pause it
+            // ✅ Pause if same song is currently playing
             if (!isMusicPaused && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId())) {
                 isMusicPaused = true;
-                if (rtcEngine() != null) {
-                    rtcEngine().pauseAudioMixing();
+                if (rtcEngine() != null) rtcEngine().pauseAudioMixing();
+                
+                // Save current position on pause
+                int currentPos = rtcEngine() != null ? rtcEngine().getAudioMixingCurrentPosition() : 0;
+                if (currentPos > 0) {
+                    SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
+                    prefs.edit().putInt(currentPlayingMusicId, currentPos).apply();
                 }
+
+                musicTrackerHandler.removeCallbacks(musicTrackerRunnable);
+
                 Log.d(TAG, "playMusic: Paused -> " + music.getName());
                 Toast.makeText(this, "Paused: " + music.getName(), Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // ✅ Stop any different music currently playing or paused
-            if (rtcEngine() != null && !currentPlayingMusicId.isEmpty()) {
-                rtcEngine().stopAudioMixing();
+            // ✅ Stop any different song 
+            if (!currentPlayingMusicId.isEmpty()) {
+                if (rtcEngine() != null) rtcEngine().stopAudioMixing();
             }
 
             // ✅ Set state immediately so UI can update
             currentPlayingMusicId = music.getId();
             currentPlayingMusicName = music.getName();
             isMusicPaused = false;
+            
+            // ✅ Use authoritative duration from metadata (not parsed string)
+            cachedAudioDuration = music.getDurationMs();
+            pendingSeekToSavedPosition = true;
+            hasAppliedSeek = false; // ✅ Reset seek guard
+            
+            // Reset smoothing variables
+            lastRawPosition = 0;
+            lastDisplayPosition = 0;
+            lastPositionUpdateTime = System.currentTimeMillis();
 
-            // ✅ Delay startAudioMixing slightly so Agora fully releases previous session
-            //    Without this delay, the second song starts but produces no sound
-            final String musicId = music.getId();
             final String musicPath = music.getPath();
             final String musicName = music.getName();
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                // Guard: user might have stopped/changed before delay fires
-                if (!currentPlayingMusicId.equals(musicId)) {
-                    Log.d(TAG, "playMusic: skip delayed start, song changed");
-                    return;
-                }
-                if (rtcEngine() == null) {
-                    Log.e(TAG, "playMusic: rtcEngine null in delayed start");
-                    return;
-                }
+
+            // ✅ CRITICAL: Validate file path before playing
+            if (musicPath == null || musicPath.isEmpty()) {
+                runOnUiThread(() -> Toast.makeText(this, "Invalid music path", Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            File musicFile = new File(musicPath);
+            if (!musicFile.exists()) {
+                runOnUiThread(() -> Toast.makeText(this, "Music file not found on device", Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            if (rtcEngine() != null) {
                 int result = rtcEngine().startAudioMixing(musicPath, false, -1, 1);
                 Log.d(TAG, "playMusic: startAudioMixing result=" + result + " path=" + musicPath);
-                if (result != 0) {
-                    runOnUiThread(() -> Toast.makeText(this, "Music error: " + result, Toast.LENGTH_SHORT).show());
+                
+                if (result == 0) {
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Playing: " + musicName, Toast.LENGTH_SHORT).show();
+                        emitMusicUpdate(music);
+                        
+                        // Start tracker
+                        musicTrackerHandler.removeCallbacks(musicTrackerRunnable);
+                        musicTrackerHandler.post(musicTrackerRunnable);
+                    });
+                } else {
+                    runOnUiThread(() -> Toast.makeText(this, "Agora mixing error: " + result, Toast.LENGTH_SHORT).show());
                     currentPlayingMusicId = "";
                     isMusicPaused = false;
-                } else {
-                    runOnUiThread(() -> Toast.makeText(this, "Playing: " + musicName, Toast.LENGTH_SHORT).show());
-                    emitMusicUpdate(music);
+                    pendingSeekToSavedPosition = false;
                 }
-            }, 300);
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -2609,9 +2792,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 rtcEngine().stopAudioMixing();
             }
             
+            // Clear saved position if stopped completely
+            if (!currentPlayingMusicId.isEmpty()) {
+                SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
+                prefs.edit().remove(currentPlayingMusicId).apply();
+            }
+            
             currentPlayingMusicId = "";
             currentPlayingMusicName = "";
             isMusicPaused = false;
+            pendingSeekToSavedPosition = false;
             
         } catch (Exception e) {
             e.printStackTrace();
@@ -2623,10 +2813,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     }
 
     private void loadDeviceMusicWithState(MusicAdapter adapter) {
+        Log.d(TAG, "loadDeviceMusicWithState: Starting music load");
+        
         // Check permission
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this,
                     Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "loadDeviceMusicWithState: READ_MEDIA_AUDIO permission not granted");
                 ActivityCompat.requestPermissions(this,
                         new String[]{Manifest.permission.READ_MEDIA_AUDIO}, 101);
                 return;
@@ -2634,12 +2827,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         } else {
             if (ContextCompat.checkSelfPermission(this,
                     Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "loadDeviceMusicWithState: READ_EXTERNAL_STORAGE permission not granted");
                 ActivityCompat.requestPermissions(this,
                         new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 101);
                 return;
             }
         }
 
+        Log.d(TAG, "loadDeviceMusicWithState: Permission granted, querying MediaStore");
         List<MusicModel> musicList = new ArrayList<>();
 
         Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
@@ -2651,21 +2846,34 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         };
 
         String selection = MediaStore.Audio.Media.IS_MUSIC + "!= 0";
-        Cursor cursor = getContentResolver().query(uri, projection, selection, null, MediaStore.Audio.Media.TITLE + " ASC");
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(uri, projection, selection, null, MediaStore.Audio.Media.TITLE + " ASC");
+            
+            if (cursor == null) {
+                Log.e(TAG, "loadDeviceMusicWithState: Cursor is null");
+                Toast.makeText(this, "Unable to load music files", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            Log.d(TAG, "loadDeviceMusicWithState: Found " + cursor.getCount() + " music files");
 
-        if (cursor != null) {
             while (cursor.moveToNext()) {
                 String id = cursor.getString(0);
                 String name = cursor.getString(1);
                 String path = cursor.getString(2);
                 long durationMs = cursor.getLong(3);
 
-                String duration = String.format("%02d:%02d",
+                // Skip very short files (less than 1 sec) or invalid paths
+                if (durationMs < 1000 || path == null || path.isEmpty()) continue;
+
+                String duration = String.format(java.util.Locale.ENGLISH, "%02d:%02d",
                         TimeUnit.MILLISECONDS.toMinutes(durationMs),
                         TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60);
 
-                MusicModel model = new MusicModel(id, name, path, duration);
-                // ✅ Restore isAdded state from activity-level addedMusicList
+                MusicModel model = new MusicModel(id, name, path, duration, durationMs);
+                
+                // ✅ Check if this music is already in our playlist
                 for (MusicModel added : addedMusicList) {
                     if (added.getId().equals(id)) {
                         model.setAdded(true);
@@ -2674,10 +2882,21 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 }
                 musicList.add(model);
             }
-            cursor.close();
+        } catch (Exception e) {
+            Log.e(TAG, "loadDeviceMusicWithState: Exception -> " + e.getMessage(), e);
+            Toast.makeText(this, "Error loading music: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
         }
 
+        Log.d(TAG, "loadDeviceMusicWithState: Setting " + musicList.size() + " items to adapter");
         adapter.setMusicList(musicList);
+        
+        if (musicList.isEmpty()) {
+            Toast.makeText(this, "No music files found on device", Toast.LENGTH_SHORT).show();
+        }
     }
 
     public void onclickGiftIcon(View view) {
@@ -2871,31 +3090,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     }
 
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (sessionManager.getUser().isHost()) {
-            hostAPICall.stopApiCallLoop();
-        }
-        endLive();
-        MySocketManager.getInstance().removeAudioRoomHandler(audioRoomHandler);
-        MySocketManager.getInstance().removeSocketConnectHandler(socketConnectHandler);
-        MySocketManager.getInstance().getSocket().off("roomMusicUpdate");
-        if (rtcEngine() != null) {
-            rtcEngine().stopAudioMixing();
-        }
-        statsManager().clearAllData();
-        BaseActivity.STATUS_LIVE = false;
-
-        if (audioRouteManager != null) {
-            audioRouteManager.unregisterReceivers();
-        }
-
-        if (textToSpeech != null) {
-            textToSpeech.stop();
-            textToSpeech.shutdown();
-        }
-    }
+    // Duplicated onDestroy removed for background stability.
 
     @Override
     public void onFirstRemoteVideoDecoded(int uid, int width, int height, int elapsed) {
@@ -3025,20 +3220,110 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         Log.d(TAG, "onActiveSpeaker: " + uid);
     }
 
+    private android.os.Handler musicTrackerHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable musicTrackerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isMusicPaused && !currentPlayingMusicId.isEmpty() && rtcEngine() != null) {
+                // ✅ Get raw position from Agora
+                long rawPos = rtcEngine().getAudioMixingCurrentPosition();
+                long now = System.currentTimeMillis();
+                
+                // ✅ Apply position smoothing to handle jitter/jumps
+                long smoothedPos;
+                if (lastPositionUpdateTime > 0 && Math.abs(rawPos - lastRawPosition) < 5000) {
+                    // Small change → smooth interpolation
+                    smoothedPos = (long) (lastDisplayPosition + (rawPos - lastDisplayPosition) * POSITION_SMOOTHING_FACTOR);
+                } else {
+                    // Large jump (seek/start) → use raw value
+                    smoothedPos = rawPos;
+                }
+                
+                lastRawPosition = rawPos;
+                lastDisplayPosition = smoothedPos;
+                lastPositionUpdateTime = now;
+                
+                long totalDuration = cachedAudioDuration;
+
+                // ✅ Validate duration
+                if (totalDuration <= 0) {
+                    totalDuration = rtcEngine().getAudioMixingDuration();
+                }
+                
+                // ✅ End-bound check: stop if within 500ms of end
+                if (totalDuration > 0 && smoothedPos >= (totalDuration - 500)) {
+                    Log.d(TAG, "musicTracker: Reached end, playing next");
+                    runOnUiThread(() -> playNextMusic());
+                    return;
+                }
+                
+                if (totalDuration > 0 && activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                    int progress = (int) ((smoothedPos / (float) totalDuration) * 100);
+                    String currentStr = formatMusicTime((int) smoothedPos);
+                    String totalStr = formatMusicTime((int) totalDuration);
+                    activeMixerSheet.updateProgress(progress, currentStr, totalStr);
+                }
+
+                // Current position save (for resume)
+                if (smoothedPos > 0) {
+                    SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
+                    prefs.edit().putInt(currentPlayingMusicId, (int) smoothedPos).apply();
+                }
+
+                musicTrackerHandler.postDelayed(this, 500); // ✅ Faster update for smoother UI
+            }
+        }
+    };
+
+    private String formatMusicTime(int millis) {
+        int minutes = (millis / 1000) / 60;
+        int seconds = (millis / 1000) % 60;
+        return String.format(java.util.Locale.ENGLISH, "%02d:%02d", minutes, seconds);
+    }
+
     @Override
     public void onAudioMixingStateChanged(int state, int reason) {
         // state 710 = AUDIO_MIXING_STATE_STOPPED (finished naturally)
         // state 713 = AUDIO_MIXING_STATE_FAILED
+        // state 714 = AUDIO_MIXING_STATE_PLAYING
         Log.d(TAG, "onAudioMixingStateChanged: state=" + state + " reason=" + reason);
         if (state == 710 || state == 713) {
             runOnUiThread(() -> {
+                // Remove saved position since it finished naturally
+                if (!currentPlayingMusicId.isEmpty()) {
+                    SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
+                    prefs.edit().remove(currentPlayingMusicId).apply();
+                }
+
                 currentPlayingMusicId = "";
                 currentPlayingMusicName = "";
                 isMusicPaused = false;
-                // ✅ Update dialog icon if it is open
+                musicTrackerHandler.removeCallbacks(musicTrackerRunnable);
+                
+                if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                    activeMixerSheet.setCurrentTrack(null);
+                }
+                
                 if (activeMusicAdapter != null) {
                     activeMusicAdapter.onMusicCompleted();
                 }
+            });
+        } else if (state == 714) { // PLAYING
+            runOnUiThread(() -> {
+                // ✅ Guard against duplicate seek application
+                if (pendingSeekToSavedPosition && !hasAppliedSeek) {
+                    pendingSeekToSavedPosition = false;
+                    hasAppliedSeek = true; // ✅ Mark as applied
+                    
+                    SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
+                    int savedPos = prefs.getInt(currentPlayingMusicId, 0);
+                    if (savedPos > 0 && rtcEngine() != null) {
+                        rtcEngine().setAudioMixingPosition(savedPos);
+                        Log.d(TAG, "onAudioMixingStateChanged: Seeking to saved position " + savedPos);
+                    }
+                }
+                musicTrackerHandler.removeCallbacks(musicTrackerRunnable);
+                musicTrackerHandler.post(musicTrackerRunnable);
             });
         }
     }
@@ -3227,12 +3512,37 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         super.onStop();
         Log.d(TAG, "onStop: isFinishing ===== " + isFinishing());
     }
-
     @Override
     protected void onResume() {
         super.onResume();
         if (sessionManager.getUser().isHost()) {
             hostAPICall.startApiCallLoop();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        // ✅ CRITICAL: If "Keep" mode is active, do NOT stop audio or leave channel
+        if (sessionManager != null && sessionManager.getBooleanValue("isHostKeep")) {
+            Log.d(TAG, "onDestroy: Background mode ACTIVE, skipping cleanup");
+        } else {
+            Log.d(TAG, "onDestroy: Exiting room, cleaning up resources");
+            if (rtcEngine() != null) {
+                rtcEngine().leaveChannel();
+                rtcEngine().stopAudioMixing();
+            }
+            if (musicTrackerHandler != null) {
+                musicTrackerHandler.removeCallbacks(musicTrackerRunnable);
+            }
+        }
+
+        try {
+            if (audioRoomHandler != null) MySocketManager.getInstance().removeAudioRoomHandler(audioRoomHandler);
+            if (socketConnectHandler != null) MySocketManager.getInstance().removeSocketConnectHandler(socketConnectHandler);
+        } catch (Exception e) {
+            Log.e(TAG, "Cleanup error: " + e.getMessage());
+        }
+
+        super.onDestroy();
     }
 }
