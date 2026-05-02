@@ -66,3 +66,17 @@ yarn-error.log*
 
 # Figma Design Files
 .figma/
+
+# Database Scripts (Security - Contains DB credentials and operations)
+fix_exploit.js
+investigate_exploit.js
+investigate_and_block_admire.js
+reset_young_leah_diamond.js
+remove_duplicate_coin_sellers.js
+admin/backend/remove_duplicate_coin_sellers.js
+admin/backend/check_coin_sellers.js
+admin/backend/remove_all_coin_sellers.js
+admin/backend/reset_user_coins.js
+admin/backend/reset_all_users_rcoin.js
+admin/backend/check_total_diamonds.js
+admin/backend/set_all_diamonds_150.js
