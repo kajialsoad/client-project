@@ -1463,15 +1463,39 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         // ✅ RESTORE PLAYLIST CACHE
         try {
-            String savedJson = getSharedPreferences("lup_music", MODE_PRIVATE).getString("saved_playlist", null);
+            SharedPreferences pref = getSharedPreferences("lup_music", MODE_PRIVATE);
+            String savedJson = pref.getString("saved_playlist", null);
             if (savedJson != null && !savedJson.isEmpty()) {
                 java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MusicModel>>(){}.getType();
                 ArrayList<MusicModel> cachedList = new Gson().fromJson(savedJson, type);
                 if (cachedList != null) {
                     addedMusicList.clear();
                     addedMusicList.addAll(cachedList);
-                    Log.d(TAG, "Playlist restored from cache. Size: " + addedMusicList.size());
                 }
+            }
+            
+            // ✅ RESTORE PLAYING STATE
+            currentPlayingMusicId = pref.getString("current_playing_id", null);
+            isMusicPaused = pref.getBoolean("is_music_paused", true);
+            
+            // If something was playing, we should show the UI
+            if (currentPlayingMusicId != null && !addedMusicList.isEmpty()) {
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    // Update UI to show "Now Playing" bar if music is indeed active
+                    if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                        MusicModel currentTrack = null;
+                        for (MusicModel m : addedMusicList) {
+                            if (m.getId().equals(currentPlayingMusicId)) {
+                                currentTrack = m;
+                                break;
+                            }
+                        }
+                        if (currentTrack != null) {
+                            activeMixerSheet.setCurrentTrack(currentTrack);
+                            activeMixerSheet.setPlaying(!isMusicPaused);
+                        }
+                    }
+                }, 200); // ✅ Small delay ensures fragment is attached
             }
         } catch (Exception e) {
             Log.e(TAG, "Playlist restore error: " + e.getMessage());
@@ -2521,24 +2545,28 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             activeMixerSheet.show(getSupportFragmentManager(),
                     com.live.luplive.live.bottomsheet.AudioMixerBottomSheet.TAG);
             
-            // ✅ Use post to ensure fragment is attached before calling its methods
+            // ✅ Use post with a slightly longer delay to ensure fragment is attached before calling its methods
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
-                    if (!currentPlayingMusicId.isEmpty()) {
-                        MusicModel current = null;
-                        for (MusicModel m : addedMusicList) {
-                            if (m.getId().equals(currentPlayingMusicId)) {
-                                current = m;
-                                break;
+                try {
+                    if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                        if (!currentPlayingMusicId.isEmpty()) {
+                            MusicModel current = null;
+                            for (MusicModel m : addedMusicList) {
+                                if (m.getId().equals(currentPlayingMusicId)) {
+                                    current = m;
+                                    break;
+                                }
+                            }
+                            if (current != null) {
+                                activeMixerSheet.setCurrentTrack(current);
+                                activeMixerSheet.setPlaying(!isMusicPaused);
                             }
                         }
-                        if (current != null) {
-                            activeMixerSheet.setCurrentTrack(current);
-                            activeMixerSheet.setPlaying(!isMusicPaused);
-                        }
                     }
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to restore mixer state: " + e.getMessage());
                 }
-            }, 200);
+            }, 350);
         }
     } catch (Exception e) {
         Log.e(TAG, "showMusicPlayerDialog error: " + e.getMessage());
@@ -2648,9 +2676,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 return;
             }
             int nextIndex = 0;
-            if (!currentPlayingMusicId.isEmpty()) {
+            if (currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty()) {
                 for (int i = 0; i < addedMusicList.size(); i++) {
-                    if (addedMusicList.get(i).getId().equals(currentPlayingMusicId)) {
+                    if (addedMusicList.get(i).getId() != null && addedMusicList.get(i).getId().equals(currentPlayingMusicId)) {
                         nextIndex = (i + 1) % addedMusicList.size();
                         break;
                     }
@@ -2673,9 +2701,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private void playPreviousMusic() {
         if (addedMusicList == null || addedMusicList.isEmpty()) return;
         int prevIndex = addedMusicList.size() - 1;
-        if (!currentPlayingMusicId.isEmpty()) {
+        if (currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty()) {
             for (int i = 0; i < addedMusicList.size(); i++) {
-                if (addedMusicList.get(i).getId().equals(currentPlayingMusicId)) {
+                if (addedMusicList.get(i).getId() != null && addedMusicList.get(i).getId().equals(currentPlayingMusicId)) {
                     prevIndex = (i - 1 + addedMusicList.size()) % addedMusicList.size();
                     break;
                 }
@@ -2691,7 +2719,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private void playMusic(MusicModel music) {
         try {
             // ✅ Resume if same song was paused
-            if (isMusicPaused && currentPlayingMusicId.equals(music.getId())) {
+            if (isMusicPaused && currentPlayingMusicId != null && currentPlayingMusicId.equals(music.getId())) {
                 isMusicPaused = false;
                 if (rtcEngine() != null) rtcEngine().resumeAudioMixing();
                 
@@ -2705,7 +2733,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
 
             // ✅ Pause if same song is currently playing
-            if (!isMusicPaused && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId())) {
+            if (!isMusicPaused && currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty() && currentPlayingMusicId.equals(music.getId())) {
                 isMusicPaused = true;
                 if (rtcEngine() != null) rtcEngine().pauseAudioMixing();
                 
@@ -2724,21 +2752,26 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
 
             // ✅ Stop any different song 
-            if (!currentPlayingMusicId.isEmpty()) {
+            if (currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty()) {
                 if (rtcEngine() != null) rtcEngine().stopAudioMixing();
             }
 
             // ✅ Set state immediately so UI can update
-            currentPlayingMusicId = music.getId();
-            currentPlayingMusicName = music.getName();
+            currentPlayingMusicId = music.getId() != null ? music.getId() : "";
+            currentPlayingMusicName = music.getName() != null ? music.getName() : "";
             isMusicPaused = false;
             
-            // ✅ Use authoritative duration from metadata (not parsed string)
+            // ✅ PERSIST CURRENT PLAYING STATE
+            getSharedPreferences("lup_music", MODE_PRIVATE).edit()
+                .putString("current_playing_id", music.getId())
+                .putBoolean("is_music_paused", false)
+                .apply();
+
+            // ✅ RESTORED: Metadata duration and seek guards
             cachedAudioDuration = music.getDurationMs();
             pendingSeekToSavedPosition = true;
-            hasAppliedSeek = false; // ✅ Reset seek guard
+            hasAppliedSeek = false;
             
-            // Reset smoothing variables
             lastRawPosition = 0;
             lastDisplayPosition = 0;
             lastPositionUpdateTime = System.currentTimeMillis();
@@ -2793,7 +2826,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
             
             // Clear saved position if stopped completely
-            if (!currentPlayingMusicId.isEmpty()) {
+            if (currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty()) {
                 SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
                 prefs.edit().remove(currentPlayingMusicId).apply();
             }
@@ -3224,7 +3257,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private Runnable musicTrackerRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isMusicPaused && !currentPlayingMusicId.isEmpty() && rtcEngine() != null) {
+            if (!isMusicPaused && currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty() && rtcEngine() != null) {
                 // ✅ Get raw position from Agora
                 long rawPos = rtcEngine().getAudioMixingCurrentPosition();
                 long now = System.currentTimeMillis();
@@ -3290,7 +3323,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         if (state == 710 || state == 713) {
             runOnUiThread(() -> {
                 // Remove saved position since it finished naturally
-                if (!currentPlayingMusicId.isEmpty()) {
+                if (currentPlayingMusicId != null && !currentPlayingMusicId.isEmpty()) {
                     SharedPreferences prefs = getSharedPreferences("audio_player", MODE_PRIVATE);
                     prefs.edit().remove(currentPlayingMusicId).apply();
                 }

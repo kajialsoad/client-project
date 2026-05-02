@@ -222,6 +222,7 @@
                         </LinearLayout>
                     </LinearLayout>
 
+
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
@@ -547,7 +548,6 @@
                             android:layout_marginStart="5dp"
                             android:padding="1dp"
                             android:onClick="onclickGiftIcon"
-
                             android:scaleType="centerCrop"
                             android:src="@drawable/a_gift" />
 
@@ -556,21 +556,26 @@
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginStart="5dp"
+                            android:layout_marginEnd="5dp"
                             android:padding="1dp"
                             android:scaleType="centerCrop"
                             android:src="@drawable/a_game_ic" />
 
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/btnMusic"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="5dp"
-                            android:padding="8dp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/ic_music"
-                            android:visibility="visible" />
                     </LinearLayout>
                 </RelativeLayout>
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/btnMusic"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginBottom="8dp"
+                    android:padding="4dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_music"
+                    app:layout_constraintBottom_toTopOf="@+id/lytBottomBar"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <com.opensource.svgaplayer.SVGAImageView
