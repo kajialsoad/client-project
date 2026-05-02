@@ -1,8 +1,11 @@
 package com.live.luplive.live.bottomsheet
 
+import android.Manifest
 import android.animation.ObjectAnimator
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.LayoutInflater
@@ -10,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.*
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -22,7 +26,6 @@ import com.live.luplive.live.adapter.MusicEffectAdapter
 import com.live.luplive.live.adapter.MusicPlaylistAdapter
 import com.live.luplive.live.model.MusicModel
 import com.live.luplive.live.viewModel.AudioMixerViewModel
-import java.io.File
 
 // ── Java-interoperable SAM interfaces ───────────────────────────────────────
 fun interface OnTrackActionListener  { fun onAction(music: MusicModel?) }
@@ -76,7 +79,10 @@ class AudioMixerBottomSheet : BottomSheetDialogFragment() {
     private lateinit var rvPlaylist: RecyclerView
     private lateinit var rvLocalMusic: RecyclerView
     private lateinit var tvPlaylistEmpty: TextView
+    private lateinit var tvLocalMusicEmpty: TextView
     private lateinit var etMusicSearch: android.widget.EditText
+
+    private val MUSIC_PERMISSION_REQUEST_CODE = 1001
     
     private lateinit var btnPlayPause: ImageView
     private lateinit var btnPrevious: ImageView
@@ -130,6 +136,7 @@ class AudioMixerBottomSheet : BottomSheetDialogFragment() {
         rvPlaylist         = view.findViewById(R.id.rvPlaylist)
         rvLocalMusic       = view.findViewById(R.id.rvLocalMusic)
         tvPlaylistEmpty    = view.findViewById(R.id.tvPlaylistEmpty)
+        tvLocalMusicEmpty  = view.findViewById(R.id.tvLocalMusicEmpty)
         etMusicSearch      = view.findViewById(R.id.etMusicSearch)
         
         btnPlayPause       = view.findViewById(R.id.btnMixerPlayPause)
@@ -197,7 +204,7 @@ class AudioMixerBottomSheet : BottomSheetDialogFragment() {
         btnGoToAddMusic.setOnClickListener {
             animateButton(it)
             switchToView(2)
-            loadLocalMusic()
+            checkAndLoadLocalMusic()
         }
 
         btnAddMusicBack.setOnClickListener { switchToView(0) }
@@ -391,42 +398,101 @@ class AudioMixerBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun loadLocalMusic() {
-        val list = mutableListOf<MusicModel>()
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.DISPLAY_NAME,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.DATA
-        )
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
-        val cursor = requireContext().contentResolver.query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            projection, selection, null, null
-        )
-        cursor?.use {
-            val idCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-            val nameCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-            val durCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-            val dataCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
-            while (it.moveToNext()) {
-                val id = it.getString(idCol) ?: ""
-                val name = it.getString(nameCol) ?: "Unknown"
-                val path = it.getString(dataCol) ?: ""
-                val durationMs = it.getLong(durCol)
-                
-                val min = (durationMs / 1000) / 60
-                val sec = (durationMs / 1000) % 60
-                val durationStr = String.format(java.util.Locale.ENGLISH, "%02d:%02d", min, sec)
+    // ── Permission helpers ───────────────────────────────────────────────────
+    private fun hasMusicPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                requireContext(), Manifest.permission.READ_MEDIA_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(
+                requireContext(), Manifest.permission.READ_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+    }
 
-                // ✅ Use constructor with durationMs parameter
-                val model = MusicModel(id, name, path, durationStr, durationMs)
-                model.setAdded(musicList.any { m -> m.getId() == model.getId() })
-                list.add(model)
+    private fun checkAndLoadLocalMusic() {
+        if (hasMusicPermission()) {
+            loadLocalMusic()
+        } else {
+            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+            requestPermissions(arrayOf(permission), MUSIC_PERMISSION_REQUEST_CODE)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MUSIC_PERMISSION_REQUEST_CODE) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                loadLocalMusic()
+            } else {
+                tvLocalMusicEmpty.text = "Storage permission denied.\nPlease allow from Settings."
+                tvLocalMusicEmpty.visibility = View.VISIBLE
+                rvLocalMusic.visibility = View.GONE
             }
         }
+    }
+
+    private fun loadLocalMusic() {
+        val list = mutableListOf<MusicModel>()
+        try {
+            val projection = arrayOf(
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.DISPLAY_NAME,
+                MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.DATA
+            )
+            val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+            val cursor = requireContext().contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                projection, selection, null,
+                "${MediaStore.Audio.Media.DATE_ADDED} DESC"
+            )
+            cursor?.use {
+                val idCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                val nameCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+                val durCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                val dataCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                while (it.moveToNext()) {
+                    val id = it.getString(idCol) ?: ""
+                    val name = it.getString(nameCol) ?: "Unknown"
+                    val path = it.getString(dataCol) ?: ""
+                    val durationMs = it.getLong(durCol)
+                    if (durationMs < 30_000) continue // skip very short clips
+
+                    val min = (durationMs / 1000) / 60
+                    val sec = (durationMs / 1000) % 60
+                    val durationStr = String.format(java.util.Locale.ENGLISH, "%02d:%02d", min, sec)
+
+                    val model = MusicModel(id, name, path, durationStr, durationMs)
+                    model.setAdded(musicList.any { m -> m.getId() == model.getId() })
+                    list.add(model)
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("AudioMixerBS", "Error loading music: ${e.message}", e)
+        }
+
         allLocalMusic = list
         localMusicAdapter.setMusicList(list)
+
+        // Show/hide empty state
+        if (list.isEmpty()) {
+            tvLocalMusicEmpty.text = "No music found on this device."
+            tvLocalMusicEmpty.visibility = View.VISIBLE
+            rvLocalMusic.visibility = View.GONE
+        } else {
+            tvLocalMusicEmpty.visibility = View.GONE
+            rvLocalMusic.visibility = View.VISIBLE
+        }
     }
 
     private fun animateButton(view: View) {

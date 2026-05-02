@@ -2366,6 +2366,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     }
     // ✅ Keep reference to active music dialog adapter so we can update icon from callbacks
     private AddedMusicAdapter activeMusicAdapter = null;
+    
+    // ✅ Keep reference to device music adapter for permission callback
+    private MusicAdapter deviceMusicAdapter = null;
 
     private AudioMixerBottomSheet activeMixerSheet = null;
     private long cachedAudioDuration = 0; // ✅ Changed to long for milliseconds
@@ -2615,6 +2618,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         });
         
         MusicAdapter adapter = adapterHolder[0];
+        
+        // ✅ Store reference for permission callback
+        deviceMusicAdapter = adapter;
         
         rvMusicList.setLayoutManager(new LinearLayoutManager(this));
         rvMusicList.setAdapter(adapter);
@@ -3101,6 +3107,22 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        
+        // Handle music permission callback (requestCode 101)
+        if (requestCode == 101) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                Log.d(TAG, "onRequestPermissionsResult: Music permission granted, reloading music");
+                // Reload music after permission is granted
+                if (deviceMusicAdapter != null) {
+                    loadDeviceMusicWithState(deviceMusicAdapter);
+                }
+            } else {
+                Log.w(TAG, "onRequestPermissionsResult: Music permission denied");
+                Toast.makeText(this, "Permission denied. Cannot load music files.", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
