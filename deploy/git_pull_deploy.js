@@ -12,14 +12,23 @@ npm install
 cd ../frontend
 npm install
 
-echo "=== Building Frontend ==="
+echo "=== Building Admin Frontend ==="
+# Already in admin/frontend from previous step
 npm run build
-echo "=== Copying Build Files ==="
+echo "=== Copying Admin Build Files ==="
+rm -rf ../backend/public/*
+cp -r build/* ../backend/public/
+
+echo "=== Building Agency Frontend ==="
+cd ../../agency/frontend
+npm install
+npm run build
+echo "=== Copying Agency Build Files ==="
 rm -rf ../backend/public/*
 cp -r build/* ../backend/public/
 
 echo "=== Restarting Backend ==="
-cd ../backend
+cd ../../admin/backend
 /root/.nvm/versions/node/v18.20.2/bin/pm2 restart admin-backend
 echo "=== Deployment Completed ==="
 `;
