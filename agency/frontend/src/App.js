@@ -51,7 +51,7 @@ function App() {
     } else if (localStorage.getItem("agencyId")) {
       navigate("/agencypanel/homePage", { replace: true });
     }
-}, []);
+}, [location, navigate]);
 
   return (
     <div className="App">

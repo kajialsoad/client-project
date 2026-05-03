@@ -4,7 +4,7 @@ import React, { forwardRef, useEffect, useState } from "react";
 import "../assets/js/main.min.js";
 
 //router
-import { NavLink as Link, useNavigate, useRouteMatch } from "react-router-dom";
+import { NavLink as Link, useNavigate } from "react-router-dom";
 
 // css
 import "../assets/css/main.min.css";
@@ -62,7 +62,11 @@ const Admin = () => {
   };
 
   const handleBack = () => {
-    window.showAndroidToast();
+    if (window.Android) {
+      window.Android.showToast("");
+    } else {
+      window.history.back();
+    }
   };
 
   const handleOpenAgencyIncome = (id) => {

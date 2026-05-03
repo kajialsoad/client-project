@@ -84,3 +84,13 @@ admin/backend/set_all_diamonds_150.js
 # Security Investigation Reports (Contains sensitive information)
 SECURITY_INVESTIGATION_REPORT.md
 SECURITY_REPORT_BANGLA.md
+
+# Graphify Analysis Outputs
+graphify-out/
+.graphify/
+.graphify_*
+**/graphify-out/
+**/.graphify_ast.json
+**/.graphify_extract.json
+**/.graphify_detect.json
+**/.graphify_transcripts.json
