@@ -330,8 +330,6 @@ public class ProfileActivity extends BaseActivity {
                 Toast.makeText(this, "Host not found", Toast.LENGTH_SHORT).show();
             }
 
-    } else if (type.equals("Agency Center")) {
-            WebActivity.open(this, getString(R.string.agency_center_text), user.getAgencyLoginString(), false);
         } else if (type.equals("Host Center")) {
             WebActivity.open(this, getString(R.string.host_center), user.getHostLoginString(), false);
          } else if (type.equals("my_wallet")) {
