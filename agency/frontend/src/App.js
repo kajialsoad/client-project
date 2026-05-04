@@ -49,18 +49,18 @@ function App() {
     if (id) {
       console.log("Agency ID found in URL:", id);
       localStorage.setItem("agencyId", id);
-      // Use navigate for HashRouter compatibility
-      if (!location.pathname.includes("/agencypanel/homePage")) {
+      // Only redirect if we're on the root path
+      if (location.pathname === "/" || location.pathname === "") {
         navigate("/agencypanel/homePage", { replace: true });
       }
     } else if (localStorage.getItem("agencyId")) {
       console.log("Agency ID found in localStorage");
-      // Redirect to homepage if agencyId exists in localStorage
-      if (!location.pathname.includes("/agencypanel/homePage")) {
+      // Only redirect to homepage if we're on the root path
+      if (location.pathname === "/" || location.pathname === "") {
         navigate("/agencypanel/homePage", { replace: true });
       }
     }
-  }, [navigate, location]);
+  }, []); // Run only once on mount
 
   return (
     <div className="App">
