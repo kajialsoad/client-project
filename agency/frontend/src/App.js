@@ -43,15 +43,25 @@ function App() {
   // When Open in Server :-
 
   useEffect(() => {
-    const queryParams = new URLSearchParams(location.search);
-    const id = queryParams.get("id");
+    // Check URL parameters directly from window.location for better WebView compatibility
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get("id");
+    
     if (id) {
+      console.log("Agency ID found in URL:", id);
       localStorage.setItem("agencyId", id);
-      navigate("/agencypanel/homePage", { replace: true });
+      // Use window.location.replace for immediate redirect (works better in WebView)
+      if (window.location.pathname !== "/agencypanel/homePage") {
+        window.location.replace("/agencypanel/homePage");
+      }
     } else if (localStorage.getItem("agencyId")) {
-      navigate("/agencypanel/homePage", { replace: true });
+      console.log("Agency ID found in localStorage");
+      // Redirect to homepage if agencyId exists in localStorage
+      if (window.location.pathname !== "/agencypanel/homePage") {
+        navigate("/agencypanel/homePage", { replace: true });
+      }
     }
-}, [location, navigate]);
+  }, [navigate]);
 
   return (
     <div className="App">
