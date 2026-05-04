@@ -17,6 +17,7 @@ import {
   OPEN_SPINNER_PROGRESS,
 } from "./store/spinner/types";
 import Spinner from "./pages/Spinner";
+import { HashRouter } from "react-router-dom";
 
 axios.defaults.baseURL = baseURL;
 axios.defaults.headers.common["key"] = key;
@@ -48,10 +49,12 @@ axios.interceptors.response.use(
 
 ReactDOM.render(
   <React.StrictMode>
-    <Provider store={store}>
-      <App />
-      <Spinner />
-    </Provider>
+    <HashRouter>
+      <Provider store={store}>
+        <App />
+        <Spinner />
+      </Provider>
+    </HashRouter>
   </React.StrictMode>,
   document.getElementById("root")
 );

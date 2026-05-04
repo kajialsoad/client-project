@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect } from "react";
 
 // routing
-import { Switch, BrowserRouter, Route, Redirect, Routes, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 //redux
 import { useDispatch, useSelector } from "react-redux";
 //types
@@ -16,13 +16,29 @@ function App() {
   const { isAuth } = useSelector((state) => state.admin);
   const token = localStorage.getItem("TOKEN");
   const key = localStorage.getItem("KEY");
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const params = new URLSearchParams(window.location.search);
-
-  const hostId = params.get("id") || localStorage.getItem("hostId");
-
-
-  localStorage.setItem("hostId", hostId);
+  useEffect(() => {
+    // Check URL parameters for host ID
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get("id");
+    
+    if (id) {
+      console.log("Host ID found in URL:", id);
+      localStorage.setItem("hostId", id);
+      // Only redirect if we're on the root path
+      if (location.pathname === "/" || location.pathname === "") {
+        navigate("/host/homePage", { replace: true });
+      }
+    } else if (localStorage.getItem("hostId")) {
+      console.log("Host ID found in localStorage");
+      // Only redirect to homepage if we're on the root path
+      if (location.pathname === "/" || location.pathname === "") {
+        navigate("/host/homePage", { replace: true });
+      }
+    }
+  }, []); // Run only once on mount
 
   useEffect(() => {
     if (!token && !key) return;
@@ -32,15 +48,12 @@ function App() {
   return (
     <div className="App">
       <Suspense fallback={""}>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/host/homePage" element={<Admin />} />
-            <Route path="/host/hosthistory" element={<HostHistory />} />
-            <Route path="/host/historyInfo" element={<HostHistoryInfo />} />
-            <Route path="*" element={<Navigate to="/host/homePage" />} />
-          </Routes>
-
-        </BrowserRouter>
+        <Routes>
+          <Route path="/host/homePage" element={<Admin />} />
+          <Route path="/host/hosthistory" element={<HostHistory />} />
+          <Route path="/host/historyInfo" element={<HostHistoryInfo />} />
+          <Route path="*" element={<Navigate to="/host/homePage" />} />
+        </Routes>
       </Suspense>
     </div>
   );
