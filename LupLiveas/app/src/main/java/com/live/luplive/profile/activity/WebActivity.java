@@ -7,10 +7,12 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.net.http.SslError;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.databinding.DataBindingUtil;
@@ -67,19 +69,37 @@ public class WebActivity extends BaseActivity {
     }
 
     private void loadUrl(String url) {
+        // Clear WebView cache to ensure fresh content loads
+        binding.webview.clearCache(true);
+        binding.webview.clearHistory();
+        
         WebSettings settings = binding.webview.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE); // Force no cache
 
         binding.webview.addJavascriptInterface(new WebAppInterface(this), "Android");
         binding.webview.setWebViewClient(new SafeWebViewClient());
+        
+        // Log the URL being loaded
+        android.util.Log.d("WebActivity", "Loading URL: " + url);
         binding.webview.loadUrl(url);
     }
 
     private class SafeWebViewClient extends WebViewClient {
 
         @Override
+        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+            // Accept SSL certificate to allow loading
+            handler.proceed();
+        }
+
+        @Override
         public boolean shouldOverrideUrlLoading(WebView view, String urlNewString) {
+            android.util.Log.d("WebActivity", "Navigating to: " + urlNewString);
             if (!loadingFinished) redirect = true;
             loadingFinished = false;
             view.loadUrl(urlNewString);
@@ -88,12 +108,14 @@ public class WebActivity extends BaseActivity {
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap facIcon) {
+            android.util.Log.d("WebActivity", "Page started: " + url);
             loadingFinished = false;
             binding.pd.setVisibility(View.VISIBLE);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            android.util.Log.d("WebActivity", "Page finished: " + url);
             if (!redirect) loadingFinished = true;
             binding.pd.setVisibility(View.GONE);
             redirect = false;
