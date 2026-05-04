@@ -27,15 +27,6 @@ app.use(cors({
   credentials: true,
 }));
 
-// Handle preflight OPTIONS requests
-app.options('*', (req, res) => {
-  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Authorization, Content-Type, key');
-  res.header('Access-Control-Allow-Credentials', 'true');
-  res.sendStatus(200);
-});
-
 // ── Rate Limiting (auth endpoints only) ──────────────────────
 // Trust Nginx proxy for express-rate-limit
 app.set("trust proxy", 1);
@@ -90,6 +81,15 @@ global.updateSettingFile = (settingData) => {
 //route.js
 const Route = require("./route");
 app.use("/", Route);
+
+// Handle preflight OPTIONS requests (after routes)
+app.options('*', (req, res) => {
+  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Authorization, Content-Type, key');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.sendStatus(200);
+});
 
 //socket.js
 require("./socket");
