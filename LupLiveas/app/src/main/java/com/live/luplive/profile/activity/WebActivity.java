@@ -115,11 +115,16 @@ public class WebActivity extends BaseActivity {
         public boolean shouldOverrideUrlLoading(WebView view, String urlNewString) {
             android.util.Log.d("WebActivity", "Navigating to: " + urlNewString);
             
-            // Re-inject agency ID before navigation if it's an agency URL
+            // Re-inject IDs before navigation
             if (urlNewString.contains("agency.luplive.com")) {
-                String currentAgencyId = extractAgencyIdFromUrl(website);
+                String currentAgencyId = extractIdFromUrl(website);
                 if (currentAgencyId != null && !currentAgencyId.isEmpty()) {
-                    injectAgencyId(view, currentAgencyId);
+                    injectId(view, currentAgencyId, "agencyId");
+                }
+            } else if (urlNewString.contains("host.luplive.com")) {
+                String currentHostId = extractIdFromUrl(website);
+                if (currentHostId != null && !currentHostId.isEmpty()) {
+                    injectId(view, currentHostId, "hostId");
                 }
             }
             
@@ -143,53 +148,66 @@ public class WebActivity extends BaseActivity {
             binding.pd.setVisibility(View.GONE);
             redirect = false;
             
-            // Extract and inject agency ID into localStorage
+            // Extract and inject ID into localStorage based on URL
             if (url.contains("agency.luplive.com")) {
-                String agencyId = extractAgencyIdFromUrl(url);
+                String agencyId = extractIdFromUrl(url);
                 if (agencyId == null || agencyId.isEmpty()) {
                     // Try to get from original URL
-                    agencyId = extractAgencyIdFromUrl(website);
+                    agencyId = extractIdFromUrl(website);
                 }
                 
                 if (agencyId != null && !agencyId.isEmpty()) {
-                    injectAgencyId(view, agencyId);
+                    injectId(view, agencyId, "agencyId");
+                }
+            } else if (url.contains("host.luplive.com")) {
+                String hostId = extractIdFromUrl(url);
+                if (hostId == null || hostId.isEmpty()) {
+                    // Try to get from original URL
+                    hostId = extractIdFromUrl(website);
+                }
+                
+                if (hostId != null && !hostId.isEmpty()) {
+                    injectId(view, hostId, "hostId");
                 }
             }
         }
     }
     
-    // Helper method to extract agency ID from URL
-    private String extractAgencyIdFromUrl(String url) {
+    // Helper method to extract ID from URL (works for both agency and host)
+    private String extractIdFromUrl(String url) {
         if (url == null || !url.contains("?id=")) {
             return null;
         }
         
         try {
-            String agencyId = url.substring(url.indexOf("?id=") + 4);
-            // Remove any trailing parameters
-            if (agencyId.contains("&")) {
-                agencyId = agencyId.substring(0, agencyId.indexOf("&"));
+            String id = url.substring(url.indexOf("?id=") + 4);
+            // Remove any trailing parameters or hash routes
+            if (id.contains("&")) {
+                id = id.substring(0, id.indexOf("&"));
             }
-            return agencyId;
+            if (id.contains("#")) {
+                id = id.substring(0, id.indexOf("#"));
+            }
+            return id.trim();
         } catch (Exception e) {
-            android.util.Log.e("WebActivity", "Error extracting agency ID: " + e.getMessage());
+            android.util.Log.e("WebActivity", "Error extracting ID: " + e.getMessage());
             return null;
         }
     }
     
-    // Helper method to inject agency ID into localStorage
-    private void injectAgencyId(WebView view, String agencyId) {
-        android.util.Log.d("WebActivity", "Injecting agencyId into localStorage: " + agencyId);
+    // Helper method to inject ID into localStorage
+    private void injectId(WebView view, String id, String key) {
+        android.util.Log.d("WebActivity", "Injecting " + key + " into localStorage: " + id);
         
-        // Inject agency ID into localStorage
+        // Inject ID into localStorage
         view.evaluateJavascript(
             "(function() { " +
             "  try { " +
-            "    localStorage.setItem('agencyId', '" + agencyId + "'); " +
-            "    console.log('Agency ID injected: " + agencyId + "'); " +
+            "    localStorage.setItem('" + key + "', '" + id + "'); " +
+            "    console.log('" + key + " injected: " + id + "'); " +
             "    return 'success'; " +
             "  } catch(e) { " +
-            "    console.error('Failed to inject agency ID: ' + e); " +
+            "    console.error('Failed to inject " + key + ": ' + e); " +
             "    return 'error: ' + e; " +
             "  } " +
             "})();",
@@ -197,8 +215,8 @@ public class WebActivity extends BaseActivity {
                 android.util.Log.d("WebActivity", "localStorage injection result: " + value);
                 // Verify it was set
                 view.evaluateJavascript(
-                    "(function() { return localStorage.getItem('agencyId'); })();",
-                    storedValue -> android.util.Log.d("WebActivity", "Verified localStorage agencyId: " + storedValue)
+                    "(function() { return localStorage.getItem('" + key + "'); })();",
+                    storedValue -> android.util.Log.d("WebActivity", "Verified localStorage " + key + ": " + storedValue)
                 );
             }
         );
