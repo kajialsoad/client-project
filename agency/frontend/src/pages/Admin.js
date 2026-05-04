@@ -575,7 +575,7 @@ const Admin = () => {
                               <label class="switch s-icons s-outline s-outline-secondary mr-2 mb-0 margin-left">
                                 <input
                                   type="checkbox"
-                                  checked={data?.isBlock}
+                                  checked={!data?.isHost}
                                   onChange={() => handleClick(data)}
                                 />
                                 <span class="slider round"></span>

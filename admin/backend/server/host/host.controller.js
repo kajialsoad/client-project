@@ -115,7 +115,16 @@ exports.blockUnblock = async (req, res) => {
     const host = await Host.findById(req.query.hostId);
     if (!host) return res.status(200).json({ status: false, message: "host does not Exist!" });
 
-    host.isBlock = !host.isBlock;
+    // Toggle isHost status instead of isBlock
+    // This allows user to login as regular user even when host is deactivated
+    host.isHost = !host.isHost;
+    
+    // If deactivating host, clear host-related fields
+    if (!host.isHost) {
+      host.hostAgency = null;
+      host.hostLoginString = "";
+    }
+    
     await host.save();
 
     return res.status(200).json({ status: true, message: "Success!!", host });
