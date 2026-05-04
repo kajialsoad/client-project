@@ -6,6 +6,15 @@ const Setting = require("./server/setting/setting.model");
 const auditLogger = require("./server/middleware/auditLogger.middleware");
 route.use(auditLogger);
 
+// ── Global OPTIONS Handler for CORS Preflight ───
+route.options('*', (req, res) => {
+  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Authorization, Content-Type, key');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.sendStatus(200);
+});
+
 //user route
 const UserRoute = require("./server/user/user.route");
 route.use("/user", UserRoute);
