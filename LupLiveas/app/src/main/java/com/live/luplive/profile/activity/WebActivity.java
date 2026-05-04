@@ -11,6 +11,8 @@ import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.ConsoleMessage;
 import android.widget.Toast;
 import android.net.http.SslError;
 
@@ -84,6 +86,18 @@ public class WebActivity extends BaseActivity {
         binding.webview.addJavascriptInterface(new WebAppInterface(this), "Android");
         binding.webview.setWebViewClient(new SafeWebViewClient());
         
+        // Enable console logging
+        binding.webview.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                android.util.Log.d("WebView-Console", 
+                    consoleMessage.message() + " -- From line " + 
+                    consoleMessage.lineNumber() + " of " + 
+                    consoleMessage.sourceId());
+                return true;
+            }
+        });
+        
         // Log the URL being loaded
         android.util.Log.d("WebActivity", "Loading URL: " + url);
         binding.webview.loadUrl(url);
@@ -100,6 +114,15 @@ public class WebActivity extends BaseActivity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String urlNewString) {
             android.util.Log.d("WebActivity", "Navigating to: " + urlNewString);
+            
+            // Re-inject agency ID before navigation if it's an agency URL
+            if (urlNewString.contains("agency.luplive.com")) {
+                String currentAgencyId = extractAgencyIdFromUrl(website);
+                if (currentAgencyId != null && !currentAgencyId.isEmpty()) {
+                    injectAgencyId(view, currentAgencyId);
+                }
+            }
+            
             if (!loadingFinished) redirect = true;
             loadingFinished = false;
             view.loadUrl(urlNewString);
@@ -119,7 +142,66 @@ public class WebActivity extends BaseActivity {
             if (!redirect) loadingFinished = true;
             binding.pd.setVisibility(View.GONE);
             redirect = false;
+            
+            // Extract and inject agency ID into localStorage
+            if (url.contains("agency.luplive.com")) {
+                String agencyId = extractAgencyIdFromUrl(url);
+                if (agencyId == null || agencyId.isEmpty()) {
+                    // Try to get from original URL
+                    agencyId = extractAgencyIdFromUrl(website);
+                }
+                
+                if (agencyId != null && !agencyId.isEmpty()) {
+                    injectAgencyId(view, agencyId);
+                }
+            }
         }
+    }
+    
+    // Helper method to extract agency ID from URL
+    private String extractAgencyIdFromUrl(String url) {
+        if (url == null || !url.contains("?id=")) {
+            return null;
+        }
+        
+        try {
+            String agencyId = url.substring(url.indexOf("?id=") + 4);
+            // Remove any trailing parameters
+            if (agencyId.contains("&")) {
+                agencyId = agencyId.substring(0, agencyId.indexOf("&"));
+            }
+            return agencyId;
+        } catch (Exception e) {
+            android.util.Log.e("WebActivity", "Error extracting agency ID: " + e.getMessage());
+            return null;
+        }
+    }
+    
+    // Helper method to inject agency ID into localStorage
+    private void injectAgencyId(WebView view, String agencyId) {
+        android.util.Log.d("WebActivity", "Injecting agencyId into localStorage: " + agencyId);
+        
+        // Inject agency ID into localStorage
+        view.evaluateJavascript(
+            "(function() { " +
+            "  try { " +
+            "    localStorage.setItem('agencyId', '" + agencyId + "'); " +
+            "    console.log('Agency ID injected: " + agencyId + "'); " +
+            "    return 'success'; " +
+            "  } catch(e) { " +
+            "    console.error('Failed to inject agency ID: ' + e); " +
+            "    return 'error: ' + e; " +
+            "  } " +
+            "})();",
+            value -> {
+                android.util.Log.d("WebActivity", "localStorage injection result: " + value);
+                // Verify it was set
+                view.evaluateJavascript(
+                    "(function() { return localStorage.getItem('agencyId'); })();",
+                    storedValue -> android.util.Log.d("WebActivity", "Verified localStorage agencyId: " + storedValue)
+                );
+            }
+        );
     }
 
     public static class WebAppInterface {

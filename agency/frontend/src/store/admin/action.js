@@ -22,16 +22,20 @@ export const login = (data) => (dispatch) => {
 };
 
 export const getProfile = (agencyId,month) => (dispatch) => {
+  console.log("getProfile called with agencyId:", agencyId);
   axios
     .get(`${baseURL}agency/getAgencyProfile?agencyId=${agencyId}`)
     .then((res) => {
+      console.log("getProfile response:", res.data);
       if (res.data.status) {
         dispatch({ type: GET_SELLER, payload: res.data?.data });
       } else {
+        console.error("getProfile failed:", res.data.message);
         Toast("error", res.data.message);
       }
     })
     .catch((error) => {
+      console.error("getProfile error:", error.message, error.response);
       console.log("error", error.message);
     });
 };
