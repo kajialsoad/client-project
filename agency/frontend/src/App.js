@@ -1,7 +1,6 @@
 import React, { Suspense, useEffect } from "react";
 // routing
 import {
-  BrowserRouter,
   Routes,
   Route,
   Navigate,
@@ -50,18 +49,18 @@ function App() {
     if (id) {
       console.log("Agency ID found in URL:", id);
       localStorage.setItem("agencyId", id);
-      // Use window.location.replace for immediate redirect (works better in WebView)
-      if (window.location.pathname !== "/agencypanel/homePage") {
-        window.location.replace("/agencypanel/homePage");
+      // Use navigate for HashRouter compatibility
+      if (!location.pathname.includes("/agencypanel/homePage")) {
+        navigate("/agencypanel/homePage", { replace: true });
       }
     } else if (localStorage.getItem("agencyId")) {
       console.log("Agency ID found in localStorage");
       // Redirect to homepage if agencyId exists in localStorage
-      if (window.location.pathname !== "/agencypanel/homePage") {
+      if (!location.pathname.includes("/agencypanel/homePage")) {
         navigate("/agencypanel/homePage", { replace: true });
       }
     }
-  }, [navigate]);
+  }, [navigate, location]);
 
   return (
     <div className="App">
