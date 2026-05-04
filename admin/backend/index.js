@@ -24,7 +24,11 @@ app.use(cors({
   ],
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Authorization", "Content-Type", "key"],
+  credentials: true,
 }));
+
+// Handle preflight OPTIONS requests
+app.options('*', cors());
 
 // ── Rate Limiting (auth endpoints only) ──────────────────────
 // Trust Nginx proxy for express-rate-limit
