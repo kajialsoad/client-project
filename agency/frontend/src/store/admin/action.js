@@ -2,11 +2,11 @@ import axios from "axios";
 import { Toast } from "../../util/Toast";
 
 import { GET_SELLER, SET_ADMIN, UNSET_ADMIN, UPDATE_PROFILE } from "./types";
-import { key } from "../../util/Config";
+import { baseURL, key } from "../../util/Config";
 
 export const login = (data) => (dispatch) => {
   axios
-    .post(`agency/login?key=${key}`, data)
+    .post(`${baseURL}agency/login?key=${key}`, data)
     .then((res) => {
       if (res.data.status) {
         Toast("success", "You have successfully logged in Ⴆσσɱҽɾ Lιʋҽ.");
@@ -23,7 +23,7 @@ export const login = (data) => (dispatch) => {
 
 export const getProfile = (agencyId,month) => (dispatch) => {
   axios
-    .get(`agency/getAgencyProfile?agencyId=${agencyId}`)
+    .get(`${baseURL}agency/getAgencyProfile?agencyId=${agencyId}`)
     .then((res) => {
       if (res.data.status) {
         dispatch({ type: GET_SELLER, payload: res.data?.data });
@@ -53,7 +53,7 @@ export const getProfile = (agencyId,month) => (dispatch) => {
 
 export const changePassword = (data) => (dispatch) => {
   axios
-    .put("admin", data)
+    .put(`${baseURL}admin`, data)
     .then((res) => {
       if (res.data.status) {
         Toast("success", "Password changed successfully.");
@@ -69,7 +69,7 @@ export const changePassword = (data) => (dispatch) => {
 };
 export const updateProfile = (agency_id, data) => (dispatch) => {
   axios
-    .patch(`agency/profile/${agency_id}`, data)
+    .patch(`${baseURL}agency/profile/${agency_id}`, data)
     .then((res) => {
       if (res.data.status) {
         Toast("success", "Profile updated successfully.");

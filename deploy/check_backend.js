@@ -1,8 +1,14 @@
 const { Client } = require('ssh2');
 const conn = new Client();
+
 const commands = `
-cd /var/www/Lup/admin/backend
-grep -n -A 10 -B 10 assignTag server/user/user.controller.js
+echo "=== Checking Agency Backend Public Folder ==="
+cd /var/www/Lup/agency/backend/public
+echo "--- index.html title ---"
+grep -o '<title>.*</title>' index.html
+echo ""
+echo "--- File list ---"
+ls -la
 `;
 
 conn.on('ready', () => {

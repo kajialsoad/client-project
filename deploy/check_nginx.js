@@ -1,7 +1,13 @@
 const { Client } = require('ssh2');
 const conn = new Client();
+
 const commands = `
-cat /etc/nginx/sites-enabled/default
+echo "=== Checking Nginx Configuration ==="
+echo "--- Agency domain config ---"
+grep -r "agency.luplive.com" /etc/nginx/sites-enabled/ -A 10
+echo ""
+echo "--- Admin domain config ---"
+grep -r "admin.luplive.com" /etc/nginx/sites-enabled/ -A 10
 `;
 
 conn.on('ready', () => {

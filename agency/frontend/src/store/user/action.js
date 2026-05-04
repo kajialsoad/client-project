@@ -11,7 +11,7 @@ import { baseURL, key } from "../../util/Config";
 export const getUser = (agency_id) => (dispatch) => {
   axios
     .get(
-      `agency/agencyWiseHost?agencyId=${agency_id}&start=${1}&limit=${5000}&search=ALL&startDate=ALL&endDate=ALL`
+      `${baseURL}agency/agencyWiseHost?agencyId=${agency_id}&start=${1}&limit=${5000}&search=ALL&startDate=ALL&endDate=ALL`
     )
     .then((res) => {
       if (res?.data?.status) {
@@ -52,7 +52,7 @@ export const getCoinSellerUniqueId = (search) => (dispatch) => {
 };
 export const createHost = (agencyId, uniqueId) => (dispatch) => {
   axios
-    .post(`agency/createHost?agencyId=${agencyId}&userId=${uniqueId}`)
+    .post(`${baseURL}agency/createHost?agencyId=${agencyId}&userId=${uniqueId}`)
     .then((res) => {
       dispatch({
         type: CREATE_HOST_REQUEST,
@@ -69,7 +69,7 @@ export const createHost = (agencyId, uniqueId) => (dispatch) => {
 
 export const disableHost = (host) => (dispatch) => {
   axios
-    .patch(`host/isBlock?hostId=${host._id}`)
+    .patch(`${baseURL}host/isBlock?hostId=${host._id}`)
     .then((res) => {
       dispatch({
         type: HOST_DISABLE,
