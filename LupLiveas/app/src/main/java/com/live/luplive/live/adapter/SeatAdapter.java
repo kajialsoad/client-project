@@ -140,6 +140,32 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         }
     }
 
+    // Set reaction by position (for host on seat with agoraUid=0)
+    public void setReactionByPosition(int position, String reactionUrl) {
+        if (position >= 0 && position < seatList.size()) {
+            PkAudioLiveUserRoot.UsersItem.SeatItem seatItem = seatList.get(position);
+            if (seatItem.getReactionQueue() == null) {
+                seatItem.setReactionQueue(new java.util.LinkedList<>());
+            }
+            if (seatItem.isReactionRunning()) {
+                seatItem.getReactionQueue().add(reactionUrl);
+                return;
+            }
+            seatItem.setReactionImage(reactionUrl);
+            seatItem.setReactionRunning(true);
+
+            notifyItemChanged(position);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                seatItem.setReactionRunning(false);
+                notifyItemChanged(position);
+                if (!seatItem.getReactionQueue().isEmpty()) {
+                    String nextReaction = seatItem.getReactionQueue().poll();
+                    setReactionByPosition(position, nextReaction);
+                }
+            }, 7000);
+        }
+    }
+
     private void setImage(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, ItemSeatBinding binding) {
         Log.d(TAG, "setImage: " + seatItem.toString());
 

@@ -1120,29 +1120,62 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         runOnUiThread(() -> {
             if (args1[0] != null) {
                 try {
-                    Log.d(TAG, "onReactionReceived: " + args1[0].toString());
+                    Log.d(TAG, "========== REACTION RECEIVED ==========");
+                    Log.d(TAG, "Raw reaction data: " + args1[0].toString());
+                    
                     JSONObject jsonObject = new JSONObject(args1[0].toString());
                     String imageUrl = jsonObject.getString("image");
-                    if (jsonObject.getInt("position") == -1) {
+                    int position = jsonObject.getInt("position");
+                    
+                    Log.d(TAG, "Parsed - Position: " + position + ", Image: " + imageUrl);
+                    Log.d(TAG, "Current hostSeatPosition: " + hostSeatPosition);
+                    
+                    if (position == -1) {
+                        // Viewer reaction in comment section
+                        Log.d(TAG, "Processing as VIEWER reaction in comment section");
                         UserRoot.User user = new Gson().fromJson(jsonObject.getString("user"), UserRoot.User.class);
                         LiveStramComment liveStramComment = new LiveStramComment("", user, false, liveUser.getLiveStreamingId(), jsonObject.getString("image"), "reaction", "");
                         viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
                         scrollAdapterLogic();
 
-                    } else if (jsonObject.getInt("position") == -2) {
+                    } else if (position == -2) {
+                        // Host on main seat (top position) - show big reaction
+                        Log.d(TAG, "Processing as HOST MAIN SEAT reaction - showing on imgHostReaction");
                         hostReaction.setReaction(binding.imgHostReaction, imageUrl, 7000, this);
-
-                        Log.d(TAG, "handleReactionReceived: ===> " + jsonObject.getInt("position"));
-                    } else {
-
-                        int position1 = jsonObject.getInt("position");
+                        Log.d(TAG, "handleReactionReceived: Host main seat ===> " + position);
+                        
+                    } else if (position >= 0) {
+                        // Host or user on specific seat (0-7)
                         String reactionImage = jsonObject.getString("image");
-                        int agoraUid = seatAdapter.getList().get(position1).getAgoraUid();
-                        seatAdapter.setReaction(agoraUid, reactionImage);
+                        
+                        Log.d(TAG, "Processing as SEAT reaction - position=" + position + ", hostSeatPosition=" + hostSeatPosition);
+                        
+                        // Set reaction on seat adapter
+                        if (position < seatAdapter.getList().size()) {
+                            PkAudioLiveUserRoot.UsersItem.SeatItem seatItem = seatAdapter.getList().get(position);
+                            int agoraUid = seatItem.getAgoraUid();
+                            
+                            Log.d(TAG, "Seat " + position + " - agoraUid=" + agoraUid + ", userId=" + seatItem.getUserId());
+                            
+                            // If this is host's seat and agoraUid is 0, use position-based method
+                            if (position == hostSeatPosition && agoraUid == 0) {
+                                seatAdapter.setReactionByPosition(position, reactionImage);
+                                Log.d(TAG, "Set reaction on HOST SEAT " + position + " by position (agoraUid was 0)");
+                            } else {
+                                // For other users with valid agoraUid, use uid-based method
+                                seatAdapter.setReaction(agoraUid, reactionImage);
+                                Log.d(TAG, "Set reaction on seat " + position + " with agoraUid=" + agoraUid);
+                            }
+                        } else {
+                            Log.e(TAG, "ERROR: Position " + position + " is out of bounds! Seat list size: " + seatAdapter.getList().size());
+                        }
                     }
+                    Log.d(TAG, "========== REACTION PROCESSING COMPLETE ==========");
                 } catch (JSONException e) {
-                    throw new RuntimeException(e);
+                    Log.e(TAG, "handleReactionReceived error: " + e.getMessage(), e);
                 }
+            } else {
+                Log.w(TAG, "handleReactionReceived called with null args");
             }
         });
     }
@@ -1153,6 +1186,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         boolean isRunning;
 
         void setReaction(ImageView iv, String imageUrl, int duration, Context ctx) {
+            Log.d(TAG, "ReactionRunner.setReaction: imageUrl=" + imageUrl + ", iv=" + iv + ", isRunning=" + isRunning);
+            
             // Cancel any ongoing reaction
             if (isRunning && currentTask != null) {
                 handler.removeCallbacks(currentTask);
@@ -1161,20 +1196,30 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
 
             isRunning = true;
+            
+            // Use asDrawable() instead of asGif() to support both GIF and WebP
             Glide.with(ctx)
-                    .asGif()
+                    .asDrawable()
                     .load(imageUrl)
-                    .listener(new RequestListener<GifDrawable>() {
+                    .listener(new RequestListener<Drawable>() {
                         @Override
-                        public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model, @NonNull Target<GifDrawable> target, boolean isFirstResource) {
+                        public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model, @NonNull Target<Drawable> target, boolean isFirstResource) {
+                            Log.e(TAG, "ReactionRunner: Glide load failed", e);
                             isRunning = false;
                             return false;
                         }
 
                         @Override
-                        public boolean onResourceReady(@NonNull GifDrawable resource, @NonNull Object model, Target<GifDrawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
+                        public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model, Target<Drawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
+                            Log.d(TAG, "ReactionRunner: Glide load success, setting drawable");
                             iv.setImageDrawable(resource);
-                            resource.start();
+                            
+                            // Start animation if it's an animated drawable
+                            if (resource instanceof GifDrawable) {
+                                ((GifDrawable) resource).start();
+                            } else if (resource instanceof android.graphics.drawable.AnimatedImageDrawable) {
+                                ((android.graphics.drawable.AnimatedImageDrawable) resource).start();
+                            }
 
                             currentTask = () -> {
                                 iv.setImageDrawable(null);
@@ -1408,6 +1453,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         super.onCreate(savedInstanceState);
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
+        
+        // Host can see music button - keep it visible
+        binding.btnMusic.setVisibility(VISIBLE);
+        
         MySocketManager.getInstance().addAudioRoomHandler(audioRoomHandler);
         MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);
         giftReceiveAdapter = new GiftReceiveAdapter(HostLiveAudioActivity.this);
@@ -2062,15 +2111,29 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         binding.btnReaction.setOnClickListener(view -> bottomSheetReactions.show());
         bottomSheetReactions.setOnReactionClickListener(reaction -> {
-            Log.d(TAG, "initLister: " + reaction.getImage());
+            Log.d(TAG, "========== HOST REACTION BUTTON CLICKED ==========");
+            Log.d(TAG, "Reaction image: " + reaction.getImage());
+            Log.d(TAG, "Host seat position: " + hostSeatPosition);
             try {
                 JSONObject jsonObject = new JSONObject();
                 jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
-                jsonObject.put("position", -2); // for host
+                // Use actual seat position if host is sitting on a seat, otherwise use -2 for main host position
+                int position = hostSeatPosition >= 0 ? hostSeatPosition : -2;
+                jsonObject.put("position", position);
                 jsonObject.put("image", reaction.getImage());
                 jsonObject.put("user", new Gson().toJson(sessionManager.getUser()));
+                
+                Log.d(TAG, "Emitting reaction with data: " + jsonObject.toString());
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_SEND_REACTION, jsonObject);
+                
+                // EXTRA FEATURE: Also add to comment section locally for host
+                LiveStramComment liveStramComment = new LiveStramComment("", sessionManager.getUser(), false, liveUser.getLiveStreamingId(), reaction.getImage(), "reaction", "");
+                viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
+                scrollAdapterLogic();
+                
+                Log.d(TAG, "Host reaction sent successfully with position: " + position + " AND added to comment section");
             } catch (Exception o) {
+                Log.e(TAG, "Error sending host reaction", o);
                 o.printStackTrace();
             }
         });

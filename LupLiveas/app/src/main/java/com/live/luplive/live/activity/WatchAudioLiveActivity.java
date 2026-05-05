@@ -1414,6 +1414,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         super.onCreate(savedInstanceState);
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_watch_audio_live);
+        
+        // Hide music button for visitors - only host should see it
+        binding.btnMusic.setVisibility(GONE);
 
         MySocketManager.getInstance().addAudioRoomHandler(audioRoomHandler);
         MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);
