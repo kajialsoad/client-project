@@ -18,6 +18,8 @@ import androidx.lifecycle.ViewModelProvider;
 import com.bumptech.glide.Glide;
 import com.live.luplive.R;
 import com.live.luplive.activity.BaseActivity;
+import com.live.luplive.SessionManager;
+import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.chat.activity.ChatActivity;
 import com.live.luplive.chat.activity.FakeChatActivity;
 import com.live.luplive.databinding.ActivityGuestBinding;
@@ -235,12 +237,6 @@ public class GuestActivity extends BaseActivity {
                 0
         );
 
-       /* if (user.getFollowStatus() != null) {
-            binding.tvFollowStatus.setText(R.string.follow);
-        } else {
-            binding.tvFollowStatus.setText(R.string.follow_back);
-        }*/
-
         binding.lytFollowUnfollow.setBackgroundResource(user.isFollow()
                 ? R.drawable.bg_following
                 : R.drawable.bg_follow);
@@ -250,6 +246,37 @@ public class GuestActivity extends BaseActivity {
                 ? R.drawable.bg_unfollow
                 : R.drawable.bg_follow);
 
+        SessionManager sessionManager = new SessionManager(this);
+        UserRoot.User currentUser = sessionManager.getUser();
+        String currentUserId = currentUser != null ? currentUser.getId() : "";
+        String currentUserUniqueId = currentUser != null ? currentUser.getUniqueId() : "";
+        
+        String targetId = (user.getId() != null && !user.getId().isEmpty()) ? user.getId() : user.getUserId();
+        String targetUniqueId = user.getUniqueId();
+
+        Log.d(TAG, "populateUserDetails: currentUserId=" + currentUserId);
+        Log.d(TAG, "populateUserDetails: currentUserUniqueId=" + currentUserUniqueId);
+        Log.d(TAG, "populateUserDetails: intent userId=" + userId);
+        Log.d(TAG, "populateUserDetails: targetId=" + targetId);
+        Log.d(TAG, "populateUserDetails: targetUniqueId=" + targetUniqueId);
+
+        boolean isSelf = false;
+        if (currentUser != null) {
+            isSelf = currentUserId.equalsIgnoreCase(userId) 
+                    || currentUserId.equalsIgnoreCase(targetId)
+                    || (targetUniqueId != null && !targetUniqueId.isEmpty() && targetUniqueId.equalsIgnoreCase(currentUserUniqueId));
+        }
+
+        // DEBUG TOAST - Remove after verification
+        Toast.makeText(this, "isSelf: " + isSelf + "\nTarget ID: " + targetId + "\nMy ID: " + currentUserId, Toast.LENGTH_LONG).show();
+
+        if (isSelf) {
+            Log.d(TAG, "populateUserDetails: isSelf=true, hiding action buttons");
+            binding.lytActionButtons.setVisibility(View.GONE);
+        } else {
+            Log.d(TAG, "populateUserDetails: isSelf=false, showing action buttons");
+            binding.lytActionButtons.setVisibility(View.VISIBLE);
+        }
     }
 
     private void initListeners() {

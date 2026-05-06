@@ -75,24 +75,28 @@ public class FakeUserProfileBottomSheet {
 
         try {
             String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
-            boolean isSelf = currentUserId.equalsIgnoreCase(user.getUserId());
+            String targetUserId = safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId();
+            boolean isSelf = currentUserId.equalsIgnoreCase(targetUserId);
+            
+            Log.d(TAG, "========== FAKE PROFILE POPUP ==========");
+            Log.d(TAG, "currentUserId: " + currentUserId);
+            Log.d(TAG, "user.getId(): " + user.getId());
+            Log.d(TAG, "user.getUserId(): " + user.getUserId());
+            Log.d(TAG, "targetUserId: " + targetUserId);
+            Log.d(TAG, "isSelf: " + isSelf);
+            Log.d(TAG, "========================================");
 
             sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
 
-            if (isHost) {
-                sheetDialogBinding.btnMessage.setVisibility(View.GONE);
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.GONE);
+            // Hide Follow, Message, Block buttons if viewing own profile OR if user is host
+            if (isSelf || isHost) {
+                Log.d(TAG, "Hiding buttons - isSelf: " + isSelf + ", isHost: " + isHost);
+                // Hide the entire action buttons container
+                sheetDialogBinding.lytActionButtons.setVisibility(View.GONE);
+                Log.d(TAG, "Action buttons container visibility: " + sheetDialogBinding.lytActionButtons.getVisibility());
             } else {
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.VISIBLE);
-                sheetDialogBinding.btnMessage.setVisibility(View.VISIBLE);
-            }
-
-            if (isSelf) {
-                sheetDialogBinding.btnMessage.setVisibility(View.GONE);
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.GONE);
-            } else {
-                sheetDialogBinding.btnMessage.setVisibility(View.VISIBLE);
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.VISIBLE);
+                Log.d(TAG, "Showing buttons - isSelf: " + isSelf + ", isHost: " + isHost);
+                sheetDialogBinding.lytActionButtons.setVisibility(View.VISIBLE);
             }
 
             try {

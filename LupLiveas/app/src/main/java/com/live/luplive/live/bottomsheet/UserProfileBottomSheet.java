@@ -92,6 +92,14 @@ public class UserProfileBottomSheet {
             String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
             String initialTargetId = safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId();
             boolean isSelf = currentUserId.equalsIgnoreCase(initialTargetId);
+            
+            Log.d(TAG, "========== PROFILE POPUP ==========");
+            Log.d(TAG, "currentUserId: " + currentUserId);
+            Log.d(TAG, "user.getId(): " + user.getId());
+            Log.d(TAG, "user.getUserId(): " + user.getUserId());
+            Log.d(TAG, "initialTargetId: " + initialTargetId);
+            Log.d(TAG, "isSelf: " + isSelf);
+            Log.d(TAG, "===================================");
 
             sheetDialogBinding.imgUser.setOnClickListener(view -> {
                 Intent intent = new Intent(context, MyBadgesActivity.class);
@@ -103,28 +111,23 @@ public class UserProfileBottomSheet {
                 intent.putExtra("uniqueId", user.getUniqueId());
                 intent.putExtra("isFollow", user.isFollow());
                 intent.putExtra("userId", safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId());
-                intent.putExtra("status", "1");
+                // If viewing own profile, don't pass status="1" (which shows Follow/Message/Block buttons)
+                intent.putExtra("status", isSelf ? "0" : "1");
                 context.startActivity(intent);
             });
             getUserBadges(user.getUniqueId());
             getUserSquareBadges(user.getUniqueId());
-            sheetDialogBinding.btnBlock.setVisibility(isSelf ? View.GONE : View.VISIBLE);
             sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
 
-            if (isHost) {
-                sheetDialogBinding.btnMessage.setVisibility(View.GONE);
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.GONE);
+            // Hide Follow, Message, Block buttons if viewing own profile OR if user is host
+            if (isSelf || isHost) {
+                Log.d(TAG, "Hiding buttons - isSelf: " + isSelf + ", isHost: " + isHost);
+                // Hide the entire action buttons container
+                sheetDialogBinding.lytActionButtons.setVisibility(View.GONE);
+                Log.d(TAG, "Action buttons container visibility: " + sheetDialogBinding.lytActionButtons.getVisibility());
             } else {
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.VISIBLE);
-                sheetDialogBinding.btnMessage.setVisibility(View.VISIBLE);
-            }
-
-            if (isSelf) {
-                sheetDialogBinding.btnMessage.setVisibility(View.GONE);
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.GONE);
-            } else {
-                sheetDialogBinding.btnMessage.setVisibility(View.VISIBLE);
-                sheetDialogBinding.lytFollowUnfollow.setVisibility(View.VISIBLE);
+                Log.d(TAG, "Showing buttons - isSelf: " + isSelf + ", isHost: " + isHost);
+                sheetDialogBinding.lytActionButtons.setVisibility(View.VISIBLE);
             }
 
             try {
@@ -203,6 +206,22 @@ public class UserProfileBottomSheet {
                 sheetDialogBinding.tvCoinType.setVisibility(View.GONE);
             }
             sheetDialogBinding.lytFollowUnfollow.setOnClickListener(v -> {
+                Log.d(TAG, "lytFollowUnfollow clicked - user.isFollow(): " + user.isFollow());
+                
+                // If already following, navigate to My Following page
+                if (user.isFollow()) {
+                    Log.d(TAG, "User is following, navigating to My Following page");
+                    Intent intent = new Intent(context, com.live.luplive.guestuser.activity.FollowersListActivity.class);
+                    intent.putExtra(Const.TYPE, 1); // 1 = Following list
+                    intent.putExtra(Const.USERID, currentUserId);
+                    context.startActivity(intent);
+                    bottomSheetDialog.dismiss();
+                    return;
+                }
+                
+                Log.d(TAG, "User is not following, starting follow action");
+                
+                // Otherwise, follow the user
                 sheetDialogBinding.lytFollowUnfollow.setEnabled(false);
                 sheetDialogBinding.pdFollow.setVisibility(View.VISIBLE);
                 sheetDialogBinding.tvFollowStatus.setVisibility(View.INVISIBLE);
@@ -211,6 +230,7 @@ public class UserProfileBottomSheet {
                 userApiCall.followUnfollowUser(!user.isFollow(), targetId, liveStreamingId, new UserApiCall.OnFollowUnfollowListener() {
                     @Override
                     public void onFollowSuccess() {
+                        Log.d(TAG, "Follow success");
                         sheetDialogBinding.pdFollow.setVisibility(View.GONE);
                         user.setFollow(true);
                         sheetDialogBinding.tvFollowStatus.setText(R.string.following);
@@ -221,6 +241,7 @@ public class UserProfileBottomSheet {
 
                     @Override
                     public void onUnfollowSuccess() {
+                        Log.d(TAG, "Unfollow success");
                         sheetDialogBinding.pdFollow.setVisibility(View.GONE);
                         user.setFollow(false);
                         sheetDialogBinding.tvFollowStatus.setText(R.string.follow);
@@ -231,6 +252,7 @@ public class UserProfileBottomSheet {
 
                     @Override
                     public void onFail() {
+                        Log.e(TAG, "Follow/unfollow failed");
                         sheetDialogBinding.pdFollow.setVisibility(View.GONE);
                         sheetDialogBinding.tvFollowStatus.setVisibility(View.VISIBLE);
                         sheetDialogBinding.lytFollowUnfollow.setEnabled(true);

@@ -207,8 +207,20 @@ public class UserApiCall {
     }
 
     public void followUnfollowUser(boolean followNow, String guestId, String liveStreamingId, OnFollowUnfollowListener onFollowUnfollowListener) {
+        Log.d(TAG, "========== FOLLOW/UNFOLLOW REQUEST ==========");
+        Log.d(TAG, "followNow: " + followNow);
+        Log.d(TAG, "guestId: " + guestId);
+        Log.d(TAG, "liveStreamingId: " + liveStreamingId);
+        Log.d(TAG, "fromUserId: " + (sessionManager.getUser() != null ? sessionManager.getUser().getId() : "NULL"));
+        
         if (guestId == null || guestId.isEmpty()) {
             Log.e(TAG, "followUnfollowUser: Invalid guest ID.");
+            onFollowUnfollowListener.onFail();
+            return;
+        }
+
+        if (sessionManager.getUser() == null || sessionManager.getUser().getId() == null) {
+            Log.e(TAG, "followUnfollowUser: Session user is null or has no ID!");
             onFollowUnfollowListener.onFail();
             return;
         }
@@ -219,43 +231,66 @@ public class UserApiCall {
         if (!liveStreamingId.isEmpty()) {
             jsonObject.addProperty("liveStreamingId", liveStreamingId);
         }
+        
+        Log.d(TAG, "Request JSON: " + jsonObject.toString());
+        
         Call<FollowUnfollowResponse> call = RetrofitBuilder.create().toggleFollowUnfollow(jsonObject);
         call.enqueue(new Callback<>() {
             @Override
             public void onResponse(Call<FollowUnfollowResponse> call, Response<FollowUnfollowResponse> response) {
+                Log.d(TAG, "Response code: " + response.code());
+                Log.d(TAG, "Response message: " + response.message());
+                
                 if (response.code() == 405) {
+                    Log.w(TAG, "Got 405, retrying with legacy endpoint");
                     retryLegacyFollowUnfollow(guestId, liveStreamingId, onFollowUnfollowListener);
                     return;
                 }
+                
                 if (response.isSuccessful() && response.body() != null) {
                     FollowUnfollowResponse result = response.body();
+                    Log.d(TAG, "Response body: status=" + result.isStatus() + ", message=" + result.getMessage() + ", isFollow=" + result.isFollow());
 
                     if (result.isStatus()) {
                         if (result.isFollow()) {
+                            Log.d(TAG, "Follow SUCCESS");
                             onFollowUnfollowListener.onFollowSuccess();
                         } else {
+                            Log.d(TAG, "Unfollow SUCCESS");
                             onFollowUnfollowListener.onUnfollowSuccess();
                         }
-                        Log.d(TAG, "Follow/Unfollow action successful.");
                     } else {
-                        Log.w(TAG, "Follow/Unfollow failed: " + result.getMessage());
+                        Log.w(TAG, "Follow/Unfollow FAILED: " + result.getMessage());
                         onFollowUnfollowListener.onFail();
                     }
                 } else {
                     Log.e(TAG, "Error response code: " + response.code() + ", Message: " + response.message());
+                    try {
+                        if (response.errorBody() != null) {
+                            Log.e(TAG, "Error body: " + response.errorBody().string());
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Could not read error body", e);
+                    }
                     onFollowUnfollowListener.onFail();
                 }
+                Log.d(TAG, "========== FOLLOW/UNFOLLOW RESPONSE END ==========");
             }
 
             @Override
             public void onFailure(Call<FollowUnfollowResponse> call, Throwable t) {
+                Log.e(TAG, "========== FOLLOW/UNFOLLOW NETWORK ERROR ==========");
                 Log.e(TAG, "Network error while following/unfollowing: " + t.getMessage(), t);
+                Log.e(TAG, "Error class: " + t.getClass().getName());
                 onFollowUnfollowListener.onFail();
             }
         });
     }
 
     private void retryLegacyFollowUnfollow(String guestId, String liveStreamingId, OnFollowUnfollowListener onFollowUnfollowListener) {
+        Log.d(TAG, "========== LEGACY FOLLOW/UNFOLLOW RETRY ==========");
+        Log.d(TAG, "Using legacy endpoint with GET method");
+        
         Call<FollowUnfollowResponse> legacyCall = RetrofitBuilder.create().toggleFollowUnfollowLegacy(
                 sessionManager.getUser().getId(),
                 guestId,
@@ -264,25 +299,41 @@ public class UserApiCall {
         legacyCall.enqueue(new Callback<>() {
             @Override
             public void onResponse(Call<FollowUnfollowResponse> call, Response<FollowUnfollowResponse> response) {
+                Log.d(TAG, "Legacy response code: " + response.code());
+                
                 if (response.isSuccessful() && response.body() != null) {
                     FollowUnfollowResponse result = response.body();
+                    Log.d(TAG, "Legacy response: status=" + result.isStatus() + ", message=" + result.getMessage());
+                    
                     if (result.isStatus()) {
                         if (result.isFollow()) {
+                            Log.d(TAG, "Legacy follow SUCCESS");
                             onFollowUnfollowListener.onFollowSuccess();
                         } else {
+                            Log.d(TAG, "Legacy unfollow SUCCESS");
                             onFollowUnfollowListener.onUnfollowSuccess();
                         }
                     } else {
+                        Log.w(TAG, "Legacy follow/unfollow FAILED: " + result.getMessage());
                         onFollowUnfollowListener.onFail();
                     }
                 } else {
                     Log.e(TAG, "Legacy follow/unfollow failed. code=" + response.code());
+                    try {
+                        if (response.errorBody() != null) {
+                            Log.e(TAG, "Legacy error body: " + response.errorBody().string());
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Could not read legacy error body", e);
+                    }
                     onFollowUnfollowListener.onFail();
                 }
+                Log.d(TAG, "========== LEGACY RESPONSE END ==========");
             }
 
             @Override
             public void onFailure(Call<FollowUnfollowResponse> call, Throwable t) {
+                Log.e(TAG, "========== LEGACY NETWORK ERROR ==========");
                 Log.e(TAG, "Legacy network error while following/unfollowing: " + t.getMessage(), t);
                 onFollowUnfollowListener.onFail();
             }

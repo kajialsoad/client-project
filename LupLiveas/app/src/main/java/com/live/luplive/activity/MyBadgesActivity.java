@@ -50,9 +50,12 @@ import com.live.luplive.viewModel.ViewModelFactory;
 
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -139,6 +142,11 @@ public class MyBadgesActivity extends BaseActivity {
             userId = sessionManager.getUser().getUniqueId();
             setUserData();
             updateFollowButtonState();
+            // Enable cover photo update for own profile
+            binding.imgUser1.setOnClickListener(v -> {
+                // Open image picker to update cover photo
+                openCoverPhotoImagePicker();
+            });
         }
 
 
@@ -538,6 +546,109 @@ public class MyBadgesActivity extends BaseActivity {
 
     private String safe(String value) {
         return value == null ? "" : value;
+    }
+
+    private void openCoverPhotoImagePicker() {
+        Intent intent = new Intent(Intent.ACTION_PICK);
+        intent.setType("image/*");
+        startActivityForResult(intent, 1001);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 1001 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            android.net.Uri imageUri = data.getData();
+            // Update cover photo in UI immediately
+            Glide.with(this)
+                    .load(imageUri)
+                    .placeholder(R.drawable.profile_cover_2070)
+                    .error(R.drawable.profile_cover_2070)
+                    .into(binding.imgUser1);
+            
+            // Upload to server
+            uploadCoverPhoto(imageUri);
+        }
+    }
+
+    private void uploadCoverPhoto(android.net.Uri imageUri) {
+        // Show loading
+        if (customDialogClass != null && !customDialogClass.isShowing()) {
+            customDialogClass.show();
+        }
+
+        // Copy URI to internal storage
+        String coverPhotoPath = copyUriToInternalStorage(imageUri, ".jpg");
+        if (coverPhotoPath == null) {
+            if (customDialogClass != null) customDialogClass.dismiss();
+            Toast.makeText(this, "Failed to process image", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Prepare request
+        HashMap<String, RequestBody> map = new HashMap<>();
+        map.put("userId", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getId()));
+        map.put("name", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getName()));
+        map.put("username", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getUniqueId()));
+        map.put("bio", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getBio() != null ? sessionManager.getUser().getBio() : ""));
+        map.put("gender", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getGender()));
+        map.put("age", RequestBody.create(okhttp3.MediaType.parse("text/plain"), String.valueOf(sessionManager.getUser().getAge())));
+
+        // Prepare cover image file
+        MultipartBody.Part coverImage = prepareFilePart("coverImage", coverPhotoPath);
+        MultipartBody.Part profileImage = null; // Not updating profile image
+
+        // Upload to server
+        RetrofitBuilder.create().updateUser(map, profileImage, coverImage).enqueue(new Callback<UserRoot>() {
+            @Override
+            public void onResponse(@NonNull Call<UserRoot> call, @NonNull Response<UserRoot> response) {
+                if (customDialogClass != null) customDialogClass.dismiss();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    UserRoot userRoot = response.body();
+                    if (userRoot.isStatus()) {
+                        // Update session
+                        sessionManager.saveUser(userRoot.getUser());
+                        Toast.makeText(MyBadgesActivity.this, "Cover photo updated successfully", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(MyBadgesActivity.this, "Update failed: " + userRoot.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    Toast.makeText(MyBadgesActivity.this, "Update failed", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<UserRoot> call, @NonNull Throwable t) {
+                if (customDialogClass != null) customDialogClass.dismiss();
+                Toast.makeText(MyBadgesActivity.this, "Network error", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private MultipartBody.Part prepareFilePart(String partName, String filePath) {
+        if (filePath == null || filePath.isEmpty()) return null;
+        java.io.File file = new java.io.File(filePath);
+        RequestBody requestFile = RequestBody.create(okhttp3.MediaType.parse("multipart/form-data"), file);
+        return MultipartBody.Part.createFormData(partName, file.getName(), requestFile);
+    }
+
+    private String copyUriToInternalStorage(android.net.Uri uri, String extension) {
+        try {
+            java.io.File outFile = new java.io.File(getCacheDir(), "cover_" + System.currentTimeMillis() + extension);
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                 java.io.OutputStream out = new java.io.FileOutputStream(outFile)) {
+                byte[] buffer = new byte[4096];
+                int bytesRead;
+                while ((bytesRead = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, bytesRead);
+                }
+            }
+            return outFile.getAbsolutePath();
+        } catch (Exception e) {
+            android.util.Log.e("MyBadgesActivity", "File copy failed", e);
+            return null;
+        }
     }
 
     private static class GiftPreviewItem {
