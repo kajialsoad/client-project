@@ -171,10 +171,8 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
 
         binding.avatarFrameImage.setVisibility(View.VISIBLE);
         
-        // Dynamic sizing: if user has frame, make it bigger (75dp), otherwise normal (60dp)
-        int imageSize = (seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty()) ? 
-                        (int) (75 * context.getResources().getDisplayMetrics().density) : 
-                        (int) (60 * context.getResources().getDisplayMetrics().density);
+        // Standard size for all seats to match host seat
+        int imageSize = (int) (75 * context.getResources().getDisplayMetrics().density);
         
         ViewGroup.LayoutParams userImageParams = binding.userImage.getLayoutParams();
         userImageParams.width = imageSize;
@@ -197,8 +195,12 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         muteSeatParams.height = imageSize;
         binding.muteMicSeat.setLayoutParams(muteSeatParams);
         
+        // Optimal padding (12dp) for proper spacing between profile image and frame border
+        // This matches the host seat appearance - not too tight, not too loose
+        int paddingDp = 12;
+        int paddingPx = (int) (paddingDp * context.getResources().getDisplayMetrics().density);
         if (seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty()) {
-            binding.userImage.setPadding(10, 10, 10, 10);
+            binding.userImage.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
         } else {
             binding.userImage.setPadding(0, 0, 0, 0);
         }

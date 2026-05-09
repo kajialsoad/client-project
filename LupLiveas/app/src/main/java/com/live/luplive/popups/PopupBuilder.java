@@ -244,7 +244,8 @@ public class PopupBuilder {
         PopupPkRequestBinding binding = DataBindingUtil.inflate(LayoutInflater.from(mContext), R.layout.popup_pk_request, null, false);
         mBuilder.setContentView(binding.getRoot());
 
-        binding.imgUser.setUserImage(userImage, avatarFrame, 30);
+        // Use standard frame padding for consistency across all pages
+        binding.imgUser.setUserImage(userImage, avatarFrame);
 
         binding.tvText.setText(title);
         binding.btnContinue.setText(btnPositive);

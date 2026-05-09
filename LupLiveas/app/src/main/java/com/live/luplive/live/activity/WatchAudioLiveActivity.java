@@ -204,7 +204,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             hostExists = jsonObject.getBoolean("isHostExists");
 
                             if (hostExists) {
-                                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
+                                // Use standard frame padding for consistency
+                                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage());
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                                 binding.mainHostnameCount.setVisibility(VISIBLE);
                                 binding.ivPlaceholder.setVisibility(GONE);
@@ -230,7 +231,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 Log.d(TAG, "onHostEnter: host has joined the room");
                 // ✅ FIX: Update hostExists flag and refresh count
                 hostExists = true;
-                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
+                // Use standard frame padding for consistency
+                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage());
                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                 binding.mainHostnameCount.setVisibility(VISIBLE);
                 binding.ivPlaceholder.setVisibility(GONE);
@@ -965,7 +967,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             }
 
                             if (hostExists && !isHostOnSeat) {
-                                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
+                                // Use standard frame padding for consistency
+                                binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage());
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                                 binding.mainHostnameCount.setVisibility(VISIBLE);
                                 if (isHostMute == 1) {

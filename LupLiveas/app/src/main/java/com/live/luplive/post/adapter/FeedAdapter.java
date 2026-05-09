@@ -133,7 +133,8 @@ public class FeedAdapter extends ListAdapter<PostRoot.PostItem, FeedAdapter.Feed
             });
 
 
-            binding.imgUser.setUserImage(post.getUserImage(), post.getAvatarFrameImage(), 16);
+            // Use standard frame padding for consistency across all pages
+            binding.imgUser.setUserImage(post.getUserImage(), post.getAvatarFrameImage());
             binding.imgUser.setOnClickListener(v -> {
                 Intent intent = new Intent(context, GuestActivity.class);
                 intent.putExtra(Const.USERID, post.getUserId());

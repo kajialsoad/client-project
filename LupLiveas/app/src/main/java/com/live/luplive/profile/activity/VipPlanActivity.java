@@ -138,7 +138,8 @@ public class VipPlanActivity extends BaseActivity {
 
     private void setupUser() {
         binding.tvName.setText(sessionManager.getUser().getName());
-        binding.ivUser.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage(), 25);
+        // Use standard frame padding for consistency across all pages
+        binding.ivUser.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage());
         PaymentConfiguration.init(this, sessionManager.getSetting().getStripePublishableKey());
         country = sessionManager.getSetting().getCurrency().getCountryCode();
         currency = sessionManager.getSetting().getCurrency().getCurrencyCode();

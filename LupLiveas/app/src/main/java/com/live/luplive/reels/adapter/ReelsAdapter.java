@@ -76,9 +76,10 @@ public class ReelsAdapter extends ListAdapter<ReliteRoot.VideoItem, ReelsAdapter
         void bind(ReliteRoot.VideoItem reel, int position) {
             if (reel == null) return;
 
-            binding.imgUser.setUserImage(reel.getUserImage(), reel.getAvatarFrameImage(), 16);
+            // Use standard frame padding for consistency across all pages
+            binding.imgUser.setUserImage(reel.getUserImage(), reel.getAvatarFrameImage());
 
-            binding.imgSong.setUserImage(reel.getUserImage(), "", 16);
+            binding.imgSong.setUserImage(reel.getUserImage(), "");
             binding.tvUserName.setText(reel.getName());
             binding.tvDescription.setText(reel.getCaption());
             binding.tvLikeCount.setText(String.valueOf(reel.getLikeCount()));

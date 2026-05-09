@@ -209,7 +209,8 @@ public class ProfileActivity extends BaseActivity {
             Glide.with(this).load(user.getImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser2);
         }
 
-        binding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage(), 40);
+        // Use standard frame padding for consistency across all pages
+        binding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage());
 
         binding.tvName.setText(user.getName());
         binding.tvAge.setText(String.valueOf(user.getAge()));

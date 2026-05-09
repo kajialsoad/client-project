@@ -131,7 +131,8 @@ public class UserProfileBottomSheet {
             }
 
             try {
-                sheetDialogBinding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage(), 30);
+                // Use standard frame padding for consistency across all pages
+                sheetDialogBinding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage());
             } catch (Exception e) {
                 Log.w(TAG, "Error loading user image", e);
             }

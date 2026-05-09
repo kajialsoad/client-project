@@ -23,6 +23,9 @@ import com.live.luplive.databinding.ItemUserprofileImageviewBinding;
 public class UserProfileImageView extends RelativeLayout {
 
     ItemUserprofileImageviewBinding binding;
+    
+    // Standard padding for consistent frame size across all pages (matches audio room host seat)
+    private static final int STANDARD_FRAME_PADDING = 20;
 
     public UserProfileImageView(Context context) {
         super(context);
@@ -56,6 +59,23 @@ public class UserProfileImageView extends RelativeLayout {
         addView(binding.getRoot());
     }
 
+    /**
+     * Sets user profile image with avatar frame using standard padding
+     * @param profileImage URL of the profile image
+     * @param avatarFrame URL of the avatar frame
+     */
+    public void setUserImage(String profileImage, String avatarFrame) {
+        setUserImage(profileImage, avatarFrame, STANDARD_FRAME_PADDING);
+    }
+
+    /**
+     * Sets user profile image with avatar frame using custom padding
+     * @param profileImage URL of the profile image
+     * @param avatarFrame URL of the avatar frame
+     * @param padding Custom padding value (use standard method for consistency)
+     * @deprecated Use setUserImage(String, String) for consistent frame sizing
+     */
+    @Deprecated
     public void setUserImage(String profileImage, String avatarFrame, int padding) {
         if (binding != null) {
             if (profileImage != null && !profileImage.isEmpty()) {

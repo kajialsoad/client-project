@@ -67,11 +67,11 @@ public class BottomSheetViewersUserProfile {
     private void setupUserProfile(@NonNull BottomSheetOnlineProfileBinding binding,
                                   @NonNull GuestProfileRoot.User userData) {
 
-        // Load user image
+        // Load user image with standard frame padding
         if (!TextUtils.isEmpty(userData.getImage()) || !TextUtils.isEmpty(userData.getAvatarFrameImage())) {
-            binding.userImg.setUserImage(userData.getImage(), userData.getAvatarFrameImage(), 20);
+            binding.userImg.setUserImage(userData.getImage(), userData.getAvatarFrameImage());
         } else {
-            binding.userImg.setUserImage(null, null, 20);
+            binding.userImg.setUserImage(null, null);
         }
 
         binding.userName.setText(safeString(userData.getName()));
