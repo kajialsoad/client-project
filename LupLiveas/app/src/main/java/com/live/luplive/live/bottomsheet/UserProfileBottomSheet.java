@@ -119,6 +119,16 @@ public class UserProfileBottomSheet {
             getUserSquareBadges(user.getUniqueId());
             sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
 
+            // Set as Admin button click listener
+            sheetDialogBinding.btnSetAdmin.setOnClickListener(v -> {
+                if (onUserTapListener != null) {
+                    onUserTapListener.onSetAdminClick(user);
+                } else {
+                    Log.w(TAG, "onUserTapListener is null, cannot handle Set as Admin");
+                }
+                bottomSheetDialog.dismiss();
+            });
+
             // Hide Follow, Message, Block buttons if viewing own profile OR if user is host
             if (isSelf || isHost) {
                 Log.d(TAG, "Hiding buttons - isSelf: " + isSelf + ", isHost: " + isHost);
@@ -371,6 +381,7 @@ public class UserProfileBottomSheet {
 
     public interface OnUserTapListener {
         void onBlockClick(GuestProfileRoot.User user);
+        void onSetAdminClick(GuestProfileRoot.User user);
     }
 }
 

@@ -4,8 +4,9 @@
     <dimen name="live_pk_result_icon_size">130dp</dimen>
     <dimen name="bottom_offset_dp">150dp</dimen>
     <dimen name="bottom_insets">85dp</dimen>
+    <!-- All badges should have same height for proper alignment -->
     <dimen name="badge_agency_width">98dp</dimen>
-    <dimen name="badge_agency_height">33dp</dimen>
+    <dimen name="badge_agency_height">32dp</dimen>
     <dimen name="badge_d_seller_width">112dp</dimen>
     <dimen name="badge_d_seller_height">32dp</dimen>
     <dimen name="badge_level_width">89dp</dimen>

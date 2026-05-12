@@ -2217,9 +2217,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         }
 
         if (seatItem.isReserved()) {
-            new PopupBuilder(WatchAudioLiveActivity.this).showPopUpWithVector(R.drawable.ic_no_seat, getString(R.string.this_seat_is_reserved), getString(R.string.please_choose_another_seat), getString(R.string.okay), () -> {
-            });
-//            Toast.makeText(this, getString(R.string.please_choose_another_seat), Toast.LENGTH_SHORT).show();
+            // Show user profile instead of "seat is reserved" message
+            Log.d(TAG, "doWork: Showing profile for user: " + seatItem.getUserId());
+            getUser(seatItem.getUserId());
+            return;
         } else if (seatItem.isLock()) {
             Toast.makeText(this, getString(R.string.this_seat_is_locked_by_host), Toast.LENGTH_SHORT).show();
         } else {

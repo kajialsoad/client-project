@@ -1975,18 +1975,26 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             }
         });
 
-        userProfileBottomSheet.setOnUserTapListener(userDummy -> {
+        userProfileBottomSheet.setOnUserTapListener(new UserProfileBottomSheet.OnUserTapListener() {
+            @Override
+            public void onBlockClick(GuestProfileRoot.User userDummy) {
+                blockedUsersList.put(userDummy.getUserId());
+                try {
+                    JSONObject jsonObject1 = new JSONObject();
+                    jsonObject1.put("blocked", blockedUsersList);
+                    jsonObject1.put("type", "block");
+                    jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
+                    jsonObject1.put("blockedUserId", userDummy.getUserId());
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
 
-            blockedUsersList.put(userDummy.getUserId());
-            try {
-                JSONObject jsonObject1 = new JSONObject();
-                jsonObject1.put("blocked", blockedUsersList);
-                jsonObject1.put("type", "block");
-                jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
-                jsonObject1.put("blockedUserId", userDummy.getUserId());
-                MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
-            } catch (JSONException e) {
-                e.printStackTrace();
+            @Override
+            public void onSetAdminClick(GuestProfileRoot.User user) {
+                // PK Live doesn't need admin settings
+                Toast.makeText(HostPKLiveActivity.this, "Admin settings not available in PK mode", Toast.LENGTH_SHORT).show();
             }
         });
 

@@ -1895,6 +1895,79 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     private void initLister() {
         setupMusicSocketListener();
+        
+        // Add click listener for main host seat icon (visible when host is on seat 1-8)
+        // This allows host to return to main seat from any position
+        binding.mainHostSeatIcon.setOnClickListener(v -> {
+            Log.d(TAG, "========== HOST SEAT ICON CLICKED ==========");
+            Log.d(TAG, "Current hostSeatPosition: " + hostSeatPosition);
+            
+            // Check if host is currently on a seat (position 0-7)
+            if (hostSeatPosition >= 0) {
+                Log.d(TAG, "Host is on seat " + hostSeatPosition + ", showing bottom sheet");
+                
+                // Host is on a seat, show bottom sheet with "Sit Here" option to return to main host seat
+                // Create a dummy seat item for the main host seat with all required parameters
+                PkAudioLiveUserRoot.UsersItem.SeatItem mainHostSeat = new PkAudioLiveUserRoot.UsersItem.SeatItem(
+                    sessionManager.getUser().getImage(),  // image
+                    sessionManager.getUser().getCountry(), // country
+                    false,  // reserved (empty seat)
+                    "Host Seat",  // name
+                    false,  // lock
+                    0,  // agoraUid
+                    0,  // mute
+                    false,  // isSpeaking
+                    "",  // id
+                    -1,  // position (main host seat)
+                    false,  // invite
+                    ""  // userId
+                );
+                
+                new BottomSheetHostMic(HostLiveAudioActivity.this, mainHostSeat, false, new BottomSheetHostMic.OnClickListener() {
+                    @Override
+                    public void onTakeMic() {
+                        // Remove host from current seat and return to main host seat
+                        JsonObject jsonObject = new JsonObject();
+                        jsonObject.addProperty("position", hostSeatPosition);
+                        jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                        jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                        
+                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+                        
+                        Log.d(TAG, "Host returning to main seat from position: " + hostSeatPosition);
+                        hostSeatPosition = -1; // Reset to main seat
+                    }
+
+                    @Override
+                    public void onGiveMic() {
+                        // Not applicable for main host seat
+                    }
+
+                    @Override
+                    public void onLockMic() {
+                        // Not applicable for main host seat
+                    }
+
+                    @Override
+                    public void onMuteMic() {
+                        // Not applicable for main host seat
+                    }
+
+                    @Override
+                    public void onCancelClick() {
+                        // Just dismiss the bottom sheet
+                    }
+
+                    @Override
+                    public void onClickRemove() {
+                        // Not applicable for main host seat
+                    }
+                });
+            } else {
+                Log.d(TAG, "Host is already on main seat, no action needed");
+            }
+        });
+        
         binding.btnMusic.setOnClickListener(v -> {
             try {
                 if (isFinishing() || isDestroyed()) return;
@@ -2195,18 +2268,27 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             selfPosition = position;
         });
 
-        userProfileBottomSheet.setOnUserTapListener(userDummy -> {
-            blockedUsersList.put(userDummy.getUserId());
+        userProfileBottomSheet.setOnUserTapListener(new UserProfileBottomSheet.OnUserTapListener() {
+            @Override
+            public void onBlockClick(GuestProfileRoot.User userDummy) {
+                blockedUsersList.put(userDummy.getUserId());
 
-            try {
-                JSONObject jsonObject1 = new JSONObject();
-                jsonObject1.put("blocked", blockedUsersList);
-                jsonObject1.put("type", "block");
-                jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
-                jsonObject1.put("blockedUserId", userDummy.getUserId());
-                MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
-            } catch (JSONException e) {
-                e.printStackTrace();
+                try {
+                    JSONObject jsonObject1 = new JSONObject();
+                    jsonObject1.put("blocked", blockedUsersList);
+                    jsonObject1.put("type", "block");
+                    jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
+                    jsonObject1.put("blockedUserId", userDummy.getUserId());
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+
+            @Override
+            public void onSetAdminClick(GuestProfileRoot.User user) {
+                // Show admin settings popup
+                showAdminSettingsDialog(user);
             }
         });
 
@@ -3636,6 +3718,23 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         if (sessionManager.getUser().isHost()) {
             hostAPICall.startApiCallLoop();
         }
+    }
+
+    private void showAdminSettingsDialog(GuestProfileRoot.User user) {
+        // Create a bottom sheet dialog to show admin settings
+        com.google.android.material.bottomsheet.BottomSheetDialog bottomSheetDialog = new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.CustomBottomSheetDialogTheme);
+        bottomSheetDialog.setContentView(R.layout.bottom_sheet_admin_setting);
+        
+        if (bottomSheetDialog.getWindow() != null) {
+            bottomSheetDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        bottomSheetDialog.findViewById(R.id.btnSet).setOnClickListener(v -> {
+            Toast.makeText(this, "Admin Settings updated for " + user.getName(), Toast.LENGTH_SHORT).show();
+            bottomSheetDialog.dismiss();
+        });
+
+        bottomSheetDialog.show();
     }
 
     @Override
