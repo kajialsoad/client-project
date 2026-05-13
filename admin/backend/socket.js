@@ -230,6 +230,63 @@ io.on("connect", async (socket) => {
     io.in(data.liveStreamingId).emit("comment", data);
   });
 
+  // ============================================
+  // 🔐 ADMIN PERMISSION UPDATE HANDLER
+  // ============================================
+  socket.on("adminPermissionUpdate", async (data) => {
+    console.log("🔐 adminPermissionUpdate received:", data);
+    
+    try {
+      const { liveStreamingId, userId, userName, permissions } = data;
+      
+      // Validate required fields
+      if (!liveStreamingId || !userId) {
+        console.error("❌ Invalid adminPermissionUpdate data - missing required fields");
+        socket.emit("adminPermissionError", {
+          message: "Invalid data: liveStreamingId and userId are required"
+        });
+        return;
+      }
+      
+      // Determine action type
+      const action = permissions && permissions.length > 0 ? "update" : "remove";
+      const actionText = action === "update" ? "updated" : "removed";
+      
+      // Prepare broadcast data
+      const broadcastData = {
+        userId,
+        userName: userName || "Unknown User",
+        permissions: permissions || null,
+        action,
+        timestamp: new Date().toISOString(),
+        liveStreamingId
+      };
+      
+      // Broadcast to all users in the room
+      io.in(liveStreamingId).emit("adminPermissionUpdate", broadcastData);
+      
+      // Log success
+      console.log(`✅ Admin permission ${actionText} for ${userName} (${userId})`);
+      console.log(`   Room: ${liveStreamingId}`);
+      console.log(`   Permissions: ${permissions ? permissions.join(", ") : "None"}`);
+      
+      // Send confirmation to the sender
+      socket.emit("adminPermissionSuccess", {
+        message: `Admin ${actionText} successfully`,
+        userId,
+        userName,
+        action
+      });
+      
+    } catch (error) {
+      console.error("❌ Error in adminPermissionUpdate:", error);
+      socket.emit("adminPermissionError", {
+        message: "Failed to update admin permissions",
+        error: error.message
+      });
+    }
+  });
+
   //live user send gift during live streaming [put entry on outgoing]
   socket.on("liveUserGift", async (data) => {
     console.log("liveUserGift data:  ", data);
