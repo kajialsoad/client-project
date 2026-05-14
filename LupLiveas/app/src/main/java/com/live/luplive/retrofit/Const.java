@@ -197,6 +197,15 @@ public class Const {
     public static final String EVENT_LOCK_SEAT = "lockSeat";
 
     public static final String IS_LIVE_USER = "isLiveUser";
+    
+    // ─── Admin Permission Socket Events ───
+    public static final String EVENT_ADMIN_PERMISSION_UPDATE = "adminPermissionUpdate";
+    public static final String EVENT_ADMIN_ROLE_ASSIGNED = "adminRoleAssigned";
+    public static final String EVENT_ADMIN_ROLE_REMOVED = "adminRoleRemoved";
+    
+    // ─── Music Permission Request Events ───
+    public static final String EVENT_REQUEST_MUSIC_PERMISSION = "requestMusicPermission";
+    public static final String EVENT_RESPONSE_MUSIC_PERMISSION = "responseMusicPermission";
 
     public static final String LIVE = "live";
     public static final String CALL_GIFT = "callgift";

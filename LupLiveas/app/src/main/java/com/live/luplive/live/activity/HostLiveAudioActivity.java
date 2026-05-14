@@ -5,6 +5,7 @@ import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
@@ -203,6 +204,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private boolean isGiftDisplaying = false;
     long timeStamp;
     
+    com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
+
     // Music player variables
     private List<MusicModel> addedMusicList = new ArrayList<>();
     private String currentPlayingMusicId = "";
@@ -1065,10 +1068,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
                     if (userData != null) {
                         if (!isFinishing()) {
-                            if (userData.getUserId().equals(liveUser.getLiveUserId())) {
-                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false);
+                            boolean isTargetHost = userData.getUserId().equals(liveUser.getLiveUserId());
+                            boolean isTargetAdmin = adminPermissionManager != null && adminPermissionManager.isAdmin(liveUser.getLiveStreamingId(), userData.getUserId());
+                            boolean isCurrentUserHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
+                            
+                            boolean canMute = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_ROOM_MUTE));
+                            boolean canKick = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_USER_KICK));
+
+                            if (isTargetHost) {
+                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick);
                             } else {
-                                userProfileBottomSheet.show(false, userData, "", false);
+                                userProfileBottomSheet.show(false, userData, "", false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick);
                             }
                         }
                     }
@@ -1098,10 +1108,35 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             runOnUiThread(() -> {
                 try {
                     JSONObject jsonObject = new JSONObject(args[0].toString());
+                    if (jsonObject.has("adminUpdate") && jsonObject.getBoolean("adminUpdate")) {
+                        String liveStreamingId = jsonObject.optString("liveStreamingId");
+                        String targetUserId = jsonObject.optString("userId");
+                        if (liveUser != null && liveStreamingId.equals(liveUser.getLiveStreamingId())) {
+                            if (jsonObject.has("permissions")) {
+                                org.json.JSONArray permsArray = jsonObject.getJSONArray("permissions");
+                                java.util.List<String> permissionsList = new java.util.ArrayList<>();
+                                for (int i = 0; i < permsArray.length(); i++) {
+                                    permissionsList.add(permsArray.getString(i));
+                                }
+                                if (adminPermissionManager != null) {
+                                    adminPermissionManager.updatePermissions(liveStreamingId, targetUserId, permissionsList);
+                                }
+                            } else {
+                                if (adminPermissionManager != null) {
+                                    adminPermissionManager.removeAdminRole(liveStreamingId, targetUserId);
+                                }
+                            }
+                            updateMusicControlVisibility();
+                            if (seatAdapter != null) {
+                                seatAdapter.notifyDataSetChanged();
+                            }
+                        }
+                        return;
+                    }
                     binding.tvName.setText(jsonObject.getString("roomName"));
                     liveUser.setRoomName(jsonObject.getString("roomName"));
                 } catch (JSONException e) {
-                    throw new RuntimeException(e);
+                    e.printStackTrace();
                 }
             });
         }
@@ -1459,6 +1494,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         
         MySocketManager.getInstance().addAudioRoomHandler(audioRoomHandler);
         MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);
+        
+
+        
         giftReceiveAdapter = new GiftReceiveAdapter(HostLiveAudioActivity.this);
 
         viewModel = ViewModelProviders.of(this, new ViewModelFactory(new HostLiveViewModel()).createFor()).get(HostLiveViewModel.class);
@@ -1481,6 +1519,122 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         binding.rvComments.setLayoutManager(layoutManager);
 
         userProfileBottomSheet = new UserProfileBottomSheet(this);
+        userProfileBottomSheet.setOnUserTapListener(new UserProfileBottomSheet.OnUserTapListener() {
+            @Override
+            public void onSetAdminClick(GuestProfileRoot.User user) {
+                // Show Admin Settings Bottom Sheet
+                if (liveUser != null && adminPermissionManager != null) {
+                    new com.live.luplive.live.bottomsheet.BottomSheetAdminSetting(HostLiveAudioActivity.this, liveUser.getLiveStreamingId(), user.getUserId(), user.getName(), adminPermissionManager, new com.live.luplive.live.bottomsheet.BottomSheetAdminSetting.OnAdminSettingsSavedListener() {
+                        @Override
+                        public void onSaved(java.util.List<String> permissions) {
+                            // Emit socket event to notify all participants of permission update
+                            emitAdminPermissionUpdate(user.getUserId(), permissions);
+                            Toast.makeText(HostLiveAudioActivity.this, "Admin permissions updated for " + user.getName(), Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onRemoveAdminClick(GuestProfileRoot.User user) {
+                if (liveUser != null && adminPermissionManager != null) {
+                    adminPermissionManager.removeAdminRole(liveUser.getLiveStreamingId(), user.getUserId());
+                    Toast.makeText(HostLiveAudioActivity.this, user.getName() + " is no longer an Admin.", Toast.LENGTH_SHORT).show();
+                    
+                    // Emit socket event to notify all participants
+                    emitAdminPermissionUpdate(user.getUserId(), new java.util.ArrayList<>());
+                }
+            }
+
+            @Override
+            public void onMuteClick(GuestProfileRoot.User user) {
+                if (liveUser == null) return;
+                // Find user's seat if any
+                PkAudioLiveUserRoot.UsersItem.SeatItem targetSeat = null;
+                int pos = -1;
+                if (liveUser.getSeat() != null) {
+                    for (int i = 0; i < liveUser.getSeat().size(); i++) {
+                        PkAudioLiveUserRoot.UsersItem.SeatItem seat = liveUser.getSeat().get(i);
+                        if (seat.isReserved() && seat.getUserId() != null && seat.getUserId().equals(user.getUserId())) {
+                            targetSeat = seat;
+                            pos = i;
+                            break;
+                        }
+                    }
+                }
+
+                if (targetSeat != null) {
+                    int currentMute = targetSeat.isMute();
+                    if (currentMute == 1) {
+                        Toast.makeText(HostLiveAudioActivity.this, "User has muted themselves. You cannot unmute them.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    JsonObject jsonObject = new JsonObject();
+                    jsonObject.addProperty("position", pos);
+                    jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                    jsonObject.addProperty("liveUserId", liveUser.getLiveUserId());
+                    jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                    jsonObject.addProperty("agoraId", targetSeat.getAgoraUid());
+                    jsonObject.addProperty("mutedUserId", targetSeat.getUserId());
+
+                    if (currentMute == 2) {
+                        jsonObject.addProperty("mute", 0);
+                        targetSeat.setMute(0);
+                        Toast.makeText(HostLiveAudioActivity.this, "User unmuted.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        jsonObject.addProperty("mute", 2);
+                        targetSeat.setMute(2);
+                        Toast.makeText(HostLiveAudioActivity.this, "User muted.", Toast.LENGTH_SHORT).show();
+                    }
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
+                } else {
+                    Toast.makeText(HostLiveAudioActivity.this, "User is not on a seat.", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onKickClick(GuestProfileRoot.User user) {
+                if (liveUser == null) return;
+                
+                // Find seat if any to include position in payload
+                int pos = -1;
+                if (liveUser.getSeat() != null) {
+                    for (int i = 0; i < liveUser.getSeat().size(); i++) {
+                        PkAudioLiveUserRoot.UsersItem.SeatItem seat = liveUser.getSeat().get(i);
+                        if (seat.isReserved() && seat.getUserId() != null && seat.getUserId().equals(user.getUserId())) {
+                            pos = i;
+                            break;
+                        }
+                    }
+                }
+
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", pos);
+                jsonObject.addProperty("liveUserMongoId", liveUser.getId());
+                jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("removedUserID", user.getUserId());
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+                Toast.makeText(HostLiveAudioActivity.this, user.getName() + " kicked out.", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onBlockClick(GuestProfileRoot.User user) {
+                // Already handled by UserProfileBottomSheet if listener is null,
+                // but we can implement it here if needed.
+                String targetId = user.getUserId();
+                new com.live.luplive.retrofit.UserApiCall(HostLiveAudioActivity.this).blockUnblock(targetId, new com.live.luplive.retrofit.UserApiCall.OnBlockUnblockListener() {
+                    @Override
+                    public void onBlockSuccess() {
+                        Toast.makeText(HostLiveAudioActivity.this, "Blocked successfully", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onUnblockSuccess() {
+                        Toast.makeText(HostLiveAudioActivity.this, "Unblocked successfully", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
         binding.rvComments.scrollToPosition(
                 viewModel.liveStramCommentAdapter.getItemCount() - 1
         );
@@ -1492,8 +1646,12 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         gridLayoutManager = new GridLayoutManager(this, 4);
         binding.rvSeat.setLayoutManager(gridLayoutManager);
+        adminPermissionManager = new com.live.luplive.live.model.AdminPermissionManager(this);
         seatAdapter = new SeatAdapter(HostLiveAudioActivity.this, sessionManager);
         binding.rvSeat.setAdapter(seatAdapter);
+        
+        // ✅ Update music control visibility based on permissions
+        updateMusicControlVisibility();
 
         if (isMyServiceRunning()) {
             stopService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class));
@@ -1507,6 +1665,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
             if (data != null && !data.isEmpty() && !data.equals("null")) {
                 liveUser = new Gson().fromJson(data, PkAudioLiveUserRoot.UsersItem.class);
+                // Admin permission manager is already initialized
             }
         }
 
@@ -1633,6 +1792,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 MySocketManager.getInstance().getSocket().emit(Const.LIVE_BLOCKLIST_UPDATED, jsonObject1);
                 Log.d(TAG, "onCreate: LIVE_BLOCKLIST_UPDATED emitted.. " + jsonObject1.toString());
 
+                // ✅ Set admin permission manager for badge display
+                if (adminPermissionManager != null && liveUser != null) {
+                    seatAdapter.setAdminPermissionManager(adminPermissionManager, liveUser.getLiveStreamingId(), liveUser.getLiveUserId());
+                }
+                
                 seatAdapter.addData(liveUser.getSeat());
 
         rtcStatsView = findViewById(R.id.single_host_rtc_stats);
@@ -1979,12 +2143,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         });
         
         viewModel.clickedComment.observe(this, user -> {
-            getUser2(user.getId());
+            // Get user profile from comment - position and seatItem not available in this context
+            getUser2(user.getId(), -1, null);
         });
 
         viewModel.clickedUser.observe(this, user -> {
             try {
-                getUser2(user.get("userId").toString());
+                // Get user profile from user click - position and seatItem not available in this context
+                getUser2(user.get("userId").toString(), -1, null);
             } catch (JSONException e) {
                 e.printStackTrace();
             }
@@ -2268,31 +2434,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             selfPosition = position;
         });
 
-        userProfileBottomSheet.setOnUserTapListener(new UserProfileBottomSheet.OnUserTapListener() {
-            @Override
-            public void onBlockClick(GuestProfileRoot.User userDummy) {
-                blockedUsersList.put(userDummy.getUserId());
-
-                try {
-                    JSONObject jsonObject1 = new JSONObject();
-                    jsonObject1.put("blocked", blockedUsersList);
-                    jsonObject1.put("type", "block");
-                    jsonObject1.put("liveStreamingId", liveUser.getLiveStreamingId());
-                    jsonObject1.put("blockedUserId", userDummy.getUserId());
-                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_BLOCKED_LIST, jsonObject1);
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            @Override
-            public void onSetAdminClick(GuestProfileRoot.User user) {
-                // Show admin settings popup
-                showAdminSettingsDialog(user);
-            }
-        });
-
-
+        // userProfileBottomSheet listener is already set in onCreate.
+        
         binding.options.setOnClickListener(v -> {
             new BottomSheetOptions(HostLiveAudioActivity.this, image -> {
                 Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).into(binding.mainImg);
@@ -2349,7 +2492,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         // If seat is occupied by another user, show user profile with remove option
         if (seatItem.isReserved()) {
-            getUser(seatItem.getUserId(), i, seatItem);
+            // Use getUser2 → EVENT_GET_USER_2 → onGetUser2() → userProfileBottomSheet with Admin buttons
+            getUser2(seatItem.getUserId(), i, seatItem);
             return;
         }
 
@@ -2539,6 +2683,34 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     //     } catch (Exception ignored) {}
     //     return 0;
     // }
+
+    /**
+     * Emit admin permission update to all participants
+     */
+    private void emitAdminPermissionUpdate(String userId, java.util.List<String> permissions) {
+        try {
+            org.json.JSONObject data = new org.json.JSONObject();
+            data.put("liveStreamingId", liveUser.getLiveStreamingId());
+            data.put("userId", userId);
+            data.put("isAdmin", permissions != null && !permissions.isEmpty());
+            
+            if (permissions != null && !permissions.isEmpty()) {
+                org.json.JSONArray permsArray = new org.json.JSONArray();
+                for (String perm : permissions) {
+                    permsArray.put(perm);
+                }
+                data.put("permissions", permsArray);
+            } else {
+                data.put("permissions", new org.json.JSONArray());
+            }
+            
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADMIN_PERMISSION_UPDATE, data);
+            Log.d(TAG, "Emitted adminPermissionUpdate: " + data.toString());
+            
+        } catch (org.json.JSONException e) {
+            Log.e(TAG, "Error emitting admin permission update", e);
+        }
+    }
 
     private void showMusicPlayerDialog() {
         if (isFinishing() || isDestroyed()) return;
@@ -2867,6 +3039,141 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
     }
 
+    // ============================================
+    // 🎵 MUSIC PERMISSION SYSTEM
+    // ============================================
+    
+    /**
+     * Update music control button visibility based on permissions
+     */
+    private void updateMusicControlVisibility() {
+        if (binding == null || liveUser == null || sessionManager == null) {
+            return;
+        }
+        
+        boolean isHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
+        boolean canControlMusic = false;
+        
+        if (isHost) {
+            // Host always has music control
+            canControlMusic = true;
+        } else if (adminPermissionManager != null) {
+            // Check if user is admin with music permission
+            canControlMusic = adminPermissionManager.hasPermission(
+                liveUser.getLiveStreamingId(),
+                sessionManager.getUser().getId(),
+                com.live.luplive.live.model.AdminPermissionManager.PERM_MUSIC
+            );
+        }
+        
+        // Show/hide music button
+        if (binding.btnMusic != null) {
+            binding.btnMusic.setVisibility(canControlMusic ? View.VISIBLE : View.GONE);
+        }
+        
+        Log.d(TAG, "Music control visibility: " + (canControlMusic ? "VISIBLE" : "GONE"));
+    }
+    
+    /**
+     * Check if user has permission to control music
+     */
+    private boolean canControlMusic() {
+        if (liveUser == null || sessionManager == null) {
+            return false;
+        }
+        
+        boolean isHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
+        
+        if (isHost) {
+            return true;
+        }
+        
+        if (adminPermissionManager == null) {
+            return false;
+        }
+        
+        return adminPermissionManager.hasPermission(
+            liveUser.getLiveStreamingId(),
+            sessionManager.getUser().getId(),
+            com.live.luplive.live.model.AdminPermissionManager.PERM_MUSIC
+        );
+    }
+    
+    /**
+     * Check if host is currently playing music
+     */
+    private boolean isHostMusicPlaying() {
+        if (liveUser == null || sessionManager == null) {
+            return false;
+        }
+        
+        // If no music is playing, return false
+        if (currentPlayingMusicId == null || currentPlayingMusicId.isEmpty()) {
+            return false;
+        }
+        
+        // Check if current user is host
+        boolean isHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
+        
+        // If current user is host and music is playing, return true
+        return isHost;
+    }
+    
+    /**
+     * Handle music change request with permission check
+     */
+    private void onMusicChangeRequest(MusicModel music) {
+        if (music == null) {
+            Toast.makeText(this, "Invalid music selection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        
+        // Check permission first
+        if (!canControlMusic()) {
+            Toast.makeText(this, "You don't have permission to control music", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        
+        boolean isHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
+        
+        if (isHost) {
+            // Host can change music directly
+            playMusicDirectly(music);
+            return;
+        }
+        
+        // Admin with permission - check if host music is playing
+        if (isHostMusicPlaying()) {
+            // Show permission dialog
+            showHostMusicPermissionDialog(music);
+        } else {
+            // No host music playing - change directly
+            playMusicDirectly(music);
+        }
+    }
+    
+    /**
+     * Show dialog asking for host permission to change music
+     */
+    private void showHostMusicPermissionDialog(MusicModel music) {
+        new AlertDialog.Builder(this)
+            .setTitle("Host Music Playing")
+            .setMessage("The host is currently playing music. Do you want to change it anyway?")
+            .setPositiveButton("Yes, Change", (dialog, which) -> {
+                playMusicDirectly(music);
+            })
+            .setNegativeButton("Cancel", null)
+            .setCancelable(true)
+            .show();
+    }
+    
+    /**
+     * Play music directly without additional permission checks
+     */
+    private void playMusicDirectly(MusicModel music) {
+        playMusic(music);
+    }
+    
     private void playMusic(MusicModel music) {
         try {
             // ✅ Resume if same song was paused
@@ -3112,13 +3419,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
     }
 
-    private void getUser2(String userId) {
+    private void getUser2(String userId, int position, PkAudioLiveUserRoot.UsersItem.SeatItem seatItem) {
         customDialogClass.show();
+        userListPosition = position;
+        viewerListItem = seatItem;
         try {
             JSONObject jsonObject = new JSONObject();
             jsonObject.put("fromUserId", sessionManager.getUser().getId());
             jsonObject.put("toUserId", userId);
-            Log.d(TAG, "getUser:request  " + jsonObject);
+            Log.d(TAG, "getUser2:request  " + jsonObject);
             MySocketManager.getInstance().getSocket().emit(Const.EVENT_GET_USER_2, jsonObject);
 
         } catch (JSONException e) {

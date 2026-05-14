@@ -10,6 +10,8 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import com.live.luplive.live.model.AdminPermissionManager;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.databinding.DataBindingUtil;
@@ -82,7 +84,27 @@ public class UserProfileBottomSheet {
         this.onUserTapListener = onUserTapListener;
     }
 
+    /**
+     * Original show() without admin info – defaults to no admin features.
+     */
     public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId, boolean isWatchAudioActivity) {
+        show(isHost, user, liveStreamingId, isWatchAudioActivity, false, false, false, false, false);
+    }
+
+    /**
+     * Enhanced show() with admin permission state.
+     *
+     * @param isHost              true if the current user is the room host
+     * @param user                the user whose profile is being shown
+     * @param liveStreamingId     live streaming room ID
+     * @param isWatchAudioActivity true if called from the viewer activity
+     * @param isCurrentUserHost   true if the logged-in user is the host (controls button visibility)
+     * @param isTargetAdmin       true if the target user is already an admin
+     * @param isTargetHost        true if the target user is the host of the room
+     */
+    public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId, 
+                     boolean isWatchAudioActivity, boolean isCurrentUserHost, boolean isTargetAdmin, boolean isTargetHost,
+                     boolean canMute, boolean canKick) {
         if (user == null || sessionManager == null || context == null) {
             Log.e(TAG, "User or sessionManager or context is null. Aborting show().");
             return;
@@ -117,7 +139,54 @@ public class UserProfileBottomSheet {
             });
             getUserBadges(user.getUniqueId());
             getUserSquareBadges(user.getUniqueId());
-            sheetDialogBinding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
+            // ─── Admin Role Tag ───
+            if (isTargetHost) {
+                sheetDialogBinding.tvAdminTag.setText("Audio Room Host");
+                sheetDialogBinding.tvAdminTag.setVisibility(View.VISIBLE);
+            } else if (isTargetAdmin) {
+                sheetDialogBinding.tvAdminTag.setText("Audio Room Admin");
+                sheetDialogBinding.tvAdminTag.setVisibility(View.VISIBLE);
+            } else {
+                sheetDialogBinding.tvAdminTag.setVisibility(View.GONE);
+            }
+
+            // ─── Set Admin / Remove Admin Buttons (Host-only) ───
+            if (isCurrentUserHost && !isSelf) {
+                // Host viewing another user's profile
+                sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
+                if (isTargetAdmin) {
+                    sheetDialogBinding.btnSetAdmin.setText("✎ Edit Admin");
+                    sheetDialogBinding.btnRemoveAdmin.setVisibility(View.VISIBLE);
+                } else {
+                    sheetDialogBinding.btnSetAdmin.setText("@ Set as Admin");
+                    sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
+                }
+            } else {
+                // Not host, or viewing self — hide admin management buttons
+                sheetDialogBinding.btnSetAdmin.setVisibility(View.GONE);
+                sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
+            }
+
+            // ─── Mute / Kick Buttons (Host or Permissioned Admin) ───
+            if (!isSelf && !isTargetHost) {
+                sheetDialogBinding.btnMuteUser.setVisibility(canMute ? View.VISIBLE : View.GONE);
+                sheetDialogBinding.btnKickUser.setVisibility(canKick ? View.VISIBLE : View.GONE);
+            } else {
+                sheetDialogBinding.btnMuteUser.setVisibility(View.GONE);
+                sheetDialogBinding.btnKickUser.setVisibility(View.GONE);
+            }
+
+            // Mute button click
+            sheetDialogBinding.btnMuteUser.setOnClickListener(v -> {
+                if (onUserTapListener != null) onUserTapListener.onMuteClick(user);
+                bottomSheetDialog.dismiss();
+            });
+
+            // Kick button click
+            sheetDialogBinding.btnKickUser.setOnClickListener(v -> {
+                if (onUserTapListener != null) onUserTapListener.onKickClick(user);
+                bottomSheetDialog.dismiss();
+            });
 
             // Set as Admin button click listener
             sheetDialogBinding.btnSetAdmin.setOnClickListener(v -> {
@@ -125,6 +194,16 @@ public class UserProfileBottomSheet {
                     onUserTapListener.onSetAdminClick(user);
                 } else {
                     Log.w(TAG, "onUserTapListener is null, cannot handle Set as Admin");
+                }
+                bottomSheetDialog.dismiss();
+            });
+
+            // Remove Admin button click listener
+            sheetDialogBinding.btnRemoveAdmin.setOnClickListener(v -> {
+                if (onUserTapListener != null) {
+                    onUserTapListener.onRemoveAdminClick(user);
+                } else {
+                    Log.w(TAG, "onUserTapListener is null, cannot handle Remove Admin");
                 }
                 bottomSheetDialog.dismiss();
             });
@@ -382,6 +461,9 @@ public class UserProfileBottomSheet {
     public interface OnUserTapListener {
         void onBlockClick(GuestProfileRoot.User user);
         void onSetAdminClick(GuestProfileRoot.User user);
+        void onRemoveAdminClick(GuestProfileRoot.User user);
+        void onMuteClick(GuestProfileRoot.User user);
+        void onKickClick(GuestProfileRoot.User user);
     }
 }
 

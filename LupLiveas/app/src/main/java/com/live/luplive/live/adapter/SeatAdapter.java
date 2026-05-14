@@ -31,6 +31,11 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     private List<PkAudioLiveUserRoot.UsersItem.SeatItem> seatList = new ArrayList<>();
     private SessionManager sessionManager;
     private onSeatClick onSeatClick;
+    
+    // Admin permission management
+    private com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
+    private String currentRoomId;
+    private String hostUserId;
 
     public SeatAdapter(Context context, SessionManager sessionManager) {
         this.context = context;
@@ -39,6 +44,17 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
 
     public void setOnSeatClick(onSeatClick onSeatClick) {
         this.onSeatClick = onSeatClick;
+    }
+    
+    /**
+     * Set admin permission manager for badge display
+     */
+    public void setAdminPermissionManager(com.live.luplive.live.model.AdminPermissionManager manager, String roomId, String hostId) {
+        this.adminPermissionManager = manager;
+        this.currentRoomId = roomId;
+        this.hostUserId = hostId;
+        Log.d(TAG, "setAdminPermissionManager: roomId=" + roomId + " hostId=" + hostId);
+        notifyDataSetChanged(); // Refresh all seats to show badges
     }
 
     @NonNull
@@ -63,6 +79,9 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         // Set the seat name
         holder.binding.nameCount.setText(getNameText(seatItem));
         RayziUtils.marqueeText(holder.binding.nameCount);
+
+        // ✅ Handle Host/Admin badge display
+        displayRoleBadge(seatItem, holder.binding);
 
         // Handle speaking animation
         handleSpeakingAnimation(seatItem, holder.binding);
@@ -294,6 +313,45 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         for (int i = 0; i < seatList.size(); i++) {
             PkAudioLiveUserRoot.UsersItem.SeatItem seatItem = seatList.get(i);
             Log.d(TAG, "Position: " + i + " | isMute: " + seatItem.isMute());
+        }
+    }
+    
+    /**
+     * Display Host/Admin role badge on seat
+     */
+    private void displayRoleBadge(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, ItemSeatBinding binding) {
+        if (!seatItem.isReserved() || seatItem.getUserId() == null || seatItem.getUserId().isEmpty()) {
+            // Empty seat - hide badge
+            binding.tvAdminBadge.setVisibility(View.GONE);
+            return;
+        }
+        
+        if (adminPermissionManager == null || currentRoomId == null || hostUserId == null) {
+            // No admin manager - hide badge
+            binding.tvAdminBadge.setVisibility(View.GONE);
+            return;
+        }
+        
+        String userId = seatItem.getUserId();
+        
+        // Check if user is Host
+        if (userId.equals(hostUserId)) {
+            binding.tvAdminBadge.setText("Host");
+            binding.tvAdminBadge.setBackgroundResource(R.drawable.bg_host_badge);
+            binding.tvAdminBadge.setVisibility(View.VISIBLE);
+            Log.d(TAG, "displayRoleBadge: Showing HOST badge for " + userId);
+        }
+        // Check if user is Admin
+        else if (adminPermissionManager.isAdmin(currentRoomId, userId)) {
+            binding.tvAdminBadge.setText("Admin");
+            binding.tvAdminBadge.setBackgroundResource(R.drawable.bg_set_admin_btn);
+            binding.tvAdminBadge.setVisibility(View.VISIBLE);
+            Log.d(TAG, "displayRoleBadge: Showing ADMIN badge for " + userId);
+        }
+        // Regular member
+        else {
+            binding.tvAdminBadge.setVisibility(View.GONE);
+            Log.d(TAG, "displayRoleBadge: Hiding badge for regular member " + userId);
         }
     }
 

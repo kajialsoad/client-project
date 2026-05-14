@@ -1996,6 +1996,21 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                 // PK Live doesn't need admin settings
                 Toast.makeText(HostPKLiveActivity.this, "Admin settings not available in PK mode", Toast.LENGTH_SHORT).show();
             }
+
+            @Override
+            public void onRemoveAdminClick(GuestProfileRoot.User user) {
+                // Not used in PK mode
+            }
+
+            @Override
+            public void onMuteClick(GuestProfileRoot.User user) {
+                // Not used in PK mode
+            }
+
+            @Override
+            public void onKickClick(GuestProfileRoot.User user) {
+                // Not used in PK mode
+            }
         });
 
     }

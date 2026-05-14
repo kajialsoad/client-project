@@ -13,8 +13,12 @@ echo "=== Current branch ==="
 git branch
 
 echo ""
-echo "=== Pulling latest code ==="
-git pull origin master
+echo "=== Fetching latest code ==="
+git fetch origin
+
+echo ""
+echo "=== Resetting to remote branch ==="
+git reset --hard origin/lupliveas-source-only
 
 if [ $? -ne 0 ]; then
     echo "❌ Git pull failed"
