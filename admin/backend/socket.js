@@ -237,7 +237,7 @@ io.on("connect", async (socket) => {
     console.log("🔐 adminPermissionUpdate received:", data);
     
     try {
-      const { liveStreamingId, userId, userName, permissions } = data;
+      const { liveStreamingId, userId, isAdmin, permissions } = data;
       
       // Validate required fields
       if (!liveStreamingId || !userId) {
@@ -248,36 +248,34 @@ io.on("connect", async (socket) => {
         return;
       }
       
-      // Determine action type
-      const action = permissions && permissions.length > 0 ? "update" : "remove";
-      const actionText = action === "update" ? "updated" : "removed";
+      // Determine action type for logging
+      const action = isAdmin ? "updated" : "removed";
       
-      // Prepare broadcast data
+      // Prepare broadcast data - match Android client expectations
       const broadcastData = {
+        liveStreamingId,
         userId,
-        userName: userName || "Unknown User",
-        permissions: permissions || null,
-        action,
-        timestamp: new Date().toISOString(),
-        liveStreamingId
+        isAdmin: isAdmin || false,
+        permissions: permissions || []
       };
       
-      // Broadcast to all users in the room
+      // ✅ CRITICAL: Broadcast to ALL users in the room (cross-network)
       io.in(liveStreamingId).emit("adminPermissionUpdate", broadcastData);
       
       // Log success
-      console.log(`✅ Admin permission ${actionText} for ${userName} (${userId})`);
+      console.log(`✅ Admin permission ${action} for user ${userId}`);
       console.log(`   Room: ${liveStreamingId}`);
       console.log(`   Permissions: ${permissions ? permissions.join(", ") : "None"}`);
+      console.log(`   Broadcast to room: ${liveStreamingId}`);
       
-      // Send confirmation to the sender
-      socket.emit("adminPermissionSuccess", {
-        message: `Admin ${actionText} successfully`,
-        userId,
-        userName,
-        action
+    } catch (error) {
+      console.error("❌ Error in adminPermissionUpdate:", error);
+      socket.emit("adminPermissionError", {
+        message: "Failed to update admin permissions",
+        error: error.message
       });
-      
+    }
+  });
     } catch (error) {
       console.error("❌ Error in adminPermissionUpdate:", error);
       socket.emit("adminPermissionError", {

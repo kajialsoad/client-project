@@ -1423,6 +1423,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 jsonObject.put("liveStreamingId", host.getLiveStreamingId());
                 jsonObject.put("userId", sessionManager.getUser().getId());
                 MySocketManager.getInstance().getSocket().emit(Const.LIVE_REJOIN, jsonObject);
+                
+                // ✅ Rejoin socket room for cross-network sync after reconnection
+                joinSocketRoom();
+                Log.d(TAG, "🔄 Socket reconnected, rejoined room for admin permission sync");
+                
             } catch (JSONException e) {
                 throw new RuntimeException(e);
             }
@@ -1491,6 +1496,25 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                adminPermissionManager.hasPermission(roomId, userId, com.live.luplive.live.model.AdminPermissionManager.PERM_BLOCK_LIST) ||
                adminPermissionManager.hasPermission(roomId, userId, com.live.luplive.live.model.AdminPermissionManager.PERM_SEAT_MODE) ||
                adminPermissionManager.hasPermission(roomId, userId, com.live.luplive.live.model.AdminPermissionManager.PERM_ROOM_SETTINGS);
+    }
+    /**
+     * Join socket room for real-time updates
+     * CRITICAL: This ensures cross-network socket events are received
+     */
+    private void joinSocketRoom() {
+        if (host == null) return;
+        
+        try {
+            JSONObject joinData = new JSONObject();
+            joinData.put("liveStreamingId", host.getLiveStreamingId());
+            joinData.put("userId", sessionManager.getUser().getId());
+            
+            MySocketManager.getInstance().getSocket().emit("liveRoomConnect", joinData);
+            Log.d(TAG, "✅ Joined socket room: " + host.getLiveStreamingId());
+            
+        } catch (JSONException e) {
+            Log.e(TAG, "❌ Error joining socket room", e);
+        }
     }
     
     /**
@@ -1686,6 +1710,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
             initView();
             initLister();
+            
+            // ✅ Join socket room for cross-network sync
+            joinSocketRoom();
             
             // Setup admin permission socket listener
             setupAdminPermissionListener();

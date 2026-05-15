@@ -2704,11 +2704,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 data.put("permissions", new org.json.JSONArray());
             }
             
+            // ✅ Emit to socket - backend will broadcast to entire room
             MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADMIN_PERMISSION_UPDATE, data);
-            Log.d(TAG, "Emitted adminPermissionUpdate: " + data.toString());
+            Log.d(TAG, "✅ Emitted adminPermissionUpdate to room: " + liveUser.getLiveStreamingId());
+            Log.d(TAG, "   userId: " + userId + ", isAdmin: " + (permissions != null && !permissions.isEmpty()));
             
         } catch (org.json.JSONException e) {
-            Log.e(TAG, "Error emitting admin permission update", e);
+            Log.e(TAG, "❌ Error emitting admin permission update", e);
         }
     }
 
