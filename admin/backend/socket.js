@@ -276,14 +276,6 @@ io.on("connect", async (socket) => {
       });
     }
   });
-    } catch (error) {
-      console.error("❌ Error in adminPermissionUpdate:", error);
-      socket.emit("adminPermissionError", {
-        message: "Failed to update admin permissions",
-        error: error.message
-      });
-    }
-  });
 
   //live user send gift during live streaming [put entry on outgoing]
   socket.on("liveUserGift", async (data) => {
