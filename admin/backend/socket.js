@@ -282,6 +282,7 @@ io.on("connect", async (socket) => {
     
     try {
       const { liveStreamingId, userId, isAdmin, permissions } = data;
+      let liveUser = null;
       
       // Validate required fields
       if (!liveStreamingId || !userId) {
@@ -302,13 +303,26 @@ io.on("connect", async (socket) => {
         isAdmin: isAdmin || false,
         permissions: permissions || []
       };
+
+      // Make sure the target user's global socket is in the live room before broadcasting.
+      try {
+        const targetSockets = await io.in("globalRoom:" + userId).fetchSockets();
+        if (targetSockets?.length) {
+          targetSockets.forEach((targetSocket) => targetSocket.join(liveStreamingId));
+          console.log(`✅ Joined ${targetSockets.length} target socket(s) to room ${liveStreamingId}`);
+        } else {
+          console.log(`⚠ No target sockets found in globalRoom:${userId} during adminPermissionUpdate`);
+        }
+      } catch (joinError) {
+        console.error("❌ Error joining target socket to live room:", joinError);
+      }
       
       // ✅ CRITICAL: Broadcast to ALL users in the room (cross-network)
       io.in(liveStreamingId).emit("adminPermissionUpdate", broadcastData);
       
       // ✅ SAVE TO DB SO NEW JOINERS AND RECONNECTING USERS GET IT
       try {
-        const liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
+        liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
         if (liveUser) {
           // Initialize if undefined
           if (!liveUser.adminPermissions) {
@@ -329,10 +343,25 @@ io.on("connect", async (socket) => {
           }
           
           await liveUser.save();
+          liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
           console.log(`✅ Saved admin permissions to DB for user ${userId}`);
         }
       } catch (dbError) {
         console.error("❌ Error saving admin permissions to DB:", dbError);
+      }
+
+      // Push a full room-state refresh because `seat` updates are already stable on WatchAudio.
+      if (liveUser) {
+        io.in(liveStreamingId).emit(
+          "seat",
+          {
+            ...liveUser._doc,
+            view: liveUser.view?.length,
+            adminPermissions: liveUser.adminPermissions || [],
+          },
+          null
+        );
+        console.log(`✅ Emitted seat refresh with adminPermissions for room ${liveStreamingId}`);
       }
       
       // Log success
