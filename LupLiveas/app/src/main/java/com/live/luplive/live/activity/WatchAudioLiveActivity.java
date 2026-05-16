@@ -1521,7 +1521,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
      * Setup socket listener for admin permission updates
      */
     private void setupAdminPermissionListener() {
+        android.util.Log.d(TAG, "SETUP setupAdminPermissionListener called - setting up socket listener");
+        android.util.Log.d(TAG, "SETUP Event name: " + Const.EVENT_ADMIN_PERMISSION_UPDATE);
+        
         MySocketManager.getInstance().getSocket().on(Const.EVENT_ADMIN_PERMISSION_UPDATE, args -> {
+            android.util.Log.d(TAG, "RECEIVED adminPermissionUpdate event! Args length: " + args.length);
+            
             runOnUiThread(() -> {
                 try {
                     JSONObject data = (JSONObject) args[0];
@@ -1529,58 +1534,48 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     String userId = data.getString("userId");
                     boolean isAdmin = data.getBoolean("isAdmin");
                     
-                    Log.d(TAG, "Received adminPermissionUpdate: userId=" + userId + " isAdmin=" + isAdmin);
+                    android.util.Log.d(TAG, "RECEIVED Parsed data - roomId=" + roomId + " userId=" + userId + " isAdmin=" + isAdmin);
                     
-                    // Check if this update is for current user
-                    if (userId.equals(sessionManager.getUser().getId())) {
-                        if (isAdmin) {
-                            // User is now admin or permissions updated
-                            JSONArray permsArray = data.getJSONArray("permissions");
-                            Set<String> permissions = new HashSet<>();
-                            for (int i = 0; i < permsArray.length(); i++) {
-                                permissions.add(permsArray.getString(i));
-                            }
-                            adminPermissionManager.setAdmin(roomId, userId, permissions);
-                            Toast.makeText(this, "Your admin permissions have been updated", Toast.LENGTH_SHORT).show();
-                            Log.d(TAG, "Admin permissions updated: " + permissions.toString());
-                        } else {
-                            // User is no longer admin
-                            adminPermissionManager.removeAdmin(roomId, userId);
-                            Toast.makeText(this, "You are no longer an admin", Toast.LENGTH_SHORT).show();
-                            Log.d(TAG, "Admin role removed");
+                    // Always process the data, regardless of who it is for
+                    if (isAdmin) {
+                        JSONArray permsArray = data.getJSONArray("permissions");
+                        Set<String> permissions = new HashSet<>();
+                        for (int i = 0; i < permsArray.length(); i++) {
+                            permissions.add(permsArray.getString(i));
                         }
+                        adminPermissionManager.setAdmin(roomId, userId, permissions);
+                        android.util.Log.d(TAG, "RECEIVED Admin permissions updated for " + userId + ": " + permissions.toString());
                         
-                        // Refresh UI immediately
-                        checkAdminUI();
-                        
-                        // Refresh seat adapter to show/hide badges
-                        if (seatAdapter != null) {
-                            seatAdapter.notifyDataSetChanged();
+                        // Show toast if it's for me
+                        if (userId.equals(sessionManager.getUser().getId())) {
+                            Toast.makeText(this, "Your admin permissions have been updated", Toast.LENGTH_SHORT).show();
                         }
                     } else {
-                        // Update for another user - just refresh seat badges
-                        if (isAdmin) {
-                            JSONArray permsArray = data.getJSONArray("permissions");
-                            Set<String> permissions = new HashSet<>();
-                            for (int i = 0; i < permsArray.length(); i++) {
-                                permissions.add(permsArray.getString(i));
-                            }
-                            adminPermissionManager.setAdmin(roomId, userId, permissions);
-                        } else {
-                            adminPermissionManager.removeAdmin(roomId, userId);
-                        }
+                        adminPermissionManager.removeAdmin(roomId, userId);
+                        android.util.Log.d(TAG, "RECEIVED Admin role removed for " + userId);
                         
-                        // Refresh seat adapter to show updated badges
-                        if (seatAdapter != null) {
-                            seatAdapter.notifyDataSetChanged();
+                        // Show toast if it's for me
+                        if (userId.equals(sessionManager.getUser().getId())) {
+                            Toast.makeText(this, "You are no longer an admin", Toast.LENGTH_SHORT).show();
                         }
                     }
                     
+                    // Refresh UI immediately
+                    checkAdminUI();
+                    
+                    // Refresh seat adapter to show/hide badges
+                    if (seatAdapter != null) {
+                        seatAdapter.notifyDataSetChanged();
+                    }
+                    
                 } catch (JSONException e) {
-                    Log.e(TAG, "Error parsing admin permission update", e);
+                    android.util.Log.e(TAG, "ERROR parsing admin permission update", e);
+                    e.printStackTrace();
                 }
             });
         });
+        
+        android.util.Log.d(TAG, "SETUP setupAdminPermissionListener finished - listener registered");
     }
 
     @SuppressLint("SetTextI18n")
@@ -2600,6 +2595,16 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private void doWork(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, int i) {
         Log.d(TAG, "doWork: isReserved " + seatItem.isReserved());
 
+        // ✅ Check if current user has Seat Control permission (dynamically from Admin Settings)
+        boolean hasSeatControl = adminPermissionManager != null && 
+                                adminPermissionManager.hasPermission(
+                                    host.getLiveStreamingId(), 
+                                    sessionManager.getUser().getId(), 
+                                    com.live.luplive.live.model.AdminPermissionManager.PERM_SEAT_CONTROL
+                                );
+        
+        Log.d(TAG, "doWork: hasSeatControl=" + hasSeatControl + " position=" + i);
+
         if (seatItem.isReserved() && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
             new PopupBuilder(WatchAudioLiveActivity.this).showRemovePopup(() -> {
                 JsonObject jsonObject = new JsonObject();
@@ -2619,14 +2624,26 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         }
 
         if (seatItem.isReserved()) {
-            // Show user profile instead of "seat is reserved" message
-            Log.d(TAG, "doWork: Showing profile for user: " + seatItem.getUserId());
-            getUser(seatItem.getUserId(), i, seatItem);
+            // ✅ If user has Seat Control permission (from Admin Settings), show BottomSheetHostMic
+            if (hasSeatControl) {
+                Log.d(TAG, "doWork: User has Seat Control permission - showing BottomSheetHostMic");
+                showAdminSeatControl(seatItem, i);
+            } else {
+                // Show user profile for regular viewers
+                Log.d(TAG, "doWork: Showing profile for user: " + seatItem.getUserId());
+                getUser(seatItem.getUserId(), i, seatItem);
+            }
             return;
         } else if (seatItem.isLock()) {
-            Toast.makeText(this, getString(R.string.this_seat_is_locked_by_host), Toast.LENGTH_SHORT).show();
+            // ✅ User with Seat Control permission can unlock seats
+            if (hasSeatControl) {
+                Log.d(TAG, "doWork: User has Seat Control permission - showing BottomSheetHostMic for locked seat");
+                showAdminSeatControl(seatItem, i);
+            } else {
+                Toast.makeText(this, getString(R.string.this_seat_is_locked_by_host), Toast.LENGTH_SHORT).show();
+            }
         } else {
-
+            // Empty seat - anyone can sit
             JsonObject jsonObject = new JsonObject();
             jsonObject.addProperty("position", i);
             jsonObject.addProperty("liveUserMongoId", host.getId());
@@ -2670,23 +2687,121 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 viewModel.isMuted = false;
                 binding.btnMute.setEnabled(true);
                 binding.btnMute.setImageDrawable(ContextCompat.getDrawable(WatchAudioLiveActivity.this, R.drawable.ic_unmute));
-               /* if (viewModel.isMuted){
-                    isMuteByHost = false;
-                    viewModel.isMuted = true;
-                    binding.btnMute.setEnabled(true);
-                    binding.btnMute.setImageDrawable(ContextCompat.getDrawable(WatchAudioLiveActivity.this, R.drawable.ic_mute));
-                }else {
-                    isMuteByHost = false;
-                    viewModel.isMuted = false;
-                    binding.btnMute.setEnabled(true);
-                    binding.btnMute.setImageDrawable(ContextCompat.getDrawable(WatchAudioLiveActivity.this, R.drawable.ic_unmute));
-                }*/
-
             }
             if (rtcEngine() != null) {
                 rtcEngine().muteLocalAudioStream(viewModel.isMuted);
             }
         }
+    }
+    
+    /**
+     * ✅ Show BottomSheetHostMic for users with Seat Control permission
+     * Each action checks specific permission dynamically
+     */
+    private void showAdminSeatControl(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, int position) {
+        new com.live.luplive.live.bottomsheet.BottomSheetHostMic(WatchAudioLiveActivity.this, seatItem, false, new com.live.luplive.live.bottomsheet.BottomSheetHostMic.OnClickListener() {
+            @Override
+            public void onTakeMic() {
+                // User sits on the seat (anyone with seat control can do this)
+                JsonObject jsonObject = new JsonObject();
+                jsonObject.addProperty("position", position);
+                jsonObject.addProperty("liveUserMongoId", host.getId());
+                jsonObject.addProperty("liveStreamingId", host.getLiveStreamingId());
+                jsonObject.addProperty("userId", sessionManager.getUser().getId());
+                jsonObject.addProperty("name", sessionManager.getUser().getName());
+                jsonObject.addProperty("country", sessionManager.getUser().getCountry());
+                jsonObject.addProperty("agoraUid", MY_UID);
+                jsonObject.addProperty("image", sessionManager.getUser().getImage());
+                jsonObject.addProperty("avatarFrame", sessionManager.getUser().getAvatarFrameImage());
+                jsonObject.addProperty("mute", viewModel.isMuted ? 1 : 0);
+                MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_PARTICIPATED, jsonObject);
+                Log.d(TAG, "showAdminSeatControl: User taking seat " + position);
+            }
+
+            @Override
+            public void onGiveMic() {
+                // Check Give Mic permission
+                if (adminPermissionManager != null && adminPermissionManager.hasPermission(
+                        host.getLiveStreamingId(), 
+                        sessionManager.getUser().getId(), 
+                        com.live.luplive.live.model.AdminPermissionManager.PERM_GIVE_MIC)) {
+                    Toast.makeText(WatchAudioLiveActivity.this, "Give Mic feature coming soon", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(WatchAudioLiveActivity.this, "You don't have Give Mic permission", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onLockMic() {
+                // Check Lock Mic permission
+                if (adminPermissionManager != null && adminPermissionManager.hasPermission(
+                        host.getLiveStreamingId(), 
+                        sessionManager.getUser().getId(), 
+                        com.live.luplive.live.model.AdminPermissionManager.PERM_LOCK_MIC)) {
+                    JsonObject jsonObject = new JsonObject();
+                    jsonObject.addProperty("position", position);
+                    jsonObject.addProperty("liveUserMongoId", host.getId());
+                    jsonObject.addProperty("lock", !seatItem.isLock());
+                    jsonObject.addProperty("liveStreamingId", host.getLiveStreamingId());
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_LOCK_SEAT, jsonObject);
+                    Log.d(TAG, "showAdminSeatControl: " + (seatItem.isLock() ? "Unlocking" : "Locking") + " seat " + position);
+                } else {
+                    Toast.makeText(WatchAudioLiveActivity.this, "You don't have Lock Mic permission", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onMuteMic() {
+                // Check User Mute permission
+                if (adminPermissionManager != null && adminPermissionManager.hasPermission(
+                        host.getLiveStreamingId(), 
+                        sessionManager.getUser().getId(), 
+                        com.live.luplive.live.model.AdminPermissionManager.PERM_USER_MUTE)) {
+                    if (seatItem.isMute() == 1) {
+                        Toast.makeText(WatchAudioLiveActivity.this, "User self-muted. Cannot unmute.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    
+                    JsonObject jsonObject = new JsonObject();
+                    jsonObject.addProperty("position", position);
+                    jsonObject.addProperty("liveUserMongoId", host.getId());
+                    jsonObject.addProperty("liveUserId", host.getLiveUserId());
+                    jsonObject.addProperty("liveStreamingId", host.getLiveStreamingId());
+                    jsonObject.addProperty("agoraId", seatItem.getAgoraUid());
+                    jsonObject.addProperty("mute", (seatItem.isMute() == 2) ? 0 : 2);
+                    jsonObject.addProperty("mutedUserId", seatItem.getUserId());
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_MUTE_SEAT, jsonObject);
+                    Log.d(TAG, "showAdminSeatControl: " + (seatItem.isMute() == 2 ? "Unmuting" : "Muting") + " seat " + position);
+                } else {
+                    Toast.makeText(WatchAudioLiveActivity.this, "You don't have User Mute permission", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onCancelClick() {
+                Log.d(TAG, "showAdminSeatControl: Cancelled");
+            }
+
+            @Override
+            public void onClickRemove() {
+                // Check User Kick permission
+                if (adminPermissionManager != null && adminPermissionManager.hasPermission(
+                        host.getLiveStreamingId(), 
+                        sessionManager.getUser().getId(), 
+                        com.live.luplive.live.model.AdminPermissionManager.PERM_USER_KICK)) {
+                    JsonObject jsonObject = new JsonObject();
+                    jsonObject.addProperty("position", position);
+                    jsonObject.addProperty("liveUserMongoId", host.getId());
+                    jsonObject.addProperty("liveStreamingId", host.getLiveStreamingId());
+                    jsonObject.addProperty("removedUserID", seatItem.getUserId());
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
+                    Log.d(TAG, "showAdminSeatControl: Removing user from seat " + position);
+                    Toast.makeText(WatchAudioLiveActivity.this, "User removed from seat", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(WatchAudioLiveActivity.this, "You don't have Kick User permission", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     @Override

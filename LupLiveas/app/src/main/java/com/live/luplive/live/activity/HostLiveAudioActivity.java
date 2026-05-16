@@ -1527,6 +1527,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     new com.live.luplive.live.bottomsheet.BottomSheetAdminSetting(HostLiveAudioActivity.this, liveUser.getLiveStreamingId(), user.getUserId(), user.getName(), adminPermissionManager, new com.live.luplive.live.bottomsheet.BottomSheetAdminSetting.OnAdminSettingsSavedListener() {
                         @Override
                         public void onSaved(java.util.List<String> permissions) {
+                            Log.d(TAG, "🔥 onSaved called - userId: " + user.getUserId() + ", permissions: " + permissions.size());
                             // Emit socket event to notify all participants of permission update
                             emitAdminPermissionUpdate(user.getUserId(), permissions);
                             Toast.makeText(HostLiveAudioActivity.this, "Admin permissions updated for " + user.getName(), Toast.LENGTH_SHORT).show();
@@ -1537,6 +1538,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
             @Override
             public void onRemoveAdminClick(GuestProfileRoot.User user) {
+                Log.d(TAG, "🔥 onRemoveAdminClick called - userId: " + user.getUserId());
                 if (liveUser != null && adminPermissionManager != null) {
                     adminPermissionManager.removeAdminRole(liveUser.getLiveStreamingId(), user.getUserId());
                     Toast.makeText(HostLiveAudioActivity.this, user.getName() + " is no longer an Admin.", Toast.LENGTH_SHORT).show();
@@ -2688,11 +2690,23 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
      * Emit admin permission update to all participants
      */
     private void emitAdminPermissionUpdate(String userId, java.util.List<String> permissions) {
+        android.util.Log.d(TAG, "FIRE emitAdminPermissionUpdate called - userId: " + userId + ", permissions: " + (permissions != null ? permissions.size() : 0));
+        
+        if (liveUser == null) {
+            android.util.Log.e(TAG, "ERROR liveUser is NULL - cannot emit admin permission update");
+            return;
+        }
+        
+        android.util.Log.d(TAG, "FIRE liveUser is NOT null, proceeding with emit");
+        android.util.Log.d(TAG, "FIRE liveStreamingId: " + liveUser.getLiveStreamingId());
+        
         try {
             org.json.JSONObject data = new org.json.JSONObject();
             data.put("liveStreamingId", liveUser.getLiveStreamingId());
             data.put("userId", userId);
             data.put("isAdmin", permissions != null && !permissions.isEmpty());
+            
+            android.util.Log.d(TAG, "FIRE JSON object created successfully");
             
             if (permissions != null && !permissions.isEmpty()) {
                 org.json.JSONArray permsArray = new org.json.JSONArray();
@@ -2704,14 +2718,25 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 data.put("permissions", new org.json.JSONArray());
             }
             
+            android.util.Log.d(TAG, "FIRE About to emit socket event");
+            android.util.Log.d(TAG, "FIRE Socket instance: " + (MySocketManager.getInstance().getSocket() != null ? "NOT NULL" : "NULL"));
+            
             // ✅ Emit to socket - backend will broadcast to entire room
             MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADMIN_PERMISSION_UPDATE, data);
-            Log.d(TAG, "✅ Emitted adminPermissionUpdate to room: " + liveUser.getLiveStreamingId());
-            Log.d(TAG, "   userId: " + userId + ", isAdmin: " + (permissions != null && !permissions.isEmpty()));
+            
+            android.util.Log.d(TAG, "SUCCESS Emitted adminPermissionUpdate to room: " + liveUser.getLiveStreamingId());
+            android.util.Log.d(TAG, "   userId: " + userId + ", isAdmin: " + (permissions != null && !permissions.isEmpty()));
+            android.util.Log.d(TAG, "   Data: " + data.toString());
             
         } catch (org.json.JSONException e) {
-            Log.e(TAG, "❌ Error emitting admin permission update", e);
+            android.util.Log.e(TAG, "ERROR JSON Error emitting admin permission update", e);
+            e.printStackTrace();
+        } catch (Exception e) {
+            android.util.Log.e(TAG, "ERROR Unexpected error in emitAdminPermissionUpdate", e);
+            e.printStackTrace();
         }
+        
+        android.util.Log.d(TAG, "FIRE emitAdminPermissionUpdate finished");
     }
 
     private void showMusicPlayerDialog() {

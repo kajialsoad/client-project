@@ -25,7 +25,17 @@ const liveUserSchema = new mongoose.Schema(
     liveStreamingId: { type: mongoose.Schema.Types.ObjectId, ref: "livestreaminghistories" },
 // new added by me 
      subHosts:       [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-
+    
+    // Store admin permissions so late-joiners and reconnecting users get the correct state
+    adminPermissions: {
+      type: [
+        {
+          userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+          permissions: { type: Array, default: [] }
+        }
+      ],
+      default: []
+    },
 
     continueLive: { type: Boolean, default: false },
 

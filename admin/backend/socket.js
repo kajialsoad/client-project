@@ -85,6 +85,28 @@ io.on("connect", async (socket) => {
 
     socket.join(data.liveStreamingId);
     io.in(data.liveStreamingId).emit("liveRoomConnect", data);
+    
+    // ✅ SYNC ADMIN PERMISSIONS TO THE NEWLY CONNECTED/RECONNECTED SOCKET
+    try {
+      if (data && data.liveStreamingId) {
+        const liveUser = await LiveUser.findOne({ liveStreamingId: data.liveStreamingId });
+        if (liveUser && liveUser.adminPermissions && liveUser.adminPermissions.length > 0) {
+          console.log(`🔄 Syncing ${liveUser.adminPermissions.length} admins to newly connected socket ${socket.id}`);
+          for (const admin of liveUser.adminPermissions) {
+            if (admin.userId) {
+              socket.emit("adminPermissionUpdate", {
+                liveStreamingId: data.liveStreamingId,
+                userId: admin.userId.toString(),
+                isAdmin: true,
+                permissions: admin.permissions || []
+              });
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error("❌ Error syncing admin permissions on liveRoomConnect:", err);
+    }
   });
 
   socket.on("hostJoinAudioRoom", async (data) => {
@@ -163,6 +185,28 @@ io.on("connect", async (socket) => {
   socket.on("liveRejoin", async (data) => {
     console.log("liveRejoin connected:   ", data);
     socket.join(data.liveStreamingId);
+    
+    // ✅ SYNC ADMIN PERMISSIONS TO THE RECONNECTED SOCKET
+    try {
+      if (data && data.liveStreamingId) {
+        const liveUser = await LiveUser.findOne({ liveStreamingId: data.liveStreamingId });
+        if (liveUser && liveUser.adminPermissions && liveUser.adminPermissions.length > 0) {
+          console.log(`🔄 Syncing ${liveUser.adminPermissions.length} admins on liveRejoin for socket ${socket.id}`);
+          for (const admin of liveUser.adminPermissions) {
+            if (admin.userId) {
+              socket.emit("adminPermissionUpdate", {
+                liveStreamingId: data.liveStreamingId,
+                userId: admin.userId.toString(),
+                isAdmin: true,
+                permissions: admin.permissions || []
+              });
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error("❌ Error syncing admin permissions on liveRejoin:", err);
+    }
   });
 
   socket.on("liveStreaming", (data) => {
@@ -261,6 +305,35 @@ io.on("connect", async (socket) => {
       
       // ✅ CRITICAL: Broadcast to ALL users in the room (cross-network)
       io.in(liveStreamingId).emit("adminPermissionUpdate", broadcastData);
+      
+      // ✅ SAVE TO DB SO NEW JOINERS AND RECONNECTING USERS GET IT
+      try {
+        const liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
+        if (liveUser) {
+          // Initialize if undefined
+          if (!liveUser.adminPermissions) {
+            liveUser.adminPermissions = [];
+          }
+          
+          // Remove existing entry for this user if any
+          liveUser.adminPermissions = liveUser.adminPermissions.filter(
+            ap => ap.userId && ap.userId.toString() !== userId.toString()
+          );
+          
+          // Add new permissions if they are still an admin
+          if (isAdmin && permissions && permissions.length > 0) {
+            liveUser.adminPermissions.push({
+              userId: new mongoose.Types.ObjectId(userId),
+              permissions: permissions
+            });
+          }
+          
+          await liveUser.save();
+          console.log(`✅ Saved admin permissions to DB for user ${userId}`);
+        }
+      } catch (dbError) {
+        console.error("❌ Error saving admin permissions to DB:", dbError);
+      }
       
       // Log success
       console.log(`✅ Admin permission ${action} for user ${userId}`);
