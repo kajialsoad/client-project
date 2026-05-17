@@ -88,7 +88,7 @@ public class UserProfileBottomSheet {
      * Original show() without admin info – defaults to no admin features.
      */
     public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId, boolean isWatchAudioActivity) {
-        show(isHost, user, liveStreamingId, isWatchAudioActivity, false, false, false, false, false);
+        show(isHost, user, liveStreamingId, isWatchAudioActivity, false, false, false, false, false, false, false);
     }
 
     /**
@@ -102,9 +102,9 @@ public class UserProfileBottomSheet {
      * @param isTargetAdmin       true if the target user is already an admin
      * @param isTargetHost        true if the target user is the host of the room
      */
-    public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId, 
+    public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId,
                      boolean isWatchAudioActivity, boolean isCurrentUserHost, boolean isTargetAdmin, boolean isTargetHost,
-                     boolean canMute, boolean canKick) {
+                     boolean canMute, boolean canKick, boolean isCurrentUserAdmin, boolean canSeatAction) {
         if (user == null || sessionManager == null || context == null) {
             Log.e(TAG, "User or sessionManager or context is null. Aborting show().");
             return;
@@ -150,7 +150,9 @@ public class UserProfileBottomSheet {
                 sheetDialogBinding.tvAdminTag.setVisibility(View.GONE);
             }
 
-            // ─── Set Admin / Remove Admin Buttons (Host-only) ───
+            boolean showAdminSeatAction = isCurrentUserAdmin && canSeatAction && !isSelf && !isTargetHost;
+
+            // ─── Primary / Secondary Buttons ───
             if (isCurrentUserHost && !isSelf) {
                 // Host viewing another user's profile
                 sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
@@ -161,8 +163,13 @@ public class UserProfileBottomSheet {
                     sheetDialogBinding.btnSetAdmin.setText("@ Set as Admin");
                     sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
                 }
+            } else if (showAdminSeatAction) {
+                // Permissioned admin viewing a user on seat
+                sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
+                sheetDialogBinding.btnSetAdmin.setText("Sit Here");
+                sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
             } else {
-                // Not host, or viewing self — hide admin management buttons
+                // Not host/admin action context, or viewing self
                 sheetDialogBinding.btnSetAdmin.setVisibility(View.GONE);
                 sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
             }
@@ -188,12 +195,16 @@ public class UserProfileBottomSheet {
                 bottomSheetDialog.dismiss();
             });
 
-            // Set as Admin button click listener
+            // Primary button click listener
             sheetDialogBinding.btnSetAdmin.setOnClickListener(v -> {
                 if (onUserTapListener != null) {
-                    onUserTapListener.onSetAdminClick(user);
+                    if (isCurrentUserHost) {
+                        onUserTapListener.onSetAdminClick(user);
+                    } else if (showAdminSeatAction) {
+                        onUserTapListener.onSeatActionClick(user);
+                    }
                 } else {
-                    Log.w(TAG, "onUserTapListener is null, cannot handle Set as Admin");
+                    Log.w(TAG, "onUserTapListener is null, cannot handle primary action");
                 }
                 bottomSheetDialog.dismiss();
             });
@@ -462,6 +473,7 @@ public class UserProfileBottomSheet {
         void onBlockClick(GuestProfileRoot.User user);
         void onSetAdminClick(GuestProfileRoot.User user);
         void onRemoveAdminClick(GuestProfileRoot.User user);
+        void onSeatActionClick(GuestProfileRoot.User user);
         void onMuteClick(GuestProfileRoot.User user);
         void onKickClick(GuestProfileRoot.User user);
     }

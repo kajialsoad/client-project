@@ -2003,6 +2003,11 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             }
 
             @Override
+            public void onSeatActionClick(GuestProfileRoot.User user) {
+                // Not used in PK mode
+            }
+
+            @Override
             public void onMuteClick(GuestProfileRoot.User user) {
                 // Not used in PK mode
             }

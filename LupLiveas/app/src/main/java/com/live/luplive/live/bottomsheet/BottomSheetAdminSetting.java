@@ -59,9 +59,12 @@ public class BottomSheetAdminSetting {
         boolean isRoomPhoto = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_ROOM_PHOTO);
         boolean isRoomName = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_ROOM_NAME);
         boolean isSeatMode = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_SEAT_MODE);
+        boolean isSeatControl = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_SEAT_CONTROL);
+        boolean isSeatShare = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_SEAT_SHARE);
+        boolean isGiveMic = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_GIVE_MIC);
         boolean isBlockList = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_BLOCK_LIST);
         boolean isChangeBg = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_CHANGE_BG);
-        boolean isMute = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_ROOM_MUTE);
+        boolean isMute = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_USER_MUTE);
         boolean isLock = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_LOCK_MIC);
         boolean isRemove = adminPermissionManager.hasPermission(roomId, userId, AdminPermissionManager.PERM_USER_KICK);
 
@@ -69,6 +72,9 @@ public class BottomSheetAdminSetting {
         binding.switchRoomPhoto.setChecked(isRoomPhoto);
         binding.switchRoomName.setChecked(isRoomName);
         binding.switchSeatMode.setChecked(isSeatMode);
+        binding.switchSeatControl.setChecked(isSeatControl);
+        binding.switchSeatShare.setChecked(isSeatShare);
+        binding.switchGiveMic.setChecked(isGiveMic);
         binding.switchBlockList.setChecked(isBlockList);
         binding.switchChangeBg.setChecked(isChangeBg);
         binding.switchMute.setChecked(isMute);
@@ -83,9 +89,12 @@ public class BottomSheetAdminSetting {
         if (binding.switchRoomPhoto.isChecked()) activePermissions.add(AdminPermissionManager.PERM_ROOM_PHOTO);
         if (binding.switchRoomName.isChecked()) activePermissions.add(AdminPermissionManager.PERM_ROOM_NAME);
         if (binding.switchSeatMode.isChecked()) activePermissions.add(AdminPermissionManager.PERM_SEAT_MODE);
+        if (binding.switchSeatControl.isChecked()) activePermissions.add(AdminPermissionManager.PERM_SEAT_CONTROL);
+        if (binding.switchSeatShare.isChecked()) activePermissions.add(AdminPermissionManager.PERM_SEAT_SHARE);
+        if (binding.switchGiveMic.isChecked()) activePermissions.add(AdminPermissionManager.PERM_GIVE_MIC);
         if (binding.switchBlockList.isChecked()) activePermissions.add(AdminPermissionManager.PERM_BLOCK_LIST);
         if (binding.switchChangeBg.isChecked()) activePermissions.add(AdminPermissionManager.PERM_CHANGE_BG);
-        if (binding.switchMute.isChecked()) activePermissions.add(AdminPermissionManager.PERM_ROOM_MUTE);
+        if (binding.switchMute.isChecked()) activePermissions.add(AdminPermissionManager.PERM_USER_MUTE);
         if (binding.switchLock.isChecked()) activePermissions.add(AdminPermissionManager.PERM_LOCK_MIC);
         if (binding.switchRemove.isChecked()) activePermissions.add(AdminPermissionManager.PERM_USER_KICK);
 

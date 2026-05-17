@@ -198,6 +198,132 @@
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
+            <!-- Seat control -->
+            <LinearLayout
+                android:id="@+id/item_seat_control"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_admin_setting_item"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        app:srcCompat="@drawable/ic_admin_seat" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="Seat Control"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_seat_control"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:thumb="@drawable/switch_thumb_gradient"
+                    app:track="@drawable/switch_track_selector" />
+            </LinearLayout>
+
+            <!-- Seat share -->
+            <LinearLayout
+                android:id="@+id/item_seat_share"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_admin_setting_item"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        app:srcCompat="@drawable/ic_admin_seat" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="Seat Share"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_seat_share"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:thumb="@drawable/switch_thumb_gradient"
+                    app:track="@drawable/switch_track_selector" />
+            </LinearLayout>
+
+            <!-- Give the Mic -->
+            <LinearLayout
+                android:id="@+id/item_give_mic"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_admin_setting_item"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        app:srcCompat="@drawable/ic_admin_seat" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="Give the Mic"
+                        android:textColor="#000000"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_give_mic"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:thumb="@drawable/switch_thumb_gradient"
+                    app:track="@drawable/switch_track_selector" />
+            </LinearLayout>
+
             <!-- Block list -->
             <LinearLayout
                 android:id="@+id/item_block_list"
@@ -282,7 +408,7 @@
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Mute/unmute -->
+            <!-- Mute user -->
             <LinearLayout
                 android:id="@+id/item_mute"
                 android:layout_width="match_parent"
@@ -313,7 +439,7 @@
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:textColor="#000000"
                         android:textSize="16sp"
-                        android:text="Mute/unmute" />
+                        android:text="Mute User" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
@@ -324,7 +450,7 @@
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Lock/unlock -->
+            <!-- Lock the Mic -->
             <LinearLayout
                 android:id="@+id/item_lock"
                 android:layout_width="match_parent"
@@ -355,7 +481,7 @@
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:textColor="#000000"
                         android:textSize="16sp"
-                        android:text="Lock/unlock" />
+                        android:text="Lock the Mic" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat

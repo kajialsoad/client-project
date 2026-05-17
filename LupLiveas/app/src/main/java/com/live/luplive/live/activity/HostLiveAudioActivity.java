@@ -1072,13 +1072,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             boolean isTargetAdmin = adminPermissionManager != null && adminPermissionManager.isAdmin(liveUser.getLiveStreamingId(), userData.getUserId());
                             boolean isCurrentUserHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
                             
-                            boolean canMute = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_ROOM_MUTE));
+                            boolean canMute = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_USER_MUTE));
                             boolean canKick = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_USER_KICK));
 
                             if (isTargetHost) {
-                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick);
+                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, false, false);
                             } else {
-                                userProfileBottomSheet.show(false, userData, "", false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick);
+                                userProfileBottomSheet.show(false, userData, "", false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, false, false);
                             }
                         }
                     }
@@ -1546,6 +1546,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     // Emit socket event to notify all participants
                     emitAdminPermissionUpdate(user.getUserId(), new java.util.ArrayList<>());
                 }
+            }
+
+            @Override
+            public void onSeatActionClick(GuestProfileRoot.User user) {
+                // Host profile sheet does not use the admin-only seat action shortcut.
             }
 
             @Override
