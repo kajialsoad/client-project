@@ -66,6 +66,7 @@ yarn-error.log*
 
 # Figma Design Files
 .figma/
+*.figma
 
 # Database Scripts (Security - Contains DB credentials and operations)
 fix_exploit.js
