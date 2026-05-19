@@ -33,11 +33,13 @@ import com.live.luplive.activity.EditProfileActivity;
 import com.live.luplive.activity.HostRequestActivity;
 import com.live.luplive.activity.MyBadgesActivity;
 import com.live.luplive.adapter.ProfileAdapter;
+import com.live.luplive.chat.activity.RandomMatchActivity;
 import com.live.luplive.databinding.ActivityProfileBinding;
 import com.live.luplive.guestuser.activity.FollowersListActivity;
 import com.live.luplive.modelclass.BlockedUserListRoot;
 import com.live.luplive.modelclass.ProfileRoot;
 import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.profile.fragment.MyIncomeActivity;
 import com.live.luplive.profile.fragment.MyWalletActivity;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
@@ -55,6 +57,21 @@ import retrofit2.Response;
 public class ProfileActivity extends BaseActivity {
 
     public static final String TAG = "ProfileActivity";
+    private static final String ACTION_WALLET = "wallet";
+    private static final String ACTION_MY_INCOME = "my_income";
+    private static final String ACTION_SELLER_RECHARGE = "seller_recharge";
+    private static final String ACTION_COUPLE_FRIENDSHIP = "couple_friendship";
+    private static final String ACTION_COIN_SELLER = "coin_seller";
+    private static final String ACTION_AGENCY = "agency";
+    private static final String ACTION_HOST = "host";
+    private static final String ACTION_HOST_REQUEST = "host_request";
+    private static final String ACTION_STORE = "store";
+    private static final String ACTION_VERIFIED_ACCOUNT = "verified_account";
+    private static final String ACTION_INVITE_FRIEND = "invite_friend";
+    private static final String ACTION_MY_POST = "my_post";
+    private static final String ACTION_MY_REELS = "my_reels";
+    private static final String ACTION_LEVEL = "level";
+    private static final String ACTION_SETTINGS = "settings";
     ActivityProfileBinding binding;
     private SessionManager sessionManager;
     private UserApiCall userApiCall;
@@ -68,7 +85,7 @@ public class ProfileActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_profile);
-        getWindow().setStatusBarColor(Color.parseColor("#360D46"));
+        getWindow().setStatusBarColor(Color.parseColor("#8D2BFF"));
         viewModel = new ViewModelProvider(this, new ViewModelFactory(new ProfileViewModel())).get(ProfileViewModel.class);
         binding.setViewModel(viewModel);
 
@@ -113,17 +130,20 @@ public class ProfileActivity extends BaseActivity {
                                         new TagsAdapter(ProfileActivity.this, res.getTags());
 
                                 binding.rvAssignedTag.setAdapter(adapter);
+                                binding.rvAssignedTag.setVisibility(View.VISIBLE);
 
                             } else {
-                                // No badges found
+                                binding.rvAssignedTag.setVisibility(View.GONE);
                             }
+                        } else {
+                            binding.rvAssignedTag.setVisibility(View.GONE);
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<TagsResponse> call,
                                           @NonNull Throwable throwable) {
-
+                        binding.rvAssignedTag.setVisibility(View.GONE);
                     }
                 });
     }
@@ -228,8 +248,17 @@ public class ProfileActivity extends BaseActivity {
 
         binding.tvAge.setCompoundDrawablesRelativeWithIntrinsicBounds(genderIcon, null, null, null);
 
-
+        updateHeaderDynamicSections();
         setupRoleIndicators();
+    }
+
+    private void updateHeaderDynamicSections() {
+        binding.lytMetaInfo.setVisibility(View.VISIBLE);
+        boolean hasRoleBadge = sessionManager.getUser().isAgency()
+                || sessionManager.getUser().isCoinSeller()
+                || sessionManager.getUser().isHost()
+                || sessionManager.getUser().isIsVIP();
+        binding.lytRoleBadge.setVisibility(hasRoleBadge ? View.VISIBLE : View.GONE);
     }
 
     private void setupRecyclerView() {
@@ -241,6 +270,8 @@ public class ProfileActivity extends BaseActivity {
 
         binding.rvHostVip.setAdapter(new ProfileAdapter(hostVipList, this::handleFeatureClick));
         binding.rvMyFeatures.setAdapter(new ProfileAdapter(myFeatureList, this::handleFeatureClick));
+        binding.rvHostVip.setVisibility(hostVipList.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.rvMyFeatures.setVisibility(myFeatureList.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private List<ProfileRoot> getHostVipFeatures() {
@@ -248,28 +279,27 @@ public class ProfileActivity extends BaseActivity {
         if (user == null) return list;
 
         if (isDemoVersion) {
-            list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.demo_agency_center)));
-            list.add(new ProfileRoot(R.drawable.ic_host_center, getString(R.string.demo_host_center_text)));
-            list.add(new ProfileRoot(R.drawable.ic_host_request, getString(R.string.host_request)));
+            list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.demo_agency_center), ACTION_AGENCY));
+            list.add(new ProfileRoot(R.drawable.ic_host_center, getString(R.string.demo_host_center_text), ACTION_HOST));
+            list.add(new ProfileRoot(R.drawable.ic_host_request, getString(R.string.host_request), ACTION_HOST_REQUEST));
         } else {
             if (user.isAgency()) {
-                list.add(new ProfileRoot(R.drawable.agency, getString(R.string.agency_center_text)));
+                list.add(new ProfileRoot(R.drawable.agency, getString(R.string.agency_center_text), ACTION_AGENCY));
             }
 
             if (user.isHost()) {
-                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_center)));
+                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_center), ACTION_HOST));
             }
 
             if (!user.isAgency() && !user.isHost()) {
-                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_request)));
+                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_request), ACTION_HOST_REQUEST));
             }
         }
 
-        list.add(new ProfileRoot(R.drawable.vip, getString(R.string.become_vip)));
-        list.add(new ProfileRoot(R.drawable.wallet, getString(R.string.achievements)));
+        list.add(new ProfileRoot(R.drawable.vip, getString(R.string.become_vip), "become_vip"));
+        list.add(new ProfileRoot(R.drawable.wallet, getString(R.string.achievements), "achievements"));
 
         return list;
-
     }
 
 
@@ -277,86 +307,87 @@ public class ProfileActivity extends BaseActivity {
         List<ProfileRoot> list = new ArrayList<>();
         if (user == null) return list;
 
-        if (isDemoVersion) {
-            list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.offline_recharge)));
-        } else {
-            if (user.isCoinSeller()) {
-                list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.offline_recharge)));
-            }
-        }
-        list.add(new ProfileRoot(R.drawable.ic_my_post1s, getString(R.string.my_posts)));
-       // list.add(new ProfileRoot(R.drawable.ic_my_relitess, getString(R.string.my_relites)));
-        list.add(new ProfileRoot(R.drawable.ic_stores, getString(R.string.store)));
-        list.add(new ProfileRoot(R.drawable.ic_free_coins, getString(R.string.free_coins)));
-        list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_level)));
-        list.add(new ProfileRoot(R.drawable.settingnew, getString(R.string.settings)));
+        list.add(new ProfileRoot(R.drawable.icon_coin, getString(R.string.my_income_menu), ACTION_MY_INCOME));
 
+        if (isDemoVersion) {
+            list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.offline_recharge), ACTION_SELLER_RECHARGE));
+        } else if (user.isCoinSeller()) {
+            list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.offline_recharge), ACTION_SELLER_RECHARGE));
+        }
+
+        list.add(new ProfileRoot(R.drawable.heart_on, getString(R.string.couple_friendship), ACTION_COUPLE_FRIENDSHIP));
+        list.add(new ProfileRoot(R.drawable.ic_my_post1s, getString(R.string.my_posts), ACTION_MY_POST));
+        list.add(new ProfileRoot(R.drawable.ic_stores, getString(R.string.store), ACTION_STORE));
+        list.add(new ProfileRoot(R.drawable.ic_free_coins, getString(R.string.free_coins), ACTION_INVITE_FRIEND));
+        list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_level), ACTION_LEVEL));
+        list.add(new ProfileRoot(R.drawable.settingnew, getString(R.string.settings), ACTION_SETTINGS));
 
         return list;
     }
 
 
     private void handleFeatureClick(String type) {
-        Log.d(TAG, "handleFeatureClick: "+user.getUniqueId());
-        Log.d(TAG, "handleFeatureClick: "+user.getId());
-        Log.d(TAG, "handleFeatureClick: "+user.getAgencyLoginString());
-        Log.d(TAG, "handleFeatureClick: "+user.getHostLoginString());
-        Log.d("handleFeatureClick", String.valueOf(user));
+        if (user == null) {
+            Toast.makeText(this, R.string.user_data_is_not_available, Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-        Log.d(TAG, "handleFeatureClick: "+"https://host.allme2.fun/host/?id="+user.getId());
-
-         if (type.equals("Agency Center")) {
+        if (ACTION_AGENCY.equals(type)) {
             String agencyUrl = user != null ? user.getAgencyLoginString() : null;
 
             if (agencyUrl != null && !agencyUrl.trim().isEmpty()
                     && !agencyUrl.equalsIgnoreCase("null")
                     && !agencyUrl.toLowerCase().contains("invalid")) {
 
-                WebActivity.open(this, getString(R.string.demo_agency_center), agencyUrl, false);
+                WebActivity.open(this, getString(R.string.agency_menu), agencyUrl, false);
 
             } else {
-                Toast.makeText(this, "Agency not found", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
             }
-        }
-        else if (type.equals("Host Center")) {
+        } else if (ACTION_HOST.equals(type)) {
             String hostUrl = user != null ? user.getHostLoginString() : null;
 
             if (hostUrl != null && !hostUrl.trim().isEmpty()
                     && !hostUrl.equalsIgnoreCase("null")
                     && !hostUrl.toLowerCase().contains("invalid")) {
 
-                WebActivity.open(this, getString(R.string.demo_host_center_text), hostUrl, false);
+                WebActivity.open(this, getString(R.string.host_menu), hostUrl, false);
 
             } else {
-                Toast.makeText(this, "Host not found", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
             }
-
-        } else if (type.equals("Host Center")) {
-            WebActivity.open(this, getString(R.string.host_center), user.getHostLoginString(), false);
-         } else if (type.equals("my_wallet")) {
-             startActivity(new Intent(this, MyWalletActivity.class));
-        } else if (type.equals("Offline Recharge")) {
+        } else if (ACTION_WALLET.equals(type)) {
+            startActivity(new Intent(this, MyWalletActivity.class));
+        } else if (ACTION_MY_INCOME.equals(type)) {
+            startActivity(new Intent(this, MyIncomeActivity.class));
+        } else if (ACTION_SELLER_RECHARGE.equals(type)) {
             startActivity(new Intent(this, SellerOfflineRechargeActivity.class));
-        } else if (type.equals("My Posts")) {
+        } else if (ACTION_COUPLE_FRIENDSHIP.equals(type)) {
+            startActivity(new Intent(this, RandomMatchActivity.class));
+        } else if (ACTION_COIN_SELLER.equals(type)) {
+            startActivity(new Intent(this, CoinSellerListActivity.class));
+        } else if (ACTION_MY_POST.equals(type)) {
             startActivity(new Intent(this, MyPostsActivity.class).putExtra(Const.DATA, new Gson().toJson(user)));
-        } else if (type.equals("My Relites")) {
+        } else if (ACTION_MY_REELS.equals(type)) {
             startActivity(new Intent(this, MyRelitesActivity.class).putExtra(Const.DATA, new Gson().toJson(user)));
-        } else if (type.equals("Host Request")) {
+        } else if (ACTION_HOST_REQUEST.equals(type)) {
             startActivity(new Intent(this, HostRequestActivity.class));
-        } else if (type.equals("Store")) {
+        } else if (ACTION_STORE.equals(type)) {
             startActivity(new Intent(this, StoreActivity.class));
-        } else if (type.equals("Free Coins")) {
+        } else if (ACTION_INVITE_FRIEND.equals(type)) {
             startActivity(new Intent(this, FreeDiamondsActivity.class));
-        } else if (type.equals("Become VIP")) {
+        } else if ("become_vip".equals(type)) {
             startActivity(new Intent(this, VipPlanActivity.class));
-        } else if (type.equals("User Level")) {
+        } else if ("achievements".equals(type)) {
+            Intent intent = new Intent(ProfileActivity.this, MyWalletActivity.class);
+            intent.putExtra("statusBtn", "2");
+            startActivity(intent);
+        } else if (ACTION_LEVEL.equals(type)) {
             startActivity(new Intent(this, MyLevelListActivity.class));
-         } else if (type.equals(getString(R.string.settings))) {
-             startActivity(new Intent(ProfileActivity.this, SettingActivity.class));
-        }else if (type.equals("Achievements")) {
-             Intent intent = new Intent(ProfileActivity.this, MyWalletActivity.class);
-             intent.putExtra("statusBtn", "2");
-             startActivity(intent);
+        } else if (ACTION_SETTINGS.equals(type)) {
+            startActivity(new Intent(ProfileActivity.this, SettingActivity.class));
+        } else if (ACTION_VERIFIED_ACCOUNT.equals(type)) {
+            Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
         }
     }
 

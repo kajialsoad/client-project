@@ -30,7 +30,7 @@ public class ProfileAdapter extends ListAdapter<ProfileRoot, ProfileAdapter.MyVi
     private static final DiffUtil.ItemCallback<ProfileRoot> DIFF_CALLBACK = new DiffUtil.ItemCallback<>() {
         @Override
         public boolean areItemsTheSame(@NonNull ProfileRoot oldItem, @NonNull ProfileRoot newItem) {
-            return oldItem.getGetText().equals(newItem.getGetText())
+            return oldItem.getAction().equals(newItem.getAction())
                     && oldItem.getGetImages() == newItem.getGetImages();
         }
 
@@ -68,7 +68,7 @@ public class ProfileAdapter extends ListAdapter<ProfileRoot, ProfileAdapter.MyVi
 
             itemView.setOnClickListener(v -> {
                 if (onItemClickListener != null) {
-                    onItemClickListener.onClick(item.getGetText());
+                    onItemClickListener.onClick(item.getAction());
                 }
             });
         }
