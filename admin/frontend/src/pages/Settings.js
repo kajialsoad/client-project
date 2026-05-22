@@ -89,6 +89,12 @@ const Setting = (props) => {
   const [aboutLink, setAboutLink] = useState('');
   const [termsLink, setTermsLink] = useState('');
 
+  const [cpInviteCoin, setCpInviteCoin] = useState(0);
+  const [cpInviteDiamond, setCpInviteDiamond] = useState(0);
+  const [friendInviteCoin, setFriendInviteCoin] = useState(0);
+  const [friendInviteDiamond, setFriendInviteDiamond] = useState(0);
+  const [payPerInvite, setPayPerInvite] = useState(false);
+
   const [errors, setError] = useState({
     referralBonus: '',
     referralBonusCoin: '',
@@ -112,6 +118,10 @@ const Setting = (props) => {
     resendApiKey: '',
     aboutLink: '',
     termsLink: '',
+    cpInviteCoin: '',
+    cpInviteDiamond: '',
+    friendInviteCoin: '',
+    friendInviteDiamond: '',
   });
 
   useEffect(() => {
@@ -151,6 +161,10 @@ const Setting = (props) => {
       resendApiKey: '',
       aboutLink: '',
       termsLink: '',
+      cpInviteCoin: '',
+      cpInviteDiamond: '',
+      friendInviteCoin: '',
+      friendInviteDiamond: '',
     });
     if (setting) {
       const data = setting?.paymentGateway?.map((data) => {
@@ -203,6 +217,11 @@ const Setting = (props) => {
       setResendApiKey(setting?.resendApiKey);
       setAboutLink(setting?.aboutUsLink);
       setTermsLink(setting?.termsAndConditionLink);
+      setCpInviteCoin(setting?.cpInviteCoin || 0);
+      setCpInviteDiamond(setting?.cpInviteDiamond || 0);
+      setFriendInviteCoin(setting?.friendInviteCoin || 0);
+      setFriendInviteDiamond(setting?.friendInviteDiamond || 0);
+      setPayPerInvite(setting?.payPerInvite || false);
     }
   }, [setting]);
 
@@ -346,6 +365,35 @@ const Setting = (props) => {
       });
     }
 
+    const cpInviteCoinValid = isNumeric(cpInviteCoin);
+    if (!cpInviteCoinValid) {
+      return setError({
+        ...errors,
+        cpInviteCoin: 'Invalid CP Invite Coin Cost!!',
+      });
+    }
+    const cpInviteDiamondValid = isNumeric(cpInviteDiamond);
+    if (!cpInviteDiamondValid) {
+      return setError({
+        ...errors,
+        cpInviteDiamond: 'Invalid CP Invite Diamond Cost!!',
+      });
+    }
+    const friendInviteCoinValid = isNumeric(friendInviteCoin);
+    if (!friendInviteCoinValid) {
+      return setError({
+        ...errors,
+        friendInviteCoin: 'Invalid Friend Invite Coin Cost!!',
+      });
+    }
+    const friendInviteDiamondValid = isNumeric(friendInviteDiamond);
+    if (!friendInviteDiamondValid) {
+      return setError({
+        ...errors,
+        friendInviteDiamond: 'Invalid Friend Invite Diamond Cost!!',
+      });
+    }
+
     let gameCoinArray = [gameCoin1, gameCoin2, gameCoin3, gameCoin4, gameCoin5];
 
     const data = {
@@ -384,6 +432,11 @@ const Setting = (props) => {
       resendApiKey,
       aboutUsLink: aboutLink,
       termsAndConditionLink: termsLink,
+      cpInviteCoin: cpInviteCoin === '' ? 0 : cpInviteCoin,
+      cpInviteDiamond: cpInviteDiamond === '' ? 0 : cpInviteDiamond,
+      friendInviteCoin: friendInviteCoin === '' ? 0 : friendInviteCoin,
+      friendInviteDiamond: friendInviteDiamond === '' ? 0 : friendInviteDiamond,
+      payPerInvite,
     };
 
     props.updateSetting(mongoId, data);
@@ -1178,6 +1231,129 @@ const Setting = (props) => {
                   </button>
 )}
                 </div>
+              </div>
+            </div>
+          </div>
+          <div className="col-md-12 col-12 mt-4">
+            <div className="card">
+              <div className="card-body">
+                <div className="d-flex justify-content-between align-items-center mb-4">
+                  <h5 className="card-title mb-0">Relationship Binding Costs</h5>
+                  <div className="d-flex align-items-center">
+                    <h5 className="card-title mb-0 me-3">Pay Per Invite</h5>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={payPerInvite}
+                        onChange={() => handleSwitch_('payPerInvite')}
+                      />
+                      <span className="slider">
+                        <p
+                          style={{
+                            fontSize: 12,
+                            marginLeft: `${payPerInvite ? '7px' : '35px'}`,
+                            color: `${payPerInvite ? '#fff' : '#000'}`,
+                            marginTop: '6px',
+                          }}
+                        >
+                          {payPerInvite ? 'Yes' : 'No'}
+                        </p>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <form>
+                  <div className="row">
+                    <div className="col-md-6 col-12 mb-3">
+                      <label htmlFor="cpInviteCoin" className="form-label">
+                        CP Invite Coin Cost
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="cpInviteCoin"
+                        placeholder="Enter CP Invite Coin Cost"
+                        value={cpInviteCoin}
+                        onChange={(e) => setCpInviteCoin(e.target.value)}
+                      />
+                      {errors.cpInviteCoin && (
+                        <div className="ml-2 mt-1">
+                          <span className="text-red">{errors.cpInviteCoin}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="col-md-6 col-12 mb-3">
+                      <label htmlFor="cpInviteDiamond" className="form-label">
+                        CP Invite Diamond Cost
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="cpInviteDiamond"
+                        placeholder="Enter CP Invite Diamond Cost"
+                        value={cpInviteDiamond}
+                        onChange={(e) => setCpInviteDiamond(e.target.value)}
+                      />
+                      {errors.cpInviteDiamond && (
+                        <div className="ml-2 mt-1">
+                          <span className="text-red">{errors.cpInviteDiamond}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="row">
+                    <div className="col-md-6 col-12 mb-3">
+                      <label htmlFor="friendInviteCoin" className="form-label">
+                        Friend Invite Coin Cost
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="friendInviteCoin"
+                        placeholder="Enter Friend Invite Coin Cost"
+                        value={friendInviteCoin}
+                        onChange={(e) => setFriendInviteCoin(e.target.value)}
+                      />
+                      {errors.friendInviteCoin && (
+                        <div className="ml-2 mt-1">
+                          <span className="text-red">{errors.friendInviteCoin}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="col-md-6 col-12 mb-3">
+                      <label htmlFor="friendInviteDiamond" className="form-label">
+                        Friend Invite Diamond Cost
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="friendInviteDiamond"
+                        placeholder="Enter Friend Invite Diamond Cost"
+                        value={friendInviteDiamond}
+                        onChange={(e) => setFriendInviteDiamond(e.target.value)}
+                      />
+                      {errors.friendInviteDiamond && (
+                        <div className="ml-2 mt-1">
+                          <span className="text-red">{errors.friendInviteDiamond}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="d-flex justify-content-end mt-3">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={handleSubmit}
+                      >
+                        Submit
+                      </button>
+                    )}
+                  </div>
+                </form>
               </div>
             </div>
           </div>

@@ -1,0 +1,1914 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <data />
+
+    <FrameLayout
+        android:id="@+id/rootLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true"
+        android:background="@drawable/bg_cp_page_gradient"
+        tools:context=".profile.activity.CoupleFriendshipActivity">
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/_16sdp">
+
+                <!-- HEADER -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnBack"
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:background="@drawable/bg_rules_icon_card"
+                        android:padding="@dimen/_8sdp"
+                        android:src="@drawable/ic_back" />
+
+                    <LinearLayout
+                        android:id="@+id/tabContainer"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/_36sdp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="@dimen/_14sdp"
+                        android:layout_marginEnd="@dimen/_14sdp"
+                        android:background="@drawable/bg_tab_container_cp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="3dp">
+
+                        <LinearLayout
+                            android:id="@+id/tabCp"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_cp_active_tab"
+                            android:gravity="center">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvTabCpText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="CP"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_11sdp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/tabFriend"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_tab_inactive"
+                            android:gravity="center">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvTabFriendText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="FRIEND"
+                                android:textColor="#B3FFFFFF"
+                                android:textSize="@dimen/_11sdp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnRules"
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:background="@drawable/bg_rules_icon_card"
+                        android:padding="@dimen/_7sdp"
+                        android:src="@drawable/icon_info" />
+                </LinearLayout>
+
+                <!-- CP SECTION -->
+                <LinearLayout
+                    android:id="@+id/layoutCpCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="visible">
+
+                    <!-- Hero Section -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_200sdp"
+                        android:layout_marginTop="@dimen/_20sdp">
+
+                        <!-- Heart Shape Box -->
+                        <LinearLayout
+                            android:layout_width="@dimen/_210sdp"
+                            android:layout_height="@dimen/_170sdp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_cp_heart_card"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="&#x1F46C;"
+                                android:textSize="@dimen/_40sdp" />
+                        </LinearLayout>
+
+                        <com.live.luplive.utils.UserProfileImageView
+                            android:id="@+id/avatarCpLeft"
+                            android:layout_width="@dimen/_60sdp"
+                            android:layout_height="@dimen/_60sdp"
+                            android:layout_gravity="center"
+                            android:layout_marginEnd="@dimen/_60sdp"
+                            android:layout_marginBottom="@dimen/_6sdp" />
+
+                        <FrameLayout
+                            android:id="@+id/btnInviteCpRight"
+                            android:layout_width="@dimen/_60sdp"
+                            android:layout_height="@dimen/_60sdp"
+                            android:layout_gravity="center"
+                            android:layout_marginStart="@dimen/_60sdp"
+                            android:layout_marginBottom="@dimen/_6sdp"
+                            android:background="@drawable/bg_circle_light">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_22sdp"
+                                android:layout_height="@dimen/_22sdp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_add" />
+                        </FrameLayout>
+
+                        <com.live.luplive.utils.UserProfileImageView
+                            android:id="@+id/avatarCpRight"
+                            android:layout_width="@dimen/_60sdp"
+                            android:layout_height="@dimen/_60sdp"
+                            android:layout_gravity="center"
+                            android:layout_marginStart="@dimen/_60sdp"
+                            android:layout_marginBottom="@dimen/_6sdp"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <!-- CP Gold Title -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="@dimen/_180sdp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:background="@drawable/bg_gold_title"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/_8sdp"
+                        android:paddingBottom="@dimen/_8sdp"
+                        android:text="CP"
+                        android:textColor="#6B3500"
+                        android:textSize="@dimen/_12sdp" />
+
+                    <!-- CP Card Profile details -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_12sdp"
+                        android:background="@drawable/bg_cp_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_16sdp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="start"
+                                android:orientation="vertical">
+
+                                <com.live.luplive.utils.UserProfileImageView
+                                    android:id="@+id/avatarCpLeftBottom"
+                                    android:layout_width="@dimen/_58sdp"
+                                    android:layout_height="@dimen/_58sdp" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivCpLevelBadge"
+                                android:layout_width="@dimen/_44sdp"
+                                android:layout_height="@dimen/_44sdp"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_marginEnd="@dimen/_12sdp"
+                                android:src="@drawable/ic_level1" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/btnInviteCpRightBottom"
+                                    android:layout_width="@dimen/_58sdp"
+                                    android:layout_height="@dimen/_58sdp"
+                                    android:background="@drawable/bg_circle_light">
+
+                                    <androidx.appcompat.widget.AppCompatImageView
+                                        android:layout_width="@dimen/_22sdp"
+                                        android:layout_height="@dimen/_22sdp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_add" />
+                                </FrameLayout>
+
+                                <com.live.luplive.utils.UserProfileImageView
+                                    android:id="@+id/avatarCpRightBottom"
+                                    android:layout_width="@dimen/_58sdp"
+                                    android:layout_height="@dimen/_58sdp"
+                                    android:visibility="gone" />
+
+                                <androidx.appcompat.widget.AppCompatButton
+                                    android:id="@+id/btnInviteCp"
+                                    android:layout_width="@dimen/_76sdp"
+                                    android:layout_height="@dimen/_28sdp"
+                                    android:layout_marginTop="@dimen/_8sdp"
+                                    android:background="@drawable/bg_button_white_small"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="@string/invite"
+                                    android:textAllCaps="false"
+                                    android:textColor="#FF2B87"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvCpHeroName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_13sdp"
+                            tools:text="Sheikh md khan" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/tvCpStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_8sdp"
+                            android:text="You don't have CP yet"
+                            android:textColor="#FFD6EB"
+                            android:textSize="@dimen/_10sdp" />
+                    </LinearLayout>
+
+                    <!-- CP Privileges Section -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_16sdp"
+                        android:text="&#x1F451;"
+                        android:textSize="@dimen/_36sdp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="@dimen/_220sdp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:background="@drawable/bg_gold_title"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/_9sdp"
+                        android:paddingBottom="@dimen/_9sdp"
+                        android:text="PRIVILEGES"
+                        android:textColor="#6B3500"
+                        android:textSize="@dimen/_13sdp" />
+
+                    <!-- CP Levels grid -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_14sdp"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:weightSum="6">
+
+                        <!-- Loop 6 items -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv1"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="2"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv2"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="3"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv3"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="4"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv4"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="5"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv5"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="6"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv6"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- CP benefits box -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_18sdp"
+                        android:background="@drawable/bg_cp_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_16sdp">
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnBroadcastCp"
+                            android:layout_width="@dimen/_120sdp"
+                            android:layout_height="@dimen/_30sdp"
+                            android:layout_gravity="center_horizontal"
+                            android:background="@drawable/bg_button_white_small"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="BROADCAST"
+                            android:textAllCaps="false"
+                            android:textColor="#FF2B87"
+                            android:textSize="@dimen/_10sdp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_14sdp"
+                            android:background="@drawable/bg_inner_highlight"
+                            android:orientation="vertical"
+                            android:padding="@dimen/_14sdp">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_horizontal"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="SEND EFFECTS"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_11sdp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="@dimen/_64sdp"
+                                android:layout_marginTop="@dimen/_10sdp"
+                                android:background="@drawable/bg_inner_sample"
+                                android:gravity="center"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_36sdp"
+                                    android:layout_height="@dimen/_36sdp"
+                                    android:src="@drawable/emoji_heart" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_28sdp"
+                                    android:layout_height="@dimen/_28sdp"
+                                    android:layout_marginStart="@dimen/_18sdp"
+                                    android:layout_marginEnd="@dimen/_18sdp"
+                                    android:src="@drawable/pink_heart" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_36sdp"
+                                    android:layout_height="@dimen/_36sdp"
+                                    android:src="@drawable/emoji_heart" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_horizontal"
+                                android:layout_marginTop="@dimen/_14sdp"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="CP FRAMES MEDAL"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_11sdp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="@dimen/_64sdp"
+                                android:layout_marginTop="@dimen/_10sdp"
+                                android:background="@drawable/bg_inner_sample"
+                                android:gravity="center"
+                                android:orientation="horizontal">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_34sdp"
+                                    android:layout_height="@dimen/_34sdp"
+                                    android:src="@drawable/crown" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_34sdp"
+                                    android:layout_height="@dimen/_34sdp"
+                                    android:layout_marginStart="@dimen/_18sdp"
+                                    android:src="@drawable/badge" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- CP Rules Section -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="@dimen/_180sdp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_18sdp"
+                        android:background="@drawable/bg_rules_title"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/_9sdp"
+                        android:paddingBottom="@dimen/_9sdp"
+                        android:text="RULES"
+                        android:textColor="#FFF5B0"
+                        android:textSize="@dimen/_12sdp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_12sdp"
+                        android:background="@drawable/bg_cp_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_16sdp">
+
+                        <!-- Rule 1 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="HOW TO BECOME CP?"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Tap &quot;Invite&quot; on the profile of other page. Select your partner and confirm."
+                                    android:textColor="#FFD4E8"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Rule 2 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_18sdp"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="2"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="SCALING YOUR LEVELS"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Gifts increase intimacy. CP levels grow together when partners send gifts."
+                                    android:textColor="#FFD4E8"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Rule 3 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_18sdp"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="3"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="UNBINDING PROTOCOL"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Relationship status can be cancelled from settings. Moving all associated CP rewards will be removed."
+                                    android:textColor="#FFD4E8"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Rule 4 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_18sdp"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="4"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="UNLOCKABLE PERKS"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Higher levels give access to cinematic entry effects, custom frames, and atmosphere items."
+                                    android:textColor="#FFD4E8"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- FRIEND SECTION -->
+                <LinearLayout
+                    android:id="@+id/layoutFriendCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <!-- Hero Section -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_200sdp"
+                        android:layout_marginTop="@dimen/_12sdp"
+                        android:clipChildren="false">
+
+                        <!-- Golden Podium Background -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_friend_hero_bg" />
+
+                        <!-- Left Wing -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_90sdp"
+                            android:layout_height="@dimen/_90sdp"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginEnd="@dimen/_90sdp"
+                            android:layout_marginBottom="@dimen/_20sdp"
+                            android:src="@drawable/ic_wing" />
+
+                        <!-- Right Wing (Flipped) -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_90sdp"
+                            android:layout_height="@dimen/_90sdp"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginStart="@dimen/_90sdp"
+                            android:layout_marginBottom="@dimen/_20sdp"
+                            android:scaleX="-1"
+                            android:src="@drawable/ic_wing" />
+
+                        <!-- Center Heart Handshake -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="@dimen/_70sdp"
+                            android:layout_height="@dimen/_70sdp"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="@dimen/_32sdp"
+                            android:src="@drawable/ic_heart_handshake" />
+
+                        <!-- Left User Avatar -->
+                        <com.live.luplive.utils.UserProfileImageView
+                            android:id="@+id/avatarFriendLeft"
+                            android:layout_width="@dimen/_58sdp"
+                            android:layout_height="@dimen/_58sdp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginEnd="@dimen/_80sdp"
+                            android:layout_marginTop="@dimen/_20sdp" />
+
+                        <!-- Right User Avatar (shown when friend is active) -->
+                        <com.live.luplive.utils.UserProfileImageView
+                            android:id="@+id/avatarFriendRight"
+                            android:layout_width="@dimen/_58sdp"
+                            android:layout_height="@dimen/_58sdp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginStart="@dimen/_80sdp"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:visibility="gone" />
+
+                        <!-- Right Plus icon (shown when no friend yet) - hidden, only bottom plus is kept -->
+                        <FrameLayout
+                            android:id="@+id/btnInviteFriendRight"
+                            android:layout_width="@dimen/_58sdp"
+                            android:layout_height="@dimen/_58sdp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginStart="@dimen/_80sdp"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:visibility="gone"
+                            android:background="@drawable/bg_circle_light">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_22sdp"
+                                android:layout_height="@dimen/_22sdp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_add" />
+                        </FrameLayout>
+
+                    </FrameLayout>
+
+                    <!-- Friend Gold Title -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/tvFriendGoldTitle"
+                        android:layout_width="@dimen/_180sdp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:background="@drawable/bg_gold_title"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/_8sdp"
+                        android:paddingBottom="@dimen/_8sdp"
+                        android:text="Friend 0/0"
+                        android:textColor="#6B3A00"
+                        android:textSize="@dimen/_12sdp" />
+
+                    <!-- Friend Card profile details -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_12sdp"
+                        android:background="@drawable/bg_friend_card"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_18sdp">
+
+                        <!-- Row 1 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:weightSum="3">
+
+                            <!-- Slot 1 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_1"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_1"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_1"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_1"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <!-- Slot 2 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_2"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_2"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_2"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_2"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <!-- Slot 3 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_3"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_3"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_3"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_3"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Row 2 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_12sdp"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:weightSum="3">
+
+                            <!-- Slot 4 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_4"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_4"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_4"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_4"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <!-- Slot 5 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_5"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_5"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_5"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_5"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <!-- Slot 6 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_6"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_6"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_6"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_6"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Row 3 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_12sdp"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:weightSum="3">
+
+                            <!-- Slot 7 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_7"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_7"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_7"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_7"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <!-- Slot 8 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_8"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_8"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_8"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_8"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <!-- Slot 9 -->
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:gravity="center">
+                                <FrameLayout
+                                    android:id="@+id/slot_frame_9"
+                                    android:layout_width="@dimen/_44sdp"
+                                    android:layout_height="@dimen/_44sdp">
+                                    <FrameLayout
+                                        android:id="@+id/btnInvite_9"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_circle_light">
+                                        <androidx.appcompat.widget.AppCompatImageView
+                                            android:layout_width="@dimen/_18sdp"
+                                            android:layout_height="@dimen/_18sdp"
+                                            android:layout_gravity="center"
+                                            android:src="@drawable/ic_add" />
+                                    </FrameLayout>
+                                    <com.live.luplive.utils.UserProfileImageView
+                                        android:id="@+id/avatar_9"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:visibility="gone" />
+                                </FrameLayout>
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvName_9"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Invite"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_9sdp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Friend Privileges Title -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_16sdp"
+                        android:text="&#x1F451;"
+                        android:textSize="@dimen/_36sdp" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="@dimen/_220sdp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:background="@drawable/bg_gold_title"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/_9sdp"
+                        android:paddingBottom="@dimen/_9sdp"
+                        android:text="PRIVILEGES"
+                        android:textColor="#6B3A00"
+                        android:textSize="@dimen/_13sdp" />
+
+                    <!-- Friend Levels Selector -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_14sdp"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:weightSum="6">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv1"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="2"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv2"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="3"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv3"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="4"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv4"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="5"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv5"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:background="@drawable/bg_level_gem"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:text="6"
+                                android:textStyle="bold"
+                                android:textSize="@dimen/_8sdp" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Lv6"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_8sdp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Friend Privileges detail Box -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="visible"
+                        android:layout_marginTop="@dimen/_18sdp"
+                        android:layout_marginHorizontal="@dimen/_16sdp"
+                        android:background="@drawable/bg_friend_card_premium"
+                        android:orientation="vertical"
+                        android:paddingTop="@dimen/_24sdp"
+                        android:paddingBottom="@dimen/_24sdp"
+                        android:paddingHorizontal="@dimen/_20sdp">
+
+                        <!-- Item 1: Brodcast -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+                            <View
+                                android:layout_width="@dimen/_5sdp"
+                                android:layout_height="@dimen/_5sdp"
+                                android:background="@drawable/bg_pink_ring" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_10sdp"
+                                android:layout_marginEnd="@dimen/_10sdp"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="BRODCAST"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_11sdp" />
+                            <View
+                                android:layout_width="@dimen/_5sdp"
+                                android:layout_height="@dimen/_5sdp"
+                                android:background="@drawable/bg_pink_ring" />
+                        </LinearLayout>
+
+                        <!-- Brodcast dynamic preview layout -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:background="@drawable/bg_inner_sample"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/_10sdp"
+                            android:gravity="center_vertical">
+
+                            <!-- Mock Profile Avatar -->
+                            <FrameLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+                                <com.live.luplive.utils.UserProfileImageView
+                                    android:layout_width="@dimen/_32sdp"
+                                    android:layout_height="@dimen/_32sdp"
+                                    android:layout_margin="@dimen/_2sdp"
+                                    android:src="@drawable/bg_circle_light" />
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_36sdp"
+                                    android:layout_height="@dimen/_36sdp"
+                                    android:src="@drawable/crown" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="@dimen/_10sdp"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="LupLive User"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_10sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Broadcast: Hello everyone, welcome!"
+                                    android:textColor="#E0E0E0"
+                                    android:textSize="@dimen/_8sdp" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="&#x1F4E2;"
+                                android:textSize="@dimen/_16sdp" />
+                        </LinearLayout>
+
+                        <!-- Item 2: Friend Background -->
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="FRIEND BACKGROUND"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_11sdp" />
+
+                        <!-- Friend Background dynamic preview -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:background="@drawable/bg_inner_sample"
+                            android:orientation="vertical"
+                            android:padding="@dimen/_12sdp">
+
+                            <FrameLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_horizontal">
+                                <com.live.luplive.utils.UserProfileImageView
+                                    android:layout_width="@dimen/_50sdp"
+                                    android:layout_height="@dimen/_50sdp"
+                                    android:layout_margin="@dimen/_4sdp"
+                                    android:src="@drawable/bg_circle_light" />
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_58sdp"
+                                    android:layout_height="@dimen/_58sdp"
+                                    android:src="@drawable/crown" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_horizontal|bottom"
+                                    android:background="@drawable/bg_friend_top3_tag"
+                                    android:paddingHorizontal="@dimen/_6sdp"
+                                    android:paddingVertical="@dimen/_1sdp"
+                                    android:text="TOP 3"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_7sdp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_horizontal"
+                                android:layout_marginTop="@dimen/_8sdp"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="Friendship Card Level"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_9sdp" />
+
+                            <!-- Dynamic Progress Bar -->
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="@dimen/_6sdp"
+                                android:layout_marginTop="@dimen/_6sdp"
+                                android:background="@drawable/bg_progress_track">
+                                <View
+                                    android:layout_width="@dimen/_100sdp"
+                                    android:layout_height="match_parent"
+                                    android:background="@drawable/bg_progress_fill" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_4sdp"
+                                android:orientation="horizontal">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Lv.1"
+                                    android:textColor="#B0FFFFFF"
+                                    android:textSize="@dimen/_7sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Lv.2"
+                                    android:textColor="#B0FFFFFF"
+                                    android:textSize="@dimen/_7sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Item 3: Gift -->
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="GIFT"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_11sdp" />
+
+                        <!-- Gift dynamic preview -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:background="@drawable/bg_inner_sample"
+                            android:paddingHorizontal="@dimen/_24sdp"
+                            android:paddingVertical="@dimen/_10sdp"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_36sdp"
+                                android:layout_height="@dimen/_36sdp"
+                                android:src="@drawable/ic_level1" />
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_4sdp"
+                                android:text="&#x1F381; Exclusive Gift"
+                                android:textColor="@android:color/white"
+                                android:textSize="@dimen/_9sdp" />
+                        </LinearLayout>
+
+                        <!-- Item 4: Friend Emoji -->
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="FRIEND EMOJI"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_11sdp" />
+
+                        <!-- Friend Emoji dynamic preview -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:background="@drawable/bg_inner_sample"
+                            android:paddingHorizontal="@dimen/_24sdp"
+                            android:paddingVertical="@dimen/_10sdp"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="&#x1F46B;"
+                                android:textSize="@dimen/_26sdp" />
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_8sdp"
+                                android:text="&#x1F496;"
+                                android:textSize="@dimen/_18sdp" />
+                        </LinearLayout>
+
+                        <!-- Item 5: Icon & Medal -->
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="ICON&amp;MEDEL"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_11sdp" />
+
+                        <!-- Icon & Medal dynamic preview -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_inner_sample"
+                                android:padding="@dimen/_6sdp">
+                                <com.live.luplive.utils.UserProfileImageView
+                                    android:layout_width="@dimen/_32sdp"
+                                    android:layout_height="@dimen/_32sdp"
+                                    android:layout_margin="@dimen/_2sdp"
+                                    android:src="@drawable/bg_circle_light" />
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_36sdp"
+                                    android:layout_height="@dimen/_36sdp"
+                                    android:src="@drawable/ic_level1" />
+                            </FrameLayout>
+
+                            <FrameLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:background="@drawable/bg_inner_sample"
+                                android:padding="@dimen/_6sdp">
+                                <com.live.luplive.utils.UserProfileImageView
+                                    android:layout_width="@dimen/_32sdp"
+                                    android:layout_height="@dimen/_32sdp"
+                                    android:layout_margin="@dimen/_2sdp"
+                                    android:src="@drawable/bg_circle_light" />
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="@dimen/_36sdp"
+                                    android:layout_height="@dimen/_36sdp"
+                                    android:src="@drawable/crown" />
+                            </FrameLayout>
+                        </LinearLayout>
+
+                        <!-- Item 6: Friend Frame -->
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_20sdp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="FRIEND FRAME"
+                            android:textColor="@android:color/white"
+                            android:textSize="@dimen/_11sdp" />
+
+                        <!-- Friend Frame dynamic preview -->
+                        <FrameLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="@dimen/_10sdp"
+                            android:background="@drawable/bg_inner_sample"
+                            android:padding="@dimen/_8sdp">
+                            
+                            <com.live.luplive.utils.UserProfileImageView
+                                android:layout_width="@dimen/_44sdp"
+                                android:layout_height="@dimen/_44sdp"
+                                android:layout_margin="@dimen/_4sdp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/bg_circle_light" />
+                                
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="@dimen/_52sdp"
+                                android:layout_height="@dimen/_52sdp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/crown" />
+                        </FrameLayout>
+
+                    </LinearLayout>
+
+                    <!-- Friend Rules Section -->
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="@dimen/_180sdp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/_18sdp"
+                        android:background="@drawable/bg_rules_title"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/_9sdp"
+                        android:paddingBottom="@dimen/_9sdp"
+                        android:text="RULES"
+                        android:textColor="#FFF5B0"
+                        android:textSize="@dimen/_12sdp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_12sdp"
+                        android:background="@drawable/bg_friend_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_16sdp">
+
+                        <!-- Rule 1 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="HOW TO BECOME FRIENDS?"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Tap invite and choose your friend. After accepting, both users can start gaining CP points."
+                                    android:textColor="#FFE4B5"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Rule 2 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_18sdp"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="2"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="SCALING YOUR LEVEL"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Earn points by sending gifts, joining rooms, and completing relationship tasks."
+                                    android:textColor="#FFE4B5"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Rule 3 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_18sdp"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="3"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="UNBINDING FRIENDSHIP"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Friendship or CP can be cancelled anytime from relationship settings."
+                                    android:textColor="#FFE4B5"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Rule 4 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_18sdp"
+                            android:orientation="horizontal">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:background="@drawable/bg_rules_icon_card"
+                                android:gravity="center"
+                                android:text="4"
+                                android:textColor="@android:color/white"
+                                android:textStyle="bold" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="UNLOCKABLE PRIVILEGES"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="@dimen/_11sdp" />
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="Higher levels unlock effects, frames, medals, and exclusive visual rewards."
+                                    android:textColor="#FFE4B5"
+                                    android:textSize="@dimen/_10sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
+</layout>

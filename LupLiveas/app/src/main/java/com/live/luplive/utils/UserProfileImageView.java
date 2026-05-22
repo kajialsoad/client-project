@@ -51,12 +51,12 @@ public class UserProfileImageView extends RelativeLayout {
     private void init(AttributeSet attrs) {
         binding = DataBindingUtil.inflate(LayoutInflater.from(getContext()), R.layout.item_userprofile_imageview, null, false);
         binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
-        addView(binding.getRoot());
+        addView(binding.getRoot(), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 
     private void init() {
         binding = DataBindingUtil.inflate(LayoutInflater.from(getContext()), R.layout.item_userprofile_imageview, null, false);
-        addView(binding.getRoot());
+        addView(binding.getRoot(), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 
     /**

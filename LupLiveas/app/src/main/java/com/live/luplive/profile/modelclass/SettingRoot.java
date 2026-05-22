@@ -293,6 +293,41 @@ public class SettingRoot {
         public int getLetestVersonCode() {
             return version;
         }
+
+        @SerializedName("cpInviteCoin")
+        private int cpInviteCoin;
+
+        @SerializedName("cpInviteDiamond")
+        private int cpInviteDiamond;
+
+        @SerializedName("friendInviteCoin")
+        private int friendInviteCoin;
+
+        @SerializedName("friendInviteDiamond")
+        private int friendInviteDiamond;
+
+        @SerializedName("payPerInvite")
+        private boolean payPerInvite;
+
+        public int getCpInviteCoin() {
+            return cpInviteCoin;
+        }
+
+        public int getCpInviteDiamond() {
+            return cpInviteDiamond;
+        }
+
+        public int getFriendInviteCoin() {
+            return friendInviteCoin;
+        }
+
+        public int getFriendInviteDiamond() {
+            return friendInviteDiamond;
+        }
+
+        public boolean isPayPerInvite() {
+            return payPerInvite;
+        }
     }
 
     public class Game {

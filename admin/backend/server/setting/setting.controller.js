@@ -77,6 +77,15 @@ exports.update = async (req, res) => {
 
     setting.locationApiKey = req.body.locationApiKey ? req.body.locationApiKey : setting.locationApiKey;
     setting.callReceiverPercent = req.body.callReceiverPercent ? req.body.callReceiverPercent : setting.callReceiverPercent;
+    
+    setting.cpInviteCoin = req.body.cpInviteCoin !== undefined ? Math.floor(req.body.cpInviteCoin) : setting.cpInviteCoin;
+    setting.cpInviteDiamond = req.body.cpInviteDiamond !== undefined ? Math.floor(req.body.cpInviteDiamond) : setting.cpInviteDiamond;
+    setting.friendInviteCoin = req.body.friendInviteCoin !== undefined ? Math.floor(req.body.friendInviteCoin) : setting.friendInviteCoin;
+    setting.friendInviteDiamond = req.body.friendInviteDiamond !== undefined ? Math.floor(req.body.friendInviteDiamond) : setting.friendInviteDiamond;
+    if (req.body.payPerInvite !== undefined) {
+      setting.payPerInvite = req.body.payPerInvite === true || req.body.payPerInvite === "true";
+    }
+
     if (req.body.isLiveEnabled !== undefined) {
       setting.isLiveEnabled = req.body.isLiveEnabled === true || req.body.isLiveEnabled === "true";
     }
@@ -111,6 +120,8 @@ exports.handleSwitch = async (req, res) => {
       setting.stripeSwitch = !setting.stripeSwitch;
     } else if (req.query.type === "fake") {
       setting.isFake = !setting.isFake;
+    } else if (req.query.type === "payPerInvite") {
+      setting.payPerInvite = !setting.payPerInvite;
     } else {
       setting.isAppActive = !setting.isAppActive;
     }

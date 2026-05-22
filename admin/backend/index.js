@@ -18,6 +18,7 @@ app.use(cors({
   origin: [
     "http://localhost:3000",
     "http://localhost:3001",
+    "http://localhost:5001",
     "https://admin.luplive.com",
     "https://agency.luplive.com",
     "https://host.luplive.com",
@@ -50,7 +51,7 @@ const Setting = require("./server/setting/setting.model");
 const settingJson = require("./setting");
 
 //Declare global variable
-global.settingJSON = {};
+global.settingJSON = settingJson;
 
 //handle global.settingJSON when pm2 restart
 async function initializeSettings() {

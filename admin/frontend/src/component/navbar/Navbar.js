@@ -320,6 +320,24 @@ const Navbar = () => {
             </li>
           )}
 
+          {canView(staffPerms, 'admin/couple') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="CP Manage">
+              <Link to="/admin/couple" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="heart"></i></span>
+                CP Manage
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/friend') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Friend Manage">
+              <Link to="/admin/friend" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="users"></i></span>
+                Friend Manage
+              </Link>
+            </li>
+          )}
+
           {canView(staffPerms, 'admin/mainPost') && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Post" className="pointer-cursor">
               <Link to={'/admin/mainPost'} className="nav-link" style={{ marginLeft: 0 }}>

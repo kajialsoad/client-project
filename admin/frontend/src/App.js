@@ -21,6 +21,8 @@ import Registration from "./pages/Registration";
 import UpdateCode from "./pages/UpdateCode";
 import Spinner from "./pages/Spinner";
 import axios from "axios"
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function App() {
   const dispatch = useDispatch();
@@ -96,6 +98,7 @@ function App() {
             <Route path="*" element={<Page404 />} />
           </Routes>
           <Spinner />
+          <ToastContainer />
         </BrowserRouter>
       </Suspense>
     </div>

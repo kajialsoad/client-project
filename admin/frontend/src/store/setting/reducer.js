@@ -17,10 +17,7 @@ const settingReducer = (state = initialState, action) => {
         ...state,
         setting: {
           ...state.setting,
-          googlePlaySwitch: action.payload.googlePlaySwitch,
-          stripeSwitch: action.payload.stripeSwitch,
-          isAppActive: action.payload.isAppActive,
-          isFake:action.payload.isFake
+          ...action.payload
         },
       };
     default:

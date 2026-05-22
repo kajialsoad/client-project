@@ -363,7 +363,7 @@ public class ProfileActivity extends BaseActivity {
         } else if (ACTION_SELLER_RECHARGE.equals(type)) {
             startActivity(new Intent(this, SellerOfflineRechargeActivity.class));
         } else if (ACTION_COUPLE_FRIENDSHIP.equals(type)) {
-            startActivity(new Intent(this, RandomMatchActivity.class));
+            startActivity(new Intent(this, CoupleFriendshipActivity.class));
         } else if (ACTION_COIN_SELLER.equals(type)) {
             startActivity(new Intent(this, CoinSellerListActivity.class));
         } else if (ACTION_MY_POST.equals(type)) {

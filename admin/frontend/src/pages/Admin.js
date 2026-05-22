@@ -25,6 +25,8 @@ import GameTable from '../component/table/Game';
 import GiftDialog from '../component/dialog/Gift/Add';
 import HashtagTable from '../component/table/Hashtag';
 import LevelTable from '../component/table/Level';
+import CoupleTable from '../component/table/Couple';
+import FriendTable from '../component/table/Friend';
 import UserTable from '../component/table/User';
 import LiveUserTable from '../component/table/LiveUsers';
 import BadgeTable from '../component/table/BadgeTable';
@@ -287,6 +289,8 @@ const Admin = () => {
               <Route path="/song/dialog" element={<SongDialog />} />
               <Route path="/hashtag" element={<HashtagTable />} />
               <Route path="/level" element={<LevelTable />} />
+              <Route path="/couple" element={<StaffPermissionRoute element={<CoupleTable />} modulePath="admin/couple" />} />
+              <Route path="/friend" element={<StaffPermissionRoute element={<FriendTable />} modulePath="admin/friend" />} />
               <Route path="/user" element={<StaffPermissionRoute element={<UserTable />} modulePath="admin/user" />} />
               <Route path="/liveuser" element={<StaffPermissionRoute element={<LiveUserTable />} modulePath="admin/liveuser" />} />
               <Route path="/badge" element={<StaffPermissionRoute element={<BadgeTable />} modulePath="admin/badge" />} />

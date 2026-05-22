@@ -1,6 +1,4 @@
 import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-toast.configure();
 
 export const Toast = (type, data) => {
   return toast(data, {

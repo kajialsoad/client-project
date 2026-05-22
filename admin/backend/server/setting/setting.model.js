@@ -80,6 +80,12 @@ const settingSchema = new mongoose.Schema(
     locationApiKey: { type: String, default: "LOCATION API KEY" },
     callReceiverPercent: { type: Number, default: 0 }, //coin earn by call receiver
 
+    cpInviteCoin: { type: Number, default: 0 },
+    cpInviteDiamond: { type: Number, default: 0 },
+    friendInviteCoin: { type: Number, default: 0 },
+    friendInviteDiamond: { type: Number, default: 0 },
+    payPerInvite: { type: Boolean, default: false },
+
     currency: {
       name: { type: String, default: "", unique: true },
       symbol: { type: String, default: "", unique: true },

@@ -49,14 +49,18 @@ android {
     }
 
     buildTypes {
+        def IS_PRODUCTION_SERVER = false // Set to true for production, false for local testing
+        def PROD_URL = "\"https://admin.luplive.com/\""
+        def LOCAL_URL = "\"http://10.122.1.248:5000/\"" // IP of the local machine
+
         release {
-            buildConfigField("String", "BASE_URL", "\"" + "https://admin.luplive.com/" + "\"")
+            buildConfigField("String", "BASE_URL", IS_PRODUCTION_SERVER ? PROD_URL : LOCAL_URL)
             minifyEnabled = false
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
             signingConfig signingConfigs.release
         }
         debug {
-            buildConfigField("String", "BASE_URL", "\"" + "https://admin.luplive.com/" + "\"")
+            buildConfigField("String", "BASE_URL", IS_PRODUCTION_SERVER ? PROD_URL : LOCAL_URL)
             minifyEnabled = false
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
         }
