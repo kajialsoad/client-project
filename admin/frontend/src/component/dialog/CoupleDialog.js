@@ -7,7 +7,11 @@ import {
   Tooltip,
 } from "@mui/material";
 import { Cancel } from "@mui/icons-material";
-import noImage from "../../assets/images/noImage.png";
+import RelationMediaPreview from "../common/RelationMediaPreview";
+import {
+  createMediaPayload,
+  RELATION_MEDIA_ACCEPT,
+} from "../../util/relationMedia";
 
 const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
   const [mongoId, setMongoId] = useState("");
@@ -15,6 +19,7 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
   const [target, setTarget] = useState("");
   const [validity, setValidity] = useState("");
   const [imagePath, setImagePath] = useState(null);
+  const [coupleBoxPath, setCoupleBoxPath] = useState(null);
 
   // Gifts state: array of { type: "Frame" | "Medal" | "Anti Effect" | "Special Icon", image: string | null, validity: string }
   const [gifts, setGifts] = useState([]);
@@ -32,6 +37,7 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
         setTarget(dialogData.target || "");
         setValidity(dialogData.validity || "");
         setImagePath(dialogData.image || null);
+        setCoupleBoxPath(dialogData.coupleBox || null);
         setGifts(dialogData.gifts ? JSON.parse(JSON.stringify(dialogData.gifts)) : []);
       } else {
         setMongoId("");
@@ -39,20 +45,32 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
         setTarget("");
         setValidity("");
         setImagePath(null);
+        setCoupleBoxPath(null);
         setGifts([]);
       }
       setError({});
     }
   }, [open, dialogData]);
 
-  const HandleInputImage = (e) => {
-    if (e.target.files[0]) {
-      const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        setImagePath(reader.result);
-      });
-      reader.readAsDataURL(file);
+  const HandleInputImage = async (e) => {
+    if (!e.target.files[0]) return;
+
+    try {
+      const mediaPayload = await createMediaPayload(e.target.files[0]);
+      setImagePath(mediaPayload);
+    } catch (error) {
+      console.error("Failed to prepare level icon preview:", error);
+    }
+  };
+
+  const HandleInputCoupleBox = async (e) => {
+    if (!e.target.files[0]) return;
+
+    try {
+      const mediaPayload = await createMediaPayload(e.target.files[0]);
+      setCoupleBoxPath(mediaPayload);
+    } catch (error) {
+      console.error("Failed to prepare couple box preview:", error);
     }
   };
 
@@ -65,15 +83,16 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
     setGifts(updated);
   };
 
-  const handleGiftImageChange = (index, file) => {
-    if (file) {
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        const updated = [...gifts];
-        updated[index].image = reader.result;
-        setGifts(updated);
-      });
-      reader.readAsDataURL(file);
+  const handleGiftImageChange = async (index, file) => {
+    if (!file) return;
+
+    try {
+      const mediaPayload = await createMediaPayload(file);
+      const updated = [...gifts];
+      updated[index].image = mediaPayload;
+      setGifts(updated);
+    } catch (error) {
+      console.error("Failed to prepare gift media preview:", error);
     }
   };
 
@@ -91,6 +110,7 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
     if (!target) tempErrors.target = "Level Target is Required!";
     if (!validity) tempErrors.validity = "Level Validity is Required!";
     if (!imagePath) tempErrors.image = "Level Icon is Required!";
+    if (!coupleBoxPath) tempErrors.coupleBox = "Couple Box is Required!";
 
     if (Object.keys(tempErrors).length > 0) {
       setError(tempErrors);
@@ -103,6 +123,7 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
       target: parseInt(target, 10),
       validity: parseInt(validity, 10),
       image: imagePath,
+      coupleBox: coupleBoxPath,
       gifts,
     };
 
@@ -110,7 +131,17 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
     onClose();
   };
 
-  const giftTypes = ["Select Type", "Frame", "Medal", "Anti Effect", "Special Icon"];
+  const giftTypes = [
+    "Select Type",
+    "Frame",
+    "Medal",
+    "Anti Effect",
+    "Special Icon",
+    "Broadcast",
+    "Friend Background",
+    "Gift",
+    "Friend Emoji",
+  ];
 
   return (
     <>
@@ -190,30 +221,58 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
                 </div>
               </div>
 
-              <div className="form-group mb-4">
-                <label className="mb-2 text-gray">Level Icon</label>
-                <input
-                  type="file"
-                  className="form-control form-control-sm bg-dark border-0 text-white"
-                  accept="image/*"
-                  onChange={HandleInputImage}
-                />
-                {errors.image && <span className="text-red d-block mt-1">{errors.image}</span>}
-                {imagePath && (
-                  <img
-                    height="70px"
-                    width="70px"
-                    alt="level icon preview"
-                    src={imagePath}
-                    style={{
-                      boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
-                      border: "2px solid #2d2b45",
-                      borderRadius: 10,
-                      marginTop: 10,
-                      objectFit: "cover",
-                    }}
+              <div className="row mb-4">
+                <div className="col-md-6 form-group">
+                  <label className="mb-2 text-gray">Level Icon</label>
+                  <input
+                    type="file"
+                    className="form-control form-control-sm bg-dark border-0 text-white"
+                    accept={RELATION_MEDIA_ACCEPT}
+                    onChange={HandleInputImage}
                   />
-                )}
+                  {errors.image && <span className="text-red d-block mt-1">{errors.image}</span>}
+                  {imagePath && (
+                    <RelationMediaPreview
+                      source={imagePath}
+                      alt="level icon preview"
+                      width={70}
+                      height={70}
+                      showControls
+                      style={{
+                        boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
+                        border: "2px solid #2d2b45",
+                        borderRadius: 10,
+                        marginTop: 10,
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div className="col-md-6 form-group">
+                  <label className="mb-2 text-gray">Couple Box</label>
+                  <input
+                    type="file"
+                    className="form-control form-control-sm bg-dark border-0 text-white"
+                    accept={RELATION_MEDIA_ACCEPT}
+                    onChange={HandleInputCoupleBox}
+                  />
+                  {errors.coupleBox && <span className="text-red d-block mt-1">{errors.coupleBox}</span>}
+                  {coupleBoxPath && (
+                    <RelationMediaPreview
+                      source={coupleBoxPath}
+                      alt="couple box preview"
+                      width={70}
+                      height={70}
+                      showControls
+                      style={{
+                        boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
+                        border: "2px solid #2d2b45",
+                        borderRadius: 10,
+                        marginTop: 10,
+                      }}
+                    />
+                  )}
+                </div>
               </div>
 
               {/* Gifts Section */}
@@ -263,21 +322,21 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
                       <input
                         type="file"
                         className="form-control form-control-sm bg-dark border-0 text-white"
-                        accept="image/*"
+                        accept={RELATION_MEDIA_ACCEPT}
                         onChange={(e) => handleGiftImageChange(index, e.target.files[0])}
                       />
                       {gift.image && (
-                        <img
-                          height="60px"
-                          width="60px"
+                        <RelationMediaPreview
+                          source={gift.image}
                           alt="gift preview"
-                          src={gift.image}
+                          width={60}
+                          height={60}
+                          showControls
                           style={{
                             boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
                             border: "2px solid #2d2b45",
                             borderRadius: 8,
                             marginTop: 10,
-                            objectFit: "cover",
                           }}
                         />
                       )}

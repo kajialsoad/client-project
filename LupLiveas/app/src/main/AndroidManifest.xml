@@ -388,7 +388,7 @@
             android:enabled="true"
             android:exported="true">
             <intent-filter android:priority="999">
-                <action android:name="android.intent.action." />
+                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
             </intent-filter>
         </receiver>
 

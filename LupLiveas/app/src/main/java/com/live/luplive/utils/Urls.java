@@ -15,7 +15,19 @@ public final class Urls {
     /** Only for DISPLAY time. Never store the return value in models. */
     public static String toAbsolute(String urlOrPath) {
         if (urlOrPath == null) return null;
-        return isAbsolute(urlOrPath) ? urlOrPath : BuildConfig.BASE_URL + urlOrPath;
+        if (isAbsolute(urlOrPath)) return urlOrPath;
+
+        String base = BuildConfig.BASE_URL;
+        boolean baseEndsWithSlash = base.endsWith("/");
+        boolean pathStartsWithSlash = urlOrPath.startsWith("/");
+
+        if (baseEndsWithSlash && pathStartsWithSlash) {
+            return base + urlOrPath.substring(1);
+        }
+        if (!baseEndsWithSlash && !pathStartsWithSlash) {
+            return base + "/" + urlOrPath;
+        }
+        return base + urlOrPath;
     }
 
     /** Use this BEFORE writing to models / JSON. */

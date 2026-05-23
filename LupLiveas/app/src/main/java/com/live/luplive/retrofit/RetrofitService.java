@@ -259,6 +259,9 @@ public interface RetrofitService {
     @GET("/level")
     Call<LevelRoot> getLevels();
 
+    @GET("/relationLevel")
+    Call<com.live.luplive.profile.modelclass.RelationLevelRoot> getRelationLevels(@Query("type") String type);
+
     @GET("/history/diamondRcoinTotal")
     Call<CoinRecordRoot> getCoinRecord(@Query("userId") String userId,
                                        @Query("startDate") String startDate,

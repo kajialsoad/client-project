@@ -113,20 +113,28 @@
                         android:layout_marginTop="@dimen/_20sdp">
 
                         <!-- Heart Shape Box -->
-                        <LinearLayout
+                        <FrameLayout
                             android:layout_width="@dimen/_210sdp"
                             android:layout_height="@dimen/_170sdp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_cp_heart_card"
-                            android:gravity="center"
-                            android:orientation="vertical">
+                            android:padding="@dimen/_12sdp">
+
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpCoupleBoxPreview"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:layout_gravity="center"
+                                android:scaleType="fitCenter" />
 
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpCoupleBoxFallback"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_gravity="center"
                                 android:text="&#x1F46C;"
                                 android:textSize="@dimen/_40sdp" />
-                        </LinearLayout>
+                        </FrameLayout>
 
                         <com.live.luplive.utils.UserProfileImageView
                             android:id="@+id/avatarCpLeft"
@@ -204,7 +212,7 @@
                                     android:layout_height="@dimen/_58sdp" />
                             </LinearLayout>
 
-                            <androidx.appcompat.widget.AppCompatImageView
+                            <com.opensource.svgaplayer.SVGAImageView
                                 android:id="@+id/ivCpLevelBadge"
                                 android:layout_width="@dimen/_44sdp"
                                 android:layout_height="@dimen/_44sdp"
@@ -308,21 +316,19 @@
 
                         <!-- Loop 6 items -->
                         <LinearLayout
+                            android:id="@+id/btnCpGem1"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpGem1"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
-                                android:gravity="center"
-                                android:text="1"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
-                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpGemName1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -331,21 +337,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
+                            android:id="@+id/btnCpGem2"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpGem2"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
-                                android:gravity="center"
-                                android:text="2"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
-                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpGemName2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -354,21 +358,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
+                            android:id="@+id/btnCpGem3"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpGem3"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
-                                android:gravity="center"
-                                android:text="3"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
-                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpGemName3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -377,21 +379,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
+                            android:id="@+id/btnCpGem4"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpGem4"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
-                                android:gravity="center"
-                                android:text="4"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
-                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpGemName4"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -400,21 +400,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
+                            android:id="@+id/btnCpGem5"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpGem5"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
-                                android:gravity="center"
-                                android:text="5"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
-                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpGemName5"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -423,21 +421,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
+                            android:id="@+id/btnCpGem6"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivCpGem6"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
-                                android:gravity="center"
-                                android:text="6"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
-                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvCpGemName6"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -456,90 +452,21 @@
                         android:orientation="vertical"
                         android:padding="@dimen/_16sdp">
 
-                        <androidx.appcompat.widget.AppCompatButton
-                            android:id="@+id/btnBroadcastCp"
-                            android:layout_width="@dimen/_120sdp"
-                            android:layout_height="@dimen/_30sdp"
-                            android:layout_gravity="center_horizontal"
-                            android:background="@drawable/bg_button_white_small"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="BROADCAST"
-                            android:textAllCaps="false"
-                            android:textColor="#FF2B87"
-                            android:textSize="@dimen/_10sdp" />
-
                         <LinearLayout
+                            android:id="@+id/layoutCpGiftsContainer"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_14sdp"
+                            android:layout_marginTop="@dimen/_6sdp"
                             android:background="@drawable/bg_inner_highlight"
                             android:orientation="vertical"
                             android:padding="@dimen/_14sdp">
 
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center_horizontal"
-                                android:fontFamily="@font/airbnb_cereal_bold"
-                                android:text="SEND EFFECTS"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_11sdp" />
-
-                            <LinearLayout
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rvCpPrivileges"
                                 android:layout_width="match_parent"
-                                android:layout_height="@dimen/_64sdp"
-                                android:layout_marginTop="@dimen/_10sdp"
-                                android:background="@drawable/bg_inner_sample"
-                                android:gravity="center"
-                                android:orientation="horizontal">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_36sdp"
-                                    android:layout_height="@dimen/_36sdp"
-                                    android:src="@drawable/emoji_heart" />
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_28sdp"
-                                    android:layout_height="@dimen/_28sdp"
-                                    android:layout_marginStart="@dimen/_18sdp"
-                                    android:layout_marginEnd="@dimen/_18sdp"
-                                    android:src="@drawable/pink_heart" />
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_36sdp"
-                                    android:layout_height="@dimen/_36sdp"
-                                    android:src="@drawable/emoji_heart" />
-                            </LinearLayout>
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_gravity="center_horizontal"
-                                android:layout_marginTop="@dimen/_14sdp"
-                                android:fontFamily="@font/airbnb_cereal_bold"
-                                android:text="CP FRAMES MEDAL"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_11sdp" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_64sdp"
-                                android:layout_marginTop="@dimen/_10sdp"
-                                android:background="@drawable/bg_inner_sample"
-                                android:gravity="center"
-                                android:orientation="horizontal">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_34sdp"
-                                    android:layout_height="@dimen/_34sdp"
-                                    android:src="@drawable/crown" />
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_34sdp"
-                                    android:layout_height="@dimen/_34sdp"
-                                    android:layout_marginStart="@dimen/_18sdp"
-                                    android:src="@drawable/badge" />
-                            </LinearLayout>
+                                android:nestedScrollingEnabled="false"
+                                android:overScrollMode="never" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1252,21 +1179,19 @@
                         android:weightSum="6">
 
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
+                                android:id="@+id/btnFriendGem1"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="1"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
+                                android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivFriendGem1"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendGemName1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -1275,21 +1200,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
+                                android:id="@+id/btnFriendGem2"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="2"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
+                                android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivFriendGem2"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendGemName2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -1298,21 +1221,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
+                                android:id="@+id/btnFriendGem3"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="3"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
+                                android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivFriendGem3"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendGemName3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -1321,21 +1242,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
+                                android:id="@+id/btnFriendGem4"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="4"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
+                                android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivFriendGem4"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendGemName4"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -1344,21 +1263,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
+                                android:id="@+id/btnFriendGem5"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="5"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
+                                android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivFriendGem5"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendGemName5"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -1367,21 +1284,19 @@
                                 android:textSize="@dimen/_8sdp" />
                         </LinearLayout>
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:background="@drawable/bg_level_gem"
-                                android:textColor="@android:color/white"
+                                android:id="@+id/btnFriendGem6"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:gravity="center"
-                                android:text="6"
-                                android:textStyle="bold"
-                                android:textSize="@dimen/_8sdp" />
+                                android:orientation="vertical">
+                            <com.opensource.svgaplayer.SVGAImageView
+                                android:id="@+id/ivFriendGem6"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:padding="4dp" />
                             <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendGemName6"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
@@ -1404,153 +1319,38 @@
                         android:paddingBottom="@dimen/_24sdp"
                         android:paddingHorizontal="@dimen/_20sdp">
 
-                        <!-- Item 1: Brodcast -->
+                        <!-- Friendship Card Level Progress Section -->
                         <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-                            <View
-                                android:layout_width="@dimen/_5sdp"
-                                android:layout_height="@dimen/_5sdp"
-                                android:background="@drawable/bg_pink_ring" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_10sdp"
-                                android:layout_marginEnd="@dimen/_10sdp"
-                                android:fontFamily="@font/airbnb_cereal_bold"
-                                android:text="BRODCAST"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_11sdp" />
-                            <View
-                                android:layout_width="@dimen/_5sdp"
-                                android:layout_height="@dimen/_5sdp"
-                                android:background="@drawable/bg_pink_ring" />
-                        </LinearLayout>
-
-                        <!-- Brodcast dynamic preview layout -->
-                        <LinearLayout
+                            android:id="@+id/layoutFriendProgressSection"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:background="@drawable/bg_inner_sample"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/_10sdp"
-                            android:gravity="center_vertical">
-
-                            <!-- Mock Profile Avatar -->
-                            <FrameLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content">
-                                <com.live.luplive.utils.UserProfileImageView
-                                    android:layout_width="@dimen/_32sdp"
-                                    android:layout_height="@dimen/_32sdp"
-                                    android:layout_margin="@dimen/_2sdp"
-                                    android:src="@drawable/bg_circle_light" />
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_36sdp"
-                                    android:layout_height="@dimen/_36sdp"
-                                    android:src="@drawable/crown" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="@dimen/_10sdp"
-                                android:orientation="vertical">
-                                <androidx.appcompat.widget.AppCompatTextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/airbnb_cereal_bold"
-                                    android:text="LupLive User"
-                                    android:textColor="@android:color/white"
-                                    android:textSize="@dimen/_10sdp" />
-                                <androidx.appcompat.widget.AppCompatTextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Broadcast: Hello everyone, welcome!"
-                                    android:textColor="#E0E0E0"
-                                    android:textSize="@dimen/_8sdp" />
-                            </LinearLayout>
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="&#x1F4E2;"
-                                android:textSize="@dimen/_16sdp" />
-                        </LinearLayout>
-
-                        <!-- Item 2: Friend Background -->
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_20sdp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="FRIEND BACKGROUND"
-                            android:textColor="@android:color/white"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <!-- Friend Background dynamic preview -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:background="@drawable/bg_inner_sample"
                             android:orientation="vertical"
-                            android:padding="@dimen/_12sdp">
-
-                            <FrameLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center_horizontal">
-                                <com.live.luplive.utils.UserProfileImageView
-                                    android:layout_width="@dimen/_50sdp"
-                                    android:layout_height="@dimen/_50sdp"
-                                    android:layout_margin="@dimen/_4sdp"
-                                    android:src="@drawable/bg_circle_light" />
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_58sdp"
-                                    android:layout_height="@dimen/_58sdp"
-                                    android:src="@drawable/crown" />
-                                <androidx.appcompat.widget.AppCompatTextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center_horizontal|bottom"
-                                    android:background="@drawable/bg_friend_top3_tag"
-                                    android:paddingHorizontal="@dimen/_6sdp"
-                                    android:paddingVertical="@dimen/_1sdp"
-                                    android:text="TOP 3"
-                                    android:textColor="@android:color/white"
-                                    android:textSize="@dimen/_7sdp"
-                                    android:textStyle="bold" />
-                            </FrameLayout>
+                            android:layout_marginBottom="@dimen/_16sdp">
 
                             <androidx.appcompat.widget.AppCompatTextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center_horizontal"
-                                android:layout_marginTop="@dimen/_8sdp"
                                 android:fontFamily="@font/airbnb_cereal_bold"
                                 android:text="Friendship Card Level"
                                 android:textColor="@android:color/white"
-                                android:textSize="@dimen/_9sdp" />
+                                android:textSize="@dimen/_10sdp" />
 
                             <!-- Dynamic Progress Bar -->
-                            <FrameLayout
+                            <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="@dimen/_6sdp"
                                 android:layout_marginTop="@dimen/_6sdp"
-                                android:background="@drawable/bg_progress_track">
+                                android:background="@drawable/bg_progress_track"
+                                android:orientation="horizontal"
+                                android:weightSum="100">
                                 <View
-                                    android:layout_width="@dimen/_100sdp"
+                                    android:id="@+id/viewFriendProgressFill"
+                                    android:layout_width="0dp"
                                     android:layout_height="match_parent"
+                                    android:layout_weight="50"
                                     android:background="@drawable/bg_progress_fill" />
-                            </FrameLayout>
+                            </LinearLayout>
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -1558,181 +1358,29 @@
                                 android:layout_marginTop="@dimen/_4sdp"
                                 android:orientation="horizontal">
                                 <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvFriendProgressLvLeft"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:text="Lv.1"
                                     android:textColor="#B0FFFFFF"
-                                    android:textSize="@dimen/_7sdp" />
+                                    android:textSize="@dimen/_8sdp" />
                                 <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvFriendProgressLvRight"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Lv.2"
                                     android:textColor="#B0FFFFFF"
-                                    android:textSize="@dimen/_7sdp" />
+                                    android:textSize="@dimen/_8sdp" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Item 3: Gift -->
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="wrap_content"
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvFriendPrivileges"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_20sdp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="GIFT"
-                            android:textColor="@android:color/white"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <!-- Gift dynamic preview -->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:background="@drawable/bg_inner_sample"
-                            android:paddingHorizontal="@dimen/_24sdp"
-                            android:paddingVertical="@dimen/_10sdp"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="@dimen/_36sdp"
-                                android:layout_height="@dimen/_36sdp"
-                                android:src="@drawable/ic_level1" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/_4sdp"
-                                android:text="&#x1F381; Exclusive Gift"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_9sdp" />
-                        </LinearLayout>
-
-                        <!-- Item 4: Friend Emoji -->
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_20sdp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="FRIEND EMOJI"
-                            android:textColor="@android:color/white"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <!-- Friend Emoji dynamic preview -->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:background="@drawable/bg_inner_sample"
-                            android:paddingHorizontal="@dimen/_24sdp"
-                            android:paddingVertical="@dimen/_10sdp"
-                            android:gravity="center"
-                            android:orientation="horizontal">
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="&#x1F46B;"
-                                android:textSize="@dimen/_26sdp" />
-
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_8sdp"
-                                android:text="&#x1F496;"
-                                android:textSize="@dimen/_18sdp" />
-                        </LinearLayout>
-
-                        <!-- Item 5: Icon & Medal -->
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_20sdp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="ICON&amp;MEDEL"
-                            android:textColor="@android:color/white"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <!-- Icon & Medal dynamic preview -->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:orientation="horizontal">
-
-                            <FrameLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_inner_sample"
-                                android:padding="@dimen/_6sdp">
-                                <com.live.luplive.utils.UserProfileImageView
-                                    android:layout_width="@dimen/_32sdp"
-                                    android:layout_height="@dimen/_32sdp"
-                                    android:layout_margin="@dimen/_2sdp"
-                                    android:src="@drawable/bg_circle_light" />
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_36sdp"
-                                    android:layout_height="@dimen/_36sdp"
-                                    android:src="@drawable/ic_level1" />
-                            </FrameLayout>
-
-                            <FrameLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_12sdp"
-                                android:background="@drawable/bg_inner_sample"
-                                android:padding="@dimen/_6sdp">
-                                <com.live.luplive.utils.UserProfileImageView
-                                    android:layout_width="@dimen/_32sdp"
-                                    android:layout_height="@dimen/_32sdp"
-                                    android:layout_margin="@dimen/_2sdp"
-                                    android:src="@drawable/bg_circle_light" />
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="@dimen/_36sdp"
-                                    android:layout_height="@dimen/_36sdp"
-                                    android:src="@drawable/crown" />
-                            </FrameLayout>
-                        </LinearLayout>
-
-                        <!-- Item 6: Friend Frame -->
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_20sdp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="FRIEND FRAME"
-                            android:textColor="@android:color/white"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <!-- Friend Frame dynamic preview -->
-                        <FrameLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:background="@drawable/bg_inner_sample"
-                            android:padding="@dimen/_8sdp">
-                            
-                            <com.live.luplive.utils.UserProfileImageView
-                                android:layout_width="@dimen/_44sdp"
-                                android:layout_height="@dimen/_44sdp"
-                                android:layout_margin="@dimen/_4sdp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/bg_circle_light" />
-                                
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="@dimen/_52sdp"
-                                android:layout_height="@dimen/_52sdp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/crown" />
-                        </FrameLayout>
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never" />
 
                     </LinearLayout>
 

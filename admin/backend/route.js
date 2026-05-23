@@ -122,6 +122,10 @@ route.use("/hashtag", HashtagRoute);
 const LevelRoute = require("./server/level/level.route");
 route.use("/level", LevelRoute);
 
+//relationLevel route
+const RelationLevelRoute = require("./server/relationLevel/relationLevel.route");
+route.use("/relationLevel", RelationLevelRoute);
+
 //complain route
 const ComplainRoute = require("./server/complain/complain.route");
 route.use("/complain", ComplainRoute);

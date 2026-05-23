@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Tooltip } from "@mui/material";
+import axios from "axios";
 
 // Alerts
 import { alert, warning } from "../../util/Alert";
@@ -10,6 +11,7 @@ import usePermission from "../../util/usePermission";
 import noImage from "../../assets/images/noImage.png";
 import icGift from "../../assets/images/ic_gift.png";
 import Pagination from "../../pages/Pagination";
+import RelationMediaPreview from "../common/RelationMediaPreview";
 
 // Dialog
 import CoupleDialog from "../dialog/CoupleDialog";
@@ -27,43 +29,17 @@ const CoupleTable = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState(null);
 
-  // Initialize and load from localStorage
+  // Load from backend MongoDB database
   useEffect(() => {
-    const stored = localStorage.getItem("couple_levels");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setData(parsed);
-      setFilteredData(parsed);
-    } else {
-      // Mock data matching Image 2
-      const initialMock = [
-        {
-          _id: "cp_lv1",
-          name: "LV 1",
-          target: 1000,
-          validity: 30,
-          coin: 0,
-          image: icGift,
-          gifts: [
-            { type: "Frame", image: null, validity: "7" }
-          ]
-        },
-        {
-          _id: "cp_lv2",
-          name: "Level 2",
-          target: 20000,
-          validity: 60,
-          coin: 0,
-          image: null, // will fall back to noImage or default
-          gifts: [
-            { type: "Medal", image: null, validity: "30" }
-          ]
+    axios
+      .get("relationLevel?type=couple")
+      .then((res) => {
+        if (res.data.status) {
+          setData(res.data.data);
+          setFilteredData(res.data.data);
         }
-      ];
-      localStorage.setItem("couple_levels", JSON.stringify(initialMock));
-      setData(initialMock);
-      setFilteredData(initialMock);
-    }
+      })
+      .catch((err) => console.log(err));
   }, []);
 
   // Handle Search
@@ -109,33 +85,59 @@ const CoupleTable = () => {
     confirm
       .then((isDeleted) => {
         if (isDeleted) {
-          const updated = data.filter((item) => item._id !== levelId);
-          setData(updated);
-          localStorage.setItem("couple_levels", JSON.stringify(updated));
-          alert("Deleted!", "Couple Level has been deleted!", "success");
+          axios
+            .delete(`relationLevel/${levelId}`)
+            .then((res) => {
+              if (res.data.status) {
+                const updated = data.filter((item) => item._id !== levelId);
+                setData(updated);
+                alert("Deleted!", "Couple Level has been deleted!", "success");
+              } else {
+                alert("Error", res.data.message || "Failed to delete", "error");
+              }
+            })
+            .catch((err) => console.log(err));
         }
       })
       .catch((err) => console.log(err));
   };
 
   const handleSave = (savedLevel) => {
-    let updated;
-    const exists = data.some((item) => item._id === savedLevel._id);
+    const exists = !savedLevel._id.startsWith("cp_") && data.some((item) => item._id === savedLevel._id);
 
     if (exists) {
       // Edit
-      updated = data.map((item) =>
-        item._id === savedLevel._id ? savedLevel : item
-      );
-      alert("Updated!", "Couple Level has been updated successfully!", "success");
+      axios
+        .patch(`relationLevel/${savedLevel._id}`, savedLevel)
+        .then((res) => {
+          if (res.data.status) {
+            const updated = data.map((item) =>
+              item._id === savedLevel._id ? res.data.data : item
+            );
+            setData(updated);
+            alert("Updated!", "Couple Level has been updated successfully!", "success");
+          } else {
+            alert("Error", res.data.message || "Failed to update", "error");
+          }
+        })
+        .catch((err) => console.log(err));
     } else {
       // Create
-      updated = [...data, savedLevel];
-      alert("Created!", "Couple Level has been created successfully!", "success");
-    }
+      const createPayload = { ...savedLevel, type: "couple" };
+      delete createPayload._id;
 
-    setData(updated);
-    localStorage.setItem("couple_levels", JSON.stringify(updated));
+      axios
+        .post("relationLevel", createPayload)
+        .then((res) => {
+          if (res.data.status) {
+            setData([...data, res.data.data]);
+            alert("Created!", "Couple Level has been created successfully!", "success");
+          } else {
+            alert("Error", res.data.message || "Failed to create", "error");
+          }
+        })
+        .catch((err) => console.log(err));
+    }
   };
 
   // Slice data for pagination
@@ -214,6 +216,7 @@ const CoupleTable = () => {
                   <tr>
                     <th>No.</th>
                     <th>Level Icon</th>
+                    <th>Couple Box</th>
                     <th>Level Name</th>
                     <th>Level Target</th>
                     <th>Gifts Count</th>
@@ -228,19 +231,33 @@ const CoupleTable = () => {
                         <tr key={item._id}>
                           <td>{indexOfFirstRow + index + 1}</td>
                           <td>
-                            <img
-                              height="50px"
-                              width="50px"
+                            <RelationMediaPreview
+                              source={item.image}
+                              fallbackSrc={noImage}
                               alt="level icon"
-                              src={item.image ? item.image : noImage}
+                              width={50}
+                              height={50}
                               style={{
                                 boxShadow: "0 5px 15px 0 rgb(0 0 0 / 30%)",
                                 border: "2px solid #2d2b45",
                                 borderRadius: 10,
                                 display: "block",
-                                objectFit: "cover",
                               }}
-                              className="mx-auto"
+                            />
+                          </td>
+                          <td>
+                            <RelationMediaPreview
+                              source={item.coupleBox}
+                              fallbackSrc={noImage}
+                              alt="couple box"
+                              width={50}
+                              height={50}
+                              style={{
+                                boxShadow: "0 5px 15px 0 rgb(0 0 0 / 30%)",
+                                border: "2px solid #2d2b45",
+                                borderRadius: 10,
+                                display: "block",
+                              }}
                             />
                           </td>
                           <td>{item.name}</td>
@@ -277,7 +294,7 @@ const CoupleTable = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan="7" align="center">
+                      <td colSpan="8" align="center">
                         Nothing to show!!
                       </td>
                     </tr>
