@@ -85,6 +85,7 @@ const settingSchema = new mongoose.Schema(
     friendInviteCoin: { type: Number, default: 0 },
     friendInviteDiamond: { type: Number, default: 0 },
     payPerInvite: { type: Boolean, default: false },
+    relationshipCostVersion: { type: Number, default: 1 },
 
     currency: {
       name: { type: String, default: "", unique: true },

@@ -1241,7 +1241,7 @@ const Setting = (props) => {
                   <h5 className="card-title mb-0">Relationship Binding Costs</h5>
                   <div className="d-flex align-items-center">
                     <h5 className="card-title mb-0 me-3">Pay Per Invite</h5>
-                    <label className="switch">
+                    <label className="switch switch-wide">
                       <input
                         type="checkbox"
                         checked={payPerInvite}
@@ -1250,13 +1250,13 @@ const Setting = (props) => {
                       <span className="slider">
                         <p
                           style={{
-                            fontSize: 12,
-                            marginLeft: `${payPerInvite ? '7px' : '35px'}`,
+                            fontSize: 10,
+                            marginLeft: `${payPerInvite ? '8px' : '25px'}`,
                             color: `${payPerInvite ? '#fff' : '#000'}`,
                             marginTop: '6px',
                           }}
                         >
-                          {payPerInvite ? 'Yes' : 'No'}
+                          {payPerInvite ? 'Active' : 'Deactivate'}
                         </p>
                       </span>
                     </label>

@@ -44,6 +44,9 @@ router.post("/addReferralCode", checkAccessWithKey(), UserController.referralCod
 //admin add or less the rCoin or diamond of user through admin panel
 router.post("/addLessCoin", checkAccessWithKey(), UserController.addLessRcoinDiamond);
 
+// relationship invite charge
+router.post("/relationshipInviteCharge", checkAccessWithKey(), UserController.relationshipInviteCharge);
+
 //update user detail [android]
 router.post("/update", checkAccessWithKey(), upload.fields([{ name: "image" }, { name: "coverImage" }]), UserController.updateProfile);
 

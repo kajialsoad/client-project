@@ -47,7 +47,7 @@ module.exports = {
   "femaleCallCharge": 20,
   "maleCallCharge": 20,
   "vipDiamond": 10,
-  "updatedAt": "2026-05-23T17:29:58.542Z",
+  "updatedAt": "2026-05-23T18:37:24.464Z",
   "game": [
     {
       "name": "ferrywheel",
@@ -114,8 +114,9 @@ module.exports = {
   "coinForGameAnnouncement": 30,
   "isLiveEnabled": false,
   "cpInviteCoin": 0,
-  "cpInviteDiamond": 0,
+  "cpInviteDiamond": 10,
   "friendInviteCoin": 0,
-  "friendInviteDiamond": 0,
-  "payPerInvite": false
+  "friendInviteDiamond": 14,
+  "payPerInvite": false,
+  "relationshipCostVersion": 4
 };

@@ -25,11 +25,13 @@ import com.live.luplive.databinding.ActivityCpInvitationBinding;
 import com.live.luplive.databinding.ItemCpInviteUserBinding;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.GuestUsersListRoot;
+import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -39,13 +41,21 @@ import com.live.luplive.profile.modelclass.SettingRoot;
 
 public class CpInvitationActivity extends BaseActivity {
 
+    private static final String RELATIONSHIP_PREFS = "RelationshipPrefs";
+    private static final String KEY_CP_PAYMENT_SIGNATURE = "cp_payment_signature";
+    private static final String KEY_FRIEND_PAYMENT_SIGNATURE = "friend_payment_signature";
+
     private ActivityCpInvitationBinding binding;
     private String relationType = "cp"; // "cp" or "friend"
     private int slotIndex = 1;
     private CpInviteAdapter recommendAdapter;
     private CpInviteAdapter receivedAdapter;
     private Call<GuestUsersListRoot> searchCall;
+    private Call<SettingRoot> settingCall;
+    private Call<UserRoot> userRefreshCall;
+    private Call<UserRoot> relationshipChargeCall;
     private List<GuestProfileRoot.User> receivedList = new ArrayList<>();
+    private boolean isChargingInvite = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -67,6 +77,30 @@ public class CpInvitationActivity extends BaseActivity {
         setupListeners();
         switchTab(true);
         loadRecommendUsers("");
+        refreshInviteContext(true, null);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshInviteContext(true, null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (searchCall != null) {
+            searchCall.cancel();
+        }
+        if (settingCall != null) {
+            settingCall.cancel();
+        }
+        if (userRefreshCall != null) {
+            userRefreshCall.cancel();
+        }
+        if (relationshipChargeCall != null) {
+            relationshipChargeCall.cancel();
+        }
+        super.onDestroy();
     }
 
     private void initUi() {
@@ -227,6 +261,168 @@ public class CpInvitationActivity extends BaseActivity {
         });
     }
 
+    private void refreshInviteContext(boolean silent, @Nullable Runnable onComplete) {
+        fetchLatestSetting(silent, () -> fetchLatestUser(silent, onComplete));
+    }
+
+    private void fetchLatestSetting(boolean silent, @Nullable Runnable onComplete) {
+        if (settingCall != null) {
+            settingCall.cancel();
+        }
+
+        settingCall = RetrofitBuilder.create().getSettings();
+        settingCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<SettingRoot> call, Response<SettingRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus() && response.body().getSetting() != null) {
+                    sessionManager.saveSetting(response.body().getSetting());
+                } else if (!silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to refresh invite settings", Toast.LENGTH_SHORT).show();
+                }
+                runIfPresent(onComplete);
+            }
+
+            @Override
+            public void onFailure(Call<SettingRoot> call, Throwable t) {
+                if (!call.isCanceled() && !silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to refresh invite settings", Toast.LENGTH_SHORT).show();
+                }
+                runIfPresent(onComplete);
+            }
+        });
+    }
+
+    private void fetchLatestUser(boolean silent, @Nullable Runnable onComplete) {
+        if (sessionManager == null || sessionManager.getUser() == null || TextUtils.isEmpty(sessionManager.getUser().getId())) {
+            runIfPresent(onComplete);
+            return;
+        }
+
+        if (userRefreshCall != null) {
+            userRefreshCall.cancel();
+        }
+
+        userRefreshCall = RetrofitBuilder.create().getUser(sessionManager.getUser().getId());
+        userRefreshCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus() && response.body().getUser() != null) {
+                    sessionManager.saveUser(response.body().getUser());
+                } else if (!silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to refresh current balance", Toast.LENGTH_SHORT).show();
+                }
+                runIfPresent(onComplete);
+            }
+
+            @Override
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                if (!call.isCanceled() && !silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to refresh current balance", Toast.LENGTH_SHORT).show();
+                }
+                runIfPresent(onComplete);
+            }
+        });
+    }
+
+    private void refreshInviteContextForAction(GuestProfileRoot.User targetUser) {
+        if (isChargingInvite) {
+            return;
+        }
+
+        if (customDialogClass != null) {
+            customDialogClass.show();
+        }
+
+        refreshInviteContext(false, () -> {
+            dismissLoadingDialog();
+            checkAndProcessPayment(targetUser);
+        });
+    }
+
+    private void processInviteCharge(GuestProfileRoot.User targetUser, String paymentType, int expectedAmount) {
+        if (sessionManager == null || sessionManager.getUser() == null || TextUtils.isEmpty(sessionManager.getUser().getId())) {
+            Toast.makeText(this, "User data is not available", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (isChargingInvite) {
+            return;
+        }
+
+        isChargingInvite = true;
+        if (customDialogClass != null) {
+            customDialogClass.show();
+        }
+
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("userId", sessionManager.getUser().getId());
+        jsonObject.addProperty("relationType", relationType);
+        jsonObject.addProperty("paymentType", paymentType);
+        jsonObject.addProperty("amount", expectedAmount);
+        jsonObject.addProperty("slotIndex", slotIndex);
+
+        if (relationshipChargeCall != null) {
+            relationshipChargeCall.cancel();
+        }
+
+        relationshipChargeCall = RetrofitBuilder.create().chargeRelationshipInvite(jsonObject);
+        relationshipChargeCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                isChargingInvite = false;
+                dismissLoadingDialog();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    UserRoot result = response.body();
+                    if (result.isStatus() && result.getUser() != null) {
+                        sessionManager.saveUser(result.getUser());
+                        savePurchaseFlag();
+                        handleInviteSent(targetUser);
+                    } else {
+                        Toast.makeText(CpInvitationActivity.this, getResponseMessage(result, "Payment failed"), Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    Toast.makeText(CpInvitationActivity.this, "Payment failed. Try again.", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                isChargingInvite = false;
+                dismissLoadingDialog();
+                if (!call.isCanceled()) {
+                    Toast.makeText(CpInvitationActivity.this, "Payment failed. Try again.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void dismissLoadingDialog() {
+        if (customDialogClass != null && customDialogClass.isShowing()) {
+            customDialogClass.dismiss();
+        }
+    }
+
+    private void runIfPresent(@Nullable Runnable onComplete) {
+        if (onComplete != null) {
+            onComplete.run();
+        }
+    }
+
+    private String getResponseMessage(@Nullable UserRoot result, String fallback) {
+        if (result != null && !TextUtils.isEmpty(result.getMessage())) {
+            return result.getMessage();
+        }
+        return fallback;
+    }
+
+    private String formatBalance(double balance) {
+        if (balance == Math.rint(balance)) {
+            return String.valueOf((long) balance);
+        }
+        return String.format(Locale.US, "%.2f", balance);
+    }
+
     private void handleInviteSent(GuestProfileRoot.User targetUser) {
         Toast.makeText(this, "Invitation sent to " + targetUser.getName() + " successfully!", Toast.LENGTH_SHORT).show();
 
@@ -278,12 +474,9 @@ public class CpInvitationActivity extends BaseActivity {
         int diamondCost = isCp ? setting.getCpInviteDiamond() : setting.getFriendInviteDiamond();
         boolean payPerInvite = setting.isPayPerInvite();
 
-        // If not payPerInvite, check if slot was already purchased
+        // If Pay Per Invite is disabled, a relationship type only charges once per admin-configured cost version.
         if (!payPerInvite) {
-            SharedPreferences sp = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE);
-            String purchaseKey = isCp ? "cp_purchased" : "friend_purchased_" + slotIndex;
-            if (sp.getBoolean(purchaseKey, false)) {
-                // Already paid for this slot – proceed
+            if (hasPaidForCurrentRelationshipCost(setting, isCp)) {
                 handleInviteSent(targetUser);
                 return;
             }
@@ -300,8 +493,8 @@ public class CpInvitationActivity extends BaseActivity {
         double userDiamond = (sessionManager.getUser() != null) ? sessionManager.getUser().getDiamond() : 0;
 
         String message = "Choose payment method to send invite:\n\n"
-                + (coinCost > 0 ? "\uD83D\uDCB0 Coin: " + coinCost + "  (Balance: " + (int) userCoin + ")\n" : "")
-                + (diamondCost > 0 ? "\uD83D\uDC8E Diamond: " + diamondCost + "  (Balance: " + (int) userDiamond + ")" : "");
+                + (coinCost > 0 ? "\uD83D\uDCB0 Coin: " + coinCost + "  (Balance: " + formatBalance(userCoin) + ")\n" : "")
+                + (diamondCost > 0 ? "\uD83D\uDC8E Diamond: " + diamondCost + "  (Balance: " + formatBalance(userDiamond) + ")" : "");
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle("Payment Required")
@@ -314,11 +507,7 @@ public class CpInvitationActivity extends BaseActivity {
                     Toast.makeText(this, "Insufficient Coin balance!", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                // Deduct locally
-                sessionManager.getUser().setrCoin(userCoin - coinCost);
-                sessionManager.saveUser(sessionManager.getUser());
-                savePurchaseFlag();
-                handleInviteSent(targetUser);
+                processInviteCharge(targetUser, "coin", coinCost);
             });
         }
 
@@ -328,11 +517,7 @@ public class CpInvitationActivity extends BaseActivity {
                     Toast.makeText(this, "Insufficient Diamond balance!", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                // Deduct locally
-                sessionManager.getUser().setDiamond(userDiamond - diamondCost);
-                sessionManager.saveUser(sessionManager.getUser());
-                savePurchaseFlag();
-                handleInviteSent(targetUser);
+                processInviteCharge(targetUser, "diamond", diamondCost);
             });
         }
 
@@ -340,8 +525,8 @@ public class CpInvitationActivity extends BaseActivity {
     }
 
     /**
-     * Saves a purchase flag so the user doesn't pay again for the same slot
-     * (only relevant when payPerInvite is false).
+     * Saves the current relationship-cost signature so one-time payment remains valid
+     * until the admin changes the relationship binding settings again.
      */
     private void savePurchaseFlag() {
         SettingRoot.Setting setting = (sessionManager != null) ? sessionManager.getSetting() : null;
@@ -349,11 +534,31 @@ public class CpInvitationActivity extends BaseActivity {
             return; // payPerInvite means no persistent flag
         }
         boolean isCp = "cp".equalsIgnoreCase(relationType);
-        String purchaseKey = isCp ? "cp_purchased" : "friend_purchased_" + slotIndex;
-        getSharedPreferences("RelationshipPrefs", MODE_PRIVATE)
+        String paymentSignature = buildRelationshipCostSignature(setting, isCp);
+        getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE)
                 .edit()
-                .putBoolean(purchaseKey, true)
+                .putString(isCp ? KEY_CP_PAYMENT_SIGNATURE : KEY_FRIEND_PAYMENT_SIGNATURE, paymentSignature)
                 .apply();
+    }
+
+    private boolean hasPaidForCurrentRelationshipCost(@NonNull SettingRoot.Setting setting, boolean isCp) {
+        SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
+        String signatureKey = isCp ? KEY_CP_PAYMENT_SIGNATURE : KEY_FRIEND_PAYMENT_SIGNATURE;
+        String currentSignature = buildRelationshipCostSignature(setting, isCp);
+        String savedSignature = sp.getString(signatureKey, "");
+        return TextUtils.equals(currentSignature, savedSignature);
+    }
+
+    @NonNull
+    private String buildRelationshipCostSignature(@Nullable SettingRoot.Setting setting, boolean isCp) {
+        if (setting == null) {
+            return "";
+        }
+
+        int relationshipVersion = setting.getRelationshipCostVersion() > 0 ? setting.getRelationshipCostVersion() : 1;
+        int coinCost = isCp ? setting.getCpInviteCoin() : setting.getFriendInviteCoin();
+        int diamondCost = isCp ? setting.getCpInviteDiamond() : setting.getFriendInviteDiamond();
+        return (isCp ? "cp" : "friend") + "|v=" + relationshipVersion + "|coin=" + coinCost + "|diamond=" + diamondCost;
     }
 
     // --- RECYCLERVIEW ADAPTER ---
@@ -422,7 +627,7 @@ public class CpInvitationActivity extends BaseActivity {
                 } else {
                     itemBinding.btnAction.setText("Invite");
                     itemBinding.btnAction.setBackgroundResource(R.drawable.bg_invite_btn);
-                    itemBinding.btnAction.setOnClickListener(v -> checkAndProcessPayment(user));
+                    itemBinding.btnAction.setOnClickListener(v -> refreshInviteContextForAction(user));
                 }
             }
         }

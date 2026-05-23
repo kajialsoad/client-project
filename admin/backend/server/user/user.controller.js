@@ -1180,6 +1180,105 @@ exports.addLessRcoinDiamond = async (req, res) => {
   }
 };
 
+exports.relationshipInviteCharge = async (req, res) => {
+  try {
+    const { userId, relationType, paymentType, amount, slotIndex } = req.body;
+
+    if (!userId) {
+      return res.status(200).json({ status: false, message: "userId is required" });
+    }
+
+    const normalizedRelationType = String(relationType || "").trim().toLowerCase();
+    const normalizedPaymentType = String(paymentType || "").trim().toLowerCase();
+
+    if (!["cp", "friend"].includes(normalizedRelationType)) {
+      return res.status(200).json({ status: false, message: "relationType must be cp or friend" });
+    }
+
+    if (!["coin", "diamond"].includes(normalizedPaymentType)) {
+      return res.status(200).json({ status: false, message: "paymentType must be coin or diamond" });
+    }
+
+    const liveSetting = global.settingJSON || (typeof settingJSON !== "undefined" ? settingJSON : null);
+    if (!liveSetting) {
+      return res.status(200).json({ status: false, message: "Setting does not found." });
+    }
+
+    const expectedAmount =
+      normalizedRelationType === "cp"
+        ? normalizedPaymentType === "coin"
+          ? Number(liveSetting.cpInviteCoin || 0)
+          : Number(liveSetting.cpInviteDiamond || 0)
+        : normalizedPaymentType === "coin"
+        ? Number(liveSetting.friendInviteCoin || 0)
+        : Number(liveSetting.friendInviteDiamond || 0);
+
+    const requestedAmount = Number(amount);
+    if (Number.isFinite(requestedAmount) && requestedAmount >= 0 && requestedAmount !== expectedAmount) {
+      return res.status(200).json({
+        status: false,
+        message: "Invite cost has changed. Please refresh and try again.",
+        expectedAmount,
+      });
+    }
+
+    const user = await User.findById(userId).populate("level liveJoinSvga avatarFrame");
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User does not Exist!" });
+    }
+
+    if (expectedAmount <= 0) {
+      return res.status(200).json({
+        status: true,
+        message: "Invite is free",
+        user,
+        chargedAmount: 0,
+        paymentType: normalizedPaymentType,
+      });
+    }
+
+    const wallet = new Wallet({
+      userId: user._id,
+      type: 21,
+      isIncome: false,
+      date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+    });
+
+    if (normalizedPaymentType === "coin") {
+      const currentCoin = Number(user.rCoin || 0);
+      if (currentCoin < expectedAmount) {
+        return res.status(200).json({ status: false, message: "Insufficient Coin balance!" });
+      }
+
+      user.rCoin = currentCoin - expectedAmount;
+      wallet.rCoin = expectedAmount;
+    } else {
+      const currentDiamond = Number(user.diamond || 0);
+      if (currentDiamond < expectedAmount) {
+        return res.status(200).json({ status: false, message: "Insufficient Diamond balance!" });
+      }
+
+      user.diamond = currentDiamond - expectedAmount;
+      wallet.diamond = expectedAmount;
+    }
+
+    await Promise.all([user.save(), wallet.save()]);
+
+    return res.status(200).json({
+      status: true,
+      message: "Relationship invite charged successfully",
+      user,
+      chargedAmount: expectedAmount,
+      paymentType: normalizedPaymentType,
+      relationType: normalizedRelationType,
+      slotIndex: Number(slotIndex || 0),
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
 //check user plan is expired or not
 exports.checkPlan = async (req, res) => {
   try {

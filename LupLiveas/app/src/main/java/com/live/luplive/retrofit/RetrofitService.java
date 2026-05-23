@@ -93,6 +93,9 @@ public interface RetrofitService {
     @GET("/user/profile")
     Call<UserRoot> getUser(@Query("userId") String type);
 
+    @POST("/user/relationshipInviteCharge")
+    Call<UserRoot> chargeRelationshipInvite(@Body JsonObject jsonObject);
+
     @Multipart
     @POST("/user/update")
     Call<UserRoot> updateUser(@PartMap Map<String, RequestBody> partMap,

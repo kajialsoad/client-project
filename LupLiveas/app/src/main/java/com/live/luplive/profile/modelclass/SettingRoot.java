@@ -309,6 +309,9 @@ public class SettingRoot {
         @SerializedName("payPerInvite")
         private boolean payPerInvite;
 
+        @SerializedName("relationshipCostVersion")
+        private int relationshipCostVersion;
+
         public int getCpInviteCoin() {
             return cpInviteCoin;
         }
@@ -327,6 +330,10 @@ public class SettingRoot {
 
         public boolean isPayPerInvite() {
             return payPerInvite;
+        }
+
+        public int getRelationshipCostVersion() {
+            return relationshipCostVersion;
         }
     }
 

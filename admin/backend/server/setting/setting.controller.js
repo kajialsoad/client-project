@@ -33,6 +33,14 @@ exports.update = async (req, res) => {
     const setting = await Setting.findById(req.params.settingId);
     if (!setting) return res.status(200).json({ status: false, message: "Setting data does not Exist!" });
 
+    const previousRelationshipCosts = {
+      cpInviteCoin: setting.cpInviteCoin || 0,
+      cpInviteDiamond: setting.cpInviteDiamond || 0,
+      friendInviteCoin: setting.friendInviteCoin || 0,
+      friendInviteDiamond: setting.friendInviteDiamond || 0,
+      payPerInvite: !!setting.payPerInvite,
+    };
+
     if (req.body.rCoinForDiamond && req.body?.rCoinForDiamond !== "0") {
       //setting.rCoinForDiamond = Math.floor(req.body.rCoinForDiamond);
       setting.rCoinForDiamond = req.body.rCoinForDiamond;
@@ -86,6 +94,19 @@ exports.update = async (req, res) => {
       setting.payPerInvite = req.body.payPerInvite === true || req.body.payPerInvite === "true";
     }
 
+    const relationshipCostsChanged =
+      previousRelationshipCosts.cpInviteCoin !== setting.cpInviteCoin ||
+      previousRelationshipCosts.cpInviteDiamond !== setting.cpInviteDiamond ||
+      previousRelationshipCosts.friendInviteCoin !== setting.friendInviteCoin ||
+      previousRelationshipCosts.friendInviteDiamond !== setting.friendInviteDiamond ||
+      previousRelationshipCosts.payPerInvite !== setting.payPerInvite;
+
+    if (relationshipCostsChanged) {
+      setting.relationshipCostVersion = (setting.relationshipCostVersion || 1) + 1;
+    } else if (!setting.relationshipCostVersion) {
+      setting.relationshipCostVersion = 1;
+    }
+
     if (req.body.isLiveEnabled !== undefined) {
       setting.isLiveEnabled = req.body.isLiveEnabled === true || req.body.isLiveEnabled === "true";
     }
@@ -122,6 +143,7 @@ exports.handleSwitch = async (req, res) => {
       setting.isFake = !setting.isFake;
     } else if (req.query.type === "payPerInvite") {
       setting.payPerInvite = !setting.payPerInvite;
+      setting.relationshipCostVersion = (setting.relationshipCostVersion || 1) + 1;
     } else {
       setting.isAppActive = !setting.isAppActive;
     }

@@ -42,6 +42,9 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private static final String KEY_CP_LEVELS_CACHE = "cp_levels_cache";
     private static final String KEY_FRIEND_LEVELS_CACHE = "friend_levels_cache";
     private static final String KEY_FRIEND_SLOT_STORAGE_SIZE = "friend_slot_storage_size";
+    private static final String RELATIONSHIP_PREFS = "RelationshipPrefs";
+    private static final String KEY_CP_PURCHASED = "cp_purchased";
+    private static final String KEY_FRIEND_PURCHASED = "friend_purchased";
     private static final Gson GSON = new Gson();
 
     private ActivityCoupleFriendshipBinding binding;
@@ -85,6 +88,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         initGemViews();
         initListeners();
+        migrateLegacyPurchaseFlags();
         loadCachedRelationLevels();
         switchTab(true);
         fetchRelationLevels(false);
@@ -187,20 +191,18 @@ public class CoupleFriendshipActivity extends BaseActivity {
     }
 
     private void compactFriendSlots() {
-        SharedPreferences sp = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
         int maxFriendSlots = getAllowedFriendSlots();
         int previousStorageSize = sp.getInt(KEY_FRIEND_SLOT_STORAGE_SIZE, 0);
         List<String> names = new ArrayList<>();
         List<String> images = new ArrayList<>();
         List<String> frames = new ArrayList<>();
-        List<Boolean> purchased = new ArrayList<>();
 
         for (int i = 1; i <= Math.max(maxFriendSlots, previousStorageSize); i++) {
             if (sp.getBoolean("friend_active_" + i, false)) {
                 names.add(sp.getString("friend_partner_name_" + i, ""));
                 images.add(sp.getString("friend_partner_image_" + i, ""));
                 frames.add(sp.getString("friend_partner_frame_" + i, ""));
-                purchased.add(sp.getBoolean("friend_purchased_" + i, false));
             }
         }
 
@@ -220,9 +222,6 @@ public class CoupleFriendshipActivity extends BaseActivity {
             editor.putString("friend_partner_name_" + slot, names.get(i));
             editor.putString("friend_partner_image_" + slot, images.get(i));
             editor.putString("friend_partner_frame_" + slot, frames.get(i));
-            if (purchased.get(i)) {
-                editor.putBoolean("friend_purchased_" + slot, true);
-            }
         }
         editor.putInt(KEY_FRIEND_SLOT_STORAGE_SIZE, Math.max(maxFriendSlots, 0));
         editor.apply();
@@ -231,7 +230,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private void updateFriendSlots() {
         compactFriendSlots();
 
-        SharedPreferences sp = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
         int maxFriendSlots = getAllowedFriendSlots();
         int activeFriendsCount = 0;
         List<FriendSlotAdapter.FriendSlotItem> slotItems = new ArrayList<>();
@@ -310,12 +309,11 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 .setTitle("Unbind Friend")
                 .setMessage("Are you sure you want to unbind " + name + "?")
                 .setPositiveButton("Yes", (dialog, which) -> {
-                    SharedPreferences.Editor editor = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE).edit();
+                    SharedPreferences.Editor editor = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE).edit();
                     editor.remove("friend_active_" + slotIndex);
                     editor.remove("friend_partner_name_" + slotIndex);
                     editor.remove("friend_partner_image_" + slotIndex);
                     editor.remove("friend_partner_frame_" + slotIndex);
-                    editor.remove("friend_purchased_" + slotIndex);
                     editor.apply();
                     Toast.makeText(this, "Friend unbound", Toast.LENGTH_SHORT).show();
                     updateUi();
@@ -369,13 +367,12 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 .setTitle(isCp ? "Unbind CP" : "Unbind Friend")
                 .setMessage("Are you sure you want to unbind this relationship?")
                 .setPositiveButton("Yes", (dialog, which) -> {
-                    SharedPreferences.Editor editor = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE).edit();
+                    SharedPreferences.Editor editor = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE).edit();
                     if (isCp) {
                         editor.remove("cp_active");
                         editor.remove("cp_partner_name");
                         editor.remove("cp_partner_image");
                         editor.remove("cp_partner_frame");
-                        editor.remove("cp_purchased");
                     }
                     editor.apply();
                     Toast.makeText(this, "Relationship unbound", Toast.LENGTH_SHORT).show();
@@ -423,6 +420,22 @@ public class CoupleFriendshipActivity extends BaseActivity {
         binding.rvFriendSlots.setLayoutManager(new LinearLayoutManager(this));
         friendSlotAdapter = new FriendSlotAdapter((slotIndex, name) -> showUnbindDialogForSlot(slotIndex, name));
         binding.rvFriendSlots.setAdapter(friendSlotAdapter);
+    }
+
+    private void migrateLegacyPurchaseFlags() {
+        SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
+        if (sp.getBoolean(KEY_FRIEND_PURCHASED, false)) {
+            return;
+        }
+
+        int previousStorageSize = sp.getInt(KEY_FRIEND_SLOT_STORAGE_SIZE, 0);
+        int friendSlotsToCheck = Math.max(Math.max(previousStorageSize, getAllowedFriendSlots()), 10);
+        for (int i = 1; i <= friendSlotsToCheck; i++) {
+            if (sp.getBoolean("friend_purchased_" + i, false)) {
+                sp.edit().putBoolean(KEY_FRIEND_PURCHASED, true).apply();
+                return;
+            }
+        }
     }
 
     private void fetchRelationLevels(boolean silent) {
