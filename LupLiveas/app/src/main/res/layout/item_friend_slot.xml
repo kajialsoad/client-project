@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/_12sdp"
+    android:background="@drawable/bg_friend_card"
+    android:gravity="center"
+    android:minHeight="@dimen/_78sdp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/_18sdp"
+    android:paddingTop="@dimen/_12sdp"
+    android:paddingEnd="@dimen/_18sdp"
+    android:paddingBottom="@dimen/_12sdp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <com.live.luplive.utils.UserProfileImageView
+            android:id="@+id/avatarSelfView"
+            android:layout_width="@dimen/_46sdp"
+            android:layout_height="@dimen/_46sdp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvSelfName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="You"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/_8sdp" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/ivConnector"
+        android:layout_width="@dimen/_24sdp"
+        android:layout_height="@dimen/_24sdp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginHorizontal="@dimen/_10sdp"
+        android:src="@drawable/ic_heart_handshake" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <com.live.luplive.utils.UserProfileImageView
+            android:id="@+id/avatarView"
+            android:layout_width="@dimen/_46sdp"
+            android:layout_height="@dimen/_46sdp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="Friend"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/_8sdp" />
+    </LinearLayout>
+</LinearLayout>

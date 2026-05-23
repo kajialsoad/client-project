@@ -104,7 +104,7 @@ exports.getLevels = async (req, res) => {
 // POST: Create a new relation level
 exports.createLevel = async (req, res) => {
   try {
-    const { name, target, validity, type, image, coupleBox, friendIcon, gifts } = req.body;
+    const { name, target, validity, type, image, coupleBox, friendIcon, friendSlots, gifts } = req.body;
 
     if (!name || !target || !validity || !type) {
       return res.status(400).json({ status: false, message: "Required fields are missing." });
@@ -135,6 +135,7 @@ exports.createLevel = async (req, res) => {
       image: levelIconPath,
       coupleBox: coupleBoxPath,
       friendIcon: friendIconPath,
+      friendSlots: type === "friend" ? (parseInt(friendSlots, 10) || 9) : 9,
       gifts: processedGifts
     });
 
@@ -151,7 +152,7 @@ exports.createLevel = async (req, res) => {
 exports.updateLevel = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, target, validity, image, coupleBox, friendIcon, gifts } = req.body;
+    const { name, target, validity, image, coupleBox, friendIcon, friendSlots, gifts } = req.body;
 
     const level = await RelationLevel.findById(id);
     if (!level) {
@@ -197,6 +198,9 @@ exports.updateLevel = async (req, res) => {
     if (name) level.name = name;
     if (target) level.target = parseInt(target, 10);
     if (validity) level.validity = parseInt(validity, 10);
+    if (friendSlots !== undefined) {
+      level.friendSlots = parseInt(friendSlots, 10) || 9;
+    }
 
     // Process gifts comparison and updates
     if (gifts && Array.isArray(gifts)) {

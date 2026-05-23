@@ -9,6 +9,7 @@ const relationLevelSchema = new mongoose.Schema(
     image: { type: String, required: true },
     coupleBox: { type: String, default: null },
     friendIcon: { type: String, default: null },
+    friendSlots: { type: Number, default: 9 },
     gifts: [
       {
         type: { type: String, default: "" },

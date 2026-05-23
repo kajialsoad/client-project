@@ -20,6 +20,7 @@ import com.live.luplive.R;
 import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.databinding.ActivityCoupleFriendshipBinding;
 import com.live.luplive.profile.adapter.FriendPrivilegeAdapter;
+import com.live.luplive.profile.adapter.FriendSlotAdapter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private static final String RELATION_CACHE_PREF = "RelationLevelCache";
     private static final String KEY_CP_LEVELS_CACHE = "cp_levels_cache";
     private static final String KEY_FRIEND_LEVELS_CACHE = "friend_levels_cache";
+    private static final String KEY_FRIEND_SLOT_STORAGE_SIZE = "friend_slot_storage_size";
     private static final Gson GSON = new Gson();
 
     private ActivityCoupleFriendshipBinding binding;
@@ -53,6 +55,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private TextView[] friendGemNames;
     private FriendPrivilegeAdapter cpPrivilegeAdapter;
     private FriendPrivilegeAdapter friendPrivilegeAdapter;
+    private FriendSlotAdapter friendSlotAdapter;
 
     private List<RelationLevelRoot.RelationLevelItem> cpLevels = new ArrayList<>();
     private List<RelationLevelRoot.RelationLevelItem> friendLevels = new ArrayList<>();
@@ -185,12 +188,14 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
     private void compactFriendSlots() {
         SharedPreferences sp = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE);
+        int maxFriendSlots = getAllowedFriendSlots();
+        int previousStorageSize = sp.getInt(KEY_FRIEND_SLOT_STORAGE_SIZE, 0);
         List<String> names = new ArrayList<>();
         List<String> images = new ArrayList<>();
         List<String> frames = new ArrayList<>();
         List<Boolean> purchased = new ArrayList<>();
 
-        for (int i = 1; i <= 9; i++) {
+        for (int i = 1; i <= Math.max(maxFriendSlots, previousStorageSize); i++) {
             if (sp.getBoolean("friend_active_" + i, false)) {
                 names.add(sp.getString("friend_partner_name_" + i, ""));
                 images.add(sp.getString("friend_partner_image_" + i, ""));
@@ -200,7 +205,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         }
 
         SharedPreferences.Editor editor = sp.edit();
-        for (int i = 1; i <= 9; i++) {
+        for (int i = 1; i <= Math.max(maxFriendSlots, previousStorageSize); i++) {
             editor.remove("friend_active_" + i);
             editor.remove("friend_partner_name_" + i);
             editor.remove("friend_partner_image_" + i);
@@ -208,7 +213,8 @@ public class CoupleFriendshipActivity extends BaseActivity {
             editor.remove("friend_purchased_" + i);
         }
 
-        for (int i = 0; i < names.size(); i++) {
+        int allowedSavedSlots = Math.min(names.size(), Math.max(maxFriendSlots, 0));
+        for (int i = 0; i < allowedSavedSlots; i++) {
             int slot = i + 1;
             editor.putBoolean("friend_active_" + slot, true);
             editor.putString("friend_partner_name_" + slot, names.get(i));
@@ -218,6 +224,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 editor.putBoolean("friend_purchased_" + slot, true);
             }
         }
+        editor.putInt(KEY_FRIEND_SLOT_STORAGE_SIZE, Math.max(maxFriendSlots, 0));
         editor.apply();
     }
 
@@ -225,130 +232,77 @@ public class CoupleFriendshipActivity extends BaseActivity {
         compactFriendSlots();
 
         SharedPreferences sp = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE);
+        int maxFriendSlots = getAllowedFriendSlots();
         int activeFriendsCount = 0;
+        List<FriendSlotAdapter.FriendSlotItem> slotItems = new ArrayList<>();
+        String userName = getString(R.string.dummy_name);
+        String userImage = null;
+        String avatarFrame = null;
 
-        for (int i = 1; i <= 9; i++) {
+        if (sessionManager != null && sessionManager.getUser() != null) {
+            if (!TextUtils.isEmpty(sessionManager.getUser().getName())) {
+                userName = sessionManager.getUser().getName();
+            }
+            userImage = sessionManager.getUser().getImage();
+            avatarFrame = sessionManager.getUser().getAvatarFrameImage();
+        }
+
+        for (int i = 1; i <= maxFriendSlots; i++) {
             if (sp.getBoolean("friend_active_" + i, false)) {
                 activeFriendsCount++;
             }
         }
 
-        for (int i = 1; i <= 9; i++) {
-            final int slotIndex = i;
-            View slotFrame = getSlotFrameBinding(i);
-            View btnInvite = getInviteButtonBinding(i);
-            com.live.luplive.utils.UserProfileImageView avatar = getAvatarBinding(i);
-            androidx.appcompat.widget.AppCompatTextView tvName = getNameBinding(i);
-
-            if (slotFrame == null || btnInvite == null || avatar == null || tvName == null) continue;
-
-            if (activeFriendsCount == 0) {
-                // When there are 0 friends, center the "+" invite button at Slot 5 (exact center of the 3x3 grid)
-                if (i == 5) {
-                    slotFrame.setVisibility(View.VISIBLE);
-                    tvName.setVisibility(View.VISIBLE);
-
-                    btnInvite.setVisibility(View.VISIBLE);
-                    avatar.setVisibility(View.GONE);
-                    tvName.setText("Invite");
-                    
-                    btnInvite.setOnClickListener(v -> openInviteFlow("friend", 1));
-                } else {
-                    slotFrame.setVisibility(View.INVISIBLE);
-                    tvName.setVisibility(View.INVISIBLE);
-                }
-            } else {
-                if (i <= activeFriendsCount) {
-                    slotFrame.setVisibility(View.VISIBLE);
-                    tvName.setVisibility(View.VISIBLE);
-                    
-                    String name = sp.getString("friend_partner_name_" + i, "Friend");
-                    String image = sp.getString("friend_partner_image_" + i, "");
-                    String frame = sp.getString("friend_partner_frame_" + i, "");
-
-                    btnInvite.setVisibility(View.GONE);
-                    avatar.setVisibility(View.VISIBLE);
-                    avatar.setUserImage(image, frame);
-                    tvName.setText(name);
-                    
-                    avatar.setOnClickListener(v -> showUnbindDialogForSlot(slotIndex, name));
-                } else if (i == activeFriendsCount + 1) {
-                    slotFrame.setVisibility(View.VISIBLE);
-                    tvName.setVisibility(View.VISIBLE);
-
-                    btnInvite.setVisibility(View.VISIBLE);
-                    avatar.setVisibility(View.GONE);
-                    tvName.setText("Invite");
-                    
-                    btnInvite.setOnClickListener(v -> openInviteFlow("friend", slotIndex));
-                } else {
-                    slotFrame.setVisibility(View.INVISIBLE);
-                    tvName.setVisibility(View.INVISIBLE);
-                }
+        for (int i = 1; i <= activeFriendsCount; i++) {
+            if (sp.getBoolean("friend_active_" + i, false)) {
+                slotItems.add(new FriendSlotAdapter.FriendSlotItem(
+                        i,
+                        userName,
+                        userImage,
+                        avatarFrame,
+                        sp.getString("friend_partner_name_" + i, "Friend"),
+                        sp.getString("friend_partner_image_" + i, ""),
+                        sp.getString("friend_partner_frame_" + i, "")
+                ));
             }
         }
 
-        binding.tvFriendGoldTitle.setText("Friend " + activeFriendsCount + "/9");
+        friendSlotAdapter.submitList(slotItems);
+        binding.tvFriendAddHeader.setText("Friend " + activeFriendsCount + "/" + maxFriendSlots);
+        binding.tvFriendAddedHeader.setText("Friend " + activeFriendsCount + "/" + maxFriendSlots);
+        boolean canAddMoreFriends = activeFriendsCount < maxFriendSlots;
+        binding.layoutFriendAddSection.setVisibility(canAddMoreFriends ? View.VISIBLE : View.GONE);
+        if (canAddMoreFriends) {
+            final int nextSlotIndex = activeFriendsCount + 1;
+            binding.btnFriendAddInvite.setOnClickListener(v -> openInviteFlow("friend", nextSlotIndex));
+            binding.tvFriendAddInviteLabel.setOnClickListener(v -> openInviteFlow("friend", nextSlotIndex));
+        } else {
+            binding.btnFriendAddInvite.setOnClickListener(null);
+            binding.tvFriendAddInviteLabel.setOnClickListener(null);
+        }
+        boolean hasFriendRows = !slotItems.isEmpty();
+        binding.layoutFriendAddedSection.setVisibility(hasFriendRows ? View.VISIBLE : View.GONE);
+        binding.rvFriendSlots.setVisibility(hasFriendRows ? View.VISIBLE : View.GONE);
+        binding.tvFriendGoldTitle.setText("Friend " + activeFriendsCount + "/" + maxFriendSlots);
     }
 
-    private View getSlotFrameBinding(int i) {
-        switch (i) {
-            case 1: return binding.slotFrame1;
-            case 2: return binding.slotFrame2;
-            case 3: return binding.slotFrame3;
-            case 4: return binding.slotFrame4;
-            case 5: return binding.slotFrame5;
-            case 6: return binding.slotFrame6;
-            case 7: return binding.slotFrame7;
-            case 8: return binding.slotFrame8;
-            case 9: return binding.slotFrame9;
-            default: return null;
+    private int getAllowedFriendSlots() {
+        if (friendLevels == null || friendLevels.isEmpty()) {
+            return 0;
         }
-    }
 
-    private View getInviteButtonBinding(int i) {
-        switch (i) {
-            case 1: return binding.btnInvite1;
-            case 2: return binding.btnInvite2;
-            case 3: return binding.btnInvite3;
-            case 4: return binding.btnInvite4;
-            case 5: return binding.btnInvite5;
-            case 6: return binding.btnInvite6;
-            case 7: return binding.btnInvite7;
-            case 8: return binding.btnInvite8;
-            case 9: return binding.btnInvite9;
-            default: return null;
+        RelationLevelRoot.RelationLevelItem currentLevel;
+        if (selectedFriendIndex >= 0 && selectedFriendIndex < friendLevels.size()) {
+            currentLevel = friendLevels.get(selectedFriendIndex);
+        } else {
+            currentLevel = friendLevels.get(0);
         }
-    }
 
-    private com.live.luplive.utils.UserProfileImageView getAvatarBinding(int i) {
-        switch (i) {
-            case 1: return binding.avatar1;
-            case 2: return binding.avatar2;
-            case 3: return binding.avatar3;
-            case 4: return binding.avatar4;
-            case 5: return binding.avatar5;
-            case 6: return binding.avatar6;
-            case 7: return binding.avatar7;
-            case 8: return binding.avatar8;
-            case 9: return binding.avatar9;
-            default: return null;
+        int configuredSlots = currentLevel.getFriendSlots();
+        if (configuredSlots > 0) {
+            return configuredSlots;
         }
-    }
-
-    private androidx.appcompat.widget.AppCompatTextView getNameBinding(int i) {
-        switch (i) {
-            case 1: return binding.tvName1;
-            case 2: return binding.tvName2;
-            case 3: return binding.tvName3;
-            case 4: return binding.tvName4;
-            case 5: return binding.tvName5;
-            case 6: return binding.tvName6;
-            case 7: return binding.tvName7;
-            case 8: return binding.tvName8;
-            case 9: return binding.tvName9;
-            default: return null;
-        }
+        return friendLevels.size();
     }
 
     private void showUnbindDialogForSlot(int slotIndex, String name) {
@@ -465,6 +419,10 @@ public class CoupleFriendshipActivity extends BaseActivity {
         friendPrivilegeAdapter = new FriendPrivilegeAdapter(this);
         binding.rvFriendPrivileges.setLayoutManager(new LinearLayoutManager(this));
         binding.rvFriendPrivileges.setAdapter(friendPrivilegeAdapter);
+
+        binding.rvFriendSlots.setLayoutManager(new LinearLayoutManager(this));
+        friendSlotAdapter = new FriendSlotAdapter((slotIndex, name) -> showUnbindDialogForSlot(slotIndex, name));
+        binding.rvFriendSlots.setAdapter(friendSlotAdapter);
     }
 
     private void fetchRelationLevels(boolean silent) {
@@ -573,6 +531,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         friendLevelsSignature = newSignature;
         friendLevels = newLevels;
         bindFriendGemsAndSelection();
+        updateFriendSlots();
     }
 
     private void bindCpGems() {
@@ -643,6 +602,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
             binding.rvFriendPrivileges.setVisibility(View.GONE);
             RelationMediaRenderer.clear(binding.ivFriendIconPreview);
             binding.ivFriendIconPreview.setVisibility(View.GONE);
+            updateFriendSlots();
             return;
         }
 
@@ -743,6 +703,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         // Bind gifts to Friend privileges
         RelationLevelRoot.RelationLevelItem selectedLevel = friendLevels.get(index);
         renderFriendPerks(selectedLevel);
+        updateFriendSlots();
     }
 
     private void renderFriendPerks(RelationLevelRoot.RelationLevelItem level) {
@@ -853,6 +814,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         builder.append(valueOrEmpty(level.getImage())).append('|');
         builder.append(valueOrEmpty(level.getCoupleBox())).append('|');
         builder.append(valueOrEmpty(level.getFriendIcon())).append('|');
+        builder.append(level.getFriendSlots()).append('|');
 
         if (level.getGifts() != null) {
             for (RelationLevelRoot.GiftItem gift : level.getGifts()) {

@@ -219,6 +219,7 @@ const FriendTable = () => {
                     <th>Friend Icon</th>
                     <th>Level Name</th>
                     <th>Level Target</th>
+                    <th>Friend Slots</th>
                     <th>Gifts Count</th>
                     <th>Edit</th>
                     <th>Delete</th>
@@ -264,6 +265,7 @@ const FriendTable = () => {
                           </td>
                           <td>{item.name}</td>
                           <td>{item.target}</td>
+                          <td>{item.friendSlots || 0}</td>
                           <td>{item.gifts ? item.gifts.length : 0}</td>
                           <td>
                             {canEdit && (
@@ -296,7 +298,7 @@ const FriendTable = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan="9" align="center">
+                      <td colSpan="10" align="center">
                         Nothing to show!!
                       </td>
                     </tr>

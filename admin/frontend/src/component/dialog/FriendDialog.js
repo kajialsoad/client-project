@@ -18,6 +18,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [validity, setValidity] = useState("");
+  const [friendSlots, setFriendSlots] = useState("");
   const [imagePath, setImagePath] = useState(null);
   const [friendIconPath, setFriendIconPath] = useState(null);
 
@@ -36,6 +37,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
         setName(dialogData.name || "");
         setTarget(dialogData.target || "");
         setValidity(dialogData.validity || "");
+        setFriendSlots(dialogData.friendSlots || 9);
         setImagePath(dialogData.image || null);
         setFriendIconPath(dialogData.friendIcon || null);
         setGifts(dialogData.gifts ? JSON.parse(JSON.stringify(dialogData.gifts)) : []);
@@ -44,6 +46,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
         setName("");
         setTarget("");
         setValidity("");
+        setFriendSlots(9);
         setImagePath(null);
         setFriendIconPath(null);
         setGifts([]);
@@ -109,6 +112,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
     if (!name) tempErrors.name = "Level Name is Required!";
     if (!target) tempErrors.target = "Level Target is Required!";
     if (!validity) tempErrors.validity = "Level Validity is Required!";
+    if (!friendSlots) tempErrors.friendSlots = "Friend Slots is Required!";
     if (!imagePath) tempErrors.image = "Level Icon is Required!";
 
     if (Object.keys(tempErrors).length > 0) {
@@ -121,6 +125,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
       name,
       target: parseInt(target, 10),
       validity: parseInt(validity, 10),
+      friendSlots: parseInt(friendSlots, 10),
       image: imagePath,
       friendIcon: friendIconPath,
       gifts,
@@ -217,6 +222,18 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
                     onChange={(e) => setValidity(e.target.value)}
                   />
                   {errors.validity && <span className="text-red fs-6">{errors.validity}</span>}
+                </div>
+
+                <div className="col-md-6 form-group mb-3">
+                  <label className="mb-2 text-gray">Friend Slots</label>
+                  <input
+                    type="number"
+                    className="form-control bg-dark border-0 text-white"
+                    placeholder="e.g. 100"
+                    value={friendSlots}
+                    onChange={(e) => setFriendSlots(e.target.value)}
+                  />
+                  {errors.friendSlots && <span className="text-red fs-6">{errors.friendSlots}</span>}
                 </div>
               </div>
 

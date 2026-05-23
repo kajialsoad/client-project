@@ -895,20 +895,125 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_12sdp"
                         android:background="@drawable/bg_friend_card"
-                        android:gravity="center"
                         android:orientation="vertical"
                         android:padding="@dimen/_18sdp">
 
-                        <!-- Row 1 -->
                         <LinearLayout
+                            android:id="@+id/layoutFriendAddSection"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendAddHeader"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_gold_title"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:gravity="center"
+                                android:paddingStart="@dimen/_14sdp"
+                                android:paddingTop="3dp"
+                                android:paddingEnd="@dimen/_14sdp"
+                                android:paddingBottom="3dp"
+                                android:text="Friend 0/0"
+                                android:textColor="#6B3A00"
+                                android:textSize="@dimen/_9sdp" />
+
+                            <LinearLayout
+                                android:id="@+id/layoutFriendAddCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_6sdp"
+                                android:background="@drawable/bg_friend_card"
+                                android:gravity="center"
+                                android:minHeight="@dimen/_132sdp"
+                                android:orientation="vertical"
+                                android:padding="@dimen/_18sdp">
+
+                                <FrameLayout
+                                    android:id="@+id/btnFriendAddInvite"
+                                    android:layout_width="@dimen/_60sdp"
+                                    android:layout_height="@dimen/_60sdp"
+                                    android:background="@drawable/bg_circle_light">
+
+                                    <androidx.appcompat.widget.AppCompatImageView
+                                        android:layout_width="@dimen/_22sdp"
+                                        android:layout_height="@dimen/_22sdp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_add" />
+                                </FrameLayout>
+
+                                <androidx.appcompat.widget.AppCompatTextView
+                                    android:id="@+id/tvFriendAddInviteLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/_8sdp"
+                                    android:background="@drawable/bg_button_white_small"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:paddingStart="@dimen/_12sdp"
+                                    android:paddingTop="3dp"
+                                    android:paddingEnd="@dimen/_12sdp"
+                                    android:paddingBottom="3dp"
+                                    android:text="Invite"
+                                    android:textColor="#FF2B87"
+                                    android:textSize="@dimen/_8sdp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutFriendAddedSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_14sdp"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/tvFriendAddedHeader"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_gold_title"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:gravity="center"
+                                android:paddingStart="@dimen/_14sdp"
+                                android:paddingTop="3dp"
+                                android:paddingEnd="@dimen/_14sdp"
+                                android:paddingBottom="3dp"
+                                android:text="Friend 0/0"
+                                android:textColor="#6B3A00"
+                                android:textSize="@dimen/_9sdp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/_6sdp"
+                                android:background="@drawable/bg_friend_card"
+                                android:orientation="vertical"
+                                android:padding="@dimen/_18sdp">
+
+                                <androidx.recyclerview.widget.RecyclerView
+                                    android:id="@+id/rvFriendSlots"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:nestedScrollingEnabled="false"
+                                    android:overScrollMode="never" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Row 1 -->
+                        <LinearLayout
+                            android:id="@+id/layoutFriendSlotsRow1"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:visibility="gone"
                             android:orientation="horizontal"
                             android:gravity="center"
                             android:weightSum="3">
 
                             <!-- Slot 1 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot1"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -949,6 +1054,7 @@
 
                             <!-- Slot 2 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot2"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -989,6 +1095,7 @@
 
                             <!-- Slot 3 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot3"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -1030,15 +1137,18 @@
 
                         <!-- Row 2 -->
                         <LinearLayout
+                            android:id="@+id/layoutFriendSlotsRow2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_12sdp"
+                            android:visibility="gone"
                             android:orientation="horizontal"
                             android:gravity="center"
                             android:weightSum="3">
 
                             <!-- Slot 4 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot4"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -1079,6 +1189,7 @@
 
                             <!-- Slot 5 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot5"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -1119,6 +1230,7 @@
 
                             <!-- Slot 6 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot6"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -1160,15 +1272,18 @@
 
                         <!-- Row 3 -->
                         <LinearLayout
+                            android:id="@+id/layoutFriendSlotsRow3"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/_12sdp"
+                            android:visibility="gone"
                             android:orientation="horizontal"
                             android:gravity="center"
                             android:weightSum="3">
 
                             <!-- Slot 7 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot7"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -1209,6 +1324,7 @@
 
                             <!-- Slot 8 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot8"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -1249,6 +1365,7 @@
 
                             <!-- Slot 9 -->
                             <LinearLayout
+                                android:id="@+id/layoutFriendSlot9"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"

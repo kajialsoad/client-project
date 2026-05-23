@@ -65,6 +65,9 @@ public class RelationLevelRoot implements Serializable {
         @SerializedName("friendIcon")
         private String friendIcon;
 
+        @SerializedName("friendSlots")
+        private int friendSlots;
+
         @SerializedName("gifts")
         private List<GiftItem> gifts;
 
@@ -138,6 +141,14 @@ public class RelationLevelRoot implements Serializable {
 
         public void setFriendIcon(String friendIcon) {
             this.friendIcon = friendIcon;
+        }
+
+        public int getFriendSlots() {
+            return friendSlots;
+        }
+
+        public void setFriendSlots(int friendSlots) {
+            this.friendSlots = friendSlots;
         }
     }
 
