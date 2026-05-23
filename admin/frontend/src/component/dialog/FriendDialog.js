@@ -19,6 +19,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
   const [target, setTarget] = useState("");
   const [validity, setValidity] = useState("");
   const [imagePath, setImagePath] = useState(null);
+  const [friendIconPath, setFriendIconPath] = useState(null);
 
   // Gifts state: array of { type: "Frame" | "Medal" | "Anti Effect" | "Special Icon", image: string | null, validity: string }
   const [gifts, setGifts] = useState([]);
@@ -36,6 +37,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
         setTarget(dialogData.target || "");
         setValidity(dialogData.validity || "");
         setImagePath(dialogData.image || null);
+        setFriendIconPath(dialogData.friendIcon || null);
         setGifts(dialogData.gifts ? JSON.parse(JSON.stringify(dialogData.gifts)) : []);
       } else {
         setMongoId("");
@@ -43,6 +45,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
         setTarget("");
         setValidity("");
         setImagePath(null);
+        setFriendIconPath(null);
         setGifts([]);
       }
       setError({});
@@ -57,6 +60,17 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
       setImagePath(mediaPayload);
     } catch (error) {
       console.error("Failed to prepare level icon preview:", error);
+    }
+  };
+
+  const handleInputFriendIcon = async (e) => {
+    if (!e.target.files[0]) return;
+
+    try {
+      const mediaPayload = await createMediaPayload(e.target.files[0]);
+      setFriendIconPath(mediaPayload);
+    } catch (error) {
+      console.error("Failed to prepare friend icon preview:", error);
     }
   };
 
@@ -108,6 +122,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
       target: parseInt(target, 10),
       validity: parseInt(validity, 10),
       image: imagePath,
+      friendIcon: friendIconPath,
       gifts,
     };
 
@@ -205,30 +220,57 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
                 </div>
               </div>
 
-              <div className="form-group mb-4">
-                <label className="mb-2 text-gray">Level Icon</label>
-                <input
-                  type="file"
-                  className="form-control form-control-sm bg-dark border-0 text-white"
-                  accept={RELATION_MEDIA_ACCEPT}
-                  onChange={HandleInputImage}
-                />
-                {errors.image && <span className="text-red d-block mt-1">{errors.image}</span>}
-                {imagePath && (
-                  <RelationMediaPreview
-                    source={imagePath}
-                    alt="level icon preview"
-                    width={70}
-                    height={70}
-                    showControls
-                    style={{
-                      boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
-                      border: "2px solid #2d2b45",
-                      borderRadius: 10,
-                      marginTop: 10,
-                    }}
+              <div className="row">
+                <div className="col-md-6 form-group mb-4">
+                  <label className="mb-2 text-gray">Level Icon</label>
+                  <input
+                    type="file"
+                    className="form-control form-control-sm bg-dark border-0 text-white"
+                    accept={RELATION_MEDIA_ACCEPT}
+                    onChange={HandleInputImage}
                   />
-                )}
+                  {errors.image && <span className="text-red d-block mt-1">{errors.image}</span>}
+                  {imagePath && (
+                    <RelationMediaPreview
+                      source={imagePath}
+                      alt="level icon preview"
+                      width={70}
+                      height={70}
+                      showControls
+                      style={{
+                        boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
+                        border: "2px solid #2d2b45",
+                        borderRadius: 10,
+                        marginTop: 10,
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div className="col-md-6 form-group mb-4">
+                  <label className="mb-2 text-gray">Friend Icon</label>
+                  <input
+                    type="file"
+                    className="form-control form-control-sm bg-dark border-0 text-white"
+                    accept={RELATION_MEDIA_ACCEPT}
+                    onChange={handleInputFriendIcon}
+                  />
+                  {friendIconPath && (
+                    <RelationMediaPreview
+                      source={friendIconPath}
+                      alt="friend icon preview"
+                      width={70}
+                      height={70}
+                      showControls
+                      style={{
+                        boxShadow: "0 5px 15px 0 rgb(0 0 0 / 50%)",
+                        border: "2px solid #2d2b45",
+                        borderRadius: 10,
+                        marginTop: 10,
+                      }}
+                    />
+                  )}
+                </div>
               </div>
 
               {/* Gifts Section */}

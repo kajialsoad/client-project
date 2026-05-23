@@ -216,6 +216,7 @@ const FriendTable = () => {
                   <tr>
                     <th>No.</th>
                     <th>Level Icon</th>
+                    <th>Friend Icon</th>
                     <th>Level Name</th>
                     <th>Level Target</th>
                     <th>Gifts Count</th>
@@ -234,6 +235,22 @@ const FriendTable = () => {
                               source={item.image}
                               fallbackSrc={noImage}
                               alt="level icon"
+                              width={50}
+                              height={50}
+                              style={{
+                                boxShadow: "0 5px 15px 0 rgb(0 0 0 / 30%)",
+                                border: "2px solid #2d2b45",
+                                borderRadius: 10,
+                                display: "block",
+                                margin: "0 auto",
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <RelationMediaPreview
+                              source={item.friendIcon}
+                              fallbackSrc={noImage}
+                              alt="friend icon"
                               width={50}
                               height={50}
                               style={{
@@ -279,7 +296,7 @@ const FriendTable = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan="7" align="center">
+                      <td colSpan="9" align="center">
                         Nothing to show!!
                       </td>
                     </tr>

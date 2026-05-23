@@ -104,7 +104,7 @@ exports.getLevels = async (req, res) => {
 // POST: Create a new relation level
 exports.createLevel = async (req, res) => {
   try {
-    const { name, target, validity, type, image, coupleBox, gifts } = req.body;
+    const { name, target, validity, type, image, coupleBox, friendIcon, gifts } = req.body;
 
     if (!name || !target || !validity || !type) {
       return res.status(400).json({ status: false, message: "Required fields are missing." });
@@ -113,6 +113,7 @@ exports.createLevel = async (req, res) => {
     // Process base64 files
     const levelIconPath = saveRelationMedia(image, "levels");
     const coupleBoxPath = saveRelationMedia(coupleBox, "coupleBoxes");
+    const friendIconPath = saveRelationMedia(friendIcon, "friendIcons");
 
     let processedGifts = [];
     if (gifts && Array.isArray(gifts)) {
@@ -133,6 +134,7 @@ exports.createLevel = async (req, res) => {
       type,
       image: levelIconPath,
       coupleBox: coupleBoxPath,
+      friendIcon: friendIconPath,
       gifts: processedGifts
     });
 
@@ -149,7 +151,7 @@ exports.createLevel = async (req, res) => {
 exports.updateLevel = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, target, validity, image, coupleBox, gifts } = req.body;
+    const { name, target, validity, image, coupleBox, friendIcon, gifts } = req.body;
 
     const level = await RelationLevel.findById(id);
     if (!level) {
@@ -178,6 +180,18 @@ exports.updateLevel = async (req, res) => {
       level.coupleBox = null;
     } else if (coupleBox) {
       level.coupleBox = coupleBox;
+    }
+
+    // Clean up old friend icon if updated
+    const incomingFriendIconDataUrl = typeof friendIcon === "string" ? friendIcon : friendIcon?.dataUrl;
+    if (incomingFriendIconDataUrl && incomingFriendIconDataUrl.startsWith("data:")) {
+      deleteFile(level.friendIcon);
+      level.friendIcon = saveRelationMedia(friendIcon, "friendIcons");
+    } else if (friendIcon === null || friendIcon === "") {
+      deleteFile(level.friendIcon);
+      level.friendIcon = null;
+    } else if (friendIcon) {
+      level.friendIcon = friendIcon;
     }
 
     if (name) level.name = name;
@@ -246,6 +260,7 @@ exports.deleteLevel = async (req, res) => {
     // Delete static files
     deleteFile(level.image);
     deleteFile(level.coupleBox);
+    deleteFile(level.friendIcon);
     if (level.gifts && Array.isArray(level.gifts)) {
       level.gifts.forEach(gift => {
         if (gift.image) {

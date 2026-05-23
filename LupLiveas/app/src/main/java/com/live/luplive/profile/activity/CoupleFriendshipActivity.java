@@ -620,6 +620,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
             cpPrivilegeAdapter.submitList(new ArrayList<>());
             binding.layoutCpGiftsContainer.setVisibility(View.GONE);
             binding.rvCpPrivileges.setVisibility(View.GONE);
+            binding.layoutCpProgressSection.setVisibility(View.GONE);
             RelationMediaRenderer.clear(binding.ivCpLevelBadge);
             RelationMediaRenderer.clear(binding.ivCpCoupleBoxPreview);
             binding.ivCpCoupleBoxPreview.setVisibility(View.GONE);
@@ -640,6 +641,8 @@ public class CoupleFriendshipActivity extends BaseActivity {
             renderedFriendLevelSignature = "";
             friendPrivilegeAdapter.submitList(new ArrayList<>());
             binding.rvFriendPrivileges.setVisibility(View.GONE);
+            RelationMediaRenderer.clear(binding.ivFriendIconPreview);
+            binding.ivFriendIconPreview.setVisibility(View.GONE);
             return;
         }
 
@@ -679,6 +682,26 @@ public class CoupleFriendshipActivity extends BaseActivity {
         }
         renderedCpLevelSignature = levelSignature;
 
+        binding.layoutCpProgressSection.setVisibility(View.VISIBLE);
+        if (cpLevels != null && !cpLevels.isEmpty() && selectedCpIndex >= 0) {
+            float progressWeight = calculateTargetProgressPercent(selectedCpIndex + 1, level.getTarget());
+
+            android.widget.LinearLayout.LayoutParams params =
+                    (android.widget.LinearLayout.LayoutParams) binding.viewCpProgressFill.getLayoutParams();
+            params.weight = progressWeight;
+            binding.viewCpProgressFill.setLayoutParams(params);
+
+            binding.tvCpProgressLvLeft.setText(level.getName());
+            if (selectedCpIndex < cpLevels.size() - 1) {
+                binding.tvCpProgressLvRight.setText(cpLevels.get(selectedCpIndex + 1).getName());
+            } else {
+                binding.tvCpProgressLvRight.setText("Max");
+            }
+            binding.tvCpProgressCenter.setText((selectedCpIndex + 1) + "/" + level.getTarget());
+            binding.tvCpSelectedTarget.setText("Target: " + level.getTarget());
+            binding.tvCpSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
+        }
+
         RelationMediaRenderer.render(this, binding.ivCpLevelBadge, level.getImage(), R.drawable.ic_level1);
 
         if (!TextUtils.isEmpty(level.getCoupleBox())) {
@@ -693,7 +716,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         List<FriendPrivilegeAdapter.PrivilegeItem> privilegeItems = buildPrivilegeItems(level);
         cpPrivilegeAdapter.submitList(privilegeItems);
-        binding.layoutCpGiftsContainer.setVisibility(privilegeItems.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.layoutCpGiftsContainer.setVisibility(View.VISIBLE);
         binding.rvCpPrivileges.setVisibility(privilegeItems.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
@@ -731,9 +754,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         // Update Friendship Card Level progress bar and labels dynamically
         if (friendLevels != null && !friendLevels.isEmpty() && selectedFriendIndex >= 0) {
-            float progressWeight = ((float) (selectedFriendIndex + 1) / friendLevels.size()) * 100f;
-            if (progressWeight < 10) progressWeight = 10;
-            if (progressWeight > 100) progressWeight = 100;
+            float progressWeight = calculateTargetProgressPercent(selectedFriendIndex + 1, level.getTarget());
 
             android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) binding.viewFriendProgressFill.getLayoutParams();
             params.weight = progressWeight;
@@ -745,6 +766,17 @@ public class CoupleFriendshipActivity extends BaseActivity {
             } else {
                 binding.tvFriendProgressLvRight.setText("Max");
             }
+            binding.tvFriendProgressCenter.setText((selectedFriendIndex + 1) + "/" + level.getTarget());
+            binding.tvFriendSelectedTarget.setText("Target: " + level.getTarget());
+            binding.tvFriendSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
+        }
+
+        if (!TextUtils.isEmpty(level.getFriendIcon())) {
+            binding.ivFriendIconPreview.setVisibility(View.VISIBLE);
+            RelationMediaRenderer.render(this, binding.ivFriendIconPreview, level.getFriendIcon(), R.drawable.bg_media_transparent);
+        } else {
+            RelationMediaRenderer.clear(binding.ivFriendIconPreview);
+            binding.ivFriendIconPreview.setVisibility(View.GONE);
         }
 
         List<FriendPrivilegeAdapter.PrivilegeItem> privilegeItems = buildPrivilegeItems(level);
@@ -820,6 +852,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         builder.append(level.getValidity()).append('|');
         builder.append(valueOrEmpty(level.getImage())).append('|');
         builder.append(valueOrEmpty(level.getCoupleBox())).append('|');
+        builder.append(valueOrEmpty(level.getFriendIcon())).append('|');
 
         if (level.getGifts() != null) {
             for (RelationLevelRoot.GiftItem gift : level.getGifts()) {
@@ -831,6 +864,21 @@ public class CoupleFriendshipActivity extends BaseActivity {
         }
 
         return builder.toString();
+    }
+
+    private float calculateTargetProgressPercent(int currentValue, int targetValue) {
+        if (currentValue <= 0 || targetValue <= 0) {
+            return 0f;
+        }
+
+        float percent = ((float) currentValue / (float) targetValue) * 100f;
+        if (percent > 100f) {
+            percent = 100f;
+        }
+        if (percent > 0f && percent < 1f) {
+            percent = 1f;
+        }
+        return percent;
     }
 
     private String valueOrEmpty(String value) {

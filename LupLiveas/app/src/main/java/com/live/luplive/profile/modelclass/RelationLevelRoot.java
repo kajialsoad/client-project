@@ -62,6 +62,9 @@ public class RelationLevelRoot implements Serializable {
         @SerializedName("coupleBox")
         private String coupleBox;
 
+        @SerializedName("friendIcon")
+        private String friendIcon;
+
         @SerializedName("gifts")
         private List<GiftItem> gifts;
 
@@ -127,6 +130,14 @@ public class RelationLevelRoot implements Serializable {
 
         public void setGifts(List<GiftItem> gifts) {
             this.gifts = gifts;
+        }
+
+        public String getFriendIcon() {
+            return friendIcon;
+        }
+
+        public void setFriendIcon(String friendIcon) {
+            this.friendIcon = friendIcon;
         }
     }
 

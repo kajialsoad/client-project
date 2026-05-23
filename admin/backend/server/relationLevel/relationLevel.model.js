@@ -8,6 +8,7 @@ const relationLevelSchema = new mongoose.Schema(
     type: { type: String, required: true, enum: ["couple", "friend"] },
     image: { type: String, required: true },
     coupleBox: { type: String, default: null },
+    friendIcon: { type: String, default: null },
     gifts: [
       {
         type: { type: String, default: "" },
