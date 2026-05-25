@@ -26,12 +26,35 @@ import noImage from "../../assets/images/noImage.png";
 import SVGA from "svgaplayerweb";
 import AddSvgaDialogue from "../dialog/AddSvgaDialogue";
 
+const normalizeMediaPath = (value) => {
+  if (!value || typeof value !== "string") return "";
+  const normalizedValue = value.replace(/\\/g, "/");
+  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
+    return normalizedValue;
+  }
+  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
+};
+
+const getMediaExtension = (value) => {
+  const normalizedValue = normalizeMediaPath(value);
+  return normalizedValue.split(".").pop()?.toLowerCase() || "";
+};
+
+const getPreviewFallbackPath = (item) => {
+  const thumbnailExtension = getMediaExtension(item?.svgaImage);
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(thumbnailExtension)) {
+    return normalizeMediaPath(item?.svgaImage);
+  }
+  return noImage;
+};
+
 const GiftTable = (props) => {
   const { canCreate, canEdit, canDelete } = usePermission("admin/gift");
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [data, setData] = useState([]);
+  const [failedSvgaIndexes, setFailedSvgaIndexes] = useState({});
 
   const category = JSON.parse(sessionStorage.getItem("Category"));
 
@@ -53,14 +76,18 @@ const GiftTable = (props) => {
   }, [gift]);
 
   useEffect(() => {
-    data?.map((admissionSVGA, index) => {
-      if (admissionSVGA.image.split(".").pop() === "svga") {
+    setFailedSvgaIndexes({});
+    data?.forEach((admissionSVGA, index) => {
+      const previewPath = normalizeMediaPath(admissionSVGA.image);
+      if (previewPath && getMediaExtension(previewPath) === "svga") {
         const player = new SVGA.Player(`div[attr="${index}"]`);
         const parser = new SVGA.Parser();
 
-        parser.load(baseURL + admissionSVGA.image, (videoItem) => {
+        parser.load(previewPath, (videoItem) => {
           player.setVideoItem(videoItem);
           player.startAnimation();
+        }, () => {
+          setFailedSvgaIndexes((prev) => ({ ...prev, [index]: true }));
         });
       }
     });
@@ -220,10 +247,12 @@ const GiftTable = (props) => {
                         <div className="card-body p-1">
                           <div className="row px-3 py-4">
                             <div className="col-4 ps-4">
-                              {data.image.split(".").pop() !== "svga" ? (
+                              {getMediaExtension(data.image) !== "svga" || failedSvgaIndexes[index] ? (
                                 <img
                                   src={
-                                    data.image ? baseURL + data.image : noImage
+                                    getMediaExtension(data.image) === "svga"
+                                      ? getPreviewFallbackPath(data)
+                                      : normalizeMediaPath(data.image) || noImage
                                   }
                                   style={{
                                     width: "135px",

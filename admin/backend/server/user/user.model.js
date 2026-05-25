@@ -114,6 +114,11 @@ const userSchema = new mongoose.Schema(
       count: { type: Number, default: 0 },
       date: { type: String, default: null },
     },
+
+    relationshipPayments: {
+      cpSignature: { type: String, default: "" },
+      friendSignature: { type: String, default: "" },
+    },
   },
   {
     timestamps: true,

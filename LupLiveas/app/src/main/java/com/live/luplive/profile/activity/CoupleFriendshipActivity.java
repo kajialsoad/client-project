@@ -28,6 +28,7 @@ import java.util.Map;
 
 import android.widget.TextView;
 import com.live.luplive.profile.modelclass.RelationLevelRoot;
+import com.live.luplive.profile.modelclass.RelationshipRoot;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.utils.RelationMediaRenderer;
 import com.live.luplive.utils.Urls;
@@ -38,6 +39,7 @@ import retrofit2.Response;
 
 public class CoupleFriendshipActivity extends BaseActivity {
 
+    private static final boolean SHOW_RELATION_MEDIA = false;
     private static final String RELATION_CACHE_PREF = "RelationLevelCache";
     private static final String KEY_CP_LEVELS_CACHE = "cp_levels_cache";
     private static final String KEY_FRIEND_LEVELS_CACHE = "friend_levels_cache";
@@ -45,6 +47,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private static final String RELATIONSHIP_PREFS = "RelationshipPrefs";
     private static final String KEY_CP_PURCHASED = "cp_purchased";
     private static final String KEY_FRIEND_PURCHASED = "friend_purchased";
+    private static final String KEY_CP_PARTNER_ID = "cp_partner_id";
     private static final Gson GSON = new Gson();
 
     private ActivityCoupleFriendshipBinding binding;
@@ -71,11 +74,15 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private String friendLevelsSignature = "";
     private String renderedCpLevelSignature = "";
     private String renderedFriendLevelSignature = "";
+    private RelationshipRoot currentRelationshipSummary;
+    private Call<RelationshipRoot> relationshipSummaryCall;
+    private Call<RelationshipRoot> relationshipUnbindCall;
     private final Handler relationRefreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable relationRefreshRunnable = new Runnable() {
         @Override
         public void run() {
             fetchRelationLevels(true);
+            fetchRelationshipSummary(true);
             relationRefreshHandler.postDelayed(this, 5000);
         }
     };
@@ -86,12 +93,22 @@ public class CoupleFriendshipActivity extends BaseActivity {
         binding = DataBindingUtil.setContentView(this, R.layout.activity_couple_friendship);
         getWindow().setStatusBarColor(Color.parseColor("#7A0A45"));
 
+        if (!SHOW_RELATION_MEDIA) {
+            binding.layoutCpCoupleBoxContainer.setVisibility(View.GONE);
+            RelationMediaRenderer.clear(binding.ivCpCoupleBoxPreview);
+            binding.ivCpCoupleBoxPreview.setVisibility(View.GONE);
+            binding.tvCpCoupleBoxFallback.setVisibility(View.GONE);
+            RelationMediaRenderer.clear(binding.ivFriendIconPreview);
+            binding.ivFriendIconPreview.setVisibility(View.GONE);
+        }
+
         initGemViews();
         initListeners();
         migrateLegacyPurchaseFlags();
         loadCachedRelationLevels();
         switchTab(true);
         fetchRelationLevels(false);
+        fetchRelationshipSummary(false);
     }
 
     @Override
@@ -99,6 +116,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         super.onResume();
         updateUi();
         fetchRelationLevels(true);
+        fetchRelationshipSummary(true);
         relationRefreshHandler.removeCallbacks(relationRefreshRunnable);
         relationRefreshHandler.postDelayed(relationRefreshRunnable, 5000);
     }
@@ -107,6 +125,17 @@ public class CoupleFriendshipActivity extends BaseActivity {
     protected void onPause() {
         super.onPause();
         relationRefreshHandler.removeCallbacks(relationRefreshRunnable);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (relationshipSummaryCall != null) {
+            relationshipSummaryCall.cancel();
+        }
+        if (relationshipUnbindCall != null) {
+            relationshipUnbindCall.cancel();
+        }
+        super.onDestroy();
     }
 
     private void initListeners() {
@@ -125,6 +154,95 @@ public class CoupleFriendshipActivity extends BaseActivity {
                         + "4. Unlockable Perks: Higher levels give access to cinematic entry effects, custom frames, and medals.")
                 .setPositiveButton("Close", null)
                 .show();
+    }
+
+    private void fetchRelationshipSummary(boolean silent) {
+        if (sessionManager == null || sessionManager.getUser() == null || TextUtils.isEmpty(sessionManager.getUser().getId())) {
+            return;
+        }
+
+        if (relationshipSummaryCall != null) {
+            relationshipSummaryCall.cancel();
+        }
+
+        relationshipSummaryCall = RetrofitBuilder.create().getRelationshipSummary(sessionManager.getUser().getId());
+        relationshipSummaryCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    currentRelationshipSummary = response.body();
+                    syncCpSelectionToProgress();
+                    syncRelationshipSummaryToPrefs(response.body());
+                    updateUi();
+                    if (!cpLevels.isEmpty()) {
+                        bindCpGemsAndSelection();
+                    }
+                } else if (!silent) {
+                    Toast.makeText(CoupleFriendshipActivity.this, "Failed to load relationship data", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                if (!call.isCanceled() && !silent) {
+                    Toast.makeText(CoupleFriendshipActivity.this, "Failed to load relationship data", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void syncRelationshipSummaryToPrefs(RelationshipRoot summary) {
+        SharedPreferences.Editor editor = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE).edit();
+
+        editor.remove("cp_active");
+        editor.remove("cp_partner_name");
+        editor.remove("cp_partner_image");
+        editor.remove("cp_partner_frame");
+        editor.remove(KEY_CP_PARTNER_ID);
+
+        RelationshipRoot.BindingItem cpBinding = summary != null ? summary.getCpBinding() : null;
+        if (cpBinding != null && cpBinding.getPartnerUser() != null) {
+            editor.putBoolean("cp_active", true);
+            editor.putString("cp_partner_name", valueOrEmpty(cpBinding.getPartnerUser().getName()));
+            editor.putString("cp_partner_image", valueOrEmpty(cpBinding.getPartnerUser().getImage()));
+            editor.putString("cp_partner_frame", valueOrEmpty(cpBinding.getPartnerUser().getAvatarFrameImage()));
+            editor.putString(KEY_CP_PARTNER_ID, valueOrEmpty(cpBinding.getPartnerUser().getId()));
+        }
+
+        List<RelationshipRoot.BindingItem> friendBindings = summary != null ? summary.getFriendBindings() : new ArrayList<>();
+        int previousStorageSize = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE).getInt(KEY_FRIEND_SLOT_STORAGE_SIZE, 0);
+        int slotsToClear = Math.max(previousStorageSize, Math.max(friendBindings.size(), 10));
+        for (int i = 1; i <= slotsToClear; i++) {
+            editor.remove("friend_active_" + i);
+            editor.remove("friend_partner_id_" + i);
+            editor.remove("friend_partner_name_" + i);
+            editor.remove("friend_partner_image_" + i);
+            editor.remove("friend_partner_frame_" + i);
+        }
+
+        int slot = 1;
+        for (RelationshipRoot.BindingItem bindingItem : friendBindings) {
+            if (bindingItem == null || bindingItem.getPartnerUser() == null) {
+                continue;
+            }
+
+            editor.putBoolean("friend_active_" + slot, true);
+            editor.putString("friend_partner_id_" + slot, valueOrEmpty(bindingItem.getPartnerUser().getId()));
+            editor.putString("friend_partner_name_" + slot, valueOrEmpty(bindingItem.getPartnerUser().getName()));
+            editor.putString("friend_partner_image_" + slot, valueOrEmpty(bindingItem.getPartnerUser().getImage()));
+            editor.putString("friend_partner_frame_" + slot, valueOrEmpty(bindingItem.getPartnerUser().getAvatarFrameImage()));
+            slot++;
+        }
+
+        editor.putInt(KEY_FRIEND_SLOT_STORAGE_SIZE, Math.max(getAllowedFriendSlots(), slot - 1));
+        editor.apply();
+    }
+
+    private void syncCpSelectionToProgress() {
+        RelationshipRoot.CpProgress cpProgress = currentRelationshipSummary != null ? currentRelationshipSummary.getCpProgress() : null;
+        if (cpProgress != null && !TextUtils.isEmpty(cpProgress.getUnlockedLevelId())) {
+            selectedCpLevelId = cpProgress.getUnlockedLevelId();
+        }
     }
 
     private void updateUi() {
@@ -158,6 +276,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
             String cpPartnerName = sp.getString("cp_partner_name", "Partner");
             String cpPartnerImage = sp.getString("cp_partner_image", "");
             String cpPartnerFrame = sp.getString("cp_partner_frame", "");
+            RelationshipRoot.CpProgress cpProgress = currentRelationshipSummary != null ? currentRelationshipSummary.getCpProgress() : null;
 
             binding.avatarCpRight.setUserImage(cpPartnerImage, cpPartnerFrame);
             binding.avatarCpRightBottom.setUserImage(cpPartnerImage, cpPartnerFrame);
@@ -168,7 +287,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
             binding.avatarCpRightBottom.setVisibility(View.VISIBLE);
 
             binding.tvCpHeroName.setText(userName + " & " + cpPartnerName);
-            binding.tvCpStatus.setText("Intimacy: 120");
+            binding.tvCpStatus.setText("Intimacy: " + (cpProgress != null ? cpProgress.getTotalDiamond() : 0));
 
             binding.btnInviteCp.setText("Unbind");
             binding.btnInviteCp.setOnClickListener(v -> unbindRelationship(true));
@@ -194,12 +313,14 @@ public class CoupleFriendshipActivity extends BaseActivity {
         SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
         int maxFriendSlots = getAllowedFriendSlots();
         int previousStorageSize = sp.getInt(KEY_FRIEND_SLOT_STORAGE_SIZE, 0);
+        List<String> ids = new ArrayList<>();
         List<String> names = new ArrayList<>();
         List<String> images = new ArrayList<>();
         List<String> frames = new ArrayList<>();
 
         for (int i = 1; i <= Math.max(maxFriendSlots, previousStorageSize); i++) {
             if (sp.getBoolean("friend_active_" + i, false)) {
+                ids.add(sp.getString("friend_partner_id_" + i, ""));
                 names.add(sp.getString("friend_partner_name_" + i, ""));
                 images.add(sp.getString("friend_partner_image_" + i, ""));
                 frames.add(sp.getString("friend_partner_frame_" + i, ""));
@@ -209,6 +330,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         SharedPreferences.Editor editor = sp.edit();
         for (int i = 1; i <= Math.max(maxFriendSlots, previousStorageSize); i++) {
             editor.remove("friend_active_" + i);
+            editor.remove("friend_partner_id_" + i);
             editor.remove("friend_partner_name_" + i);
             editor.remove("friend_partner_image_" + i);
             editor.remove("friend_partner_frame_" + i);
@@ -219,6 +341,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         for (int i = 0; i < allowedSavedSlots; i++) {
             int slot = i + 1;
             editor.putBoolean("friend_active_" + slot, true);
+            editor.putString("friend_partner_id_" + slot, ids.get(i));
             editor.putString("friend_partner_name_" + slot, names.get(i));
             editor.putString("friend_partner_image_" + slot, images.get(i));
             editor.putString("friend_partner_frame_" + slot, frames.get(i));
@@ -309,14 +432,8 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 .setTitle("Unbind Friend")
                 .setMessage("Are you sure you want to unbind " + name + "?")
                 .setPositiveButton("Yes", (dialog, which) -> {
-                    SharedPreferences.Editor editor = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE).edit();
-                    editor.remove("friend_active_" + slotIndex);
-                    editor.remove("friend_partner_name_" + slotIndex);
-                    editor.remove("friend_partner_image_" + slotIndex);
-                    editor.remove("friend_partner_frame_" + slotIndex);
-                    editor.apply();
-                    Toast.makeText(this, "Friend unbound", Toast.LENGTH_SHORT).show();
-                    updateUi();
+                    SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
+                    performRelationshipUnbind("friend", sp.getString("friend_partner_id_" + slotIndex, ""));
                 })
                 .setNegativeButton("No", null)
                 .show();
@@ -367,19 +484,58 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 .setTitle(isCp ? "Unbind CP" : "Unbind Friend")
                 .setMessage("Are you sure you want to unbind this relationship?")
                 .setPositiveButton("Yes", (dialog, which) -> {
-                    SharedPreferences.Editor editor = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE).edit();
-                    if (isCp) {
-                        editor.remove("cp_active");
-                        editor.remove("cp_partner_name");
-                        editor.remove("cp_partner_image");
-                        editor.remove("cp_partner_frame");
-                    }
-                    editor.apply();
-                    Toast.makeText(this, "Relationship unbound", Toast.LENGTH_SHORT).show();
-                    updateUi();
+                    SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
+                    performRelationshipUnbind(isCp ? "cp" : "friend", isCp ? sp.getString(KEY_CP_PARTNER_ID, "") : "");
                 })
                 .setNegativeButton("No", null)
                 .show();
+    }
+
+    private void performRelationshipUnbind(String type, String partnerUserId) {
+        if (sessionManager == null || sessionManager.getUser() == null || TextUtils.isEmpty(sessionManager.getUser().getId())) {
+            Toast.makeText(this, R.string.user_data_is_not_available, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (relationshipUnbindCall != null) {
+            relationshipUnbindCall.cancel();
+        }
+
+        if (customDialogClass != null) {
+            customDialogClass.show();
+        }
+
+        relationshipUnbindCall = RetrofitBuilder.create().unbindRelationship(sessionManager.getUser().getId(), type, partnerUserId);
+        relationshipUnbindCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                if (customDialogClass != null && customDialogClass.isShowing()) {
+                    customDialogClass.dismiss();
+                }
+
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    syncRelationshipSummaryToPrefs(response.body());
+                    updateUi();
+                    Toast.makeText(CoupleFriendshipActivity.this, response.body().getMessage(), Toast.LENGTH_SHORT).show();
+                } else {
+                    String message = response.body() != null && !TextUtils.isEmpty(response.body().getMessage())
+                            ? response.body().getMessage()
+                            : "Failed to unbind relationship";
+                    Toast.makeText(CoupleFriendshipActivity.this, message, Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                if (customDialogClass != null && customDialogClass.isShowing()) {
+                    customDialogClass.dismiss();
+                }
+
+                if (!call.isCanceled()) {
+                    Toast.makeText(CoupleFriendshipActivity.this, "Failed to unbind relationship", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     private void initGemViews() {
@@ -532,6 +688,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         cpLevelsSignature = newSignature;
         cpLevels = newLevels;
+        syncCpSelectionToProgress();
         bindCpGemsAndSelection();
     }
 
@@ -649,7 +806,9 @@ public class CoupleFriendshipActivity extends BaseActivity {
     }
 
     private void renderCpPerks(RelationLevelRoot.RelationLevelItem level) {
-        String levelSignature = buildLevelSignature(level);
+        RelationshipRoot.CpProgress cpProgress = currentRelationshipSummary != null ? currentRelationshipSummary.getCpProgress() : null;
+        String levelSignature = buildLevelSignature(level)
+                + "|cp=" + (cpProgress != null ? cpProgress.getTotalDiamond() + ":" + cpProgress.getUnlockedLevelId() + ":" + cpProgress.getProgressCurrent() : "none");
         if (TextUtils.equals(renderedCpLevelSignature, levelSignature)) {
             return;
         }
@@ -657,27 +816,47 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         binding.layoutCpProgressSection.setVisibility(View.VISIBLE);
         if (cpLevels != null && !cpLevels.isEmpty() && selectedCpIndex >= 0) {
-            float progressWeight = calculateTargetProgressPercent(selectedCpIndex + 1, level.getTarget());
+            float progressWeight;
+            if (cpProgress != null) {
+                progressWeight = (float) cpProgress.getProgressPercent();
+            } else {
+                progressWeight = calculateTargetProgressPercent(selectedCpIndex + 1, level.getTarget());
+            }
 
             android.widget.LinearLayout.LayoutParams params =
                     (android.widget.LinearLayout.LayoutParams) binding.viewCpProgressFill.getLayoutParams();
             params.weight = progressWeight;
             binding.viewCpProgressFill.setLayoutParams(params);
 
-            binding.tvCpProgressLvLeft.setText(level.getName());
-            if (selectedCpIndex < cpLevels.size() - 1) {
-                binding.tvCpProgressLvRight.setText(cpLevels.get(selectedCpIndex + 1).getName());
+            if (cpProgress != null) {
+                String leftLabel = cpProgress.getCompletedLevelIndex() >= 0 && cpProgress.getCompletedLevelIndex() < cpLevels.size()
+                        ? cpLevels.get(cpProgress.getCompletedLevelIndex()).getName()
+                        : level.getName();
+                binding.tvCpProgressLvLeft.setText(leftLabel);
+                binding.tvCpProgressLvRight.setText(cpProgress.isMaxLevelReached() ? "Max" : valueOrEmpty(cpProgress.getUnlockedLevelName()));
+                int targetValue = cpProgress.isMaxLevelReached() ? Math.max(cpProgress.getCurrentLevelTarget(), cpProgress.getNextLevelTarget()) : cpProgress.getNextLevelTarget();
+                binding.tvCpProgressCenter.setText(cpProgress.getProgressCurrent() + "/" + targetValue);
+                binding.tvCpSelectedTarget.setText("Target: " + targetValue);
             } else {
-                binding.tvCpProgressLvRight.setText("Max");
+                binding.tvCpProgressLvLeft.setText(level.getName());
+                if (selectedCpIndex < cpLevels.size() - 1) {
+                    binding.tvCpProgressLvRight.setText(cpLevels.get(selectedCpIndex + 1).getName());
+                } else {
+                    binding.tvCpProgressLvRight.setText("Max");
+                }
+                binding.tvCpProgressCenter.setText((selectedCpIndex + 1) + "/" + level.getTarget());
+                binding.tvCpSelectedTarget.setText("Target: " + level.getTarget());
             }
-            binding.tvCpProgressCenter.setText((selectedCpIndex + 1) + "/" + level.getTarget());
-            binding.tvCpSelectedTarget.setText("Target: " + level.getTarget());
             binding.tvCpSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
         }
 
         RelationMediaRenderer.render(this, binding.ivCpLevelBadge, level.getImage(), R.drawable.ic_level1);
 
-        if (!TextUtils.isEmpty(level.getCoupleBox())) {
+        if (!SHOW_RELATION_MEDIA) {
+            RelationMediaRenderer.clear(binding.ivCpCoupleBoxPreview);
+            binding.ivCpCoupleBoxPreview.setVisibility(View.GONE);
+            binding.tvCpCoupleBoxFallback.setVisibility(View.GONE);
+        } else if (!TextUtils.isEmpty(level.getCoupleBox())) {
             binding.ivCpCoupleBoxPreview.setVisibility(View.VISIBLE);
             binding.tvCpCoupleBoxFallback.setVisibility(View.GONE);
             RelationMediaRenderer.render(this, binding.ivCpCoupleBoxPreview, level.getCoupleBox(), R.drawable.bg_cp_heart_card);
@@ -745,7 +924,10 @@ public class CoupleFriendshipActivity extends BaseActivity {
             binding.tvFriendSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
         }
 
-        if (!TextUtils.isEmpty(level.getFriendIcon())) {
+        if (!SHOW_RELATION_MEDIA) {
+            RelationMediaRenderer.clear(binding.ivFriendIconPreview);
+            binding.ivFriendIconPreview.setVisibility(View.GONE);
+        } else if (!TextUtils.isEmpty(level.getFriendIcon())) {
             binding.ivFriendIconPreview.setVisibility(View.VISIBLE);
             RelationMediaRenderer.render(this, binding.ivFriendIconPreview, level.getFriendIcon(), R.drawable.bg_media_transparent);
         } else {

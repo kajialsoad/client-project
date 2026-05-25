@@ -23,12 +23,48 @@ import noImage from "../assets/images/noImage.png";
 
 import SVGA from "svgaplayerweb";
 
+const normalizeMediaPath = (value) => {
+  if (!value || typeof value !== "string") return "";
+  const normalizedValue = value.replace(/\\/g, "/");
+  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
+    return normalizedValue;
+  }
+  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
+};
+
+const getMediaExtension = (value) =>
+  normalizeMediaPath(value).split(".").pop()?.toLowerCase() || "";
+
+const getPreviewFallbackPath = (item) => {
+  const thumbnailExtension = getMediaExtension(item?.svgaImage);
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(thumbnailExtension)) {
+    return normalizeMediaPath(item?.svgaImage);
+  }
+  return noImage;
+};
+
 const AllGift = (props) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [failedSvgaIndexes, setFailedSvgaIndexes] = React.useState({});
 
+  useEffect(() => {
+    setFailedSvgaIndexes({});
+    props?.data?.gift?.forEach((gift, index) => {
+      const mediaPath = normalizeMediaPath(gift?.image);
+      if (mediaPath && getMediaExtension(mediaPath) === "svga") {
+        const player = new SVGA.Player(`div[attr="all-gift-${index}"]`);
+        const parser = new SVGA.Parser();
 
-
+        parser.load(mediaPath, (videoItem) => {
+          player.setVideoItem(videoItem);
+          player.startAnimation();
+        }, () => {
+          setFailedSvgaIndexes((prev) => ({ ...prev, [index]: true }));
+        });
+      }
+    });
+  }, [props?.data?.gift]);
 
   const handleDelete = (giftId) => {
 
@@ -67,25 +103,27 @@ const AllGift = (props) => {
                   <div className="card-body p-1">
                     <div className="row px-3 py-4 ">
                       <div className="col-4 ps-4">
-                        {data?.type === 2 ? (
-                          <img
-                            src={
-                              data?.svgaImage
-                                ? baseURL + data?.svgaImage
-                                : noImage
-                            }
-                            width="70px"
-                            height="70px"
-                            alt="img"
+                        {getMediaExtension(data?.image) === "svga" && !failedSvgaIndexes[index] ? (
+                          <div
+                            attr={`all-gift-${index}`}
                             style={{
-                              objectFit: "cover",
+                              width: "70px",
+                              height: "70px",
                               borderRadius: "50%",
+                              overflow: "hidden",
+                              boxShadow: "0 5px 15px 0 rgb(105 103 103 / 00%)",
                             }}
                             className="mr-3"
-                          />
+                          ></div>
                         ) : (
                           <img
-                            src={data?.image ? baseURL + data?.image : noImage}
+                            src={
+                              getMediaExtension(data?.image) === "svga"
+                                ? getPreviewFallbackPath(data)
+                                : normalizeMediaPath(data?.svgaImage) ||
+                                  normalizeMediaPath(data?.image) ||
+                                  noImage
+                            }
                             width="70px"
                             height="70px"
                             alt="img"

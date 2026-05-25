@@ -114,6 +114,7 @@
 
                         <!-- Heart Shape Box -->
                         <FrameLayout
+                            android:id="@+id/layoutCpCoupleBoxContainer"
                             android:layout_width="@dimen/_210sdp"
                             android:layout_height="@dimen/_170sdp"
                             android:layout_gravity="center"

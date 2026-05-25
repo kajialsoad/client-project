@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.live.luplive.BuildConfig;
@@ -90,31 +91,32 @@ public class EmojiGridAdapter extends RecyclerView.Adapter<EmojiGridAdapter.Emoj
             if (gift == null) return;
 
             binding.tvCoin.setText(RayziUtils.formatCoin(gift.getCoin()));
+            Glide.with(context).clear(binding.imgEmoji);
+            binding.imgEmoji.setImageResource(R.drawable.emoji_heart);
 
             try {
-                String imageUrl = (gift.getType() == 2) ? gift.getSvgaImage() : gift.getImage();
-                if (!TextUtils.isEmpty(imageUrl)) {
-                    String url = BuildConfig.BASE_URL + imageUrl;
+                String primaryUrl = buildAbsoluteUrl(resolvePrimaryPreviewPath(gift));
+                String fallbackUrl = buildAbsoluteUrl(resolveFallbackPreviewPath(gift));
 
-                    Glide.with(context)
-                            .load(url)
+                if (!TextUtils.isEmpty(primaryUrl)) {
+                    RequestBuilder<Drawable> requestBuilder = Glide.with(context)
+                            .load(primaryUrl)
                             .placeholder(R.drawable.loadergif)
-                            .listener(new RequestListener<Drawable>() {
-                                @Override
-                                public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
-                                    Log.d(TAG, "❌ Load failed: " + url, e);
-                                    return false;
-                                }
+                            .error(R.drawable.emoji_heart)
+                            .listener(createImageLoadListener(primaryUrl));
 
-                                @Override
-                                public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
-                                    Log.d(TAG, "✅ Loaded from: " + dataSource.name());
-                                    return false;
-                                }
-                            })
-                            .into(binding.imgEmoji);
+                    if (!TextUtils.isEmpty(fallbackUrl) && !TextUtils.equals(primaryUrl, fallbackUrl)) {
+                        requestBuilder = requestBuilder.error(
+                                Glide.with(context)
+                                        .load(fallbackUrl)
+                                        .placeholder(R.drawable.loadergif)
+                                        .error(R.drawable.emoji_heart)
+                                        .listener(createImageLoadListener(fallbackUrl))
+                        );
+                    }
+
+                    requestBuilder.into(binding.imgEmoji);
                 }
-
             } catch (Exception e) {
                 Log.e(TAG, "Glide image load failed", e);
             }
@@ -126,6 +128,55 @@ public class EmojiGridAdapter extends RecyclerView.Adapter<EmojiGridAdapter.Emoj
                     Log.w(TAG, "onEmojiSelectLister is null. Emoji not handled.");
                 }
             });
+        }
+
+        private RequestListener<Drawable> createImageLoadListener(String url) {
+            return new RequestListener<Drawable>() {
+                @Override
+                public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
+                    Log.d(TAG, "❌ Load failed: " + url, e);
+                    return false;
+                }
+
+                @Override
+                public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
+                    Log.d(TAG, "✅ Loaded from: " + dataSource.name() + " -> " + url);
+                    return false;
+                }
+            };
+        }
+
+        private String resolvePrimaryPreviewPath(GiftRoot.GiftItem gift) {
+            if (isRenderableImagePath(gift.getImage())) {
+                return gift.getImage();
+            }
+            if (!TextUtils.isEmpty(gift.getImage())) {
+                return gift.getImage();
+            }
+            return gift.getSvgaImage();
+        }
+
+        private String resolveFallbackPreviewPath(GiftRoot.GiftItem gift) {
+            return gift.getSvgaImage();
+        }
+
+        private boolean isRenderableImagePath(String path) {
+            if (TextUtils.isEmpty(path)) {
+                return false;
+            }
+            String lowerCasePath = path.toLowerCase();
+            return !lowerCasePath.endsWith(".svga");
+        }
+
+        private String buildAbsoluteUrl(String path) {
+            if (TextUtils.isEmpty(path)) {
+                return "";
+            }
+            path = path.replace("\\", "/");
+            if (path.startsWith("http://") || path.startsWith("https://")) {
+                return path;
+            }
+            return BuildConfig.BASE_URL + path;
         }
     }
 }

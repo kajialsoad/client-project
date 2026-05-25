@@ -121,6 +121,10 @@ public class GuestProfileRoot {
             return avatarFrameImage;
         }
 
+        public void setAvatarFrameImage(String avatarFrameImage) {
+            this.avatarFrameImage = avatarFrameImage;
+        }
+
         public boolean isFake() {
             return isFake;
         }
@@ -129,6 +133,10 @@ public class GuestProfileRoot {
         }
         public String getUniqueId() {
             return uniqueId;
+        }
+
+        public void setUniqueId(String uniqueId) {
+            this.uniqueId = uniqueId;
         }
 
         public boolean isVIP() {

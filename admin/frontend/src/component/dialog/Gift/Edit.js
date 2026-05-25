@@ -30,6 +30,18 @@ import SVGA from "svgaplayerweb";
 import { Cropper } from "react-advanced-cropper";
 import html2canvas from "html2canvas";
 
+const normalizeMediaPath = (value) => {
+  if (!value || typeof value !== "string") return "";
+  const normalizedValue = value.replace(/\\/g, "/");
+  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
+    return normalizedValue;
+  }
+  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
+};
+
+const isSvgaMedia = (value) =>
+  normalizeMediaPath(value).split(".").pop()?.toLowerCase() === "svga";
+
 const GiftDialog = (props) => {
   const dispatch = useDispatch();
 
@@ -71,10 +83,8 @@ const GiftDialog = (props) => {
       setMongoId(dialogData?._id);
       setCoin(dialogData?.coin);
       setCategory(dialogData?.category._id);
-      setImagePath(baseURL + dialogData?.image);
-      if (dialogData?.image?.split(".")?.pop() === "svga") {
-        setIsSvga(true);
-      }
+      setImagePath(normalizeMediaPath(dialogData?.image));
+      setIsSvga(isSvgaMedia(dialogData?.image));
     }
   }, [dialogData]);
 
@@ -85,7 +95,7 @@ const GiftDialog = (props) => {
       setCategory(
         GiftClick === null ? dialogData.category._id : dialogData.category
       );
-      setImagePath(baseURL + dialogData.image);
+      setImagePath(normalizeMediaPath(dialogData.image));
     }
   }, [dialogData, GiftClick]);
 
@@ -120,11 +130,7 @@ const GiftDialog = (props) => {
         });
       });
       reader.readAsDataURL(e.target.files[0]);
-      if (e.target.files[0]?.name?.split(".")?.pop() === "svga") {
-        setIsSvga(true);
-      } else {
-        setIsSvga(false);
-      }
+      setIsSvga(isSvgaMedia(e.target.files[0]?.name));
     }
   };
 
@@ -159,7 +165,9 @@ const GiftDialog = (props) => {
     if (isSvga) {
       if (mongoId) {
         formData.append("image", imageData);
-        formData.append("svgaImage", thumbnail);
+        if (thumbnail) {
+          formData.append("svgaImage", thumbnail, "svga-thumbnail.png");
+        }
       } else {
         formData.append("image", image);
       }
@@ -199,14 +207,20 @@ const GiftDialog = (props) => {
             setTimeout(() => {
               captureAndSendImage(player, mongoId);
             }, 100);
+          }, function () {
+            setIsSubmit(false);
+            setIsSvga(false);
           });
         } else {
-          parser.load(baseURL + dialogData?.image, function (videoItem) {
+          parser.load(normalizeMediaPath(dialogData?.image), function (videoItem) {
             player.setVideoItem(videoItem);
             player.startAnimation();
             setTimeout(() => {
               captureAndSendImage(player, mongoId);
             }, 100);
+          }, function () {
+            setIsSubmit(false);
+            setIsSvga(false);
           });
         }
       }

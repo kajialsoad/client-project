@@ -10,6 +10,7 @@ const Agency = require("./server/agency/agency.model");
 const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
+const RelationshipBinding = require("./server/relationship/relationshipBinding.model");
 
 const moment = require("moment");
 const mongoose = require("mongoose");
@@ -22,6 +23,76 @@ const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
 
 //private key
 const admin = require("./util/privateKey");
+
+const parseSocketArrayValue = (value) => {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item || "").trim()).filter(Boolean);
+  }
+
+  if (typeof value !== "string") {
+    return [];
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      return parsed.map((item) => String(item || "").trim()).filter(Boolean);
+    }
+  } catch (error) {}
+
+  return trimmed
+    .replace(/^\[/, "")
+    .replace(/\]$/, "")
+    .split(",")
+    .map((item) => item.replace(/^"+|"+$/g, "").trim())
+    .filter(Boolean);
+};
+
+const buildGiftNotificationText = (senderName, giftName, giftCount, receiverName) => {
+  const safeSender = senderName || "Someone";
+  const safeGiftName = giftName || "Gift";
+  const safeReceiver = receiverName || "someone";
+  const count = Number(giftCount || 0);
+
+  if (count > 1) {
+    return `${safeSender} sent x${count} ${safeGiftName} to ${safeReceiver}`;
+  }
+
+  return `${safeSender} sent ${safeGiftName} Gift to ${safeReceiver}`;
+};
+
+const updateCpGiftProgress = async (senderUserId, receiverUserId, diamondValue) => {
+  const progressDiamond = Number(diamondValue || 0);
+  if (!senderUserId || !receiverUserId || progressDiamond <= 0) {
+    return null;
+  }
+
+  const binding = await RelationshipBinding.findOne({
+    relationType: "cp",
+    status: "active",
+    $or: [
+      { inviterUserId: senderUserId, targetUserId: receiverUserId },
+      { inviterUserId: receiverUserId, targetUserId: senderUserId },
+    ],
+  });
+
+  if (!binding) {
+    return null;
+  }
+
+  binding.cpDiamondTotal = Number(binding.cpDiamondTotal || 0) + progressDiamond;
+  await binding.save();
+
+  return {
+    bindingId: String(binding._id),
+    totalDiamond: Number(binding.cpDiamondTotal || 0),
+  };
+};
 
 const pkGiftTopUserFunc = async (data) => {
   const pkGiftTopUser = await PkGiftHistory.aggregate([
@@ -151,32 +222,31 @@ io.on("connect", async (socket) => {
 
     if (filteredViewers?.length > 0) {
       for (const viewer of filteredViewers) {
-        if (viewer.fcmToken !== null && viewer.notification === true) {
-          const adminPromise = await admin;
+        const viewerFcmToken = typeof viewer.fcmToken === "string" ? viewer.fcmToken.trim() : "";
 
-          const payload = {
-            token: viewer.fcmToken,
-            notification: {
-              title: "Live Room Update 🎙️🔥",
-              body: `🎤🔥 The host has just entered the audio room! Get ready for an amazing session! 🚀🎶`,
-            },
-            data: {
-              data: JSON.stringify({
-                time: "Just Now",
-              }),
-              type: "HOST_ENTERED",
-            },
-          };
+        if (viewer.notification === true && viewerFcmToken) {
+          try {
+            const adminPromise = await admin;
 
-          adminPromise
-            .messaging()
-            .send(payload)
-            .then((response) => {
-              console.log(`✅ Successfully sent to ${viewer.fcmToken}:`, response);
-            })
-            .catch((error) => {
-              console.log(`❌ Error sending message to ${viewer.fcmToken}:`, error);
-            });
+            const payload = {
+              token: viewerFcmToken,
+              notification: {
+                title: "Live Room Update 🎙️🔥",
+                body: `🎤🔥 The host has just entered the audio room! Get ready for an amazing session! 🚀🎶`,
+              },
+              data: {
+                data: JSON.stringify({
+                  time: "Just Now",
+                }),
+                type: "HOST_ENTERED",
+              },
+            };
+
+            const response = await adminPromise.messaging().send(payload);
+            console.log(`✅ Successfully sent to ${viewerFcmToken}:`, response);
+          } catch (error) {
+            console.log(`❌ Error sending message to ${viewerFcmToken}:`, error);
+          }
         }
       }
     }
@@ -446,10 +516,10 @@ io.on("connect", async (socket) => {
   socket.on("normalUserGift", async (data) => {
     console.log("data in  =======================  normalUserGift: ================================  ", data);
 
-    const gift = JSON.parse(data.gift);
+    const gift = typeof data?.gift === "string" ? JSON.parse(data.gift) : data?.gift;
     console.log("gift ==================", gift);
 
-    let liveType = data?.liveType.toLowerCase();
+    let liveType = String(data?.liveType || "").toLowerCase();
 
     let liveUser;
     if (liveType === "audio") {
@@ -477,43 +547,50 @@ io.on("connect", async (socket) => {
 
     let giftCoin = Number(giftExist.coin);
     let giftCount = Number(data.giftCount);
-    let coin = giftCoin * giftCount;
+    let perReceiverCoin = giftCoin * giftCount;
 
-    if (coin > senderUser.diamond) {
-      io.in("globalRoom:" + data?.senderUserId).emit("gift", null, "Insufficient coin");
+    const receiverUsers = parseSocketArrayValue(data?.receiverUserId);
+    const receiverNames = parseSocketArrayValue(data?.receiverUserName);
+    const totalCoin = perReceiverCoin * receiverUsers.length;
+
+    if (!receiverUsers.length) {
+      io.in("globalRoom:" + data?.senderUserId).emit("gift", null, "ReceiverUser not found");
+      return;
     }
 
-    const receiverUsers = data?.receiverUserId
-      .replace(/\[|\]/g, "")
-      .split(",")
-      .map((userId) => userId.trim());
+    if (totalCoin > senderUser.diamond) {
+      io.in("globalRoom:" + data?.senderUserId).emit("gift", null, "Insufficient coin");
+      return;
+    }
 
     console.log("Receiver Users normalUserGift:   ", receiverUsers);
 
-    receiverUsers.forEach(async (receiverUserId) => {
+    for (let index = 0; index < receiverUsers.length; index++) {
+      let receiverUserId = receiverUsers[index];
+      const receiverDisplayName = receiverNames[index] || receiverNames[0] || "";
       receiverUserId = receiverUserId?.trim()?.replace("[", "")?.replace("]", "");
       console.log("receiverUserId:   ", receiverUserId);
 
       const receiverUser = await User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame");
       if (!receiverUser) {
         console.log("does not found receiverUser");
-        return;
+        continue;
       }
 
-      if (senderUser && receiverUser && coin <= senderUser.diamond) {
+      if (senderUser && receiverUser && perReceiverCoin <= senderUser.diamond) {
         console.log("gift receiverUser:  ==========================", receiverUser?.name);
 
         if (receiverUser.isHost) {
-          receiverUser.rCoin += coin;
-          receiverUser.currentCoin += coin;
+          receiverUser.rCoin += perReceiverCoin;
+          receiverUser.currentCoin += perReceiverCoin;
 
           const agencyId = receiverUser?.hostAgency;
           const agency = await Agency.findOne({ _id: agencyId });
 
           if (agency) {
-            agency.currentHostCoin += parseInt(coin);
+            agency.currentHostCoin += parseInt(perReceiverCoin);
 
-            const agencyCommissionAmount = (parseInt(coin) * settingJSON?.agencyCommission) / 100;
+            const agencyCommissionAmount = (parseInt(perReceiverCoin) * settingJSON?.agencyCommission) / 100;
             agency.currentCoin += agencyCommissionAmount;
             agency.rCoin += agencyCommissionAmount;
 
@@ -529,16 +606,16 @@ io.on("connect", async (socket) => {
             await Promise.all([agency?.save(), history?.save()]);
           }
         } else {
-          receiverUser.rCoin += coin;
+          receiverUser.rCoin += perReceiverCoin;
         }
 
         // Ensure room rCoin increases only if receiverUser matches liveUser
         if (liveUser && liveUser !== null && receiverUser._id.toString() === liveUser.liveUserId.toString()) {
-          liveUser.rCoin += coin;
+          liveUser.rCoin += perReceiverCoin;
         }
 
-        senderUser.diamond -= coin;
-        senderUser.spentCoin += coin;
+        senderUser.diamond -= perReceiverCoin;
+        senderUser.spentCoin += perReceiverCoin;
 
         try {
           await Promise.all([senderUser?.save(), receiverUser?.save(), liveUser?.save()]);
@@ -549,7 +626,18 @@ io.on("connect", async (socket) => {
         const totalReceivedCoins = liveUser?.rCoin || 0;
         console.log("totalReceivedCoins ==================", totalReceivedCoins);
 
-        io.in(data.liveStreamingId).emit("gift", data, senderUser, receiverUser, data?.senderUserName);
+        const cpProgress =
+          liveType === "audio" ? await updateCpGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin) : null;
+        const giftPayload = {
+          ...data,
+          receiverUserId,
+          receiverUserName: receiverDisplayName || receiverUser?.name || "",
+          coin: perReceiverCoin,
+          notificationText: buildGiftNotificationText(data?.userName || data?.senderUserName, giftExist?.name, giftCount, receiverDisplayName || receiverUser?.name),
+          cpProgress,
+        };
+
+        io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
         io.in(data.liveStreamingId).emit("totalRoomCoins", totalReceivedCoins);
 
         const pkLiveUser = await LiveUser.findOne({ liveUserId: receiverUser?._id, audio: false });
@@ -558,7 +646,7 @@ io.on("connect", async (socket) => {
         if (pkLiveUser && pkLiveUser.isPkMode) {
           const [pkGiftHistory, liveUser1, liveUser2] = await Promise.all([
             PkGiftHistory({
-              giftId: data.gift._id,
+              giftId: gift?._id,
               userId: data.senderUserId,
               liveStreamingId: data.liveStreamingId,
             }).save(),
@@ -575,14 +663,14 @@ io.on("connect", async (socket) => {
           // pkGiftTopUserFunc(data); // for top 3 user  new func
 
           if (liveUser1) {
-            liveUser1.pkConfig.localRank += coin;
-            liveUser1.pkConfig.host1Details.rCoin += coin;
-            liveUser1.rCoin += coin;
+            liveUser1.pkConfig.localRank += perReceiverCoin;
+            liveUser1.pkConfig.host1Details.rCoin += perReceiverCoin;
+            liveUser1.rCoin += perReceiverCoin;
           }
 
           if (liveUser2) {
-            liveUser2.pkConfig.remoteRank += coin;
-            liveUser2.pkConfig.host2Details.rCoin += coin;
+            liveUser2.pkConfig.remoteRank += perReceiverCoin;
+            liveUser2.pkConfig.host2Details.rCoin += perReceiverCoin;
           }
 
           await Promise.all([liveUser1?.save(), liveUser2?.save()]);
@@ -684,7 +772,7 @@ io.on("connect", async (socket) => {
           }
 
           if (liveUser2?.pkConfig?.host1LiveId) {
-            io.in(liveUser2.pkConfig.host1LiveId).emit("gift", data, senderUser, receiverUser, data?.senderUserName);
+            io.in(liveUser2.pkConfig.host1LiveId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
           }
 
           console.log("liveUser1.pkConfig.host1LiveId ==============", liveUser1?.pkConfig?.host1LiveId);
@@ -700,7 +788,7 @@ io.on("connect", async (socket) => {
         await FansRanking.create({
           userId: senderUser._id,
           otherUserId: receiverUser._id,
-          diamond: coin,
+          diamond: perReceiverCoin,
           type: 0,
           isIncome: false,
           date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
@@ -715,7 +803,7 @@ io.on("connect", async (socket) => {
         const historyData = [
           {
             userId: senderUser._id,
-            diamond: coin,
+            diamond: perReceiverCoin,
             type: 0,
             isIncome: false,
             otherUserId: receiverUser._id,
@@ -725,7 +813,7 @@ io.on("connect", async (socket) => {
           },
           {
             userId: receiverUser._id,
-            rCoin: coin,
+            rCoin: perReceiverCoin,
             type: 0,
             isIncome: true,
             otherUserId: senderUser._id,
@@ -742,7 +830,7 @@ io.on("connect", async (socket) => {
           const updatedLiveStreaming = await LiveStreamingHistory.findOneAndUpdate(
             { _id: data.liveStreamingId },
             {
-              $inc: { rCoin: coin, gifts: gift.count },
+              $inc: { rCoin: perReceiverCoin, gifts: giftCount },
               $set: { endTime: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }) },
             },
             { new: true }
@@ -757,7 +845,7 @@ io.on("connect", async (socket) => {
           console.error("Error updating LiveStreamingHistory:", error);
         }
       }
-    });
+    }
   });
 
   socket.on("addView", async (data) => {

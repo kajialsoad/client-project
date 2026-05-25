@@ -23,6 +23,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 import android.view.animation.Animation;
@@ -202,7 +203,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     private Queue<JSONObject> giftQueue = new LinkedList<>();
     private boolean isGiftDisplaying = false;
-    long timeStamp;
+    private String lastGiftEventSignature = "";
     
     com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
 
@@ -437,66 +438,58 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
 
         private void processNextGift() {
-            if (!giftQueue.isEmpty()) {
-                isGiftDisplaying = true;
-                JSONObject giftJson = giftQueue.poll(); // Get the next gift
-                try {
+            if (isGiftDisplaying) {
+                return;
+            }
+            if (giftQueue.isEmpty()) {
+                isGiftDisplaying = false;
+                return;
+            }
 
-                    long receivedTimeStamp = giftJson.getLong("timeStamp");
+            isGiftDisplaying = true;
+            JSONObject giftJson = giftQueue.poll();
+            try {
+                GiftRoot.GiftItem giftData = new Gson().fromJson(giftJson.get("gift").toString(), GiftRoot.GiftItem.class);
 
-                    if (timeStamp != receivedTimeStamp) {
-                        timeStamp = receivedTimeStamp;
+                if (giftData == null) {
+                    finishGiftDisplay();
+                    return;
+                }
 
-                        GiftRoot.GiftItem giftData = new Gson().fromJson(giftJson.get("gift").toString(), GiftRoot.GiftItem.class);
+                String giftEventSignature = giftJson.optString("timeStamp") + "|" + giftJson.optString("senderUserId")
+                        + "|" + giftJson.optString("receiverUserId") + "|" + giftData.getId() + "|" + giftData.getCount();
+                if (TextUtils.equals(lastGiftEventSignature, giftEventSignature)) {
+                    finishGiftDisplay();
+                    return;
+                }
+                lastGiftEventSignature = giftEventSignature;
 
-                        Log.d(TAG, "processNextGift: =================>>>>> " + giftData);
-                        if (giftData != null) {
-                            String finalGiftLink = null;
-                            List<GiftRoot.GiftItem> giftItemList = sessionManager.getGiftsList(giftData.getCategory());
-                            for (GiftRoot.GiftItem item : giftItemList) {
-                                if (giftData.getId().equals(item.getId())) {
-                                    finalGiftLink = BuildConfig.BASE_URL + item.getImage();
-                                    break;
-                                }
-                            }
-                            String name = giftJson.getString("userName");
-                            giftData.setName(name);
-                            String receiverName = giftJson.getString("receiverUserName");
-                            giftData.setReceiverUserName(Collections.singletonList(receiverName));
+                String finalGiftLink = resolveGiftAssetLink(giftData);
+                giftData.setName(giftJson.optString("userName"));
+                giftData.setReceiverUserName(Collections.singletonList(resolveReceiverName(giftJson)));
+                giftData.setMessage(giftJson.optString("notificationText"));
 
-                            if (giftData.getType() == 2) {
-                                if (finalGiftLink.contains(".webp")) {
-                                    handleImageGift(finalGiftLink, giftData);
-                                } else {
-                                    handleSVGAGift(finalGiftLink, giftJson, giftData);
-                                }
-                            } else {
-                                handleImageGift(finalGiftLink, giftData);
-                            }
+                if (giftData.getType() == 2 && !TextUtils.isEmpty(finalGiftLink) && !finalGiftLink.endsWith(".webp")) {
+                    handleSVGAGift(finalGiftLink, giftJson, giftData);
+                } else {
+                    handleImageGift(finalGiftLink, giftData);
+                }
 
-                            if (liveUser.getId().equals(sessionManager.getUser().getId())) {
-                                // This user is the host receiving the gift
-                                double currentCoins = Double.parseDouble(binding.tvRcoins.getText().toString());
-                                double newGiftCoins = giftData.getCoin() * giftData.getCount();
-                                double updatedCoins = currentCoins + newGiftCoins;
-                                binding.tvRcoins.setText(RayziUtils.formatCoin(updatedCoins));
-                                Log.d(TAG, "[RCoin] Host Gift Received - Coins Added: =================>>>>> " + newGiftCoins + ", Updated Total: " + updatedCoins);
-
-                                Log.d(TAG, "Gift received by host: Added coins = =================>>>>> " + newGiftCoins + " => New total: " + updatedCoins);
-                            }
-                        }
+                if (liveUser.getId().equals(sessionManager.getUser().getId())) {
+                    double currentCoins;
+                    try {
+                        currentCoins = Double.parseDouble(binding.tvRcoins.getText().toString());
+                    } catch (NumberFormatException exception) {
+                        currentCoins = 0;
                     }
-                } catch (JSONException e) {
-                    e.printStackTrace();
+                    double newGiftCoins = giftData.getCoin() * giftData.getCount();
+                    double updatedCoins = currentCoins + newGiftCoins;
+                    binding.tvRcoins.setText(RayziUtils.formatCoin(updatedCoins));
+                    Log.d(TAG, "[RCoin] Host Gift Received - Coins Added: =================>>>>> " + newGiftCoins + ", Updated Total: " + updatedCoins);
                 }
-
-                isGiftDisplaying = false;
-                if (!giftQueue.isEmpty()) {
-                    processNextGift();
-                }
-
-            } else {
-                isGiftDisplaying = false;
+            } catch (JSONException e) {
+                e.printStackTrace();
+                finishGiftDisplay();
             }
         }
 
@@ -508,8 +501,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             new Handler().postDelayed(() -> {
                 giftReceiveAdapter.remove(giftData);
                 giftList.remove(giftData);
-                processNextGift(); // Start the next gift immediately
-            }, 3000); // Use the same duration as in your original code
+                finishGiftDisplay();
+            }, 3000);
         }
 
         private void handleSVGAGift(String giftLink, JSONObject jsonObject, GiftRoot.GiftItem giftData) {
@@ -528,7 +521,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     imageView.startAnimation();
 
                     binding.lytSvgagift.setVisibility(View.VISIBLE);
-                    binding.tvSvgaGiftUserName.setText(giftData.getName() + " Sent a gift to " + giftData.getReceiverUserName());
+                    binding.tvSvgaGiftUserName.setText(buildGiftDisplayText(jsonObject, giftData));
                     Glide.with(binding.imgSvgaGiftCount)
                             .load(RayziUtils.getImageFromNumber(giftData.getCount()))
                             .into(binding.imgSvgaGiftCount);
@@ -539,7 +532,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         binding.lytSvgagift.setVisibility(GONE);
                         imageView.clear();
                         imageView.setVisibility(GONE);
-                        processNextGift();
+                        finishGiftDisplay();
                     }, duration);
                 }
 
@@ -556,7 +549,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                 imageView.startAnimation();
 
                                 binding.lytSvgagift.setVisibility(View.VISIBLE);
-                                binding.tvSvgaGiftUserName.setText(giftData.getName() + " Sent a gift to " + giftData.getReceiverUserName());
+                                binding.tvSvgaGiftUserName.setText(buildGiftDisplayText(jsonObject, giftData));
                                 Glide.with(binding.imgSvgaGiftCount)
                                         .load(RayziUtils.getImageFromNumber(giftData.getCount()))
                                         .into(binding.imgSvgaGiftCount);
@@ -567,22 +560,78 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                     binding.lytSvgagift.setVisibility(GONE);
                                     imageView.clear();
                                     imageView.setVisibility(GONE);
-                                    processNextGift();
+                                    finishGiftDisplay();
                                 }, duration);
                             }
 
                             @Override
                             public void onError() {
                                 Log.e(TAG, "❌ SVGA failed to load from URL: " + giftLink);
-                                processNextGift();
+                                finishGiftDisplay();
                             }
                         }, null);
                     } catch (MalformedURLException e) {
                         e.printStackTrace();
-                        processNextGift();
+                        finishGiftDisplay();
                     }
                 }
             });
+        }
+
+        private void finishGiftDisplay() {
+            isGiftDisplaying = false;
+            processNextGift();
+        }
+
+        private String resolveReceiverName(JSONObject giftJson) {
+            String rawReceiverName = giftJson.optString("receiverUserName");
+            if (TextUtils.isEmpty(rawReceiverName)) {
+                return "";
+            }
+            if (rawReceiverName.startsWith("[")) {
+                try {
+                    JSONArray jsonArray = new JSONArray(rawReceiverName);
+                    List<String> names = new ArrayList<>();
+                    for (int i = 0; i < jsonArray.length(); i++) {
+                        names.add(jsonArray.optString(i));
+                    }
+                    return TextUtils.join(", ", names);
+                } catch (JSONException ignored) {
+                    return rawReceiverName.replace("[", "").replace("]", "");
+                }
+            }
+            return rawReceiverName;
+        }
+
+        private String buildGiftDisplayText(JSONObject giftJson, GiftRoot.GiftItem giftData) {
+            String notificationText = giftJson.optString("notificationText");
+            if (!TextUtils.isEmpty(notificationText)) {
+                return notificationText;
+            }
+
+            String senderName = giftJson.optString("userName", giftData.getName());
+            String receiverName = resolveReceiverName(giftJson);
+            if (giftData.getCount() > 1) {
+                return senderName + " sent x" + giftData.getCount() + " " + giftData.getName() + " to " + receiverName;
+            }
+            return senderName + " sent " + giftData.getName() + " Gift to " + receiverName;
+        }
+
+        private String resolveGiftAssetLink(GiftRoot.GiftItem giftData) {
+            List<GiftRoot.GiftItem> giftItemList = sessionManager.getGiftsList(giftData.getCategory());
+            for (GiftRoot.GiftItem item : giftItemList) {
+                if (giftData.getId().equals(item.getId())) {
+                    String relativePath = giftData.getType() == 2 && !TextUtils.isEmpty(item.getSvgaImage()) ? item.getSvgaImage() : item.getImage();
+                    if (!TextUtils.isEmpty(relativePath)) {
+                        return BuildConfig.BASE_URL + relativePath;
+                    }
+                }
+            }
+
+            if (giftData.getType() == 2 && !TextUtils.isEmpty(giftData.getSvgaImage())) {
+                return BuildConfig.BASE_URL + giftData.getSvgaImage();
+            }
+            return !TextUtils.isEmpty(giftData.getImage()) ? BuildConfig.BASE_URL + giftData.getImage() : "";
         }
 
 
@@ -2405,18 +2454,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         }
                         JSONObject jsonObject = new JSONObject();
                         jsonObject.put("senderUserId", sessionManager.getUser().getId());
-                        jsonObject.put("receiverUserId", Arrays.toString(selectedUsers.toArray()));
+                        jsonObject.put("receiverUserId", new JSONArray(selectedUsers).toString());
                         jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
                         jsonObject.put("hostId", liveUser.getLiveUserId());
                         jsonObject.put("userName", sessionManager.getUser().getName());
-                        jsonObject.put("receiverUserName", Arrays.toString(selectedUsersName.toArray()));
+                        jsonObject.put("receiverUserName", new JSONArray(selectedUsersName).toString());
                         jsonObject.put("coin", giftItem.getCoin() * giftItem.getCount());
                         jsonObject.put("gift", new Gson().toJson(giftItem));
                         jsonObject.put("giftCount", giftItem.getCount());
                         jsonObject.put("timeStamp", System.currentTimeMillis());
                         jsonObject.put("liveType", "audio");
                         int i = selectedUsers.size();
-                        double totalGiftCoin = giftItem.getCoin() * i;
+                        double totalGiftCoin = giftItem.getCoin() * giftItem.getCount() * i;
                         double totalDiamond = sessionManager.getUser().getDiamond();
 
                         Log.d(TAG, "receiverUserId: " + i);

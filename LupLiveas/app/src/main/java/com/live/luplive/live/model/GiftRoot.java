@@ -100,6 +100,10 @@ public class GiftRoot {
             return message;
         }
 
+        public void setMessage(String message) {
+            this.message = message;
+        }
+
         public String getCreatedAt() {
             return createdAt;
         }

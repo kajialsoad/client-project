@@ -126,6 +126,10 @@ route.use("/level", LevelRoute);
 const RelationLevelRoute = require("./server/relationLevel/relationLevel.route");
 route.use("/relationLevel", RelationLevelRoute);
 
+//relationship route
+const RelationshipRoute = require("./server/relationship/relationship.route");
+route.use("/relationship", RelationshipRoute);
+
 //complain route
 const ComplainRoute = require("./server/complain/complain.route");
 route.use("/complain", ComplainRoute);

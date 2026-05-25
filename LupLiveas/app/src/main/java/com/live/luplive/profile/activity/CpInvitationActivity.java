@@ -1,9 +1,9 @@
 package com.live.luplive.profile.activity;
 
-import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,36 +26,51 @@ import com.live.luplive.databinding.ItemCpInviteUserBinding;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.GuestUsersListRoot;
 import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.profile.modelclass.RelationshipRoot;
+import com.live.luplive.profile.modelclass.SettingRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-import com.live.luplive.profile.modelclass.SettingRoot;
-
 public class CpInvitationActivity extends BaseActivity {
 
-    private static final String RELATIONSHIP_PREFS = "RelationshipPrefs";
-    private static final String KEY_CP_PAYMENT_SIGNATURE = "cp_payment_signature";
-    private static final String KEY_FRIEND_PAYMENT_SIGNATURE = "friend_payment_signature";
+    private static final long REQUEST_REFRESH_INTERVAL_MS = 5000L;
 
     private ActivityCpInvitationBinding binding;
-    private String relationType = "cp"; // "cp" or "friend"
+    private String relationType = "cp";
     private int slotIndex = 1;
     private CpInviteAdapter recommendAdapter;
     private CpInviteAdapter receivedAdapter;
     private Call<GuestUsersListRoot> searchCall;
     private Call<SettingRoot> settingCall;
     private Call<UserRoot> userRefreshCall;
-    private Call<UserRoot> relationshipChargeCall;
-    private List<GuestProfileRoot.User> receivedList = new ArrayList<>();
-    private boolean isChargingInvite = false;
+    private Call<RelationshipRoot> sentRequestsCall;
+    private Call<RelationshipRoot> receivedRequestsCall;
+    private Call<RelationshipRoot> inviteActionCall;
+    private Call<RelationshipRoot> respondActionCall;
+    private final Handler requestRefreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable requestRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            refreshInviteContext(true, null);
+            requestRefreshHandler.postDelayed(this, REQUEST_REFRESH_INTERVAL_MS);
+        }
+    };
+
+    private final List<GuestProfileRoot.User> recommendUsers = new ArrayList<>();
+    private final List<RelationshipRoot.RequestItem> sentRequests = new ArrayList<>();
+    private final List<RelationshipRoot.RequestItem> receivedRequests = new ArrayList<>();
+    private String currentSearchKeyword = "";
+    private boolean isActionInProgress = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -84,23 +99,32 @@ public class CpInvitationActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         refreshInviteContext(true, null);
+        requestRefreshHandler.removeCallbacks(requestRefreshRunnable);
+        requestRefreshHandler.postDelayed(requestRefreshRunnable, REQUEST_REFRESH_INTERVAL_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        requestRefreshHandler.removeCallbacks(requestRefreshRunnable);
     }
 
     @Override
     protected void onDestroy() {
-        if (searchCall != null) {
-            searchCall.cancel();
-        }
-        if (settingCall != null) {
-            settingCall.cancel();
-        }
-        if (userRefreshCall != null) {
-            userRefreshCall.cancel();
-        }
-        if (relationshipChargeCall != null) {
-            relationshipChargeCall.cancel();
-        }
+        cancelCall(searchCall);
+        cancelCall(settingCall);
+        cancelCall(userRefreshCall);
+        cancelCall(sentRequestsCall);
+        cancelCall(receivedRequestsCall);
+        cancelCall(inviteActionCall);
+        cancelCall(respondActionCall);
         super.onDestroy();
+    }
+
+    private void cancelCall(@Nullable Call<?> call) {
+        if (call != null) {
+            call.cancel();
+        }
     }
 
     private void initUi() {
@@ -117,23 +141,7 @@ public class CpInvitationActivity extends BaseActivity {
             binding.tabRecommend.setBackgroundResource(R.drawable.bg_cp_active_tab);
             getWindow().setStatusBarColor(Color.parseColor("#7A0A45"));
         }
-
-        // Initialize Mock Received Invitations list
-        GuestProfileRoot.User mockUser1 = new GuestProfileRoot.User();
-        mockUser1.setName("Sheikh md khan");
-        mockUser1.setUsername("sheikh_khan");
-        mockUser1.setUserId("482910");
-        mockUser1.setImage(""); // fallback to default icon
-        
-        GuestProfileRoot.User mockUser2 = new GuestProfileRoot.User();
-        mockUser2.setName("Mia Malkova");
-        mockUser2.setUsername("mia_malkova");
-        mockUser2.setUserId("739281");
-        mockUser2.setImage("");
-
-        receivedList.add(mockUser1);
-        receivedList.add(mockUser2);
-        binding.tvBadgeCount.setText(String.valueOf(receivedList.size()));
+        binding.tvBadgeCount.setText("0");
     }
 
     private void setupLists() {
@@ -143,20 +151,13 @@ public class CpInvitationActivity extends BaseActivity {
 
         binding.rvReceived.setLayoutManager(new LinearLayoutManager(this));
         receivedAdapter = new CpInviteAdapter(true);
-        receivedAdapter.submitList(receivedList);
         binding.rvReceived.setAdapter(receivedAdapter);
     }
 
     private void setupListeners() {
         binding.btnBack.setOnClickListener(v -> finish());
-
-        // Tab recommending click
         binding.tabRecommend.setOnClickListener(v -> switchTab(true));
-
-        // Tab received click
         binding.tabReceived.setOnClickListener(v -> switchTab(false));
-
-        // Search trigger
         binding.btnSearch.setOnClickListener(v -> performSearch());
         binding.etSearchId.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -180,18 +181,20 @@ public class CpInvitationActivity extends BaseActivity {
             binding.tvTabReceivedText.setTextColor(!isRecommend ? Color.parseColor("#B01267") : Color.parseColor("#B3FFFFFF"));
         }
 
+        binding.rvRecommend.setVisibility(isRecommend ? View.VISIBLE : View.GONE);
+        binding.rvReceived.setVisibility(isRecommend ? View.GONE : View.VISIBLE);
+        updateEmptyState(isRecommend);
+    }
+
+    private void updateEmptyState(boolean isRecommend) {
         if (isRecommend) {
-            binding.rvRecommend.setVisibility(View.VISIBLE);
-            binding.rvReceived.setVisibility(View.GONE);
             if (recommendAdapter.getItemCount() == 0) {
                 binding.layoutEmptyState.setVisibility(View.VISIBLE);
-                binding.tvEmptyMessage.setText("No users found");
+                binding.tvEmptyMessage.setText(TextUtils.isEmpty(currentSearchKeyword) ? "No sent requests or users found" : "No users found");
             } else {
                 binding.layoutEmptyState.setVisibility(View.GONE);
             }
         } else {
-            binding.rvRecommend.setVisibility(View.GONE);
-            binding.rvReceived.setVisibility(View.VISIBLE);
             if (receivedAdapter.getItemCount() == 0) {
                 binding.layoutEmptyState.setVisibility(View.VISIBLE);
                 binding.tvEmptyMessage.setText("No pending invitations");
@@ -202,27 +205,23 @@ public class CpInvitationActivity extends BaseActivity {
     }
 
     private void performSearch() {
-        String keyword = binding.etSearchId.getText().toString().trim();
-        if (TextUtils.isEmpty(keyword)) {
-            Toast.makeText(this, "Please enter user ID to search", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        loadRecommendUsers(keyword);
+        currentSearchKeyword = binding.etSearchId.getText().toString().trim();
+        loadRecommendUsers(currentSearchKeyword);
+        switchTab(true);
     }
 
     private void loadRecommendUsers(String keyword) {
-        if (searchCall != null) {
-            searchCall.cancel();
-        }
+        currentSearchKeyword = keyword == null ? "" : keyword.trim();
+        cancelCall(searchCall);
 
         binding.progressBar.setVisibility(View.VISIBLE);
-        binding.layoutEmptyState.setVisibility(View.GONE);
-
-        String currentUserId = (sessionManager != null && sessionManager.getUser() != null) ? sessionManager.getUser().getId() : "";
+        if (binding.rvRecommend.getVisibility() == View.VISIBLE) {
+            binding.layoutEmptyState.setVisibility(View.GONE);
+        }
 
         JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("userId", currentUserId);
-        jsonObject.addProperty("value", keyword);
+        jsonObject.addProperty("userId", getCurrentUserId());
+        jsonObject.addProperty("value", currentSearchKeyword);
         jsonObject.addProperty("start", 0);
         jsonObject.addProperty("limit", Const.LIMIT);
 
@@ -231,45 +230,33 @@ public class CpInvitationActivity extends BaseActivity {
             @Override
             public void onResponse(Call<GuestUsersListRoot> call, Response<GuestUsersListRoot> response) {
                 binding.progressBar.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null) {
-                    GuestUsersListRoot result = response.body();
-                    List<GuestProfileRoot.User> users = result.getUser();
-                    if (result.isStatus() && users != null && !users.isEmpty()) {
-                        recommendAdapter.submitList(users);
-                        binding.layoutEmptyState.setVisibility(View.GONE);
-                    } else {
-                        recommendAdapter.submitList(new ArrayList<>());
-                        binding.layoutEmptyState.setVisibility(View.VISIBLE);
-                        binding.tvEmptyMessage.setText("No users found");
-                    }
-                } else {
-                    recommendAdapter.submitList(new ArrayList<>());
-                    binding.layoutEmptyState.setVisibility(View.VISIBLE);
-                    binding.tvEmptyMessage.setText("Search failed. Try again.");
+                recommendUsers.clear();
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus() && response.body().getUser() != null) {
+                    recommendUsers.addAll(response.body().getUser());
                 }
+                renderRecommendItems();
             }
 
             @Override
             public void onFailure(Call<GuestUsersListRoot> call, Throwable t) {
                 binding.progressBar.setVisibility(View.GONE);
                 if (!call.isCanceled()) {
-                    recommendAdapter.submitList(new ArrayList<>());
-                    binding.layoutEmptyState.setVisibility(View.VISIBLE);
-                    binding.tvEmptyMessage.setText("Connection failed");
+                    recommendUsers.clear();
+                    renderRecommendItems();
                 }
             }
         });
     }
 
     private void refreshInviteContext(boolean silent, @Nullable Runnable onComplete) {
-        fetchLatestSetting(silent, () -> fetchLatestUser(silent, onComplete));
+        fetchLatestSetting(silent, () -> fetchLatestUser(silent, () -> {
+            fetchSentRequests(silent);
+            fetchReceivedRequests(silent, onComplete);
+        }));
     }
 
     private void fetchLatestSetting(boolean silent, @Nullable Runnable onComplete) {
-        if (settingCall != null) {
-            settingCall.cancel();
-        }
-
+        cancelCall(settingCall);
         settingCall = RetrofitBuilder.create().getSettings();
         settingCall.enqueue(new Callback<>() {
             @Override
@@ -293,16 +280,13 @@ public class CpInvitationActivity extends BaseActivity {
     }
 
     private void fetchLatestUser(boolean silent, @Nullable Runnable onComplete) {
-        if (sessionManager == null || sessionManager.getUser() == null || TextUtils.isEmpty(sessionManager.getUser().getId())) {
+        if (TextUtils.isEmpty(getCurrentUserId())) {
             runIfPresent(onComplete);
             return;
         }
 
-        if (userRefreshCall != null) {
-            userRefreshCall.cancel();
-        }
-
-        userRefreshCall = RetrofitBuilder.create().getUser(sessionManager.getUser().getId());
+        cancelCall(userRefreshCall);
+        userRefreshCall = RetrofitBuilder.create().getUser(getCurrentUserId());
         userRefreshCall.enqueue(new Callback<>() {
             @Override
             public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
@@ -324,8 +308,163 @@ public class CpInvitationActivity extends BaseActivity {
         });
     }
 
+    private void fetchSentRequests(boolean silent) {
+        if (TextUtils.isEmpty(getCurrentUserId())) {
+            return;
+        }
+
+        cancelCall(sentRequestsCall);
+        sentRequestsCall = RetrofitBuilder.create().getRelationshipRequests(getCurrentUserId(), relationType, "sent");
+        sentRequestsCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                sentRequests.clear();
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    sentRequests.addAll(response.body().getRequests());
+                } else if (!silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to load sent requests", Toast.LENGTH_SHORT).show();
+                }
+                renderRecommendItems();
+            }
+
+            @Override
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                if (!call.isCanceled() && !silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to load sent requests", Toast.LENGTH_SHORT).show();
+                }
+                renderRecommendItems();
+            }
+        });
+    }
+
+    private void fetchReceivedRequests(boolean silent, @Nullable Runnable onComplete) {
+        if (TextUtils.isEmpty(getCurrentUserId())) {
+            runIfPresent(onComplete);
+            return;
+        }
+
+        cancelCall(receivedRequestsCall);
+        receivedRequestsCall = RetrofitBuilder.create().getRelationshipRequests(getCurrentUserId(), relationType, "inbox");
+        receivedRequestsCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                receivedRequests.clear();
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    for (RelationshipRoot.RequestItem requestItem : response.body().getRequests()) {
+                        if (requestItem != null && "pending".equalsIgnoreCase(requestItem.getStatus())) {
+                            receivedRequests.add(requestItem);
+                        }
+                    }
+                } else if (!silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to load received requests", Toast.LENGTH_SHORT).show();
+                }
+                renderReceivedItems();
+                runIfPresent(onComplete);
+            }
+
+            @Override
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                if (!call.isCanceled() && !silent) {
+                    Toast.makeText(CpInvitationActivity.this, "Failed to load received requests", Toast.LENGTH_SHORT).show();
+                }
+                renderReceivedItems();
+                runIfPresent(onComplete);
+            }
+        });
+    }
+
+    private void renderRecommendItems() {
+        List<InviteUiItem> items = new ArrayList<>();
+        Set<String> addedUserIds = new HashSet<>();
+
+        for (RelationshipRoot.RequestItem requestItem : sentRequests) {
+            if (requestItem == null || requestItem.getTargetUser() == null) {
+                continue;
+            }
+            if (!matchesSearch(requestItem.getTargetUser())) {
+                continue;
+            }
+
+            InviteUiItem item = new InviteUiItem();
+            item.user = toGuestUser(requestItem.getTargetUser());
+            item.request = requestItem;
+            item.isReceivedTab = false;
+            items.add(item);
+            addedUserIds.add(item.user.getId());
+        }
+
+        for (GuestProfileRoot.User user : recommendUsers) {
+            if (user == null || TextUtils.isEmpty(user.getId()) || addedUserIds.contains(user.getId())) {
+                continue;
+            }
+
+            InviteUiItem item = new InviteUiItem();
+            item.user = user;
+            item.request = findLatestSentRequestForUser(user.getId());
+            item.isReceivedTab = false;
+            items.add(item);
+        }
+
+        recommendAdapter.submitList(items);
+        updateEmptyState(binding.rvRecommend.getVisibility() == View.VISIBLE);
+    }
+
+    private void renderReceivedItems() {
+        List<InviteUiItem> items = new ArrayList<>();
+        for (RelationshipRoot.RequestItem requestItem : receivedRequests) {
+            if (requestItem == null || requestItem.getInviterUser() == null) {
+                continue;
+            }
+
+            InviteUiItem item = new InviteUiItem();
+            item.user = toGuestUser(requestItem.getInviterUser());
+            item.request = requestItem;
+            item.isReceivedTab = true;
+            items.add(item);
+        }
+
+        receivedAdapter.submitList(items);
+        binding.tvBadgeCount.setText(String.valueOf(items.size()));
+        updateEmptyState(binding.rvRecommend.getVisibility() == View.VISIBLE);
+    }
+
+    private boolean matchesSearch(RelationshipRoot.UserItem userItem) {
+        if (userItem == null || TextUtils.isEmpty(currentSearchKeyword)) {
+            return true;
+        }
+
+        String keyword = currentSearchKeyword.toLowerCase(Locale.US);
+        return valueOrEmpty(userItem.getName()).toLowerCase(Locale.US).contains(keyword)
+                || valueOrEmpty(userItem.getUniqueId()).toLowerCase(Locale.US).contains(keyword)
+                || valueOrEmpty(userItem.getUserId()).toLowerCase(Locale.US).contains(keyword)
+                || valueOrEmpty(userItem.getUsername()).toLowerCase(Locale.US).contains(keyword);
+    }
+
+    @Nullable
+    private RelationshipRoot.RequestItem findLatestSentRequestForUser(String targetUserId) {
+        for (RelationshipRoot.RequestItem requestItem : sentRequests) {
+            if (requestItem != null && requestItem.getTargetUser() != null
+                    && TextUtils.equals(targetUserId, requestItem.getTargetUser().getId())) {
+                return requestItem;
+            }
+        }
+        return null;
+    }
+
+    private GuestProfileRoot.User toGuestUser(@NonNull RelationshipRoot.UserItem userItem) {
+        GuestProfileRoot.User user = new GuestProfileRoot.User();
+        user.setId(userItem.getId());
+        user.setUserId(userItem.getUserId());
+        user.setName(userItem.getName());
+        user.setUsername(userItem.getUsername());
+        user.setUniqueId(userItem.getUniqueId());
+        user.setImage(userItem.getImage());
+        user.setAvatarFrameImage(userItem.getAvatarFrameImage());
+        return user;
+    }
+
     private void refreshInviteContextForAction(GuestProfileRoot.User targetUser) {
-        if (isChargingInvite) {
+        if (isActionInProgress) {
             return;
         }
 
@@ -335,63 +474,144 @@ public class CpInvitationActivity extends BaseActivity {
 
         refreshInviteContext(false, () -> {
             dismissLoadingDialog();
-            checkAndProcessPayment(targetUser);
+            choosePaymentTypeAndSendInvite(targetUser);
         });
     }
 
-    private void processInviteCharge(GuestProfileRoot.User targetUser, String paymentType, int expectedAmount) {
-        if (sessionManager == null || sessionManager.getUser() == null || TextUtils.isEmpty(sessionManager.getUser().getId())) {
+    private void choosePaymentTypeAndSendInvite(GuestProfileRoot.User targetUser) {
+        SettingRoot.Setting setting = sessionManager != null ? sessionManager.getSetting() : null;
+        if (setting == null) {
+            sendInviteRequest(targetUser, "diamond");
+            return;
+        }
+
+        boolean isCp = "cp".equalsIgnoreCase(relationType);
+        int coinCost = isCp ? setting.getCpInviteCoin() : setting.getFriendInviteCoin();
+        int diamondCost = isCp ? setting.getCpInviteDiamond() : setting.getFriendInviteDiamond();
+        double userCoin = sessionManager.getUser() != null ? sessionManager.getUser().getRCoin() : 0;
+        double userDiamond = sessionManager.getUser() != null ? sessionManager.getUser().getDiamond() : 0;
+
+        if (coinCost <= 0 && diamondCost <= 0) {
+            sendInviteRequest(targetUser, "diamond");
+            return;
+        }
+
+        String message = "Request accept হলে inviter-এর balance থেকে admin-defined cost deduct হবে.\n\n"
+                + (coinCost > 0 ? "\uD83D\uDCB0 Coin: " + coinCost + " (Current: " + formatBalance(userCoin) + ")\n" : "")
+                + (diamondCost > 0 ? "\uD83D\uDC8E Diamond: " + diamondCost + " (Current: " + formatBalance(userDiamond) + ")" : "");
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle("Select Payment Method")
+                .setMessage(message)
+                .setNegativeButton("Cancel", null);
+
+        if (coinCost > 0) {
+            builder.setPositiveButton("Use Coin", (dialog, which) -> sendInviteRequest(targetUser, "coin"));
+        }
+
+        if (diamondCost > 0) {
+            builder.setNeutralButton("Use Diamond", (dialog, which) -> sendInviteRequest(targetUser, "diamond"));
+        }
+
+        builder.show();
+    }
+
+    private void sendInviteRequest(GuestProfileRoot.User targetUser, String paymentType) {
+        if (TextUtils.isEmpty(getCurrentUserId()) || targetUser == null || TextUtils.isEmpty(targetUser.getId())) {
             Toast.makeText(this, "User data is not available", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (isChargingInvite) {
+        if (isActionInProgress) {
             return;
         }
 
-        isChargingInvite = true;
+        isActionInProgress = true;
         if (customDialogClass != null) {
             customDialogClass.show();
         }
 
         JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("userId", sessionManager.getUser().getId());
+        jsonObject.addProperty("userId", getCurrentUserId());
+        jsonObject.addProperty("targetUserId", targetUser.getId());
         jsonObject.addProperty("relationType", relationType);
         jsonObject.addProperty("paymentType", paymentType);
-        jsonObject.addProperty("amount", expectedAmount);
         jsonObject.addProperty("slotIndex", slotIndex);
 
-        if (relationshipChargeCall != null) {
-            relationshipChargeCall.cancel();
-        }
-
-        relationshipChargeCall = RetrofitBuilder.create().chargeRelationshipInvite(jsonObject);
-        relationshipChargeCall.enqueue(new Callback<>() {
+        cancelCall(inviteActionCall);
+        inviteActionCall = RetrofitBuilder.create().sendRelationshipInvite(jsonObject);
+        inviteActionCall.enqueue(new Callback<>() {
             @Override
-            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
-                isChargingInvite = false;
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                isActionInProgress = false;
                 dismissLoadingDialog();
 
                 if (response.isSuccessful() && response.body() != null) {
-                    UserRoot result = response.body();
-                    if (result.isStatus() && result.getUser() != null) {
-                        sessionManager.saveUser(result.getUser());
-                        savePurchaseFlag();
-                        handleInviteSent(targetUser);
-                    } else {
-                        Toast.makeText(CpInvitationActivity.this, getResponseMessage(result, "Payment failed"), Toast.LENGTH_SHORT).show();
+                    RelationshipRoot result = response.body();
+                    Toast.makeText(CpInvitationActivity.this, getResponseMessage(result, "Invite request update failed"), Toast.LENGTH_SHORT).show();
+                    if (result.isStatus()) {
+                        refreshInviteContext(true, null);
                     }
                 } else {
-                    Toast.makeText(CpInvitationActivity.this, "Payment failed. Try again.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(CpInvitationActivity.this, "Failed to send invite request", Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<UserRoot> call, Throwable t) {
-                isChargingInvite = false;
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                isActionInProgress = false;
                 dismissLoadingDialog();
                 if (!call.isCanceled()) {
-                    Toast.makeText(CpInvitationActivity.this, "Payment failed. Try again.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(CpInvitationActivity.this, "Failed to send invite request", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void respondToRequest(RelationshipRoot.RequestItem requestItem, String action) {
+        if (requestItem == null || TextUtils.isEmpty(requestItem.getId()) || TextUtils.isEmpty(getCurrentUserId())) {
+            return;
+        }
+
+        if (isActionInProgress) {
+            return;
+        }
+
+        isActionInProgress = true;
+        if (customDialogClass != null) {
+            customDialogClass.show();
+        }
+
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("userId", getCurrentUserId());
+        jsonObject.addProperty("requestId", requestItem.getId());
+        jsonObject.addProperty("action", action);
+
+        cancelCall(respondActionCall);
+        respondActionCall = RetrofitBuilder.create().respondRelationshipInvite(jsonObject);
+        respondActionCall.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                isActionInProgress = false;
+                dismissLoadingDialog();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    RelationshipRoot result = response.body();
+                    Toast.makeText(CpInvitationActivity.this, getResponseMessage(result, "Request update failed"), Toast.LENGTH_SHORT).show();
+                    if (result.isStatus()) {
+                        refreshInviteContext(true, null);
+                    }
+                } else {
+                    Toast.makeText(CpInvitationActivity.this, "Request update failed", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                isActionInProgress = false;
+                dismissLoadingDialog();
+                if (!call.isCanceled()) {
+                    Toast.makeText(CpInvitationActivity.this, "Request update failed", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -409,11 +629,19 @@ public class CpInvitationActivity extends BaseActivity {
         }
     }
 
-    private String getResponseMessage(@Nullable UserRoot result, String fallback) {
+    private String getCurrentUserId() {
+        return (sessionManager != null && sessionManager.getUser() != null) ? valueOrEmpty(sessionManager.getUser().getId()) : "";
+    }
+
+    private String getResponseMessage(@Nullable RelationshipRoot result, String fallback) {
         if (result != null && !TextUtils.isEmpty(result.getMessage())) {
             return result.getMessage();
         }
         return fallback;
+    }
+
+    private String valueOrEmpty(@Nullable String value) {
+        return value == null ? "" : value;
     }
 
     private String formatBalance(double balance) {
@@ -423,155 +651,29 @@ public class CpInvitationActivity extends BaseActivity {
         return String.format(Locale.US, "%.2f", balance);
     }
 
-    private void handleInviteSent(GuestProfileRoot.User targetUser) {
-        Toast.makeText(this, "Invitation sent to " + targetUser.getName() + " successfully!", Toast.LENGTH_SHORT).show();
-
-        // Interactive simulation for test execution
-        new AlertDialog.Builder(this)
-                .setTitle("Simulation Option")
-                .setMessage("For testing purposes, would you like " + targetUser.getName() + " to accept your invitation immediately?")
-                .setPositiveButton("Accept Immediately", (dialog, which) -> {
-                    bindRelationship(targetUser);
-                })
-                .setNegativeButton("Wait / Cancel", null)
-                .show();
-    }
-
-    private void bindRelationship(GuestProfileRoot.User partner) {
-        SharedPreferences.Editor editor = getSharedPreferences("RelationshipPrefs", MODE_PRIVATE).edit();
-        if ("friend".equalsIgnoreCase(relationType)) {
-            editor.putBoolean("friend_active_" + slotIndex, true);
-            editor.putString("friend_partner_name_" + slotIndex, partner.getName());
-            editor.putString("friend_partner_image_" + slotIndex, partner.getImage());
-            editor.putString("friend_partner_frame_" + slotIndex, partner.getAvatarFrameImage());
-        } else {
-            editor.putBoolean("cp_active", true);
-            editor.putString("cp_partner_name", partner.getName());
-            editor.putString("cp_partner_image", partner.getImage());
-            editor.putString("cp_partner_frame", partner.getAvatarFrameImage());
-        }
-        editor.apply();
-
-        Toast.makeText(this, "Relationship bound successfully!", Toast.LENGTH_SHORT).show();
-        finish();
-    }
-
-    /**
-     * Checks whether the user needs to pay for this invite slot.
-     * If payment is required, shows a dialog letting the user choose Coin or Diamond.
-     * Otherwise proceeds directly to handleInviteSent.
-     */
-    private void checkAndProcessPayment(GuestProfileRoot.User targetUser) {
-        SettingRoot.Setting setting = (sessionManager != null) ? sessionManager.getSetting() : null;
-        if (setting == null) {
-            // No settings loaded – skip payment
-            handleInviteSent(targetUser);
-            return;
-        }
-
-        boolean isCp = "cp".equalsIgnoreCase(relationType);
-        int coinCost = isCp ? setting.getCpInviteCoin() : setting.getFriendInviteCoin();
-        int diamondCost = isCp ? setting.getCpInviteDiamond() : setting.getFriendInviteDiamond();
-        boolean payPerInvite = setting.isPayPerInvite();
-
-        // If Pay Per Invite is disabled, a relationship type only charges once per admin-configured cost version.
-        if (!payPerInvite) {
-            if (hasPaidForCurrentRelationshipCost(setting, isCp)) {
-                handleInviteSent(targetUser);
-                return;
-            }
-        }
-
-        // If both costs are 0 – free invite
-        if (coinCost <= 0 && diamondCost <= 0) {
-            handleInviteSent(targetUser);
-            return;
-        }
-
-        // Show payment selection dialog
-        double userCoin = (sessionManager.getUser() != null) ? sessionManager.getUser().getRCoin() : 0;
-        double userDiamond = (sessionManager.getUser() != null) ? sessionManager.getUser().getDiamond() : 0;
-
-        String message = "Choose payment method to send invite:\n\n"
-                + (coinCost > 0 ? "\uD83D\uDCB0 Coin: " + coinCost + "  (Balance: " + formatBalance(userCoin) + ")\n" : "")
-                + (diamondCost > 0 ? "\uD83D\uDC8E Diamond: " + diamondCost + "  (Balance: " + formatBalance(userDiamond) + ")" : "");
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("Payment Required")
-                .setMessage(message)
-                .setNegativeButton("Cancel", null);
-
-        if (coinCost > 0) {
-            builder.setPositiveButton("Pay with Coin (" + coinCost + ")", (dialog, which) -> {
-                if (userCoin < coinCost) {
-                    Toast.makeText(this, "Insufficient Coin balance!", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                processInviteCharge(targetUser, "coin", coinCost);
-            });
-        }
-
-        if (diamondCost > 0) {
-            builder.setNeutralButton("Pay with Diamond (" + diamondCost + ")", (dialog, which) -> {
-                if (userDiamond < diamondCost) {
-                    Toast.makeText(this, "Insufficient Diamond balance!", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                processInviteCharge(targetUser, "diamond", diamondCost);
-            });
-        }
-
-        builder.show();
-    }
-
-    /**
-     * Saves the current relationship-cost signature so one-time payment remains valid
-     * until the admin changes the relationship binding settings again.
-     */
-    private void savePurchaseFlag() {
-        SettingRoot.Setting setting = (sessionManager != null) ? sessionManager.getSetting() : null;
-        if (setting != null && setting.isPayPerInvite()) {
-            return; // payPerInvite means no persistent flag
-        }
-        boolean isCp = "cp".equalsIgnoreCase(relationType);
-        String paymentSignature = buildRelationshipCostSignature(setting, isCp);
-        getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE)
-                .edit()
-                .putString(isCp ? KEY_CP_PAYMENT_SIGNATURE : KEY_FRIEND_PAYMENT_SIGNATURE, paymentSignature)
-                .apply();
-    }
-
-    private boolean hasPaidForCurrentRelationshipCost(@NonNull SettingRoot.Setting setting, boolean isCp) {
-        SharedPreferences sp = getSharedPreferences(RELATIONSHIP_PREFS, MODE_PRIVATE);
-        String signatureKey = isCp ? KEY_CP_PAYMENT_SIGNATURE : KEY_FRIEND_PAYMENT_SIGNATURE;
-        String currentSignature = buildRelationshipCostSignature(setting, isCp);
-        String savedSignature = sp.getString(signatureKey, "");
-        return TextUtils.equals(currentSignature, savedSignature);
-    }
-
-    @NonNull
-    private String buildRelationshipCostSignature(@Nullable SettingRoot.Setting setting, boolean isCp) {
-        if (setting == null) {
+    private String toDisplayId(GuestProfileRoot.User user) {
+        if (user == null) {
             return "";
         }
-
-        int relationshipVersion = setting.getRelationshipCostVersion() > 0 ? setting.getRelationshipCostVersion() : 1;
-        int coinCost = isCp ? setting.getCpInviteCoin() : setting.getFriendInviteCoin();
-        int diamondCost = isCp ? setting.getCpInviteDiamond() : setting.getFriendInviteDiamond();
-        return (isCp ? "cp" : "friend") + "|v=" + relationshipVersion + "|coin=" + coinCost + "|diamond=" + diamondCost;
+        return !TextUtils.isEmpty(user.getUniqueId()) ? user.getUniqueId() : valueOrEmpty(user.getUserId());
     }
 
-    // --- RECYCLERVIEW ADAPTER ---
+    private static class InviteUiItem {
+        private GuestProfileRoot.User user;
+        private RelationshipRoot.RequestItem request;
+        private boolean isReceivedTab;
+    }
+
     private class CpInviteAdapter extends RecyclerView.Adapter<CpInviteAdapter.ViewHolder> {
 
-        private List<GuestProfileRoot.User> list = new ArrayList<>();
+        private List<InviteUiItem> list = new ArrayList<>();
         private final boolean isReceivedTab;
 
-        public CpInviteAdapter(boolean isReceivedTab) {
+        CpInviteAdapter(boolean isReceivedTab) {
             this.isReceivedTab = isReceivedTab;
         }
 
-        public void submitList(List<GuestProfileRoot.User> newList) {
+        void submitList(List<InviteUiItem> newList) {
             this.list = newList != null ? newList : new ArrayList<>();
             notifyDataSetChanged();
         }
@@ -590,8 +692,7 @@ public class CpInvitationActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            GuestProfileRoot.User user = list.get(position);
-            holder.bind(user);
+            holder.bind(list.get(position));
         }
 
         @Override
@@ -602,28 +703,70 @@ public class CpInvitationActivity extends BaseActivity {
         class ViewHolder extends RecyclerView.ViewHolder {
             private final ItemCpInviteUserBinding itemBinding;
 
-            public ViewHolder(ItemCpInviteUserBinding binding) {
+            ViewHolder(ItemCpInviteUserBinding binding) {
                 super(binding.getRoot());
                 this.itemBinding = binding;
             }
 
-            public void bind(GuestProfileRoot.User user) {
-                itemBinding.tvName.setText(user.getName());
-                itemBinding.tvUsername.setText("ID: " + (TextUtils.isEmpty(user.getUniqueId()) ? user.getUserId() : user.getUniqueId()));
-                itemBinding.ivAvatar.setUserImage(user.getImage(), user.getAvatarFrameImage());
+            void bind(InviteUiItem item) {
+                GuestProfileRoot.User user = item.user;
+                RelationshipRoot.RequestItem requestItem = item.request;
+
+                itemBinding.tvName.setText(user != null ? user.getName() : "");
+                itemBinding.tvUsername.setText("ID: " + toDisplayId(user));
+                itemBinding.ivAvatar.setUserImage(user != null ? user.getImage() : "", user != null ? user.getAvatarFrameImage() : "");
+                itemBinding.tvStatus.setVisibility(View.GONE);
+                itemBinding.btnSecondaryAction.setVisibility(View.GONE);
+                itemBinding.btnSecondaryAction.setOnClickListener(null);
+                itemBinding.btnAction.setOnClickListener(null);
+                itemBinding.btnAction.setEnabled(true);
 
                 if (isReceivedTab) {
+                    itemBinding.tvStatus.setVisibility(View.VISIBLE);
+                    itemBinding.tvStatus.setText("Incoming request");
                     itemBinding.btnAction.setText("Accept");
                     itemBinding.btnAction.setBackgroundResource(R.drawable.bg_accept_btn);
-                    itemBinding.btnAction.setOnClickListener(v -> {
-                        // Accept invitation simulation
-                        bindRelationship(user);
-                        
-                        // Remove from received list
-                        receivedList.remove(user);
-                        notifyDataSetChanged();
-                        binding.tvBadgeCount.setText(String.valueOf(receivedList.size()));
-                    });
+                    itemBinding.btnAction.setOnClickListener(v -> respondToRequest(requestItem, "accept"));
+
+                    itemBinding.btnSecondaryAction.setVisibility(View.VISIBLE);
+                    itemBinding.btnSecondaryAction.setText("Reject");
+                    itemBinding.btnSecondaryAction.setOnClickListener(v -> respondToRequest(requestItem, "reject"));
+                    return;
+                }
+
+                if (requestItem != null) {
+                    itemBinding.tvStatus.setVisibility(View.VISIBLE);
+                    String statusText = valueOrEmpty(requestItem.getStatus());
+                    itemBinding.tvStatus.setText("Request: " + statusText.substring(0, 1).toUpperCase(Locale.US) + statusText.substring(1));
+
+                    if (requestItem.canSendNewInvite()) {
+                        itemBinding.btnAction.setText("Invite");
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_invite_btn);
+                        itemBinding.btnAction.setOnClickListener(v -> refreshInviteContextForAction(user));
+                        return;
+                    }
+
+                    if ("pending".equalsIgnoreCase(requestItem.getStatus())) {
+                        itemBinding.btnAction.setText("Pending");
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        itemBinding.btnAction.setEnabled(false);
+                    } else if ("accepted".equalsIgnoreCase(requestItem.getStatus())) {
+                        itemBinding.btnAction.setText("Accepted");
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_accept_btn);
+                        itemBinding.btnAction.setEnabled(false);
+                    } else if ("rejected".equalsIgnoreCase(requestItem.getStatus())) {
+                        itemBinding.btnAction.setText("Rejected");
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        itemBinding.btnAction.setEnabled(false);
+                    } else if ("expired".equalsIgnoreCase(requestItem.getStatus())) {
+                        itemBinding.btnAction.setText("Expired");
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        itemBinding.btnAction.setEnabled(false);
+                    } else {
+                        itemBinding.btnAction.setText(statusText);
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        itemBinding.btnAction.setEnabled(false);
+                    }
                 } else {
                     itemBinding.btnAction.setText("Invite");
                     itemBinding.btnAction.setBackgroundResource(R.drawable.bg_invite_btn);

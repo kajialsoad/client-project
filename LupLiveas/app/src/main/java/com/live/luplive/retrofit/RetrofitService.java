@@ -45,6 +45,7 @@ import com.live.luplive.profile.modelclass.CreateUserStripe;
 import com.live.luplive.profile.modelclass.DiamondPlanRoot;
 import com.live.luplive.profile.modelclass.HistoryListRoot;
 import com.live.luplive.profile.modelclass.LevelRoot;
+import com.live.luplive.profile.modelclass.RelationshipRoot;
 import com.live.luplive.profile.modelclass.ReedemListRoot;
 import com.live.luplive.profile.modelclass.SettingRoot;
 import com.live.luplive.profile.modelclass.SvgaListRoot;
@@ -95,6 +96,25 @@ public interface RetrofitService {
 
     @POST("/user/relationshipInviteCharge")
     Call<UserRoot> chargeRelationshipInvite(@Body JsonObject jsonObject);
+
+    @POST("/relationship/invite")
+    Call<RelationshipRoot> sendRelationshipInvite(@Body JsonObject jsonObject);
+
+    @GET("/relationship/requests")
+    Call<RelationshipRoot> getRelationshipRequests(@Query("userId") String userId,
+                                                   @Query("relationType") String relationType,
+                                                   @Query("view") String view);
+
+    @POST("/relationship/respond")
+    Call<RelationshipRoot> respondRelationshipInvite(@Body JsonObject jsonObject);
+
+    @GET("/relationship/summary")
+    Call<RelationshipRoot> getRelationshipSummary(@Query("userId") String userId);
+
+    @DELETE("/relationship/unbind")
+    Call<RelationshipRoot> unbindRelationship(@Query("userId") String userId,
+                                              @Query("relationType") String relationType,
+                                              @Query("partnerUserId") String partnerUserId);
 
     @Multipart
     @POST("/user/update")

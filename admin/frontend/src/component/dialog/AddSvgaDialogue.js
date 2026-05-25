@@ -17,6 +17,18 @@ import { getCategory } from "../../store/giftCategory/action";
 import { Cropper } from "react-advanced-cropper";
 import html2canvas from "html2canvas";
 
+const normalizeMediaPath = (value) => {
+  if (!value || typeof value !== "string") return "";
+  const normalizedValue = value.replace(/\\/g, "/");
+  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
+    return normalizedValue;
+  }
+  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
+};
+
+const isSvgaMedia = (value) =>
+  normalizeMediaPath(value).split(".").pop()?.toLowerCase() === "svga";
+
 const AddSvgaDialogue = (props) => {
   const dispatch = useDispatch();
   const {
@@ -57,10 +69,9 @@ const AddSvgaDialogue = (props) => {
       setMongoId(dialogData1._id);
       setCoin(dialogData1.coin);
       setCategory(dialogData1.category._id);
-      setImagePath(baseURL + "/" + dialogData1.icon);
-      if (dialogData1?.icon?.split(".")?.pop() === "svga") {
-        setIsSvga(true);
-      }
+      const dialogMediaPath = dialogData1?.icon || dialogData1?.image;
+      setImagePath(normalizeMediaPath(dialogMediaPath));
+      setIsSvga(isSvgaMedia(dialogMediaPath));
     }
   }, [dialogData1]);
 
@@ -76,14 +87,20 @@ const AddSvgaDialogue = (props) => {
             setTimeout(() => {
               captureAndSendImage(player, mongoId);
             }, 3000);
+          }, function () {
+            setIsSubmit(false);
+            setIsSvga(false);
           });
         } else {
-          parser.load(baseURL + dialogData1?.image, function (videoItem) {
+          parser.load(normalizeMediaPath(dialogData1?.icon || dialogData1?.image), function (videoItem) {
             player.setVideoItem(videoItem);
             player.startAnimation();
             setTimeout(() => {
               captureAndSendImage(player, mongoId);
             }, 3000);
+          }, function () {
+            setIsSubmit(false);
+            setIsSvga(false);
           });
         }
       }
@@ -129,11 +146,7 @@ const AddSvgaDialogue = (props) => {
       });
       reader.readAsDataURL(e.target.files[0]);
 
-      if (e.target.files[0].name.split(".").pop() === "svga") {
-        setIsSvga(true);
-      } else {
-        setIsSvga(false);
-      }
+      setIsSvga(isSvgaMedia(e.target.files[0]?.name));
     }
   };
   const imageSvg = useRef();
@@ -169,7 +182,7 @@ const AddSvgaDialogue = (props) => {
     }
 
     if (image) {
-      formData.append("svgaImage", image);
+      formData.append("svgaImage", image, "svga-thumbnail.png");
     }
 
     formData.append("coin", coin);

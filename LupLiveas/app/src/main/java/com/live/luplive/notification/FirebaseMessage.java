@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -27,6 +28,8 @@ import com.live.luplive.activity.SplashActivity;
 import com.live.luplive.chat.activity.ChatActivity;
 import com.live.luplive.guestuser.activity.GuestActivity;
 import com.live.luplive.modelclass.BlockedUserListRoot;
+import com.live.luplive.profile.activity.CoupleFriendshipActivity;
+import com.live.luplive.profile.activity.CpInvitationActivity;
 import com.live.luplive.reels.activity.ReelsActivity;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
@@ -264,12 +267,42 @@ public class FirebaseMessage extends FirebaseMessagingService {
                     hostRequest.putExtra(Const.DATA, data);
                     return hostRequest;
 
+                case "RELATIONSHIP_INVITE":
+                case "RELATIONSHIP_REJECTED":
+                case "RELATIONSHIP_EXPIRED":
+                    Intent inviteIntent = new Intent(this, CpInvitationActivity.class);
+                    bindRelationshipIntentExtras(inviteIntent, data);
+                    return inviteIntent;
+
+                case "RELATIONSHIP_ACCEPTED":
+                case "RELATIONSHIP_UNBOUND":
+                    Intent relationshipIntent = new Intent(this, CoupleFriendshipActivity.class);
+                    bindRelationshipIntentExtras(relationshipIntent, data);
+                    return relationshipIntent;
+
                 default:
                     return new Intent(this, SplashActivity.class);
             }
         } catch (Exception e) {
             Log.e(TAG, "Error resolving intent by type: " + type, e);
             return null;
+        }
+    }
+
+    private void bindRelationshipIntentExtras(Intent intent, String data) {
+        if (intent == null || TextUtils.isEmpty(data)) {
+            return;
+        }
+
+        try {
+            JSONObject jsonObject = new JSONObject(data);
+            String relationType = jsonObject.optString("relationType", "cp");
+            intent.putExtra("relation_type", relationType);
+            if (jsonObject.has("screen")) {
+                intent.putExtra("screen", jsonObject.optString("screen"));
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, "Failed to parse relationship notification payload", e);
         }
     }
 

@@ -62,7 +62,14 @@ public class GiftReceiveAdapter extends RecyclerView.Adapter<GiftReceiveAdapter.
                     .replace("[", "")
                     .replace("]", "");
         }
-        holder.binding.tvReceivername.setText(context.getString(R.string.send_a_gift_to) + " " + receiverNames);
+        String notificationText = giftItem.getMessage();
+        if (notificationText != null && !notificationText.trim().isEmpty()) {
+            holder.binding.tvReceivername.setText(notificationText);
+        } else if (giftItem.getCount() > 1) {
+            holder.binding.tvReceivername.setText("sent x" + giftItem.getCount() + " gifts to " + receiverNames);
+        } else {
+            holder.binding.tvReceivername.setText(context.getString(R.string.send_a_gift_to) + " " + receiverNames);
+        }
 
         // Load gift image with Glide
         try {
