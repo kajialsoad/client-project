@@ -147,17 +147,17 @@ public class EmojiGridAdapter extends RecyclerView.Adapter<EmojiGridAdapter.Emoj
         }
 
         private String resolvePrimaryPreviewPath(GiftRoot.GiftItem gift) {
-            if (isRenderableImagePath(gift.getImage())) {
-                return gift.getImage();
-            }
-            if (!TextUtils.isEmpty(gift.getImage())) {
-                return gift.getImage();
-            }
-            return gift.getSvgaImage();
+            return gift.getPreviewMediaPath();
         }
 
         private String resolveFallbackPreviewPath(GiftRoot.GiftItem gift) {
-            return gift.getSvgaImage();
+            if (isRenderableImagePath(gift.getImage()) && !TextUtils.equals(gift.getImage(), gift.getPreviewMediaPath())) {
+                return gift.getImage();
+            }
+            if (isRenderableImagePath(gift.getSvgaImage()) && !TextUtils.equals(gift.getSvgaImage(), gift.getPreviewMediaPath())) {
+                return gift.getSvgaImage();
+            }
+            return "";
         }
 
         private boolean isRenderableImagePath(String path) {

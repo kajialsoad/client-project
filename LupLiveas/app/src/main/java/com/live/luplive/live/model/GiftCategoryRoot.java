@@ -12,6 +12,9 @@ public class GiftCategoryRoot {
     @SerializedName("category")
     private List<CategoryItem> category;
 
+    @SerializedName("gift")
+    private List<CategoryItem> giftCatalog;
+
     @SerializedName("status")
     private boolean status;
 
@@ -21,6 +24,14 @@ public class GiftCategoryRoot {
 
     public List<CategoryItem> getCategory() {
         return category;
+    }
+
+    public List<CategoryItem> getGiftCatalog() {
+        return giftCatalog;
+    }
+
+    public List<CategoryItem> getResolvedCategoryItems() {
+        return category != null ? category : giftCatalog;
     }
 
     public boolean isStatus() {
@@ -44,6 +55,9 @@ public class GiftCategoryRoot {
         @SerializedName("_id")
         private String id;
 
+        @SerializedName("gift")
+        private List<GiftRoot.GiftItem> gift;
+
         public String getImage() {
             return image;
         }
@@ -62,6 +76,10 @@ public class GiftCategoryRoot {
 
         public String getId() {
             return id;
+        }
+
+        public List<GiftRoot.GiftItem> getGift() {
+            return gift;
         }
     }
 }

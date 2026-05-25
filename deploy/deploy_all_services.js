@@ -213,11 +213,21 @@ async function syncRemoteRepository(conn) {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     const remoteBranchRef = `origin/${DEPLOY_BRANCH}`;
+    const normalizeRemoteOriginCommand =
+        'CURRENT_REMOTE_URL=$(git remote get-url origin); ' +
+        'if printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^https://([^@/]+@)?github.com/\'; then ' +
+        'FIXED_REMOTE_URL=$(printf "%s" "$CURRENT_REMOTE_URL" | sed -E \'s#^https://([^@/]+@)?github.com/(.+)$#git@github-lup:\\2#\'); ' +
+        'git remote set-url origin "$FIXED_REMOTE_URL"; ' +
+        'elif printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^git@github.com:\'; then ' +
+        'FIXED_REMOTE_URL=$(printf "%s" "$CURRENT_REMOTE_URL" | sed -E \'s#^git@github.com:(.+)$#git@github-lup:\\1#\'); ' +
+        'git remote set-url origin "$FIXED_REMOTE_URL"; ' +
+        'fi';
 
     await execRemote(
         conn,
         [
             `cd ${quoteRemote(REMOTE_ROOT)}`,
+            normalizeRemoteOriginCommand,
             'git fetch origin',
             `git checkout ${quoteRemote(DEPLOY_BRANCH)} || git checkout -b ${quoteRemote(DEPLOY_BRANCH)} ${quoteRemote(remoteBranchRef)}`,
             `git pull origin ${quoteRemote(DEPLOY_BRANCH)}`,

@@ -396,6 +396,9 @@ public interface RetrofitService {
     @GET("/gift/{cId}")
     Call<GiftRoot> getGiftsByCategory(@Path("cId") String categoryId);
 
+    @GET("/gift/all")
+    Call<GiftCategoryRoot> getGiftCatalog();
+
     @GET("/giftCategory")
     Call<GiftCategoryRoot> getGiftCategory();
 

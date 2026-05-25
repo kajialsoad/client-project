@@ -73,7 +73,10 @@ public class GiftReceiveAdapter extends RecyclerView.Adapter<GiftReceiveAdapter.
 
         // Load gift image with Glide
         try {
-            String imageUrl = giftItem.getImage() != null ? BuildConfig.BASE_URL + giftItem.getImage() : "";
+            String rawImage = giftItem.getPreviewMediaPath();
+            String imageUrl = rawImage.startsWith("http://") || rawImage.startsWith("https://")
+                    ? rawImage
+                    : BuildConfig.BASE_URL + rawImage;
             if (imageUrl.endsWith(".gif")) {
                 Glide.with(context)
                         .asGif()

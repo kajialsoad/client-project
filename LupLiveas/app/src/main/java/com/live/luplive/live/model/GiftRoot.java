@@ -63,6 +63,40 @@ public class GiftRoot {
         public String getSvgaImage() {
             return svgaImage;
         }
+
+        public String getPreviewMediaPath() {
+            if (type == 2) {
+                if (isRenderablePreviewPath(svgaImage)) {
+                    return svgaImage;
+                }
+                if (isRenderablePreviewPath(image)) {
+                    return image;
+                }
+                return "";
+            }
+            return image;
+        }
+
+        public String getAnimationMediaPath() {
+            if (type == 2) {
+                if (isSvgaPath(image)) {
+                    return image;
+                }
+                if (isSvgaPath(svgaImage)) {
+                    return svgaImage;
+                }
+                return image != null && !image.isEmpty() ? image : svgaImage;
+            }
+            return image;
+        }
+
+        private boolean isRenderablePreviewPath(String path) {
+            return path != null && !path.isEmpty() && !isSvgaPath(path);
+        }
+
+        private boolean isSvgaPath(String path) {
+            return path != null && path.toLowerCase().endsWith(".svga");
+        }
         @SerializedName("receiverUserName")
         private List<String> receiverUserName;
 
@@ -94,6 +128,10 @@ public class GiftRoot {
 
         public String getImage() {
             return image;
+        }
+
+        public void setImage(String image) {
+            this.image = image;
         }
 
         public String getMessage() {

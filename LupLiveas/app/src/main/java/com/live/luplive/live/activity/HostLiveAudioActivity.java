@@ -469,7 +469,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 giftData.setReceiverUserName(Collections.singletonList(resolveReceiverName(giftJson)));
                 giftData.setMessage(giftJson.optString("notificationText"));
 
-                if (giftData.getType() == 2 && !TextUtils.isEmpty(finalGiftLink) && !finalGiftLink.endsWith(".webp")) {
+                if (giftData.getType() == 2 && !TextUtils.isEmpty(finalGiftLink) && finalGiftLink.toLowerCase().endsWith(".svga")) {
                     handleSVGAGift(finalGiftLink, giftJson, giftData);
                 } else {
                     handleImageGift(finalGiftLink, giftData);
@@ -494,13 +494,25 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
 
         private void handleImageGift(String giftLink, GiftRoot.GiftItem giftData) {
-            giftList.clear();
-            giftList.add(giftData);
-            giftReceiveAdapter.addData(giftList);
+            if (!TextUtils.isEmpty(giftLink)) {
+                giftData.setImage(giftLink);
+            }
+            String displayLink = !TextUtils.isEmpty(giftLink) ? giftLink : giftData.getPreviewMediaPath();
+            binding.lytGift.setVisibility(View.VISIBLE);
+            binding.tvGiftUserName.setVisibility(View.VISIBLE);
+            binding.tvGiftUserName.setText(!TextUtils.isEmpty(giftData.getMessage()) ? giftData.getMessage() : getString(R.string.sent_a_gift));
+            Glide.with(binding.imgGift)
+                    .load(displayLink)
+                    .into(binding.imgGift);
+            Glide.with(binding.imgGiftCount)
+                    .load(RayziUtils.getImageFromNumber(giftData.getCount()))
+                    .into(binding.imgGiftCount);
 
             new Handler().postDelayed(() -> {
-                giftReceiveAdapter.remove(giftData);
-                giftList.remove(giftData);
+                binding.lytGift.setVisibility(GONE);
+                binding.tvGiftUserName.setVisibility(GONE);
+                binding.tvGiftUserName.setText("");
+                binding.imgGift.setImageDrawable(null);
                 finishGiftDisplay();
             }, 3000);
         }
@@ -618,20 +630,34 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
 
         private String resolveGiftAssetLink(GiftRoot.GiftItem giftData) {
+            if (giftData.getType() == 2) {
+                String animationPath = giftData.getAnimationMediaPath();
+                if (!TextUtils.isEmpty(animationPath)) {
+                    return animationPath.startsWith("http://") || animationPath.startsWith("https://")
+                            ? animationPath
+                            : BuildConfig.BASE_URL + animationPath;
+                }
+            }
+            String previewPath = giftData.getPreviewMediaPath();
+            if (!TextUtils.isEmpty(previewPath)) {
+                return previewPath.startsWith("http://") || previewPath.startsWith("https://")
+                        ? previewPath
+                        : BuildConfig.BASE_URL + previewPath;
+            }
             List<GiftRoot.GiftItem> giftItemList = sessionManager.getGiftsList(giftData.getCategory());
             for (GiftRoot.GiftItem item : giftItemList) {
                 if (giftData.getId().equals(item.getId())) {
-                    String relativePath = giftData.getType() == 2 && !TextUtils.isEmpty(item.getSvgaImage()) ? item.getSvgaImage() : item.getImage();
+                    String relativePath = giftData.getType() == 2 ? item.getAnimationMediaPath() : item.getPreviewMediaPath();
                     if (!TextUtils.isEmpty(relativePath)) {
                         return BuildConfig.BASE_URL + relativePath;
                     }
                 }
             }
 
-            if (giftData.getType() == 2 && !TextUtils.isEmpty(giftData.getSvgaImage())) {
-                return BuildConfig.BASE_URL + giftData.getSvgaImage();
+            if (giftData.getType() == 2 && !TextUtils.isEmpty(giftData.getAnimationMediaPath())) {
+                return BuildConfig.BASE_URL + giftData.getAnimationMediaPath();
             }
-            return !TextUtils.isEmpty(giftData.getImage()) ? BuildConfig.BASE_URL + giftData.getImage() : "";
+            return !TextUtils.isEmpty(giftData.getPreviewMediaPath()) ? BuildConfig.BASE_URL + giftData.getPreviewMediaPath() : "";
         }
 
 

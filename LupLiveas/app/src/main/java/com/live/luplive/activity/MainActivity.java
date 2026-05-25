@@ -90,8 +90,6 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     private MyRewardAds myRewardAds;
     private ExecutorService executorService;
     private ScreenSlidePagerAdapter screenSlidePagerAdapter;
-    private int totalCategories;
-    private int currentIndex;
     private boolean result = false;
 
     public static int position;
@@ -164,108 +162,50 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
     // -------------------- Gift Handling -----------------------
     public void getGiftCategory() {
-        Call<GiftCategoryRoot> call = RetrofitBuilder.create().getGiftCategory();
+        Call<GiftCategoryRoot> call = RetrofitBuilder.create().getGiftCatalog();
         call.enqueue(new Callback<>() {
             @Override
             public void onResponse(Call<GiftCategoryRoot> call, Response<GiftCategoryRoot> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     GiftCategoryRoot giftCategoryRoot = response.body();
+                    List<GiftCategoryRoot.CategoryItem> categoryItems = giftCategoryRoot.getResolvedCategoryItems();
 
-                    if (giftCategoryRoot.isStatus() && giftCategoryRoot.getCategory() != null && !giftCategoryRoot.getCategory().isEmpty()) {
-                        // Save categories in session
-                        sessionManager.saveGiftCategories(giftCategoryRoot.getCategory());
-                        totalCategories = giftCategoryRoot.getCategory().size();
-                        currentIndex = 0;
-                        // Save categories in session
-                        fetchNextGiftList(currentIndex, totalCategories, giftCategoryRoot.getCategory());
+                    if (giftCategoryRoot.isStatus() && categoryItems != null && !categoryItems.isEmpty()) {
+                        sessionManager.saveGiftCategories(categoryItems);
+                        cacheAndPreloadGiftCatalog(categoryItems);
 
-                        Log.d(TAG, "onResponse: Gift categories saved successfully. Total categories: " + totalCategories);
+                        Log.d(TAG, "onResponse: Gift catalog saved successfully. Total categories: " + categoryItems.size());
                         Log.d(TAG, "onResponse: Categories: " + sessionManager.getGiftCategoriesList().toString());
                     } else {
-                        Log.w(TAG, "onResponse: No categories found or status is false.");
+                        Log.w(TAG, "onResponse: No gift catalog found or status is false.");
                     }
                 } else {
-                    Log.e(TAG, "onResponse: Failed to fetch gift categories. Code: " + response.code());
+                    Log.e(TAG, "onResponse: Failed to fetch gift catalog. Code: " + response.code());
                 }
             }
 
             @Override
             public void onFailure(Call<GiftCategoryRoot> call, Throwable t) {
-                Log.e(TAG, "onFailure: Error fetching gift categories", t);
+                Log.e(TAG, "onFailure: Error fetching gift catalog", t);
             }
         });
     }
 
-    private void fetchNextGiftList(final int currentIndex, final int totalCategories, List<GiftCategoryRoot.CategoryItem> category) {
-        // Recursively fetch gifts category by category
-        if (currentIndex >= totalCategories) {
-            // All requests are done
-            return;
+    private void cacheAndPreloadGiftCatalog(List<GiftCategoryRoot.CategoryItem> categories) {
+        for (GiftCategoryRoot.CategoryItem category : categories) {
+            if (category == null || category.getId() == null) {
+                continue;
+            }
+
+            List<GiftRoot.GiftItem> gifts = category.getGift();
+            if (gifts == null || gifts.isEmpty()) {
+                sessionManager.saveGiftsList(category.getId(), new ArrayList<>());
+                continue;
+            }
+
+            sessionManager.saveGiftsList(category.getId(), gifts);
+            preloadGiftImages(gifts);
         }
-        Log.d(TAG, "fetchNextGiftList: currentIndex ==== " + currentIndex);
-        String categoryId = category.get(currentIndex).getId();
-        getGiftsList(categoryId, currentIndex, new GiftListCallback() {
-            @Override
-            public void onGiftListFetched(int currentIndex) {
-                // Gift list for the current category fetched
-
-                // Continue to the next category
-                fetchNextGiftList(currentIndex + 1, totalCategories, category);
-            }
-
-            @Override
-            public void onError(String errorMessage) {
-                Log.d(TAG, "onError: " + errorMessage);
-            }
-        });
-    }
-
-    private void getGiftsList(String id, int currentIndex, final GiftListCallback callback) {
-        Call<GiftRoot> call = RetrofitBuilder.create().getGiftsByCategory(id);
-        call.enqueue(new Callback<>() {
-            @Override
-            public void onResponse(Call<GiftRoot> call, Response<GiftRoot> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    GiftRoot giftRoot = response.body();
-
-                    if (giftRoot.isStatus() && giftRoot.getGift() != null && !giftRoot.getGift().isEmpty()) {
-                        List<GiftRoot.GiftItem> gifts = giftRoot.getGift();
-                        String category = gifts.get(0).getCategory();
-
-                        // Save gifts in session
-                        sessionManager.saveGiftsList(category, gifts);
-                        preloadGiftImages(gifts);  // Save gifts in session
-                        Log.d(TAG, "onResponse: Gifts list fetched successfully for category: " + category);
-
-                        for (GiftRoot.GiftItem gift : gifts) {
-                            if (gift.getType() == 2) {
-                                String svgaUrl = BuildConfig.BASE_URL + gift.getImage();
-                                ExecutorService executor = Executors.newSingleThreadExecutor();
-                                executor.execute(() -> {
-                                    SvgaCacheManager.downloadAndCacheSvga(svgaUrl, MainActivity.this);
-                                    Log.d(TAG, "onResponse: SVGA download started for: " + svgaUrl);
-                                });
-                            }
-                        }
-
-                        // Notify callback
-                        callback.onGiftListFetched(currentIndex);
-                    } else {
-                        Log.w(TAG, "onResponse: No gifts found or status is false.");
-                        callback.onError("No gifts found for this category.");
-                    }
-                } else {
-                    Log.w(TAG, "onResponse: Failed to fetch gifts, code: " + response.code());
-                    callback.onError("Failed to fetch gifts, code: " + response.code());
-                }
-            }
-
-            @Override
-            public void onFailure(Call<GiftRoot> call, Throwable t) {
-                Log.e(TAG, "onFailure: Error fetching gift list", t);
-                callback.onError(t.getMessage());
-            }
-        });
     }
 
     private void preloadGiftImages(List<GiftRoot.GiftItem> gifts) {
@@ -273,7 +213,13 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         for (GiftRoot.GiftItem gift : gifts) {
             if (gift.getType() == 2) {
                 // SVGA: download the .svga binary into your own cache
-                String svgaUrl = BuildConfig.BASE_URL + gift.getSvgaImage(); // ensure correct field
+                String animationPath = gift.getAnimationMediaPath();
+                if (animationPath == null || animationPath.isEmpty()) {
+                    continue;
+                }
+                String svgaUrl = animationPath.startsWith("http://") || animationPath.startsWith("https://")
+                        ? animationPath
+                        : BuildConfig.BASE_URL + animationPath;
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 executor.execute(() -> {
                     SvgaCacheManager.downloadAndCacheSvga(svgaUrl, MainActivity.this);
@@ -592,12 +538,6 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 }
             });
         }
-    }
-
-    public interface GiftListCallback {
-        void onGiftListFetched(int currentIndex);
-
-        void onError(String errorMessage);
     }
 
     @Override
