@@ -8,6 +8,7 @@ console.log('=== Deploy All Services (Admin + Agency + Host) ===\n');
 const ROOT_DIR = path.resolve(__dirname, '..');
 const REMOTE_ROOT = '/var/www/Lup';
 const PM2_BIN = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
+const DEPLOY_BRANCH = execSync('git branch --show-current', { cwd: ROOT_DIR, encoding: 'utf8' }).trim();
 const SSH_CONFIG = {
     host: '72.61.242.35',
     port: 22,
@@ -206,6 +207,25 @@ function backendFilter(localPath, entry) {
     return shouldUploadBackendFile(localPath);
 }
 
+async function syncRemoteRepository(conn) {
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(`  STEP 2: REMOTE GIT PULL (${DEPLOY_BRANCH})`);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+
+    const remoteBranchRef = `origin/${DEPLOY_BRANCH}`;
+
+    await execRemote(
+        conn,
+        [
+            `cd ${quoteRemote(REMOTE_ROOT)}`,
+            'git fetch origin',
+            `git checkout ${quoteRemote(DEPLOY_BRANCH)} || git checkout -b ${quoteRemote(DEPLOY_BRANCH)} ${quoteRemote(remoteBranchRef)}`,
+            `git pull origin ${quoteRemote(DEPLOY_BRANCH)}`,
+        ].join(' && '),
+        `Syncing remote repository to ${DEPLOY_BRANCH}`
+    );
+}
+
 async function buildFrontends() {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('  STEP 1: BUILD LATEST LOCAL FRONTENDS');
@@ -219,7 +239,7 @@ async function buildFrontends() {
 
 async function syncBackends(conn, sftp) {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 2: UPLOAD LATEST LOCAL BACKEND CODE');
+    console.log('  STEP 3: UPLOAD LATEST LOCAL BACKEND CODE');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const backend of BACKENDS) {
@@ -235,7 +255,7 @@ async function syncBackends(conn, sftp) {
 
 async function syncFrontends(conn, sftp) {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 3: UPLOAD LATEST LOCAL FRONTEND BUILDS');
+    console.log('  STEP 4: UPLOAD LATEST LOCAL FRONTEND BUILDS');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const frontend of FRONTENDS) {
@@ -246,7 +266,7 @@ async function syncFrontends(conn, sftp) {
 
 async function restartServices(conn) {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 4: RESTART ALL BACKENDS');
+    console.log('  STEP 5: RESTART ALL BACKENDS');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     await execRemote(
@@ -269,6 +289,8 @@ async function main() {
 
         conn = await connect();
         console.log('\n✅ Connected to server');
+
+        await syncRemoteRepository(conn);
 
         const sftp = await getSftp(conn);
         await syncBackends(conn, sftp);
