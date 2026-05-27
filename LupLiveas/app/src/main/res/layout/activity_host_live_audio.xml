@@ -579,6 +579,12 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <com.live.luplive.live.view.CoupleConnectionOverlay
+                android:id="@+id/coupleOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
             <com.opensource.svgaplayer.SVGAImageView
                 android:id="@+id/svgaImage"
                 android:layout_width="match_parent"

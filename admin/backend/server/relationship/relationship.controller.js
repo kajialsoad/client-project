@@ -6,6 +6,7 @@ const Wallet = require("../wallet/wallet.model");
 const RelationLevel = require("../relationLevel/relationLevel.model");
 const RelationshipRequest = require("./relationshipRequest.model");
 const RelationshipBinding = require("./relationshipBinding.model");
+const { buildEmptyFriendProgress, buildFriendProgress, getFriendLevels } = require("./relationshipProgress.helper");
 
 const VALID_RELATION_TYPES = ["cp", "friend"];
 const VALID_PAYMENT_TYPES = ["coin", "diamond"];
@@ -318,7 +319,10 @@ async function buildRelationshipSummary(userId) {
   let cpBinding = null;
   let cpProgress = null;
   const friendBindings = [];
-  const coupleLevels = await RelationLevel.find({ type: "couple" }).sort({ target: 1 });
+  const [coupleLevels, friendLevels] = await Promise.all([
+    RelationLevel.find({ type: "couple" }).sort({ target: 1 }),
+    getFriendLevels(),
+  ]);
 
   const buildCpProgress = (binding) => {
     const totalDiamond = Number(binding?.cpDiamondTotal || 0);
@@ -372,7 +376,7 @@ async function buildRelationshipSummary(userId) {
     };
   };
 
-  bindings.forEach((binding) => {
+  for (const binding of bindings) {
     const inviterId = String(binding.inviterUserId?._id || binding.inviterUserId);
     const isInviter = inviterId === String(userId);
     const partner = isInviter ? binding.targetUserId : binding.inviterUserId;
@@ -391,9 +395,12 @@ async function buildRelationshipSummary(userId) {
       cpBinding = payload;
       cpProgress = buildCpProgress(binding);
     } else {
+      payload.friendProgress = friendLevels.length
+        ? await buildFriendProgress(binding, friendLevels, { persist: true })
+        : buildEmptyFriendProgress(binding);
       friendBindings.push(payload);
     }
-  });
+  }
 
   friendBindings.sort((a, b) => {
     if (a.isInviter === b.isInviter) {
@@ -644,6 +651,12 @@ exports.respondToInvite = async (req, res) => {
       requestId: request._id,
       slotIndex: request.relationType === "friend" ? Number(request.slotIndex || 1) : 1,
       cpDiamondTotal: 0,
+      friendDiamondTotal: 0,
+      friendLevelIndex: 0,
+      friendCurrentLevelId: null,
+      friendLevelProgress: 0,
+      friendCompletedLevelIndex: -1,
+      friendLevelStartedAt: new Date(),
     });
 
     request.status = "accepted";

@@ -53,6 +53,9 @@ public class RelationLevelRoot implements Serializable {
         @SerializedName("validity")
         private int validity;
 
+        @SerializedName("validityResetMode")
+        private String validityResetMode;
+
         @SerializedName("type")
         private String type;
 
@@ -101,6 +104,14 @@ public class RelationLevelRoot implements Serializable {
 
         public void setValidity(int validity) {
             this.validity = validity;
+        }
+
+        public String getValidityResetMode() {
+            return validityResetMode;
+        }
+
+        public void setValidityResetMode(String validityResetMode) {
+            this.validityResetMode = validityResetMode;
         }
 
         public String getType() {

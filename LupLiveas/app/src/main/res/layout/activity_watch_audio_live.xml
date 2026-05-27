@@ -376,6 +376,16 @@
                     tools:itemCount="8"
                     tools:listitem="@layout/item_seat" />
 
+                <com.live.luplive.live.view.CoupleConnectionOverlay
+                    android:id="@+id/coupleOverlay"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:importantForAccessibility="no"
+                    app:layout_constraintBottom_toBottomOf="@id/rvSeat"
+                    app:layout_constraintEnd_toEndOf="@id/rvSeat"
+                    app:layout_constraintStart_toStartOf="@id/rvSeat"
+                    app:layout_constraintTop_toTopOf="@id/rvSeat" />
+
                 <!-- Comments list -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvComments"

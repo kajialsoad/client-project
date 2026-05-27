@@ -70,6 +70,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
     private int selectedFriendIndex = -1;
     private String selectedCpLevelId = null;
     private String selectedFriendLevelId = null;
+    private String selectedFriendBindingId = null;
     private String cpLevelsSignature = "";
     private String friendLevelsSignature = "";
     private String renderedCpLevelSignature = "";
@@ -172,10 +173,14 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
                     currentRelationshipSummary = response.body();
                     syncCpSelectionToProgress();
+                    syncFriendSelectionToProgress();
                     syncRelationshipSummaryToPrefs(response.body());
                     updateUi();
                     if (!cpLevels.isEmpty()) {
                         bindCpGemsAndSelection();
+                    }
+                    if (!friendLevels.isEmpty()) {
+                        bindFriendGemsAndSelection();
                     }
                 } else if (!silent) {
                     Toast.makeText(CoupleFriendshipActivity.this, "Failed to load relationship data", Toast.LENGTH_SHORT).show();
@@ -243,6 +248,46 @@ public class CoupleFriendshipActivity extends BaseActivity {
         if (cpProgress != null && !TextUtils.isEmpty(cpProgress.getUnlockedLevelId())) {
             selectedCpLevelId = cpProgress.getUnlockedLevelId();
         }
+    }
+
+    private void syncFriendSelectionToProgress() {
+        RelationshipRoot.BindingItem selectedBinding = getSelectedFriendBinding();
+        if (selectedBinding == null) {
+            selectedFriendBindingId = null;
+            return;
+        }
+
+        selectedFriendBindingId = valueOrEmpty(selectedBinding.getId());
+        RelationshipRoot.FriendProgress friendProgress = selectedBinding.getFriendProgress();
+        if (friendProgress != null) {
+            if (!TextUtils.isEmpty(friendProgress.getUnlockedLevelId())) {
+                selectedFriendLevelId = friendProgress.getUnlockedLevelId();
+            } else if (!TextUtils.isEmpty(friendProgress.getCurrentLevelId())) {
+                selectedFriendLevelId = friendProgress.getCurrentLevelId();
+            }
+        }
+    }
+
+    private RelationshipRoot.BindingItem getSelectedFriendBinding() {
+        List<RelationshipRoot.BindingItem> bindings = currentRelationshipSummary != null ? currentRelationshipSummary.getFriendBindings() : new ArrayList<>();
+        if (bindings.isEmpty()) {
+            return null;
+        }
+
+        if (!TextUtils.isEmpty(selectedFriendBindingId)) {
+            for (RelationshipRoot.BindingItem item : bindings) {
+                if (item != null && TextUtils.equals(selectedFriendBindingId, item.getId())) {
+                    return item;
+                }
+            }
+        }
+
+        for (RelationshipRoot.BindingItem item : bindings) {
+            if (item != null) {
+                return item;
+            }
+        }
+        return null;
     }
 
     private void updateUi() {
@@ -357,6 +402,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         int maxFriendSlots = getAllowedFriendSlots();
         int activeFriendsCount = 0;
         List<FriendSlotAdapter.FriendSlotItem> slotItems = new ArrayList<>();
+        List<RelationshipRoot.BindingItem> summaryBindings = currentRelationshipSummary != null ? currentRelationshipSummary.getFriendBindings() : new ArrayList<>();
         String userName = getString(R.string.dummy_name);
         String userImage = null;
         String avatarFrame = null;
@@ -369,23 +415,43 @@ public class CoupleFriendshipActivity extends BaseActivity {
             avatarFrame = sessionManager.getUser().getAvatarFrameImage();
         }
 
-        for (int i = 1; i <= maxFriendSlots; i++) {
-            if (sp.getBoolean("friend_active_" + i, false)) {
-                activeFriendsCount++;
-            }
-        }
-
-        for (int i = 1; i <= activeFriendsCount; i++) {
-            if (sp.getBoolean("friend_active_" + i, false)) {
+        if (!summaryBindings.isEmpty()) {
+            activeFriendsCount = summaryBindings.size();
+            for (RelationshipRoot.BindingItem bindingItem : summaryBindings) {
+                if (bindingItem == null || bindingItem.getPartnerUser() == null) {
+                    continue;
+                }
                 slotItems.add(new FriendSlotAdapter.FriendSlotItem(
-                        i,
+                        bindingItem.getSlotIndex(),
                         userName,
                         userImage,
                         avatarFrame,
-                        sp.getString("friend_partner_name_" + i, "Friend"),
-                        sp.getString("friend_partner_image_" + i, ""),
-                        sp.getString("friend_partner_frame_" + i, "")
+                        valueOrEmpty(bindingItem.getPartnerUser().getName()),
+                        valueOrEmpty(bindingItem.getPartnerUser().getImage()),
+                        valueOrEmpty(bindingItem.getPartnerUser().getAvatarFrameImage()),
+                        buildFriendSlotMeta(bindingItem)
                 ));
+            }
+        } else {
+            for (int i = 1; i <= maxFriendSlots; i++) {
+                if (sp.getBoolean("friend_active_" + i, false)) {
+                    activeFriendsCount++;
+                }
+            }
+
+            for (int i = 1; i <= activeFriendsCount; i++) {
+                if (sp.getBoolean("friend_active_" + i, false)) {
+                    slotItems.add(new FriendSlotAdapter.FriendSlotItem(
+                            i,
+                            userName,
+                            userImage,
+                            avatarFrame,
+                            sp.getString("friend_partner_name_" + i, "Friend"),
+                            sp.getString("friend_partner_image_" + i, ""),
+                            sp.getString("friend_partner_frame_" + i, ""),
+                            ""
+                    ));
+                }
             }
         }
 
@@ -514,7 +580,16 @@ public class CoupleFriendshipActivity extends BaseActivity {
                 }
 
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    currentRelationshipSummary = response.body();
+                    syncCpSelectionToProgress();
+                    syncFriendSelectionToProgress();
                     syncRelationshipSummaryToPrefs(response.body());
+                    if (!cpLevels.isEmpty()) {
+                        bindCpGemsAndSelection();
+                    }
+                    if (!friendLevels.isEmpty()) {
+                        bindFriendGemsAndSelection();
+                    }
                     updateUi();
                     Toast.makeText(CoupleFriendshipActivity.this, response.body().getMessage(), Toast.LENGTH_SHORT).show();
                 } else {
@@ -700,6 +775,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         friendLevelsSignature = newSignature;
         friendLevels = newLevels;
+        syncFriendSelectionToProgress();
         bindFriendGemsAndSelection();
         updateFriendSlots();
     }
@@ -899,7 +975,13 @@ public class CoupleFriendshipActivity extends BaseActivity {
     }
 
     private void renderFriendPerks(RelationLevelRoot.RelationLevelItem level) {
-        String levelSignature = buildLevelSignature(level);
+        RelationshipRoot.BindingItem selectedBinding = getSelectedFriendBinding();
+        RelationshipRoot.FriendProgress friendProgress = selectedBinding != null ? selectedBinding.getFriendProgress() : null;
+        String levelSignature = buildLevelSignature(level)
+                + "|binding=" + (selectedBinding != null ? valueOrEmpty(selectedBinding.getId()) : "none")
+                + "|progress=" + (friendProgress != null
+                ? friendProgress.getUnlockedLevelId() + ":" + friendProgress.getProgressCurrent() + ":" + friendProgress.getCurrentLevelTarget()
+                : "none");
         if (TextUtils.equals(renderedFriendLevelSignature, levelSignature)) {
             return;
         }
@@ -907,21 +989,38 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         // Update Friendship Card Level progress bar and labels dynamically
         if (friendLevels != null && !friendLevels.isEmpty() && selectedFriendIndex >= 0) {
-            float progressWeight = calculateTargetProgressPercent(selectedFriendIndex + 1, level.getTarget());
+            float progressWeight = friendProgress != null
+                    ? (float) friendProgress.getProgressPercent()
+                    : calculateTargetProgressPercent(selectedFriendIndex + 1, level.getTarget());
 
             android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) binding.viewFriendProgressFill.getLayoutParams();
             params.weight = progressWeight;
             binding.viewFriendProgressFill.setLayoutParams(params);
 
             binding.tvFriendProgressLvLeft.setText(level.getName());
-            if (selectedFriendIndex < friendLevels.size() - 1) {
+            if (friendProgress != null) {
+                if (friendProgress.isMaxLevelReached()) {
+                    binding.tvFriendProgressLvRight.setText("Max");
+                } else if (selectedFriendIndex < friendLevels.size() - 1) {
+                    binding.tvFriendProgressLvRight.setText(friendLevels.get(selectedFriendIndex + 1).getName());
+                } else {
+                    binding.tvFriendProgressLvRight.setText("Next");
+                }
+                binding.tvFriendProgressCenter.setText(friendProgress.getProgressCurrent() + "/" + friendProgress.getCurrentLevelTarget());
+                binding.tvFriendSelectedTarget.setText("Target: " + friendProgress.getCurrentLevelTarget() + " | EXP: " + friendProgress.getTotalDiamond());
+                binding.tvFriendSelectedValidity.setText("Validity: " + friendProgress.getCurrentLevelValidityDays()
+                        + " Days | " + humanizeValidityResetMode(friendProgress.getCurrentLevelValidityResetMode()));
+            } else if (selectedFriendIndex < friendLevels.size() - 1) {
                 binding.tvFriendProgressLvRight.setText(friendLevels.get(selectedFriendIndex + 1).getName());
+                binding.tvFriendProgressCenter.setText((selectedFriendIndex + 1) + "/" + level.getTarget());
+                binding.tvFriendSelectedTarget.setText("Target: " + level.getTarget());
+                binding.tvFriendSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
             } else {
                 binding.tvFriendProgressLvRight.setText("Max");
+                binding.tvFriendProgressCenter.setText((selectedFriendIndex + 1) + "/" + level.getTarget());
+                binding.tvFriendSelectedTarget.setText("Target: " + level.getTarget());
+                binding.tvFriendSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
             }
-            binding.tvFriendProgressCenter.setText((selectedFriendIndex + 1) + "/" + level.getTarget());
-            binding.tvFriendSelectedTarget.setText("Target: " + level.getTarget());
-            binding.tvFriendSelectedValidity.setText("Validity: " + level.getValidity() + " Days");
         }
 
         if (!SHOW_RELATION_MEDIA) {
@@ -984,6 +1083,26 @@ public class CoupleFriendshipActivity extends BaseActivity {
         return 0;
     }
 
+    private String buildFriendSlotMeta(RelationshipRoot.BindingItem bindingItem) {
+        if (bindingItem == null || bindingItem.getFriendProgress() == null) {
+            return "";
+        }
+
+        RelationshipRoot.FriendProgress progress = bindingItem.getFriendProgress();
+        String levelName = !TextUtils.isEmpty(progress.getUnlockedLevelName()) ? progress.getUnlockedLevelName() : "Level";
+        return levelName + " | " + progress.getProgressCurrent() + "/" + progress.getCurrentLevelTarget();
+    }
+
+    private String humanizeValidityResetMode(String mode) {
+        if (TextUtils.equals("restart_level", mode)) {
+            return "Restart Same Level";
+        }
+        if (TextUtils.equals("restart_from_level_1", mode)) {
+            return "Restart From Lv.1";
+        }
+        return "Keep Progress";
+    }
+
     private String buildLevelsSignature(List<RelationLevelRoot.RelationLevelItem> levels) {
         StringBuilder builder = new StringBuilder();
         if (levels == null) {
@@ -1006,6 +1125,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
         builder.append(valueOrEmpty(level.getName())).append('|');
         builder.append(level.getTarget()).append('|');
         builder.append(level.getValidity()).append('|');
+        builder.append(valueOrEmpty(level.getValidityResetMode())).append('|');
         builder.append(valueOrEmpty(level.getImage())).append('|');
         builder.append(valueOrEmpty(level.getCoupleBox())).append('|');
         builder.append(valueOrEmpty(level.getFriendIcon())).append('|');

@@ -106,6 +106,7 @@ import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
 import com.live.luplive.live.utils.FloatingButtonService;
 import com.live.luplive.live.utils.HostAPICall;
+import com.live.luplive.live.utils.AudioRoomCoupleController;
 import com.live.luplive.live.utils.UserSelectableClass;
 import com.live.luplive.live.viewModel.EmojiSheetViewModel;
 import com.live.luplive.live.viewModel.HostLiveViewModel;
@@ -171,6 +172,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     JSONArray jsonArray;
     JSONArray finalArray;
     SeatAdapter seatAdapter;
+    private AudioRoomCoupleController audioRoomCoupleController;
     private AudioRouteManager audioRouteManager;
     private TextToSpeech textToSpeech;
     GridLayoutManager gridLayoutManager;
@@ -991,6 +993,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             }
                         }
 
+                        if (audioRoomCoupleController != null) {
+                            audioRoomCoupleController.setMainHostAnchor(binding.imgUser1, sessionManager.getUser().getId(), !isHostOnSeat);
+                        }
+
                         if (viewModel.isMuted) {
                             // ✅ CRITICAL FIX: Only enable speaker if NO headphones or Bluetooth
                             if (audioRouteManager != null &&
@@ -1027,6 +1033,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         }
 
                         seatAdapter.updateData(liveUser.getSeat());
+                        if (audioRoomCoupleController != null) {
+                            audioRoomCoupleController.onSeatDataChanged(liveUser.getSeat());
+                        }
                         updateRealTimeViewCount();
                     }
                 }
@@ -1730,6 +1739,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         binding.rvSeat.setLayoutManager(gridLayoutManager);
         adminPermissionManager = new com.live.luplive.live.model.AdminPermissionManager(this);
         seatAdapter = new SeatAdapter(HostLiveAudioActivity.this, sessionManager);
+        audioRoomCoupleController = new AudioRoomCoupleController(this, sessionManager, binding.rvSeat, binding.coupleOverlay);
+        audioRoomCoupleController.setMainHostAnchor(binding.imgUser1, sessionManager.getUser().getId(), hostSeatPosition == -1);
         binding.rvSeat.setAdapter(seatAdapter);
         
         // ✅ Update music control visibility based on permissions
@@ -1863,6 +1874,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 
                 binding.mainHostnameCount.setText(liveUser.getName());
                 bookedSeatItemList = liveUser.getSeat();
+                if (audioRoomCoupleController != null) {
+                    audioRoomCoupleController.setMainHostAnchor(binding.imgUser1, sessionManager.getUser().getId(), true);
+                }
 
                 //TODO Blocklist
                 JSONObject jsonObject1 = new JSONObject();
@@ -1880,6 +1894,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 }
                 
                 seatAdapter.addData(liveUser.getSeat());
+                if (audioRoomCoupleController != null) {
+                    audioRoomCoupleController.onSeatDataChanged(liveUser.getSeat());
+                }
 
         rtcStatsView = findViewById(R.id.single_host_rtc_stats);
         initLister();
@@ -4134,6 +4151,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         if (sessionManager.getUser().isHost()) {
             hostAPICall.startApiCallLoop();
         }
+        if (audioRoomCoupleController != null) {
+            audioRoomCoupleController.start();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (audioRoomCoupleController != null) {
+            audioRoomCoupleController.stop();
+        }
+        super.onPause();
     }
 
     private void showAdminSettingsDialog(GuestProfileRoot.User user) {
@@ -4174,6 +4202,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             if (socketConnectHandler != null) MySocketManager.getInstance().removeSocketConnectHandler(socketConnectHandler);
         } catch (Exception e) {
             Log.e(TAG, "Cleanup error: " + e.getMessage());
+        }
+
+        if (audioRoomCoupleController != null) {
+            audioRoomCoupleController.destroy();
         }
 
         super.onDestroy();

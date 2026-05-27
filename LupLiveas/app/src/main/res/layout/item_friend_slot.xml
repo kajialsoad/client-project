@@ -68,5 +68,17 @@
             android:text="Friend"
             android:textColor="@android:color/white"
             android:textSize="@dimen/_8sdp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:textColor="#FFE8B6"
+            android:textSize="@dimen/_7sdp"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

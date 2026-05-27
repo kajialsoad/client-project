@@ -11,6 +11,7 @@ const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
 const RelationshipBinding = require("./server/relationship/relationshipBinding.model");
+const { applyFriendGiftProgress, getFriendLevels } = require("./server/relationship/relationshipProgress.helper");
 
 const moment = require("moment");
 const mongoose = require("mongoose");
@@ -92,6 +93,29 @@ const updateCpGiftProgress = async (senderUserId, receiverUserId, diamondValue) 
     bindingId: String(binding._id),
     totalDiamond: Number(binding.cpDiamondTotal || 0),
   };
+};
+
+const updateFriendGiftProgress = async (senderUserId, receiverUserId, diamondValue) => {
+  const progressDiamond = Number(diamondValue || 0);
+  if (!senderUserId || !receiverUserId || progressDiamond <= 0) {
+    return null;
+  }
+
+  const binding = await RelationshipBinding.findOne({
+    relationType: "friend",
+    status: "active",
+    $or: [
+      { inviterUserId: senderUserId, targetUserId: receiverUserId },
+      { inviterUserId: receiverUserId, targetUserId: senderUserId },
+    ],
+  });
+
+  if (!binding) {
+    return null;
+  }
+
+  const friendLevels = await getFriendLevels();
+  return applyFriendGiftProgress(binding, progressDiamond, friendLevels, { persist: true });
 };
 
 const pkGiftTopUserFunc = async (data) => {
@@ -628,6 +652,8 @@ io.on("connect", async (socket) => {
 
         const cpProgress =
           liveType === "audio" ? await updateCpGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin) : null;
+        const friendProgress =
+          liveType === "audio" ? await updateFriendGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin) : null;
         const giftPayload = {
           ...data,
           receiverUserId,
@@ -635,6 +661,7 @@ io.on("connect", async (socket) => {
           coin: perReceiverCoin,
           notificationText: buildGiftNotificationText(data?.userName || data?.senderUserName, giftExist?.name, giftCount, receiverDisplayName || receiverUser?.name),
           cpProgress,
+          friendProgress,
         };
 
         io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);

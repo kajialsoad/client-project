@@ -86,6 +86,7 @@ import com.live.luplive.live.model.MusicModel;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
 import com.live.luplive.live.utils.FloatingButtonService;
+import com.live.luplive.live.utils.AudioRoomCoupleController;
 import com.live.luplive.live.utils.UserSelectableClass;
 import com.live.luplive.live.viewModel.EmojiSheetViewModel;
 import com.live.luplive.modelclass.GuestProfileRoot;
@@ -171,6 +172,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     int uuid;
     ArrayList<PkAudioLiveUserRoot.UsersItem.SeatItem> coHostList = new ArrayList<>();
     SeatAdapter seatAdapter;
+    private AudioRoomCoupleController audioRoomCoupleController;
     int selfPosition = -1;
     UserProfileBottomSheet userProfileBottomSheet;
     GridLayoutManager gridLayoutManager;
@@ -1091,6 +1093,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 gridLayoutManager.setSpanCount(4);
                             }
                             seatAdapter.updateData(userData.getSeat());
+                            if (audioRoomCoupleController != null) {
+                                audioRoomCoupleController.onSeatDataChanged(userData.getSeat());
+                            }
                             updateRealTimeViewCount();
                             refreshAdminViews();
                         });
@@ -1898,6 +1903,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             gridLayoutManager = new GridLayoutManager(this, 4);
             binding.rvSeat.setLayoutManager(gridLayoutManager);
             seatAdapter = new SeatAdapter(WatchAudioLiveActivity.this, sessionManager);
+            audioRoomCoupleController = new AudioRoomCoupleController(this, sessionManager, binding.rvSeat, binding.coupleOverlay);
             
             // ✅ Set admin permission manager for badge display
             if (adminPermissionManager != null && host != null) {
@@ -1947,6 +1953,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 stopService(new Intent(WatchAudioLiveActivity.this, FloatingButtonService.class));
             }
             seatAdapter.addData(host.getSeat());
+            audioRoomCoupleController.onSeatDataChanged(host.getSeat());
+            audioRoomCoupleController.start();
 
             seatAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
                 @Override
@@ -2415,6 +2423,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         super.onPause();
         // Reset share flag when activity goes to background
         isShareInProgress = false;
+        if (audioRoomCoupleController != null) {
+            audioRoomCoupleController.stop();
+        }
     }
     
     @Override
@@ -2422,6 +2433,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         super.onResume();
         // Reset share flag when activity comes to foreground
         isShareInProgress = false;
+        if (audioRoomCoupleController != null) {
+            audioRoomCoupleController.start();
+        }
     }
 
     private void handleIfIamHost(PkAudioLiveUserRoot.UsersItem.SeatItem selfPos) {
@@ -3281,6 +3295,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (textToSpeech != null) {
             textToSpeech.stop();
             textToSpeech.shutdown();
+        }
+
+        if (audioRoomCoupleController != null) {
+            audioRoomCoupleController.destroy();
         }
 
     }

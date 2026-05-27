@@ -5,6 +5,11 @@ const relationLevelSchema = new mongoose.Schema(
     name: { type: String, required: true },
     target: { type: Number, required: true },
     validity: { type: Number, required: true },
+    validityResetMode: {
+      type: String,
+      enum: ["keep_progress", "restart_level", "restart_from_level_1"],
+      default: "keep_progress",
+    },
     type: { type: String, required: true, enum: ["couple", "friend"] },
     image: { type: String, required: true },
     coupleBox: { type: String, default: null },

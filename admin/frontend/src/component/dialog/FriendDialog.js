@@ -18,6 +18,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [validity, setValidity] = useState("");
+  const [validityResetMode, setValidityResetMode] = useState("keep_progress");
   const [friendSlots, setFriendSlots] = useState("");
   const [imagePath, setImagePath] = useState(null);
   const [friendIconPath, setFriendIconPath] = useState(null);
@@ -37,6 +38,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
         setName(dialogData.name || "");
         setTarget(dialogData.target || "");
         setValidity(dialogData.validity || "");
+        setValidityResetMode(dialogData.validityResetMode || "keep_progress");
         setFriendSlots(dialogData.friendSlots || 9);
         setImagePath(dialogData.image || null);
         setFriendIconPath(dialogData.friendIcon || null);
@@ -46,6 +48,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
         setName("");
         setTarget("");
         setValidity("");
+        setValidityResetMode("keep_progress");
         setFriendSlots(9);
         setImagePath(null);
         setFriendIconPath(null);
@@ -125,6 +128,7 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
       name,
       target: parseInt(target, 10),
       validity: parseInt(validity, 10),
+      validityResetMode,
       friendSlots: parseInt(friendSlots, 10),
       image: imagePath,
       friendIcon: friendIconPath,
@@ -145,6 +149,12 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
     "Friend Background",
     "Gift",
     "Friend Emoji",
+  ];
+
+  const validityResetOptions = [
+    { value: "keep_progress", label: "Keep Progress" },
+    { value: "restart_level", label: "Restart Same Level" },
+    { value: "restart_from_level_1", label: "Restart From Lv.1" },
   ];
 
   return (
@@ -224,6 +234,23 @@ const FriendDialog = ({ open, onClose, dialogData, onSave }) => {
                   {errors.validity && <span className="text-red fs-6">{errors.validity}</span>}
                 </div>
 
+                <div className="col-md-6 form-group mb-3">
+                  <label className="mb-2 text-gray">Validity Expire Action</label>
+                  <select
+                    className="form-control bg-dark border-0 text-white"
+                    value={validityResetMode}
+                    onChange={(e) => setValidityResetMode(e.target.value)}
+                  >
+                    {validityResetOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="row">
                 <div className="col-md-6 form-group mb-3">
                   <label className="mb-2 text-gray">Friend Slots</label>
                   <input

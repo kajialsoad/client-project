@@ -209,6 +209,9 @@ public class RelationshipRoot {
         @SerializedName("partnerUser")
         private UserItem partnerUser;
 
+        @SerializedName("friendProgress")
+        private FriendProgress friendProgress;
+
         public String getId() {
             return id;
         }
@@ -227,6 +230,10 @@ public class RelationshipRoot {
 
         public UserItem getPartnerUser() {
             return partnerUser;
+        }
+
+        public FriendProgress getFriendProgress() {
+            return friendProgress;
         }
     }
 
@@ -290,6 +297,134 @@ public class RelationshipRoot {
 
         public int getNextLevelTarget() {
             return nextLevelTarget;
+        }
+
+        public int getProgressCurrent() {
+            return progressCurrent;
+        }
+
+        public int getProgressNeeded() {
+            return progressNeeded;
+        }
+
+        public double getProgressPercent() {
+            return progressPercent;
+        }
+
+        public boolean isMaxLevelReached() {
+            return maxLevelReached;
+        }
+    }
+
+    public static class FriendProgress {
+        @SerializedName("bindingId")
+        private String bindingId;
+
+        @SerializedName("totalDiamond")
+        private int totalDiamond;
+
+        @SerializedName("completedLevelIndex")
+        private int completedLevelIndex;
+
+        @SerializedName("completedLevelId")
+        private String completedLevelId;
+
+        @SerializedName("completedLevelName")
+        private String completedLevelName;
+
+        @SerializedName("unlockedLevelIndex")
+        private int unlockedLevelIndex;
+
+        @SerializedName("unlockedLevelId")
+        private String unlockedLevelId;
+
+        @SerializedName("unlockedLevelName")
+        private String unlockedLevelName;
+
+        @SerializedName("currentLevelIndex")
+        private int currentLevelIndex;
+
+        @SerializedName("currentLevelId")
+        private String currentLevelId;
+
+        @SerializedName("currentLevelName")
+        private String currentLevelName;
+
+        @SerializedName("currentLevelTarget")
+        private int currentLevelTarget;
+
+        @SerializedName("currentLevelValidityDays")
+        private int currentLevelValidityDays;
+
+        @SerializedName("currentLevelValidityResetMode")
+        private String currentLevelValidityResetMode;
+
+        @SerializedName("progressCurrent")
+        private int progressCurrent;
+
+        @SerializedName("progressNeeded")
+        private int progressNeeded;
+
+        @SerializedName("progressPercent")
+        private double progressPercent;
+
+        @SerializedName("maxLevelReached")
+        private boolean maxLevelReached;
+
+        public String getBindingId() {
+            return bindingId;
+        }
+
+        public int getTotalDiamond() {
+            return totalDiamond;
+        }
+
+        public int getCompletedLevelIndex() {
+            return completedLevelIndex;
+        }
+
+        public String getCompletedLevelId() {
+            return completedLevelId;
+        }
+
+        public String getCompletedLevelName() {
+            return completedLevelName;
+        }
+
+        public int getUnlockedLevelIndex() {
+            return unlockedLevelIndex;
+        }
+
+        public String getUnlockedLevelId() {
+            return unlockedLevelId;
+        }
+
+        public String getUnlockedLevelName() {
+            return unlockedLevelName;
+        }
+
+        public int getCurrentLevelIndex() {
+            return currentLevelIndex;
+        }
+
+        public String getCurrentLevelId() {
+            return currentLevelId;
+        }
+
+        public String getCurrentLevelName() {
+            return currentLevelName;
+        }
+
+        public int getCurrentLevelTarget() {
+            return currentLevelTarget;
+        }
+
+        public int getCurrentLevelValidityDays() {
+            return currentLevelValidityDays;
+        }
+
+        public String getCurrentLevelValidityResetMode() {
+            return currentLevelValidityResetMode;
         }
 
         public int getProgressCurrent() {

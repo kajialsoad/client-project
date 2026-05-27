@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,6 +30,7 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
         public final String name;
         public final String image;
         public final String frame;
+        public final String meta;
 
         public FriendSlotItem(
                 int slotIndex,
@@ -37,7 +39,8 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
                 String selfFrame,
                 String name,
                 String image,
-                String frame
+                String frame,
+                String meta
         ) {
             this.slotIndex = slotIndex;
             this.selfName = selfName;
@@ -46,6 +49,7 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
             this.name = name;
             this.image = image;
             this.frame = frame;
+            this.meta = meta;
         }
     }
 
@@ -78,6 +82,13 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
         holder.tvSelfName.setText(item.selfName == null || item.selfName.isEmpty() ? "You" : item.selfName);
         holder.avatarView.setUserImage(item.image, item.frame);
         holder.tvName.setText(item.name == null || item.name.isEmpty() ? "Friend" : item.name);
+        if (TextUtils.isEmpty(item.meta)) {
+            holder.tvMeta.setVisibility(View.GONE);
+            holder.tvMeta.setText("");
+        } else {
+            holder.tvMeta.setVisibility(View.VISIBLE);
+            holder.tvMeta.setText(item.meta);
+        }
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onFriendClick(item.slotIndex, holder.tvName.getText().toString());
@@ -96,6 +107,7 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
         private final ImageView ivConnector;
         private final TextView tvSelfName;
         private final TextView tvName;
+        private final TextView tvMeta;
 
         public FriendSlotViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -104,6 +116,7 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
             ivConnector = itemView.findViewById(R.id.ivConnector);
             tvSelfName = itemView.findViewById(R.id.tvSelfName);
             tvName = itemView.findViewById(R.id.tvName);
+            tvMeta = itemView.findViewById(R.id.tvMeta);
         }
     }
 }

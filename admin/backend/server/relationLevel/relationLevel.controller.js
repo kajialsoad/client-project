@@ -2,6 +2,13 @@ const fs = require("fs");
 const path = require("path");
 const RelationLevel = require("./relationLevel.model");
 
+const VALID_VALIDITY_RESET_MODES = ["keep_progress", "restart_level", "restart_from_level_1"];
+
+const normalizeValidityResetMode = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  return VALID_VALIDITY_RESET_MODES.includes(normalized) ? normalized : "keep_progress";
+};
+
 const sanitizeFilename = (fileName = "media") =>
   fileName
     .toString()
@@ -104,7 +111,7 @@ exports.getLevels = async (req, res) => {
 // POST: Create a new relation level
 exports.createLevel = async (req, res) => {
   try {
-    const { name, target, validity, type, image, coupleBox, friendIcon, friendSlots, gifts } = req.body;
+    const { name, target, validity, validityResetMode, type, image, coupleBox, friendIcon, friendSlots, gifts } = req.body;
 
     if (!name || !target || !validity || !type) {
       return res.status(400).json({ status: false, message: "Required fields are missing." });
@@ -131,6 +138,7 @@ exports.createLevel = async (req, res) => {
       name,
       target: parseInt(target, 10),
       validity: parseInt(validity, 10),
+      validityResetMode: normalizeValidityResetMode(validityResetMode),
       type,
       image: levelIconPath,
       coupleBox: coupleBoxPath,
@@ -152,7 +160,7 @@ exports.createLevel = async (req, res) => {
 exports.updateLevel = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, target, validity, image, coupleBox, friendIcon, friendSlots, gifts } = req.body;
+    const { name, target, validity, validityResetMode, image, coupleBox, friendIcon, friendSlots, gifts } = req.body;
 
     const level = await RelationLevel.findById(id);
     if (!level) {
@@ -198,6 +206,9 @@ exports.updateLevel = async (req, res) => {
     if (name) level.name = name;
     if (target) level.target = parseInt(target, 10);
     if (validity) level.validity = parseInt(validity, 10);
+    if (validityResetMode !== undefined) {
+      level.validityResetMode = normalizeValidityResetMode(validityResetMode);
+    }
     if (friendSlots !== undefined) {
       level.friendSlots = parseInt(friendSlots, 10) || 9;
     }
