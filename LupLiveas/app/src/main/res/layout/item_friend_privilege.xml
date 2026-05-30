@@ -16,6 +16,18 @@
         android:textColor="@android:color/white"
         android:textSize="@dimen/_11sdp" />
 
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tvPrivilegeValidity"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/_4sdp"
+        android:fontFamily="@font/airbnb_cereal_bold"
+        android:text="Validity: 30 Days"
+        android:textColor="#FFF4C3"
+        android:textSize="@dimen/_8sdp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/layoutPreviewContainer"
         android:layout_width="match_parent"

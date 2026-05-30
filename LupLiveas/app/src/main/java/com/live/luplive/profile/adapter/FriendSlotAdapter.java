@@ -3,8 +3,10 @@ package com.live.luplive.profile.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Button;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -19,7 +21,8 @@ import java.util.List;
 public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.FriendSlotViewHolder> {
 
     public interface Listener {
-        void onFriendClick(int slotIndex, String name);
+        void onFriendSelected(FriendSlotItem item);
+        void onFriendUnbind(FriendSlotItem item);
     }
 
     public static class FriendSlotItem {
@@ -31,6 +34,10 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
         public final String image;
         public final String frame;
         public final String meta;
+        public final String partnerUserId;
+        public final String bindingId;
+        public final String selectedLevelId;
+        public final boolean isSelected;
 
         public FriendSlotItem(
                 int slotIndex,
@@ -40,7 +47,11 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
                 String name,
                 String image,
                 String frame,
-                String meta
+                String meta,
+                String partnerUserId,
+                String bindingId,
+                String selectedLevelId,
+                boolean isSelected
         ) {
             this.slotIndex = slotIndex;
             this.selfName = selfName;
@@ -50,6 +61,10 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
             this.image = image;
             this.frame = frame;
             this.meta = meta;
+            this.partnerUserId = partnerUserId;
+            this.bindingId = bindingId;
+            this.selectedLevelId = selectedLevelId;
+            this.isSelected = isSelected;
         }
     }
 
@@ -89,11 +104,21 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
             holder.tvMeta.setVisibility(View.VISIBLE);
             holder.tvMeta.setText(item.meta);
         }
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onFriendClick(item.slotIndex, holder.tvName.getText().toString());
+        holder.cbSelectPair.setOnCheckedChangeListener(null);
+        holder.cbSelectPair.setChecked(item.isSelected);
+        holder.cbSelectPair.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (listener != null && isChecked) {
+                listener.onFriendSelected(item);
             }
         });
+        holder.btnUnbindPair.setEnabled(!TextUtils.isEmpty(item.partnerUserId));
+        holder.btnUnbindPair.setAlpha(TextUtils.isEmpty(item.partnerUserId) ? 0.5f : 1f);
+        holder.btnUnbindPair.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onFriendUnbind(item);
+            }
+        });
+        holder.itemView.setOnClickListener(null);
     }
 
     @Override
@@ -108,6 +133,8 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
         private final TextView tvSelfName;
         private final TextView tvName;
         private final TextView tvMeta;
+        private final CompoundButton cbSelectPair;
+        private final Button btnUnbindPair;
 
         public FriendSlotViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -117,6 +144,8 @@ public class FriendSlotAdapter extends RecyclerView.Adapter<FriendSlotAdapter.Fr
             tvSelfName = itemView.findViewById(R.id.tvSelfName);
             tvName = itemView.findViewById(R.id.tvName);
             tvMeta = itemView.findViewById(R.id.tvMeta);
+            cbSelectPair = itemView.findViewById(R.id.cbSelectPair);
+            btnUnbindPair = itemView.findViewById(R.id.btnUnbindPair);
         }
     }
 }

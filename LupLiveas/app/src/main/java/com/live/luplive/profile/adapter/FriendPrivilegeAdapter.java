@@ -1,6 +1,7 @@
 package com.live.luplive.profile.adapter;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -64,6 +65,13 @@ public class FriendPrivilegeAdapter extends RecyclerView.Adapter<FriendPrivilege
 
         void bind(PrivilegeItem item) {
             binding.tvPrivilegeTitle.setText(item.title);
+            if (TextUtils.isEmpty(item.validityLabel)) {
+                binding.tvPrivilegeValidity.setVisibility(android.view.View.GONE);
+                binding.tvPrivilegeValidity.setText("");
+            } else {
+                binding.tvPrivilegeValidity.setVisibility(android.view.View.VISIBLE);
+                binding.tvPrivilegeValidity.setText(item.validityLabel);
+            }
             binding.layoutPreviewContainer.removeAllViews();
 
             boolean isBroadcast = equalsType(item.title, "Broadcast");
@@ -180,10 +188,12 @@ public class FriendPrivilegeAdapter extends RecyclerView.Adapter<FriendPrivilege
     public static class PrivilegeItem {
         public final String title;
         public final List<String> mediaPaths;
+        public final String validityLabel;
 
-        public PrivilegeItem(String title, List<String> mediaPaths) {
+        public PrivilegeItem(String title, List<String> mediaPaths, String validityLabel) {
             this.title = title;
             this.mediaPaths = mediaPaths;
+            this.validityLabel = validityLabel;
         }
     }
 }
