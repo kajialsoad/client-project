@@ -95,3 +95,6 @@ graphify-out/
 **/.graphify_extract.json
 **/.graphify_detect.json
 **/.graphify_transcripts.json
+
+# Local deploy helpers (may contain sensitive access details)
+deploy/auto_stash_remote_repo.js
