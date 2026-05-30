@@ -80,6 +80,21 @@ public class SvgaListRoot {
         @SerializedName("updatedAt")
         private String updatedAt;
 
+        @SerializedName("isRewardItem")
+        private boolean isRewardItem;
+
+        @SerializedName("rewardOwned")
+        private boolean rewardOwned;
+
+        @SerializedName("rewardActive")
+        private boolean rewardActive;
+
+        @SerializedName("rewardExpiresAt")
+        private String rewardExpiresAt;
+
+        @SerializedName("rewardType")
+        private String rewardType;
+
         public String getValidationTag() {
             return validationTag;
         }
@@ -131,6 +146,26 @@ public class SvgaListRoot {
             return updatedAt;
         }
 
+        public boolean isRewardItem() {
+            return isRewardItem;
+        }
+
+        public boolean isRewardOwned() {
+            return rewardOwned;
+        }
+
+        public boolean isRewardActive() {
+            return rewardActive;
+        }
+
+        public String getRewardExpiresAt() {
+            return rewardExpiresAt;
+        }
+
+        public String getRewardType() {
+            return rewardType;
+        }
+
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -138,13 +173,18 @@ public class SvgaListRoot {
             DataItem dataItem = (DataItem) o;
             return isIsPurchase() == dataItem.isIsPurchase() &&
                     isIsSelected() == dataItem.isIsSelected() &&
+                    isRewardItem() == dataItem.isRewardItem() &&
+                    isRewardOwned() == dataItem.isRewardOwned() &&
+                    isRewardActive() == dataItem.isRewardActive() &&
                     Objects.equals(id, dataItem.id) &&
-                    Objects.equals(name, dataItem.name); // add other fields as needed
+                    Objects.equals(name, dataItem.name) &&
+                    Objects.equals(rewardExpiresAt, dataItem.rewardExpiresAt) &&
+                    Objects.equals(rewardType, dataItem.rewardType);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(id, isIsPurchase(), isIsSelected(), name);
+            return Objects.hash(id, isIsPurchase(), isIsSelected(), name, isRewardItem(), isRewardOwned(), isRewardActive(), rewardExpiresAt, rewardType);
         }
 
     }

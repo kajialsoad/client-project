@@ -7,6 +7,7 @@ const RelationLevel = require("../relationLevel/relationLevel.model");
 const RelationshipRequest = require("./relationshipRequest.model");
 const RelationshipBinding = require("./relationshipBinding.model");
 const { buildEmptyFriendProgress, buildFriendProgress, getFriendLevels } = require("./relationshipProgress.helper");
+const { deactivateRelationshipRewards } = require("./relationshipReward.helper");
 
 const VALID_RELATION_TYPES = ["cp", "friend"];
 const VALID_PAYMENT_TYPES = ["coin", "diamond"];
@@ -775,6 +776,7 @@ exports.unbind = async (req, res) => {
     binding.unboundAt = new Date();
     binding.unboundByUserId = userId;
     await binding.save();
+    await deactivateRelationshipRewards(binding._id, "unbound", binding.unboundAt);
 
     const partner = String(binding.inviterUserId?._id) === userId ? binding.targetUserId : binding.inviterUserId;
     await sendRelationshipPush(

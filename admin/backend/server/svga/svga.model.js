@@ -10,6 +10,9 @@ const svgaSchema = new mongoose.Schema(
     validity: Number,
     validityType: String,
     validationTag: String,
+    rewardManaged: { type: Boolean, default: false, index: true },
+    relationRewardKey: { type: String, default: "", index: true },
+    relationRewardType: { type: String, default: "" },
   },
   {
     timestamps: true,

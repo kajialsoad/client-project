@@ -12,6 +12,11 @@ const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
 const RelationshipBinding = require("./server/relationship/relationshipBinding.model");
 const { applyFriendGiftProgress, getFriendLevels } = require("./server/relationship/relationshipProgress.helper");
+const {
+  getCoupleLevels,
+  grantCpRewardsForProgressChange,
+  grantFriendRewardsForProgressChange,
+} = require("./server/relationship/relationshipReward.helper");
 
 const moment = require("moment");
 const mongoose = require("mongoose");
@@ -86,8 +91,12 @@ const updateCpGiftProgress = async (senderUserId, receiverUserId, diamondValue) 
     return null;
   }
 
-  binding.cpDiamondTotal = Number(binding.cpDiamondTotal || 0) + progressDiamond;
+  const previousTotalDiamond = Number(binding.cpDiamondTotal || 0);
+  binding.cpDiamondTotal = previousTotalDiamond + progressDiamond;
   await binding.save();
+
+  const coupleLevels = await getCoupleLevels();
+  await grantCpRewardsForProgressChange(binding, previousTotalDiamond, Number(binding.cpDiamondTotal || 0), coupleLevels, new Date());
 
   return {
     bindingId: String(binding._id),
@@ -115,7 +124,10 @@ const updateFriendGiftProgress = async (senderUserId, receiverUserId, diamondVal
   }
 
   const friendLevels = await getFriendLevels();
-  return applyFriendGiftProgress(binding, progressDiamond, friendLevels, { persist: true });
+  const previousCompletedLevelIndex = Number(binding.friendCompletedLevelIndex || -1);
+  const progress = await applyFriendGiftProgress(binding, progressDiamond, friendLevels, { persist: true });
+  await grantFriendRewardsForProgressChange(binding, previousCompletedLevelIndex, Number(progress?.completedLevelIndex || -1), friendLevels, new Date());
+  return progress;
 };
 
 const pkGiftTopUserFunc = async (data) => {

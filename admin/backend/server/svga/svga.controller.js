@@ -4,11 +4,82 @@ const Frame = require("../avatarFrame/avatarFrame.model");
 const Wallet = require("../wallet/wallet.model");
 const Purchase = require("../purchase/purchase.model");
 const LiveUser = require("../liveUser/liveUser.model");
+const {
+  getRewardEntitlementsForUser,
+  findActiveRewardEntitlement,
+  isEntitlementActive,
+} = require("../relationship/relationshipReward.helper");
 
 const moment = require("moment");
 
 const fs = require("fs");
 const { deleteFiles, deleteFile } = require("../../util/deleteFile");
+
+function toItemId(item) {
+  return item?._id ? String(item._id) : "";
+}
+
+function buildRewardStateMap(entitlements, storeItemType) {
+  const rewardStateMap = new Map();
+  const now = new Date();
+
+  (Array.isArray(entitlements) ? entitlements : []).forEach((entitlement) => {
+    const itemId = entitlement?.[storeItemType] ? String(entitlement[storeItemType]) : "";
+    if (!itemId) {
+      return;
+    }
+
+    const active = isEntitlementActive(entitlement, now);
+    const expiresAt = entitlement?.expiresAt ? new Date(entitlement.expiresAt) : null;
+    const current = rewardStateMap.get(itemId) || {
+      rewardOwned: true,
+      rewardActive: false,
+      rewardExpiresAt: null,
+      rewardType: entitlement?.rewardType || "",
+    };
+
+    if (active) {
+      current.rewardActive = true;
+    }
+    if (expiresAt && !Number.isNaN(expiresAt.getTime())) {
+      if (!current.rewardExpiresAt || expiresAt.getTime() > new Date(current.rewardExpiresAt).getTime()) {
+        current.rewardExpiresAt = expiresAt.toISOString();
+      }
+    }
+    rewardStateMap.set(itemId, current);
+  });
+
+  return rewardStateMap;
+}
+
+function buildStorePayload(items, {
+  type,
+  purchaseIds = [],
+  selectedId = null,
+  rewardStateMap = new Map(),
+  isVip = false,
+}) {
+  const purchaseSet = new Set((Array.isArray(purchaseIds) ? purchaseIds : []).filter(Boolean).map(String));
+  const selectedItemId = selectedId ? String(selectedId) : "";
+
+  return (Array.isArray(items) ? items : []).map((item) => {
+    const itemId = toItemId(item);
+    const rewardState = rewardStateMap.get(itemId) || null;
+    const isPurchase = isVip ? true : rewardState ? !!rewardState.rewardActive : purchaseSet.has(itemId);
+
+    return {
+      ...item.toObject(),
+      type,
+      isPurchase,
+      isSelected: itemId === selectedItemId,
+      isRewardItem: !!rewardState,
+      rewardOwned: !!rewardState,
+      rewardActive: rewardState ? !!rewardState.rewardActive : isPurchase,
+      rewardExpiresAt: rewardState?.rewardExpiresAt || null,
+      rewardType: rewardState?.rewardType || item.relationRewardType || "",
+    };
+  });
+}
 
 // get all svga
 exports.index = async (req, res) => {
@@ -44,51 +115,61 @@ exports.get = async (req, res) => {
       return res.status(200).json({ status: false, message: "User not found!" });
     }
 
-    // 1) Build the match stage:
-    const matchStage = { isDelete: false };
+    const start = parseInt(req.query.start || "0", 10);
+    const limit = parseInt(req.query.limit || "20", 10);
+    const requestedType = req.query.type === "svga" ? "svga" : req.query.type === "exclusive" ? "exclusive" : "frame";
 
-    if (req.query.type === "exclusive") {
-      // Only the exclusives this user is allowed to see
-      matchStage.exclusive   = true;
-      matchStage.exclusiveFor = user._id;
-    }
-    else if (req.query.type === "svga") {
-      // no extra filtering
-    }
-    else {
-      // all other flows => only public frames
-      matchStage.exclusive = false;
-    }
+    let Model;
+    let baseQuery;
+    let purchaseIds = [];
+    let selectedId = null;
+    let rewardEntitlements = [];
+    let storeItemType = "frame";
 
-    // 2) Pick the right Model & purchase list
-    let Model, purchase, selectedId;
-    if (req.query.type === "svga") {
-      Model      = Svga;
-      purchase   = await Purchase.findOne({ userId: user._id }).distinct("svga");
+    if (requestedType === "svga") {
+      Model = Svga;
+      baseQuery = { isDelete: false, rewardManaged: { $ne: true } };
+      purchaseIds = await Purchase.distinct("svga", { userId: user._id, svga: { $ne: null } });
       selectedId = user.liveJoinSvga;
-    } else {
-      Model      = Frame;
-      purchase   = await Purchase.findOne({ userId: user._id }).distinct("frame");
+      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "svga");
+      storeItemType = "svga";
+    } else if (requestedType === "exclusive") {
+      Model = Frame;
+      baseQuery = { isDelete: false, exclusive: true, exclusiveFor: user._id, rewardManaged: { $ne: true } };
+      purchaseIds = await Purchase.distinct("frame", { userId: user._id, frame: { $ne: null } });
       selectedId = user.avatarFrame;
+      storeItemType = "frame";
+    } else {
+      Model = Frame;
+      baseQuery = { isDelete: false, exclusive: false, rewardManaged: { $ne: true } };
+      purchaseIds = await Purchase.distinct("frame", { userId: user._id, frame: { $ne: null } });
+      selectedId = user.avatarFrame;
+      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "frame");
+      storeItemType = "frame";
     }
 
-    // 3) Run the aggregation
-    const data = await Model.aggregate([
-      { $match: matchStage },
-      { $addFields: { type: req.query.type } },
-      { $addFields: {
-          isPurchase: user.isVIP
-            ? true
-            : { $in: ["$_id", purchase] }
-        }
-      },
-      { $addFields: {
-          isSelected: { $eq: ["$_id", selectedId] }
-        }
-      },
-      { $skip:  parseInt(req.query.start || "0", 10) },
-      { $limit: parseInt(req.query.limit || "20", 10) }
+    const rewardItemIds = rewardEntitlements
+      .map((entitlement) => (entitlement?.[storeItemType] ? String(entitlement[storeItemType]) : ""))
+      .filter(Boolean);
+
+    const [baseItems, rewardItems] = await Promise.all([
+      Model.find(baseQuery).sort({ createdAt: -1 }),
+      rewardItemIds.length ? Model.find({ _id: { $in: rewardItemIds }, isDelete: false, rewardManaged: true }).sort({ createdAt: -1 }) : [],
     ]);
+
+    const uniqueItems = new Map();
+    [...rewardItems, ...baseItems].forEach((item) => {
+      uniqueItems.set(toItemId(item), item);
+    });
+
+    const rewardStateMap = buildRewardStateMap(rewardEntitlements, storeItemType);
+    const data = buildStorePayload(Array.from(uniqueItems.values()), {
+      type: requestedType === "exclusive" ? "frame" : requestedType,
+      purchaseIds,
+      selectedId,
+      rewardStateMap,
+      isVip: !!user.isVIP,
+    }).slice(start, start + limit);
 
     return res.status(200).json({
       status:  true,
@@ -396,6 +477,13 @@ exports.purchase = async (req, res) => {
       };
     }
 
+    if (model.rewardManaged) {
+      return res.send({
+        status: false,
+        message: "Relationship reward items cannot be purchased manually.",
+      });
+    }
+
     purchase = await Purchase.findOne(query);
     if (purchase) {
       return res.send({
@@ -472,7 +560,11 @@ exports.select = async (req, res) => {
         return res.status(200).json({ status: false, message: `Svga does not found!` });
       }
 
-      if (user.isVIP) {
+      const rewardEntitlement = model.rewardManaged
+        ? await findActiveRewardEntitlement(req.body?.userId, "svga", model._id)
+        : null;
+
+      if (user.isVIP || rewardEntitlement) {
         if (selectType === true) {
           user.liveJoinSvga = model._id;
           await user.save();
@@ -505,7 +597,11 @@ exports.select = async (req, res) => {
         return res.status(200).json({ status: false, message: `Frame does not Exist!` });
       }
 
-      if (user.isVIP) {
+      const rewardEntitlement = model.rewardManaged
+        ? await findActiveRewardEntitlement(req.body?.userId, "frame", model._id)
+        : null;
+
+      if (user.isVIP || rewardEntitlement) {
         if (selectType === true) {
           user.avatarFrame = model._id;
           user.avatarFrameImage = model.image;

@@ -70,7 +70,13 @@ public class AvatarListAdapter extends ListAdapter<SvgaListRoot.DataItem, Avatar
                     .load(BuildConfig.BASE_URL + svgaItem.getImage())
                     .into(binding.avatarFrame);
 
-            if (svgaItem.isIsPurchase()) {
+            if (svgaItem.isRewardOwned() && !svgaItem.isRewardActive()) {
+                binding.btnPurchase.setText("Expired");
+                binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.bg_btn_purchase_store));
+                binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+                binding.btnPurchase.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), R.color.white));
+                binding.btnPurchase.setEnabled(false);
+            } else if (svgaItem.isIsPurchase()) {
                 if (svgaItem.isIsSelected()) {
                     binding.btnPurchase.setText(R.string.unequip);
                     binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.selected_btn_bg));
@@ -93,9 +99,13 @@ public class AvatarListAdapter extends ListAdapter<SvgaListRoot.DataItem, Avatar
                 Drawable startDrawable = ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.ic_lock_purchase);
                 binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(startDrawable, null, null, null);
                 binding.btnPurchase.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), R.color.white));
+                binding.btnPurchase.setEnabled(true);
             }
 
             binding.btnPurchase.setOnClickListener(v -> {
+                if (svgaItem.isRewardOwned() && !svgaItem.isRewardActive()) {
+                    return;
+                }
                 if (svgaItem.isIsPurchase() && !svgaItem.isIsSelected()) {
                     for (int i = 0; i < getCurrentList().size(); i++) {
                         SvgaListRoot.DataItem item = getCurrentList().get(i);

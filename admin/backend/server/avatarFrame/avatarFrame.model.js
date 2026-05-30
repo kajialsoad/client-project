@@ -11,6 +11,9 @@ const AvatarFrameSchema = new mongoose.Schema(
     isDelete: { type: Boolean, default: false },
     exclusive: { type: Boolean, default: false },
     exclusiveFor: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    rewardManaged: { type: Boolean, default: false, index: true },
+    relationRewardKey: { type: String, default: "", index: true },
+    relationRewardType: { type: String, default: "" },
   },
   {
     timestamps: true,

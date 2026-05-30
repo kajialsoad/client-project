@@ -7,6 +7,9 @@ const Level = require("../level/level.model");
 const Flag = require("../flag/flag.model");
 const Purchase = require("../purchase/purchase.model");
 const LiveUser = require("../liveUser/liveUser.model");
+const Svga = require("../svga/svga.model");
+const Frame = require("../avatarFrame/avatarFrame.model");
+const { findActiveRewardEntitlement } = require("../relationship/relationshipReward.helper");
 
 const mongoose = require("mongoose");
 const EXTERNAL_GAME_TOKEN = "bdfhg45hjfgjh";
@@ -56,10 +59,15 @@ const checkSvga = async (userId, res) => {
 
     let purchase;
     if (user.liveJoinSvga) {
-      purchase = await Purchase.exists({
-        userId: user._id,
-        svga: user.liveJoinSvga,
-      });
+      const selectedSvga = await Svga.findById(user.liveJoinSvga).select("rewardManaged");
+      if (selectedSvga?.rewardManaged) {
+        purchase = await findActiveRewardEntitlement(user._id, "svga", user.liveJoinSvga);
+      } else {
+        purchase = await Purchase.exists({
+          userId: user._id,
+          svga: user.liveJoinSvga,
+        });
+      }
 
       if (!purchase) {
         user.liveJoinSvga = null;
@@ -67,10 +75,15 @@ const checkSvga = async (userId, res) => {
     }
 
     if (user.avatarFrame) {
-      purchase = await Purchase.exists({
-        userId: user._id,
-        frame: user.avatarFrame,
-      });
+      const selectedFrame = await Frame.findById(user.avatarFrame).select("rewardManaged");
+      if (selectedFrame?.rewardManaged) {
+        purchase = await findActiveRewardEntitlement(user._id, "frame", user.avatarFrame);
+      } else {
+        purchase = await Purchase.exists({
+          userId: user._id,
+          frame: user.avatarFrame,
+        });
+      }
 
       if (!purchase) {
         user.avatarFrame = null;
