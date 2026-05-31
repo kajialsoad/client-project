@@ -662,22 +662,25 @@ io.on("connect", async (socket) => {
         const totalReceivedCoins = liveUser?.rCoin || 0;
         console.log("totalReceivedCoins ==================", totalReceivedCoins);
 
-        const cpProgress =
-          liveType === "audio" ? await updateCpGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin) : null;
-        const friendProgress =
-          liveType === "audio" ? await updateFriendGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin) : null;
         const giftPayload = {
           ...data,
           receiverUserId,
           receiverUserName: receiverDisplayName || receiverUser?.name || "",
           coin: perReceiverCoin,
           notificationText: buildGiftNotificationText(data?.userName || data?.senderUserName, giftExist?.name, giftCount, receiverDisplayName || receiverUser?.name),
-          cpProgress,
-          friendProgress,
         };
 
         io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
         io.in(data.liveStreamingId).emit("totalRoomCoins", totalReceivedCoins);
+
+        if (liveType === "audio") {
+          Promise.allSettled([
+            updateCpGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin),
+            updateFriendGiftProgress(senderUser._id, receiverUser._id, perReceiverCoin),
+          ]).catch((progressError) => {
+            console.error("gift relationship progress async update error", progressError);
+          });
+        }
 
         const pkLiveUser = await LiveUser.findOne({ liveUserId: receiverUser?._id, audio: false });
         console.log("pkLiveUser.isPkMode =======================", pkLiveUser?.isPkMode);

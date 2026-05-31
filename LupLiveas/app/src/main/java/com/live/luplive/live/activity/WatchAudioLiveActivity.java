@@ -350,7 +350,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         JSONObject jsonObject = new JSONObject(data);
                         if (jsonObject.get("gift") != null) {
                             // Add the gift data to the queue
-
+                            enqueueRealtimeGiftFeed(jsonObject);
                             giftQueue.add(jsonObject);
 
                             if (!isGiftDisplaying) {
@@ -436,6 +436,25 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             } catch (JSONException e) {
                 e.printStackTrace();
                 finishGiftDisplay();
+            }
+        }
+
+        private void enqueueRealtimeGiftFeed(JSONObject giftJson) {
+            if (giftReceiveAdapter == null || giftJson == null || giftJson.isNull("gift")) {
+                return;
+            }
+            try {
+                GiftRoot.GiftItem quickGift = new Gson().fromJson(giftJson.get("gift").toString(), GiftRoot.GiftItem.class);
+                if (quickGift == null) {
+                    return;
+                }
+                quickGift.setName(giftJson.optString("userName"));
+                quickGift.setReceiverUserName(Collections.singletonList(resolveReceiverName(giftJson)));
+                quickGift.setMessage(giftJson.optString("notificationText"));
+                giftReceiveAdapter.addGift(quickGift);
+                binding.rvGift.scrollToPosition(0);
+            } catch (JSONException exception) {
+                Log.e(TAG, "enqueueRealtimeGiftFeed failed", exception);
             }
         }
 

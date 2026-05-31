@@ -132,19 +132,16 @@ public class GiftReceiveAdapter extends RecyclerView.Adapter<GiftReceiveAdapter.
      */
     public void remove(@NonNull GiftRoot.GiftItem gift) {
         if (gift == null || giftList.isEmpty()) return;
-
-        Iterator<GiftRoot.GiftItem> iterator = giftList.iterator();
-        boolean removed = false;
-        while (iterator.hasNext()) {
-            GiftRoot.GiftItem item = iterator.next();
-            if (item == gift || (item.getId() != null && item.getId().equals(gift.getId()))) {
-                iterator.remove();
-                removed = true;
+        int removeIndex = -1;
+        for (int i = 0; i < giftList.size(); i++) {
+            if (giftList.get(i) == gift) {
+                removeIndex = i;
                 break;
             }
         }
-        if (removed) {
-            notifyDataSetChanged();
+        if (removeIndex >= 0) {
+            giftList.remove(removeIndex);
+            notifyItemRemoved(removeIndex);
         }
     }
 
@@ -156,6 +153,18 @@ public class GiftReceiveAdapter extends RecyclerView.Adapter<GiftReceiveAdapter.
         int startPosition = giftList.size();
         giftList.addAll(gifts);
         notifyItemRangeInserted(startPosition, gifts.size());
+    }
+
+    public void addGift(@NonNull GiftRoot.GiftItem gift) {
+        if (gift == null) return;
+        giftList.add(0, gift);
+        notifyItemInserted(0);
+        if (giftList.size() > 4) {
+            int lastIndex = giftList.size() - 1;
+            giftList.remove(lastIndex);
+            notifyItemRemoved(lastIndex);
+        }
+        handler.postDelayed(() -> remove(gift), 4000);
     }
 
     public void clear() {
