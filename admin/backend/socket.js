@@ -616,31 +616,38 @@ io.on("connect", async (socket) => {
       if (senderUser && receiverUser && perReceiverCoin <= senderUser.diamond) {
         console.log("gift receiverUser:  ==========================", receiverUser?.name);
 
+        let agencySavePromise = Promise.resolve();
         if (receiverUser.isHost) {
           receiverUser.rCoin += perReceiverCoin;
           receiverUser.currentCoin += perReceiverCoin;
 
           const agencyId = receiverUser?.hostAgency;
-          const agency = await Agency.findOne({ _id: agencyId });
+          agencySavePromise = Agency.findOne({ _id: agencyId })
+            .then((agency) => {
+              if (!agency) {
+                return null;
+              }
 
-          if (agency) {
-            agency.currentHostCoin += parseInt(perReceiverCoin);
+              agency.currentHostCoin += parseInt(perReceiverCoin);
 
-            const agencyCommissionAmount = (parseInt(perReceiverCoin) * settingJSON?.agencyCommission) / 100;
-            agency.currentCoin += agencyCommissionAmount;
-            agency.rCoin += agencyCommissionAmount;
+              const agencyCommissionAmount = (parseInt(perReceiverCoin) * settingJSON?.agencyCommission) / 100;
+              agency.currentCoin += agencyCommissionAmount;
+              agency.rCoin += agencyCommissionAmount;
 
-            const history = new Wallet({
-              agencyId: agencyId,
-              rCoin: agencyCommissionAmount,
-              type: 17,
-              isIncome: true,
-              date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-              otherUserId: receiverUser._id,
+              const history = new Wallet({
+                agencyId: agencyId,
+                rCoin: agencyCommissionAmount,
+                type: 17,
+                isIncome: true,
+                date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+                otherUserId: receiverUser._id,
+              });
+
+              return Promise.allSettled([agency.save(), history.save()]);
+            })
+            .catch((agencyError) => {
+              console.error("agency reward save error", agencyError);
             });
-
-            await Promise.all([agency?.save(), history?.save()]);
-          }
         } else {
           receiverUser.rCoin += perReceiverCoin;
         }
@@ -672,6 +679,10 @@ io.on("connect", async (socket) => {
 
         io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
         io.in(data.liveStreamingId).emit("totalRoomCoins", totalReceivedCoins);
+
+        Promise.allSettled([senderUser?.save(), receiverUser?.save(), liveUser?.save(), agencySavePromise]).catch((saveError) => {
+          console.error("gift async persistence error", saveError);
+        });
 
         if (liveType === "audio") {
           Promise.allSettled([

@@ -2535,6 +2535,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         Log.d(TAG, "totalGiftCoin: " + totalGiftCoin);
                         Log.d(TAG, "totalDiamond: " + totalDiamond);
                         if (totalDiamond >= totalGiftCoin) {
+                            showOptimisticGiftSend(giftItem, selectedUsersName, totalGiftCoin);
                             MySocketManager.getInstance().getSocket().emit(Const.EVENT_NORMAL_USER_GIFT, jsonObject);
                         } else {
                             Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
@@ -2576,6 +2577,31 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         });
 
+    }
+
+    private void showOptimisticGiftSend(GiftRoot.GiftItem giftItem, List<String> receiverNames, double totalGiftCoin) {
+        if (giftItem == null || sessionManager.getUser() == null) {
+            return;
+        }
+
+        try {
+            GiftRoot.GiftItem quickGift = new Gson().fromJson(new Gson().toJson(giftItem), GiftRoot.GiftItem.class);
+            if (quickGift != null) {
+                quickGift.setName(sessionManager.getUser().getName());
+                quickGift.setReceiverUserName(receiverNames);
+                String joinedNames = receiverNames == null || receiverNames.isEmpty() ? "" : TextUtils.join(", ", receiverNames);
+                quickGift.setMessage(sessionManager.getUser().getName() + " sent " + quickGift.getName() + " Gift to " + joinedNames);
+                giftReceiveAdapter.addGift(quickGift);
+                binding.rvGift.scrollToPosition(0);
+            }
+        } catch (Exception exception) {
+            Log.e(TAG, "showOptimisticGiftSend failed", exception);
+        }
+
+        UserRoot.User currentUser = sessionManager.getUser();
+        currentUser.setDiamond(Math.max(0, currentUser.getDiamond() - totalGiftCoin));
+        sessionManager.saveUser(currentUser);
+        giftViewModel.localUserCoin.setValue(currentUser.getDiamond());
     }
 
     private void launchPhotoPicker() {
