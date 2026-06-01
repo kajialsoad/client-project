@@ -69,6 +69,8 @@ public class SvgaCacheManager {
 //                Log.d("svga", "Downloading from: " + url);
                 URL urlObj = new URL(url);
                 URLConnection connection = urlObj.openConnection();
+                connection.setConnectTimeout(3000);
+                connection.setReadTimeout(3000);
                 connection.connect();
 
                 inputStream = connection.getInputStream();
@@ -86,6 +88,13 @@ public class SvgaCacheManager {
 
             } catch (Exception e) {
                 Log.e("svga", "❌ SVGA download failed from: " + url + " | Reason: " + e.getMessage(), e);
+                try {
+                    if (cachedFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        cachedFile.delete();
+                    }
+                } catch (Exception ignore) {
+                }
             } finally {
                 try {
                     if (inputStream != null) inputStream.close();

@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 import android.util.Log;
@@ -129,6 +130,7 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -349,6 +351,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     try {
                         JSONObject jsonObject = new JSONObject(data);
                         if (jsonObject.get("gift") != null) {
+                            try {
+                                GiftRoot.GiftItem prefGiftData = new Gson().fromJson(jsonObject.get("gift").toString(), GiftRoot.GiftItem.class);
+                                if (prefGiftData != null) {
+                                    String prefetchLink = resolveGiftAssetLink(prefGiftData);
+                                    if (prefGiftData.getType() == 2 && !TextUtils.isEmpty(prefetchLink) && prefetchLink.toLowerCase().endsWith(".svga")) {
+                                        if (!SvgaCacheManager.isCached(prefetchLink, WatchAudioLiveActivity.this)) {
+                                            SvgaCacheManager.downloadAndCacheSvga(prefetchLink, WatchAudioLiveActivity.this);
+                                        }
+                                    }
+                                }
+                            } catch (Exception ignored) {
+                            }
                             // Add the gift data to the queue
                             enqueueRealtimeGiftFeed(jsonObject);
                             giftQueue.add(jsonObject);
@@ -488,9 +502,31 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             binding.svgaImage.setVisibility(View.VISIBLE);
             SVGAImageView imageView = binding.svgaImage;
 
+            if (!SvgaCacheManager.isCached(giftLink, WatchAudioLiveActivity.this)) {
+                SvgaCacheManager.downloadAndCacheSvga(giftLink, WatchAudioLiveActivity.this);
+            }
+
+            final long tStart = SystemClock.elapsedRealtime();
+            final Handler mainHandler = new Handler(Looper.getMainLooper());
+            final AtomicBoolean completed = new AtomicBoolean(false);
+            final Runnable timeoutRunnable = () -> {
+                if (!completed.compareAndSet(false, true)) {
+                    return;
+                }
+                binding.lytSvgagift.setVisibility(View.GONE);
+                imageView.clear();
+                imageView.setVisibility(View.GONE);
+                finishGiftDisplay();
+            };
+            mainHandler.postDelayed(timeoutRunnable, 2500);
+
             SvgaCacheManager.decodeSvgaFromCache(WatchAudioLiveActivity.this, giftLink, new SVGAParser.ParseCompletion() {
                 @Override
                 public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                    if (!completed.compareAndSet(false, true)) {
+                        return;
+                    }
+                    mainHandler.removeCallbacks(timeoutRunnable);
                     Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + giftLink);
 
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
@@ -516,11 +552,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 @Override
                 public void onError() {
                     Log.w(TAG, "⚠️ SVGA not found in cache, falling back to URL: " + giftLink);
+                    SvgaCacheManager.downloadAndCacheSvga(giftLink, WatchAudioLiveActivity.this);
                     try {
                         SVGAParser parser = new SVGAParser(WatchAudioLiveActivity.this);
+                        final long tUrlStart = SystemClock.elapsedRealtime();
                         parser.decodeFromURL(new URL(giftLink), new SVGAParser.ParseCompletion() {
                             @Override
                             public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                                if (!completed.compareAndSet(false, true)) {
+                                    return;
+                                }
+                                mainHandler.removeCallbacks(timeoutRunnable);
+                                Log.d(TAG, "⏱️ loadToStart=" + (SystemClock.elapsedRealtime() - tUrlStart) + "ms (URL) giftId=" + giftData.getId());
                                 SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                                 imageView.setImageDrawable(drawable);
                                 imageView.startAnimation();
@@ -544,11 +587,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             @Override
                             public void onError() {
                                 Log.e(TAG, "❌ SVGA failed to load from URL: " + giftLink);
+                                if (completed.compareAndSet(false, true)) {
+                                    mainHandler.removeCallbacks(timeoutRunnable);
+                                }
                                 finishGiftDisplay();
                             }
                         }, null);
                     } catch (MalformedURLException e) {
                         e.printStackTrace();
+                        if (completed.compareAndSet(false, true)) {
+                            mainHandler.removeCallbacks(timeoutRunnable);
+                        }
                         finishGiftDisplay();
                     }
                 }

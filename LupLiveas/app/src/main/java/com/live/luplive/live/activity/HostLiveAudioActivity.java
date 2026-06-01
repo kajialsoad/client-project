@@ -21,6 +21,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
 import android.text.TextUtils;
@@ -148,6 +149,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import io.agora.rtc2.Constants;
@@ -405,6 +407,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         if (data.startsWith("{")) {
                             JSONObject jsonObject = new JSONObject(data);
                             if (jsonObject.has("gift") && !jsonObject.isNull("gift")) {
+                                try {
+                                    GiftRoot.GiftItem prefGiftData = new Gson().fromJson(jsonObject.get("gift").toString(), GiftRoot.GiftItem.class);
+                                    if (prefGiftData != null) {
+                                        String prefetchLink = resolveGiftAssetLink(prefGiftData);
+                                        if (prefGiftData.getType() == 2 && !TextUtils.isEmpty(prefetchLink) && prefetchLink.toLowerCase().endsWith(".svga")) {
+                                            if (!SvgaCacheManager.isCached(prefetchLink, HostLiveAudioActivity.this)) {
+                                                SvgaCacheManager.downloadAndCacheSvga(prefetchLink, HostLiveAudioActivity.this);
+                                            }
+                                        }
+                                    }
+                                } catch (Exception ignored) {
+                                }
                                 enqueueRealtimeGiftFeed(jsonObject);
                                 giftQueue.add(jsonObject);
                                 if (!isGiftDisplaying) {
@@ -545,9 +559,30 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             binding.svgaImage.setVisibility(View.VISIBLE);
             SVGAImageView imageView = binding.svgaImage;
 
+            if (!SvgaCacheManager.isCached(giftLink, HostLiveAudioActivity.this)) {
+                SvgaCacheManager.downloadAndCacheSvga(giftLink, HostLiveAudioActivity.this);
+            }
+
+            final Handler mainHandler = new Handler(Looper.getMainLooper());
+            final AtomicBoolean completed = new AtomicBoolean(false);
+            final Runnable timeoutRunnable = () -> {
+                if (!completed.compareAndSet(false, true)) {
+                    return;
+                }
+                binding.lytSvgagift.setVisibility(View.GONE);
+                imageView.clear();
+                imageView.setVisibility(View.GONE);
+                finishGiftDisplay();
+            };
+            mainHandler.postDelayed(timeoutRunnable, 2500);
+
             SvgaCacheManager.decodeSvgaFromCache(HostLiveAudioActivity.this, giftLink, new SVGAParser.ParseCompletion() {
                 @Override
                 public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                    if (!completed.compareAndSet(false, true)) {
+                        return;
+                    }
+                    mainHandler.removeCallbacks(timeoutRunnable);
                     Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + giftLink);
 
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
@@ -573,11 +608,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 @Override
                 public void onError() {
                     Log.w(TAG, "⚠️ SVGA not found in cache, falling back to URL: " + giftLink);
+                    SvgaCacheManager.downloadAndCacheSvga(giftLink, HostLiveAudioActivity.this);
                     try {
                         SVGAParser parser = new SVGAParser(HostLiveAudioActivity.this);
+                        final long tUrlStart = SystemClock.elapsedRealtime();
                         parser.decodeFromURL(new URL(giftLink), new SVGAParser.ParseCompletion() {
                             @Override
                             public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                                if (!completed.compareAndSet(false, true)) {
+                                    return;
+                                }
+                                mainHandler.removeCallbacks(timeoutRunnable);
+                                Log.d(TAG, "⏱️ loadToStart=" + (SystemClock.elapsedRealtime() - tUrlStart) + "ms (URL) giftId=" + giftData.getId());
                                 SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                                 imageView.setImageDrawable(drawable);
                                 imageView.startAnimation();
@@ -601,11 +643,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             @Override
                             public void onError() {
                                 Log.e(TAG, "❌ SVGA failed to load from URL: " + giftLink);
+                                if (completed.compareAndSet(false, true)) {
+                                    mainHandler.removeCallbacks(timeoutRunnable);
+                                }
                                 finishGiftDisplay();
                             }
                         }, null);
                     } catch (MalformedURLException e) {
                         e.printStackTrace();
+                        if (completed.compareAndSet(false, true)) {
+                            mainHandler.removeCallbacks(timeoutRunnable);
+                        }
                         finishGiftDisplay();
                     }
                 }
