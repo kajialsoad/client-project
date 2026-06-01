@@ -40,6 +40,9 @@ public class ChatItem {
     @SerializedName("message")
     private String message;
 
+    @SerializedName("relationshipMeta")
+    private RelationshipMeta relationshipMeta;
+
     public String getDate() {
         return date;
     }
@@ -99,6 +102,10 @@ public class ChatItem {
         return message;
     }
 
+    public RelationshipMeta getRelationshipMeta() {
+        return relationshipMeta;
+    }
+
     public void setSenderId(String senderId) {
         this.senderId = senderId;
     }
@@ -118,6 +125,90 @@ public class ChatItem {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public void setRelationshipMeta(RelationshipMeta relationshipMeta) {
+        this.relationshipMeta = relationshipMeta;
+    }
+
+    public static class RelationshipMeta {
+        @SerializedName("requestId")
+        private String requestId;
+
+        @SerializedName("relationType")
+        private String relationType;
+
+        @SerializedName("relationLabel")
+        private String relationLabel;
+
+        @SerializedName("status")
+        private String status;
+
+        @SerializedName("eventType")
+        private String eventType;
+
+        @SerializedName("canRespond")
+        private boolean canRespond;
+
+        @SerializedName("actionUserId")
+        private String actionUserId;
+
+        @SerializedName("actorUserId")
+        private String actorUserId;
+
+        @SerializedName("actorName")
+        private String actorName;
+
+        @SerializedName("actorUniqueId")
+        private String actorUniqueId;
+
+        public String getRequestId() {
+            return requestId;
+        }
+
+        public String getRelationType() {
+            return relationType;
+        }
+
+        public String getRelationLabel() {
+            return relationLabel;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public String getEventType() {
+            return eventType;
+        }
+
+        public boolean isCanRespond() {
+            return canRespond;
+        }
+
+        public String getActionUserId() {
+            return actionUserId;
+        }
+
+        public String getActorUserId() {
+            return actorUserId;
+        }
+
+        public String getActorName() {
+            return actorName;
+        }
+
+        public String getActorUniqueId() {
+            return actorUniqueId;
+        }
+
+        public void setStatus(String status) {
+            this.status = status;
+        }
+
+        public void setCanRespond(boolean canRespond) {
+            this.canRespond = canRespond;
+        }
     }
 
     @Override

@@ -351,7 +351,7 @@ public class CpInvitationActivity extends BaseActivity {
                 receivedRequests.clear();
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
                     for (RelationshipRoot.RequestItem requestItem : response.body().getRequests()) {
-                        if (requestItem != null && "pending".equalsIgnoreCase(requestItem.getStatus())) {
+                        if (requestItem != null) {
                             receivedRequests.add(requestItem);
                         }
                     }
@@ -723,14 +723,41 @@ public class CpInvitationActivity extends BaseActivity {
 
                 if (isReceivedTab) {
                     itemBinding.tvStatus.setVisibility(View.VISIBLE);
-                    itemBinding.tvStatus.setText("Incoming request");
-                    itemBinding.btnAction.setText("Accept");
-                    itemBinding.btnAction.setBackgroundResource(R.drawable.bg_accept_btn);
-                    itemBinding.btnAction.setOnClickListener(v -> respondToRequest(requestItem, "accept"));
+                    String statusText = requestItem != null ? valueOrEmpty(requestItem.getStatus()) : "";
+                    String normalizedStatus = statusText.toLowerCase(Locale.US);
+                    if (TextUtils.isEmpty(statusText)) {
+                        statusText = "pending";
+                        normalizedStatus = "pending";
+                    }
 
-                    itemBinding.btnSecondaryAction.setVisibility(View.VISIBLE);
-                    itemBinding.btnSecondaryAction.setText("Reject");
-                    itemBinding.btnSecondaryAction.setOnClickListener(v -> respondToRequest(requestItem, "reject"));
+                    if ("pending".equals(normalizedStatus)) {
+                        itemBinding.tvStatus.setText("Incoming request");
+                        itemBinding.btnAction.setText("Accept");
+                        itemBinding.btnAction.setBackgroundResource(R.drawable.bg_accept_btn);
+                        itemBinding.btnAction.setOnClickListener(v -> respondToRequest(requestItem, "accept"));
+
+                        itemBinding.btnSecondaryAction.setVisibility(View.VISIBLE);
+                        itemBinding.btnSecondaryAction.setText("Reject");
+                        itemBinding.btnSecondaryAction.setOnClickListener(v -> respondToRequest(requestItem, "reject"));
+                    } else {
+                        itemBinding.tvStatus.setText("Request: " + statusText.substring(0, 1).toUpperCase(Locale.US) + statusText.substring(1));
+                        itemBinding.btnAction.setEnabled(false);
+                        itemBinding.btnSecondaryAction.setVisibility(View.GONE);
+
+                        if ("accepted".equals(normalizedStatus)) {
+                            itemBinding.btnAction.setText("Accepted");
+                            itemBinding.btnAction.setBackgroundResource(R.drawable.bg_accept_btn);
+                        } else if ("rejected".equals(normalizedStatus)) {
+                            itemBinding.btnAction.setText("Rejected");
+                            itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        } else if ("expired".equals(normalizedStatus)) {
+                            itemBinding.btnAction.setText("Expired");
+                            itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        } else {
+                            itemBinding.btnAction.setText(statusText);
+                            itemBinding.btnAction.setBackgroundResource(R.drawable.bg_tab_inactive);
+                        }
+                    }
                     return;
                 }
 

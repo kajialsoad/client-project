@@ -215,6 +215,10 @@ async function syncRemoteRepository(conn) {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     const remoteBranchRef = `origin/${DEPLOY_BRANCH}`;
+    const autoStashCommand =
+        `if [ -n "$(git status --porcelain)" ]; then ` +
+        `git stash push -u -m ${quoteRemote(`deploy-auto-stash-${Date.now()}`)}; ` +
+        'fi';
     const normalizeRemoteOriginCommand =
         'CURRENT_REMOTE_URL=$(git remote get-url origin); ' +
         'if printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^https://([^@/]+@)?github.com/\'; then ' +
@@ -230,6 +234,7 @@ async function syncRemoteRepository(conn) {
         [
             `cd ${quoteRemote(REMOTE_ROOT)}`,
             normalizeRemoteOriginCommand,
+            autoStashCommand,
             'git fetch origin',
             `git checkout ${quoteRemote(DEPLOY_BRANCH)} || git checkout -b ${quoteRemote(DEPLOY_BRANCH)} ${quoteRemote(remoteBranchRef)}`,
             `git pull origin ${quoteRemote(DEPLOY_BRANCH)}`,

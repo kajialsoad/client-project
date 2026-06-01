@@ -4,6 +4,8 @@ const admin = require("../../util/privateKey");
 const User = require("../user/user.model");
 const Wallet = require("../wallet/wallet.model");
 const RelationLevel = require("../relationLevel/relationLevel.model");
+const Chat = require("../chat/chat.model");
+const ChatTopic = require("../chatTopic/chatTopic.model");
 const RelationshipRequest = require("./relationshipRequest.model");
 const RelationshipBinding = require("./relationshipBinding.model");
 const { buildEmptyFriendProgress, buildFriendProgress, getFriendLevels } = require("./relationshipProgress.helper");
@@ -125,6 +127,116 @@ async function sendRelationshipPush(user, title, body, type, data = {}) {
   } catch (error) {
     console.log(`Relationship notification send failed for ${user?._id || "unknown-user"}:`, error?.message || error);
   }
+}
+
+async function findOrCreateChatTopic(senderUserId, receiverUserId) {
+  let chatTopic = await ChatTopic.findOne({
+    $or: [
+      { senderUser: senderUserId, receiverUser: receiverUserId },
+      { senderUser: receiverUserId, receiverUser: senderUserId },
+    ],
+  });
+
+  if (chatTopic) {
+    return chatTopic;
+  }
+
+  chatTopic = await ChatTopic.create({
+    senderUser: senderUserId,
+    receiverUser: receiverUserId,
+  });
+
+  return chatTopic;
+}
+
+function getUserDisplayId(user) {
+  return String(user?.uniqueId || user?.userId || user?._id || "").trim();
+}
+
+function buildRelationshipCardMeta({
+  request,
+  relationType,
+  status,
+  actorUser,
+  targetActionUserId = "",
+  eventType,
+  canRespond = false,
+}) {
+  const normalizedRelationType = normalizeRelationType(relationType || request?.relationType);
+  const normalizedStatus = String(status || request?.status || "").trim().toLowerCase();
+  return {
+    requestId: String(request?._id || request?.id || ""),
+    relationType: normalizedRelationType,
+    relationLabel: getRelationshipLabel(normalizedRelationType),
+    status: normalizedStatus,
+    eventType: String(eventType || "").trim().toLowerCase(),
+    canRespond: !!canRespond,
+    actionUserId: String(targetActionUserId || ""),
+    actorUserId: String(actorUser?._id || actorUser?.id || ""),
+    actorName: String(actorUser?.name || "").trim(),
+    actorUniqueId: getUserDisplayId(actorUser),
+    slotIndex: Number(request?.slotIndex || 1),
+  };
+}
+
+async function appendRelationshipChatMessage(senderUserId, receiverUserId, message, relationshipMeta = null) {
+  const safeMessage = String(message || "").trim();
+  if (!senderUserId || !receiverUserId || !safeMessage) {
+    return null;
+  }
+
+  const chatTopic = await findOrCreateChatTopic(senderUserId, receiverUserId);
+  const chat = await Chat.create({
+    topic: chatTopic._id,
+    senderId: String(senderUserId),
+    messageType: relationshipMeta ? "relationship" : "message",
+    message: safeMessage,
+    relationshipMeta,
+    isRead: false,
+    date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+  });
+
+  chatTopic.chat = chat._id;
+  await chatTopic.save();
+
+  const socketPayload = {
+    _id: String(chat._id),
+    topic: String(chatTopic._id),
+    senderId: String(senderUserId),
+    messageType: relationshipMeta ? "relationship" : "message",
+    message: safeMessage,
+    image: null,
+    date: chat.date,
+    relationshipMeta,
+  };
+
+  if (global.io) {
+    global.io.in(`globalRoom:${String(chatTopic.senderUser)}`).emit("chat", socketPayload);
+    global.io.in(`globalRoom:${String(chatTopic.receiverUser)}`).emit("chat", socketPayload);
+  }
+
+  return { chatTopic, chat };
+}
+
+async function markRelationshipChatCardResponded(requestId, status) {
+  const safeRequestId = String(requestId || "").trim();
+  const safeStatus = String(status || "").trim().toLowerCase();
+  if (!safeRequestId || !safeStatus) {
+    return;
+  }
+
+  await Chat.updateMany(
+    {
+      messageType: "relationship",
+      "relationshipMeta.requestId": safeRequestId,
+    },
+    {
+      $set: {
+        "relationshipMeta.status": safeStatus,
+        "relationshipMeta.canRespond": false,
+      },
+    }
+  );
 }
 
 async function hasActiveCpBinding(userId) {
@@ -485,6 +597,21 @@ exports.sendInvite = async (req, res) => {
       .populate("inviterUserId", "name username uniqueId image avatarFrameImage isVIP")
       .populate("targetUserId", "name username uniqueId image avatarFrameImage isVIP");
 
+    await appendRelationshipChatMessage(
+      inviter._id,
+      targetUser._id,
+      `${inviter.name || "Someone"} (ID: ${getUserDisplayId(inviter) || "N/A"}) sent you a ${relationType === "cp" ? "CP" : "Friend"} invite.`,
+      buildRelationshipCardMeta({
+        request: hydratedRequest,
+        relationType,
+        status: "pending",
+        actorUser: inviter,
+        targetActionUserId: targetUser._id,
+        eventType: "invite_sent",
+        canRespond: true,
+      })
+    );
+
     await sendRelationshipPush(
       targetUser,
       relationType === "cp" ? "CP Invitation" : "Friend Invitation",
@@ -594,6 +721,21 @@ exports.respondToInvite = async (req, res) => {
       request.expiredAt = null;
       await request.save();
 
+      await markRelationshipChatCardResponded(request._id, "rejected");
+      await appendRelationshipChatMessage(
+        targetUser._id,
+        inviter._id,
+        `${targetUser.name || "Target user"} (ID: ${getUserDisplayId(targetUser) || "N/A"}) rejected the ${request.relationType === "cp" ? "CP" : "Friend"} invite.`,
+        buildRelationshipCardMeta({
+          request,
+          relationType: request.relationType,
+          status: "rejected",
+          actorUser: targetUser,
+          eventType: "invite_rejected",
+          canRespond: false,
+        })
+      );
+
       await sendRelationshipPush(
         inviter,
         request.relationType === "cp" ? "CP Invite Rejected" : "Friend Invite Rejected",
@@ -671,6 +813,21 @@ exports.respondToInvite = async (req, res) => {
     if (request.relationType === "cp") {
       expiredRequestIds = await expireCompetingCpRequests(request._id, inviter, targetUser);
     }
+
+    await markRelationshipChatCardResponded(request._id, "accepted");
+    await appendRelationshipChatMessage(
+      targetUser._id,
+      inviter._id,
+      `${targetUser.name || "Target user"} (ID: ${getUserDisplayId(targetUser) || "N/A"}) accepted the ${request.relationType === "cp" ? "CP" : "Friend"} invite. Relationship is now active.`,
+      buildRelationshipCardMeta({
+        request,
+        relationType: request.relationType,
+        status: "accepted",
+        actorUser: targetUser,
+        eventType: "invite_accepted",
+        canRespond: false,
+      })
+    );
 
     await Promise.all([
       sendRelationshipPush(

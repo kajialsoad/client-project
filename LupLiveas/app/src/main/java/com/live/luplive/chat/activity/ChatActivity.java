@@ -67,9 +67,11 @@ import com.live.luplive.live.viewModel.EmojiSheetViewModel;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
+import com.live.luplive.profile.modelclass.RelationshipRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.retrofit.UserApiCall;
+import com.google.gson.JsonObject;
 import com.live.luplive.socket.ChatHandler;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.utils.SvgaCacheManager;
@@ -176,6 +178,7 @@ public class ChatActivity extends BaseActivity {
                     return;
                 }
 
+                syncRelationshipCardsFromIncomingMessage(item);
                 lastReceivedChat = item;
                 viewModel.chatAdapter.addSingleChat(item);
                 binding.rvChat.scrollToPosition(0);  // newest at top
@@ -791,7 +794,91 @@ public class ChatActivity extends BaseActivity {
                 ActivityCompat.startActivity(ChatActivity.this, intent, options.toBundle());
 
             }
+
+            @Override
+            public void onRelationshipAction(ChatItem chatDummy, int position, String action) {
+                respondToRelationshipCard(chatDummy, position, action);
+            }
         });
+    }
+
+    private void respondToRelationshipCard(ChatItem chatItem, int position, String action) {
+        if (chatItem == null || chatItem.getRelationshipMeta() == null || sessionManager == null || sessionManager.getUser() == null) {
+            Toast.makeText(this, "Relationship request data is missing", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        ChatItem.RelationshipMeta meta = chatItem.getRelationshipMeta();
+        if (meta.getRequestId() == null || meta.getRequestId().trim().isEmpty()) {
+            Toast.makeText(this, "Request id not found", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("userId", sessionManager.getUser().getId());
+        jsonObject.addProperty("requestId", meta.getRequestId());
+        jsonObject.addProperty("action", action);
+
+        if (customDialogClass != null) {
+            customDialogClass.show();
+        }
+
+        RetrofitBuilder.create().respondRelationshipInvite(jsonObject).enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RelationshipRoot> call, Response<RelationshipRoot> response) {
+                dismissRelationshipLoader();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    RelationshipRoot result = response.body();
+                    Toast.makeText(ChatActivity.this,
+                            result.getMessage() != null ? result.getMessage() : "Request updated",
+                            Toast.LENGTH_SHORT).show();
+
+                    if (result.isStatus()) {
+                        String updatedStatus = "accept".equalsIgnoreCase(action) ? "accepted" : "rejected";
+                        meta.setStatus(updatedStatus);
+                        meta.setCanRespond(false);
+                        viewModel.chatAdapter.syncRelationshipCardState(meta.getRequestId(), updatedStatus, false);
+                        viewModel.chatAdapter.notifySingleItemChanged(position);
+                        viewModel.getOldChat(false);
+                    }
+                } else {
+                    Toast.makeText(ChatActivity.this, "Request update failed", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RelationshipRoot> call, Throwable t) {
+                dismissRelationshipLoader();
+                if (!call.isCanceled()) {
+                    Toast.makeText(ChatActivity.this, "Request update failed", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void dismissRelationshipLoader() {
+        if (customDialogClass != null && customDialogClass.isShowing()) {
+            customDialogClass.dismiss();
+        }
+    }
+
+    private void syncRelationshipCardsFromIncomingMessage(ChatItem item) {
+        if (item == null || item.getRelationshipMeta() == null || viewModel == null || viewModel.chatAdapter == null) {
+            return;
+        }
+
+        ChatItem.RelationshipMeta meta = item.getRelationshipMeta();
+        String requestId = meta.getRequestId();
+        String status = meta.getStatus();
+        if (requestId == null || requestId.trim().isEmpty() || status == null || status.trim().isEmpty()) {
+            return;
+        }
+
+        String safeStatus = status.trim().toLowerCase(Locale.US);
+        if (!"pending".equals(safeStatus)) {
+            viewModel.chatAdapter.syncRelationshipCardState(requestId, safeStatus, false);
+        }
     }
 
     public void onClickVideoCall(View view) {

@@ -11,6 +11,7 @@ const chatSchema = mongoose.Schema(
     giftsvgaImage: { type: String, default: null },
     giftType: { type: Number, default: 0 },
     giftCount: { type: Number, default: 0 },
+    relationshipMeta: { type: mongoose.Schema.Types.Mixed, default: null },
     isRead: { type: Boolean, default: false },
     date: String,
   },

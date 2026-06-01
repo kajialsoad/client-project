@@ -1,6 +1,7 @@
 package com.live.luplive.chat.viewmodel.adapter;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +21,7 @@ import com.live.luplive.SessionManager;
 import com.live.luplive.chat.modelclass.ChatItem;
 import com.live.luplive.databinding.ItemChatGiftBinding;
 import com.live.luplive.databinding.ItemChatImageBinding;
+import com.live.luplive.databinding.ItemChatRelationshipBinding;
 import com.live.luplive.databinding.ItemChatStikerBinding;
 import com.live.luplive.databinding.ItemChatTextBinding;
 import com.live.luplive.socket.MySocketManager;
@@ -29,6 +31,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -36,6 +39,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int EMOJI_TYPE = 2;
     private static final int TEXT_TYPE = 3;
     private static final int GIFT_TYPE = 4;
+    private static final int RELATIONSHIP_TYPE = 5;
     private static final String TAG = "ChatAdapter";
     private Context context;
     String localUserId = "";
@@ -76,6 +80,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 return EMOJI_TYPE;
             case "chatGift":     // NEW
                 return GIFT_TYPE;
+            case "relationship":
+                return RELATIONSHIP_TYPE;
             default:
                 return TEXT_TYPE;
         }
@@ -97,6 +103,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return new ChatStikerViewHolder(inflater.inflate(R.layout.item_chat_stiker, parent, false));
         } else if (viewType == GIFT_TYPE) { // NEW
             return new ChatGiftViewHolder(inflater.inflate(R.layout.item_chat_gift, parent, false));
+        } else if (viewType == RELATIONSHIP_TYPE) {
+            return new ChatRelationshipViewHolder(inflater.inflate(R.layout.item_chat_relationship, parent, false));
         } else {
             // Fallback
             return new ChatTextViewHolder(inflater.inflate(R.layout.item_chat_text, parent, false));
@@ -116,6 +124,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             ((ChatStikerViewHolder) holder).setData(position);
         } else if (vt == GIFT_TYPE) {  // NEW
             ((ChatGiftViewHolder) holder).setData(position);
+        } else if (vt == RELATIONSHIP_TYPE) {
+            ((ChatRelationshipViewHolder) holder).setData(position);
         }
 
         emitMessageReadStatus(chatItem.getId());
@@ -165,10 +175,39 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         notifyDataSetChanged();
     }
 
+    public void notifySingleItemChanged(int position) {
+        if (position >= 0 && position < chatDummyList.size()) {
+            notifyItemChanged(position);
+        }
+    }
+
+    public void syncRelationshipCardState(String requestId, String status, boolean canRespond) {
+        if (requestId == null || requestId.trim().isEmpty()) {
+            return;
+        }
+
+        String safeRequestId = requestId.trim();
+        for (int i = 0; i < chatDummyList.size(); i++) {
+            ChatItem item = chatDummyList.get(i);
+            ChatItem.RelationshipMeta meta = item.getRelationshipMeta();
+            if (meta == null || meta.getRequestId() == null) {
+                continue;
+            }
+
+            if (safeRequestId.equals(meta.getRequestId().trim())) {
+                meta.setStatus(status);
+                meta.setCanRespond(canRespond);
+                notifyItemChanged(i);
+            }
+        }
+    }
+
     public interface OnChatItemClickLister {
         void onLongPress(ChatItem chatDummy, int position);
 
         void onImageClick(ChatItem chatDummy, int position, AppCompatImageView mainImage);
+
+        void onRelationshipAction(ChatItem chatDummy, int position, String action);
     }
 
     public class ChatTextViewHolder extends RecyclerView.ViewHolder {
@@ -407,6 +446,105 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 }
                 return true;
             });*/
+        }
+    }
+
+    public class ChatRelationshipViewHolder extends RecyclerView.ViewHolder {
+        ItemChatRelationshipBinding binding;
+
+        public ChatRelationshipViewHolder(View itemView) {
+            super(itemView);
+            binding = ItemChatRelationshipBinding.bind(itemView);
+        }
+
+        public void setData(int position) {
+            ChatItem chatDummy = chatDummyList.get(position);
+            ChatItem.RelationshipMeta meta = chatDummy.getRelationshipMeta();
+
+            binding.imgUser1.setUserImage(guestUserImage, guestUserAvatarImage, 10);
+            binding.imgUser2.setUserImage(localUserImage, localUserAvatarImage, 10);
+
+            boolean isLocal = chatDummy.getSenderId() != null && chatDummy.getSenderId().equals(localUserId);
+            if (isLocal) {
+                binding.imgUser1.setVisibility(View.INVISIBLE);
+                binding.imgUser2.setVisibility(View.VISIBLE);
+                binding.space2.setVisibility(View.GONE);
+                binding.space1.setVisibility(View.VISIBLE);
+            } else {
+                binding.imgUser2.setVisibility(View.INVISIBLE);
+                binding.imgUser1.setVisibility(View.VISIBLE);
+                binding.space1.setVisibility(View.GONE);
+                binding.space2.setVisibility(View.VISIBLE);
+            }
+
+            String relationLabel = meta != null && meta.getRelationLabel() != null && !meta.getRelationLabel().trim().isEmpty()
+                    ? meta.getRelationLabel()
+                    : "Invite";
+            String status = meta != null && meta.getStatus() != null && !meta.getStatus().trim().isEmpty()
+                    ? meta.getStatus().trim().toLowerCase(Locale.US)
+                    : "pending";
+
+            binding.tvBadge.setText(relationLabel + " Card");
+            binding.tvTitle.setText(buildRelationshipTitle(meta));
+            binding.tvSubtitle.setText(chatDummy.getMessage() != null ? chatDummy.getMessage() : "");
+            binding.tvStatus.setText(buildStatusText(status));
+            binding.tvStatus.setBackgroundTintList(ColorStateList.valueOf(resolveStatusColor(status)));
+
+            boolean canRespond = meta != null
+                    && meta.isCanRespond()
+                    && meta.getActionUserId() != null
+                    && meta.getActionUserId().equals(localUserId)
+                    && "pending".equals(status);
+            binding.layoutActions.setVisibility(canRespond ? View.VISIBLE : View.GONE);
+
+            binding.btnAccept.setOnClickListener(v -> {
+                if (onChatItemClickLister != null) {
+                    onChatItemClickLister.onRelationshipAction(chatDummy, position, "accept");
+                }
+            });
+
+            binding.btnReject.setOnClickListener(v -> {
+                if (onChatItemClickLister != null) {
+                    onChatItemClickLister.onRelationshipAction(chatDummy, position, "reject");
+                }
+            });
+        }
+
+        private String buildRelationshipTitle(ChatItem.RelationshipMeta meta) {
+            String actorName = meta != null && meta.getActorName() != null && !meta.getActorName().trim().isEmpty()
+                    ? meta.getActorName().trim()
+                    : "User";
+            String actorUniqueId = meta != null && meta.getActorUniqueId() != null ? meta.getActorUniqueId().trim() : "";
+            if (!actorUniqueId.isEmpty()) {
+                return actorName + " (ID: " + actorUniqueId + ")";
+            }
+            return actorName;
+        }
+
+        private String buildStatusText(String status) {
+            if ("accepted".equals(status)) {
+                return "Accepted";
+            }
+            if ("rejected".equals(status)) {
+                return "Rejected";
+            }
+            if ("expired".equals(status)) {
+                return "Expired";
+            }
+            return "Pending";
+        }
+
+        private int resolveStatusColor(String status) {
+            if ("accepted".equals(status)) {
+                return ContextCompat.getColor(context, R.color.status_accepted);
+            }
+            if ("rejected".equals(status)) {
+                return ContextCompat.getColor(context, R.color.status_declined);
+            }
+            if ("expired".equals(status)) {
+                return ContextCompat.getColor(context, R.color.status_unknown);
+            }
+            return ContextCompat.getColor(context, R.color.status_pending);
         }
     }
 
