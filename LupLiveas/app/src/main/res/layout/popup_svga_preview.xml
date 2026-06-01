@@ -14,9 +14,8 @@
         <com.opensource.svgaplayer.SVGAImageView
             android:id="@+id/svgImage"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_350sdp"
-            android:layout_alignParentBottom="true"
-            android:layout_marginBottom="@dimen/_50sdp"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
             app:autoPlay="true" />
 
         <RelativeLayout

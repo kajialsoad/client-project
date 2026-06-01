@@ -32,8 +32,21 @@ function normalizeRewardGiftType(type) {
   return null;
 }
 
-function buildRewardKey(storeItemType, imagePath) {
+function buildLegacyRewardKey(storeItemType, imagePath) {
   return `${storeItemType}:${normalizeText(imagePath).slice(0, 180)}`;
+}
+
+function normalizeRelationTypeForRewardKey(relationType) {
+  const normalized = normalizeText(relationType);
+  if (normalized === "couple") return "cp";
+  return normalized === "friend" ? "friend" : normalized;
+}
+
+function buildRewardKey(relationType, level, giftIndex, config) {
+  const normalizedRelationType = normalizeRelationTypeForRewardKey(relationType);
+  const levelId = level?._id ? String(level._id) : normalizeText(level?.name || "level");
+  const rewardType = config?.rewardType || "reward";
+  return `${normalizedRelationType}:${levelId}:${rewardType}:${Math.max(0, Number(giftIndex || 0))}`;
 }
 
 function addDays(date, days) {
@@ -57,7 +70,55 @@ async function getCoupleLevels() {
   return RelationLevel.find({ type: "couple" }).sort({ target: 1 });
 }
 
-async function ensureRewardStoreItem({ config, rewardKey, gift, relationType, level }) {
+async function findExistingRewardStoreItem({ config, rewardKey, legacyRewardKey, level, giftIndex }) {
+  if (config.storeItemType === "svga") {
+    let item = await Svga.findOne({
+      rewardManaged: true,
+      $or: [{ relationRewardKey: rewardKey }, ...(legacyRewardKey ? [{ relationRewardKey: legacyRewardKey }] : [])],
+    });
+
+    if (!item && level?._id) {
+      const grant = await RelationshipRewardGrant.findOne({
+        relationLevelId: level._id,
+        giftIndex,
+        rewardType: config.rewardType,
+        svga: { $ne: null },
+      })
+        .sort({ updatedAt: -1 })
+        .select("svga");
+
+      if (grant?.svga) {
+        item = await Svga.findById(grant.svga);
+      }
+    }
+
+    return item;
+  }
+
+  let item = await Frame.findOne({
+    rewardManaged: true,
+    $or: [{ relationRewardKey: rewardKey }, ...(legacyRewardKey ? [{ relationRewardKey: legacyRewardKey }] : [])],
+  });
+
+  if (!item && level?._id) {
+    const grant = await RelationshipRewardGrant.findOne({
+      relationLevelId: level._id,
+      giftIndex,
+      rewardType: config.rewardType,
+      frame: { $ne: null },
+    })
+      .sort({ updatedAt: -1 })
+      .select("frame");
+
+    if (grant?.frame) {
+      item = await Frame.findById(grant.frame);
+    }
+  }
+
+  return item;
+}
+
+async function ensureRewardStoreItem({ config, rewardKey, legacyRewardKey, gift, relationType, level, giftIndex }) {
   const sharedFields = {
     image: gift.image || "",
     diamond: 0,
@@ -71,7 +132,7 @@ async function ensureRewardStoreItem({ config, rewardKey, gift, relationType, le
   };
 
   if (config.storeItemType === "svga") {
-    let item = await Svga.findOne({ rewardManaged: true, relationRewardKey: rewardKey });
+    let item = await findExistingRewardStoreItem({ config, rewardKey, legacyRewardKey, level, giftIndex });
     if (!item) {
       item = await new Svga({
         ...sharedFields,
@@ -93,7 +154,7 @@ async function ensureRewardStoreItem({ config, rewardKey, gift, relationType, le
     return { storeItemType: "svga", rewardKey, svga: item, frame: null };
   }
 
-  let item = await Frame.findOne({ rewardManaged: true, relationRewardKey: rewardKey });
+  let item = await findExistingRewardStoreItem({ config, rewardKey, legacyRewardKey, level, giftIndex });
   if (!item) {
     item = await new Frame({
       ...sharedFields,
@@ -115,6 +176,45 @@ async function ensureRewardStoreItem({ config, rewardKey, gift, relationType, le
   return { storeItemType: "frame", rewardKey, svga: null, frame: item };
 }
 
+async function syncLevelRewardStoreItems(level) {
+  if (!level?._id) {
+    return [];
+  }
+
+  const relationType = normalizeRelationTypeForRewardKey(level.type);
+  const gifts = Array.isArray(level.gifts) ? level.gifts : [];
+  const syncedItems = [];
+
+  for (let giftIndex = 0; giftIndex < gifts.length; giftIndex += 1) {
+    const gift = gifts[giftIndex];
+    if (!gift?.image) {
+      continue;
+    }
+
+    const config = normalizeRewardGiftType(gift.type);
+    if (!config) {
+      continue;
+    }
+
+    const rewardKey = buildRewardKey(relationType, level, giftIndex, config);
+    const legacyRewardKey = buildLegacyRewardKey(config.storeItemType, gift.image);
+    const item = await ensureRewardStoreItem({
+      config,
+      rewardKey,
+      legacyRewardKey,
+      gift,
+      relationType,
+      level,
+      giftIndex,
+    });
+    if (item) {
+      syncedItems.push(item);
+    }
+  }
+
+  return syncedItems;
+}
+
 async function extendRewardEntitlement(binding, level, gift, giftIndex, now = new Date()) {
   if (!binding || !level || !gift?.image) {
     return null;
@@ -126,7 +226,8 @@ async function extendRewardEntitlement(binding, level, gift, giftIndex, now = ne
     return null;
   }
 
-  const rewardKey = buildRewardKey(config.storeItemType, gift.image);
+  const rewardKey = buildRewardKey(binding.relationType, level, giftIndex, config);
+  const legacyRewardKey = buildLegacyRewardKey(config.storeItemType, gift.image);
   const existingGrant = await RelationshipRewardGrant.findOne({
     bindingId: binding._id,
     relationLevelId: level._id,
@@ -138,7 +239,15 @@ async function extendRewardEntitlement(binding, level, gift, giftIndex, now = ne
   }
 
   const users = [binding.inviterUserId, binding.targetUserId].filter(Boolean);
-  const item = await ensureRewardStoreItem({ config, rewardKey, gift, relationType: binding.relationType, level });
+  const item = await ensureRewardStoreItem({
+    config,
+    rewardKey,
+    legacyRewardKey,
+    gift,
+    relationType: binding.relationType,
+    level,
+    giftIndex,
+  });
 
   await new RelationshipRewardGrant({
     bindingId: binding._id,
@@ -273,15 +382,27 @@ async function deactivateRelationshipRewards(bindingId, reason = "unbound", now 
   );
 }
 
-async function getRewardEntitlementsForUser(userId, storeItemType) {
+async function getRewardEntitlementsForUser(userId, storeItemType, rewardTypes = []) {
   if (!userId) {
     return [];
   }
 
-  return RelationshipRewardEntitlement.find({
+  const query = {
     userIds: userId,
     storeItemType,
-  }).sort({ updatedAt: -1 });
+  };
+
+  const normalizedRewardTypes = Array.isArray(rewardTypes)
+    ? rewardTypes.filter(Boolean)
+    : rewardTypes
+      ? [rewardTypes]
+      : [];
+
+  if (normalizedRewardTypes.length) {
+    query.rewardType = { $in: normalizedRewardTypes };
+  }
+
+  return RelationshipRewardEntitlement.find(query).sort({ updatedAt: -1 });
 }
 
 async function findActiveRewardEntitlement(userId, storeItemType, itemId, now = new Date()) {
@@ -309,4 +430,5 @@ module.exports = {
   findActiveRewardEntitlement,
   deactivateRelationshipRewards,
   isEntitlementActive,
+  syncLevelRewardStoreItems,
 };

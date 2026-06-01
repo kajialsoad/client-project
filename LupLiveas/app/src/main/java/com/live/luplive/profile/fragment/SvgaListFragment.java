@@ -2,6 +2,7 @@ package com.live.luplive.profile.fragment;
 
 import android.app.Application;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -110,7 +111,13 @@ public class SvgaListFragment extends BaseFragment {
             @Override
             public void onSvgaClick(SvgaListRoot.DataItem svgaItem) {
                 requireActivity().runOnUiThread(() -> {
-                    new PopupSvgaPreview(requireActivity(), svgaItem.getImage(), sessionManager.getUser().getAvatarFrame() != null && !sessionManager.getUser().getAvatarFrame().getImage().isEmpty() ? sessionManager.getUser().getAvatarFrame().getImage() : "", sessionManager.getUser().getImage());
+                    String previewPath = !TextUtils.isEmpty(svgaItem.getImage()) ? svgaItem.getImage() : svgaItem.getThumbnail();
+                    new PopupSvgaPreview(
+                            requireActivity(),
+                            previewPath,
+                            sessionManager.getUser().getAvatarFrame() != null && !sessionManager.getUser().getAvatarFrame().getImage().isEmpty() ? sessionManager.getUser().getAvatarFrame().getImage() : "",
+                            sessionManager.getUser().getImage()
+                    );
                 });
             }
         });

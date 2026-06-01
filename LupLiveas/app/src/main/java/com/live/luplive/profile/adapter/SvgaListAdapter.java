@@ -2,6 +2,7 @@ package com.live.luplive.profile.adapter;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +21,7 @@ import com.live.luplive.RayziUtils;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.ItemSvgaListBinding;
 import com.live.luplive.profile.modelclass.SvgaListRoot;
+import com.live.luplive.utils.RelationMediaRenderer;
 
 public class SvgaListAdapter extends ListAdapter<SvgaListRoot.DataItem, SvgaListAdapter.SvgaViewHolder> {
     private static final String TAG = "SvgaListAdapter";
@@ -61,14 +63,22 @@ public class SvgaListAdapter extends ListAdapter<SvgaListRoot.DataItem, SvgaList
         public void setData(SvgaListRoot.DataItem svgaItem) {
             binding.svgaName.setText(svgaItem.getName());
             binding.priceDiamonds.setText(RayziUtils.formatCoin(svgaItem.getDiamond()));
-            binding.validationTag.setText(" /" + svgaItem.getValidationTag());
+            String validationTag = svgaItem.getValidationTag();
+            binding.validationTag.setText(TextUtils.isEmpty(validationTag) ? "" : " /" + validationTag);
 
-            Glide.with(context).load(BuildConfig.BASE_URL + svgaItem.getThumbnail()).into(binding.svgImage);
+            String thumb = !TextUtils.isEmpty(svgaItem.getThumbnail()) ? svgaItem.getThumbnail() : svgaItem.getImage();
+            if (TextUtils.isEmpty(thumb)) {
+                RelationMediaRenderer.clear(binding.svgImage);
+                binding.svgImage.setImageResource(R.drawable.bg_placeholder_defult);
+            } else {
+                RelationMediaRenderer.render(context, binding.svgImage, thumb, R.drawable.bg_placeholder_defult);
+            }
 
             Log.d(TAG, "setData: isPurchase=" + svgaItem.isIsPurchase() + ", isSelected=" + svgaItem.isIsSelected());
 
             if (svgaItem.isRewardOwned() && !svgaItem.isRewardActive()) {
-                binding.btnPurchase.setText("Expired");
+                String rewardStatusLabel = !TextUtils.isEmpty(svgaItem.getRewardStatusLabel()) ? svgaItem.getRewardStatusLabel() : "Expired";
+                binding.btnPurchase.setText(rewardStatusLabel);
                 binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.bg_btn_purchase_store));
                 binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
                 binding.btnPurchase.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), R.color.white));
@@ -113,6 +123,11 @@ public class SvgaListAdapter extends ListAdapter<SvgaListRoot.DataItem, SvgaList
             });
 
             binding.svgImage.setOnClickListener(v -> {
+                if (onSvgaClickListener != null)
+                    onSvgaClickListener.onSvgaClick(svgaItem);
+            });
+
+            binding.svgaPreviewBtn.setOnClickListener(v -> {
                 if (onSvgaClickListener != null)
                     onSvgaClickListener.onSvgaClick(svgaItem);
             });

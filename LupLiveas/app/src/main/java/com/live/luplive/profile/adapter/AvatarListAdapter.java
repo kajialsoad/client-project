@@ -1,5 +1,6 @@
 package com.live.luplive.profile.adapter;
 
+import android.text.TextUtils;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -57,7 +58,8 @@ public class AvatarListAdapter extends ListAdapter<SvgaListRoot.DataItem, Avatar
 
             binding.svgaName.setText(svgaItem.getName());
             binding.priceDiamonds.setText(RayziUtils.formatCoin(svgaItem.getDiamond()));
-            binding.validationTag.setText(" /" + svgaItem.getValidationTag());
+            String validationTag = svgaItem.getValidationTag();
+            binding.validationTag.setText(TextUtils.isEmpty(validationTag) ? "" : " /" + validationTag);
 
             if (sessionManager != null && sessionManager.getUser() != null) {
                 Glide.with(binding.getRoot().getContext())
@@ -67,11 +69,12 @@ public class AvatarListAdapter extends ListAdapter<SvgaListRoot.DataItem, Avatar
             }
 
             Glide.with(binding.getRoot().getContext())
-                    .load(BuildConfig.BASE_URL + svgaItem.getImage())
+                    .load(buildAbsoluteUrl(svgaItem.getImage()))
                     .into(binding.avatarFrame);
 
             if (svgaItem.isRewardOwned() && !svgaItem.isRewardActive()) {
-                binding.btnPurchase.setText("Expired");
+                String rewardStatusLabel = !TextUtils.isEmpty(svgaItem.getRewardStatusLabel()) ? svgaItem.getRewardStatusLabel() : "Expired";
+                binding.btnPurchase.setText(rewardStatusLabel);
                 binding.btnPurchase.setBackground(ContextCompat.getDrawable(binding.getRoot().getContext(), R.drawable.bg_btn_purchase_store));
                 binding.btnPurchase.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
                 binding.btnPurchase.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), R.color.white));
@@ -116,6 +119,24 @@ public class AvatarListAdapter extends ListAdapter<SvgaListRoot.DataItem, Avatar
                 }
                 onAvatarClickListener.onAvatarClick(svgaItem, binding);
             });
+        }
+
+        private String buildAbsoluteUrl(String path) {
+            if (TextUtils.isEmpty(path)) {
+                return "";
+            }
+            String normalized = path.replace("\\", "/");
+            if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
+                return normalized;
+            }
+            String base = BuildConfig.BASE_URL != null ? BuildConfig.BASE_URL.trim() : "";
+            if (base.endsWith("/")) {
+                base = base.substring(0, base.length() - 1);
+            }
+            if (normalized.startsWith("/")) {
+                normalized = normalized.substring(1);
+            }
+            return base + "/" + normalized;
         }
     }
 

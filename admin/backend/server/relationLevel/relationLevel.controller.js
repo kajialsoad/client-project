@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const RelationLevel = require("./relationLevel.model");
+const { syncLevelRewardStoreItems } = require("../relationship/relationshipReward.helper");
 
 const VALID_VALIDITY_RESET_MODES = ["keep_progress", "restart_level", "restart_from_level_1"];
 
@@ -148,6 +149,7 @@ exports.createLevel = async (req, res) => {
     });
 
     await newLevel.save();
+    await syncLevelRewardStoreItems(newLevel);
 
     return res.status(200).json({ status: true, message: "Relation level created successfully!", data: newLevel });
   } catch (error) {
@@ -255,6 +257,7 @@ exports.updateLevel = async (req, res) => {
     }
 
     await level.save();
+    await syncLevelRewardStoreItems(level);
 
     return res.status(200).json({ status: true, message: "Relation level updated successfully!", data: level });
   } catch (error) {

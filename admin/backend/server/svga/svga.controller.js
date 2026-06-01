@@ -15,8 +15,53 @@ const moment = require("moment");
 const fs = require("fs");
 const { deleteFiles, deleteFile } = require("../../util/deleteFile");
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function toItemId(item) {
   return item?._id ? String(item._id) : "";
+}
+
+function formatDayLabel(days, short = false) {
+  const normalizedDays = Math.max(0, Number(days || 0));
+  if (short) {
+    return `${normalizedDays}D`;
+  }
+  return `${normalizedDays} Day${normalizedDays === 1 ? "" : "s"}`;
+}
+
+function buildRewardStatusLabel(rewardState) {
+  if (!rewardState) {
+    return "";
+  }
+
+  if (rewardState.rewardActive) {
+    return "Active";
+  }
+
+  if (String(rewardState.rewardDeactivationReason || "").trim().toLowerCase() === "unbound") {
+    return "Inactive";
+  }
+
+  return "Expired";
+}
+
+function buildRewardValidationTag(item, rewardState) {
+  if (!rewardState) {
+    return item?.validationTag || "";
+  }
+
+  const remainingDays = Math.max(0, Number(rewardState.rewardRemainingDays || 0));
+  const totalGrantedDays = Math.max(0, Number(rewardState.rewardTotalGrantedDays || 0));
+
+  if (rewardState.rewardActive && remainingDays > 0) {
+    return `${formatDayLabel(remainingDays, true)} Left`;
+  }
+
+  if (totalGrantedDays > 0) {
+    return `${formatDayLabel(totalGrantedDays, true)} Reward`;
+  }
+
+  return item?.validationTag || "Reward";
 }
 
 function buildRewardStateMap(entitlements, storeItemType) {
@@ -31,15 +76,37 @@ function buildRewardStateMap(entitlements, storeItemType) {
 
     const active = isEntitlementActive(entitlement, now);
     const expiresAt = entitlement?.expiresAt ? new Date(entitlement.expiresAt) : null;
+    const remainingDays = active && expiresAt && !Number.isNaN(expiresAt.getTime())
+      ? Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / DAY_MS))
+      : 0;
+    const totalGrantedDays = Math.max(0, Number(entitlement?.totalGrantedDays || 0));
+    const grantCount = Math.max(0, Number(entitlement?.grantCount || 0));
     const current = rewardStateMap.get(itemId) || {
       rewardOwned: true,
       rewardActive: false,
       rewardExpiresAt: null,
       rewardType: entitlement?.rewardType || "",
+      rewardRemainingDays: 0,
+      rewardTotalGrantedDays: 0,
+      rewardGrantCount: 0,
+      rewardDeactivationReason: "",
+      rewardRelationType: entitlement?.relationType || "",
     };
 
-    if (active) {
+    if (active && (!current.rewardActive || remainingDays >= current.rewardRemainingDays)) {
       current.rewardActive = true;
+      current.rewardRemainingDays = remainingDays;
+      current.rewardDeactivationReason = "";
+      current.rewardRelationType = entitlement?.relationType || current.rewardRelationType || "";
+    }
+    if (totalGrantedDays >= current.rewardTotalGrantedDays) {
+      current.rewardTotalGrantedDays = totalGrantedDays;
+    }
+    if (grantCount >= current.rewardGrantCount) {
+      current.rewardGrantCount = grantCount;
+    }
+    if (!current.rewardActive && entitlement?.deactivationReason) {
+      current.rewardDeactivationReason = entitlement.deactivationReason;
     }
     if (expiresAt && !Number.isNaN(expiresAt.getTime())) {
       if (!current.rewardExpiresAt || expiresAt.getTime() > new Date(current.rewardExpiresAt).getTime()) {
@@ -66,10 +133,13 @@ function buildStorePayload(items, {
     const itemId = toItemId(item);
     const rewardState = rewardStateMap.get(itemId) || null;
     const isPurchase = isVip ? true : rewardState ? !!rewardState.rewardActive : purchaseSet.has(itemId);
+    const rewardStatusLabel = buildRewardStatusLabel(rewardState);
+    const displayValidationTag = buildRewardValidationTag(item, rewardState);
 
     return {
       ...item.toObject(),
       type,
+      validationTag: displayValidationTag,
       isPurchase,
       isSelected: itemId === selectedItemId,
       isRewardItem: !!rewardState,
@@ -77,6 +147,12 @@ function buildStorePayload(items, {
       rewardActive: rewardState ? !!rewardState.rewardActive : isPurchase,
       rewardExpiresAt: rewardState?.rewardExpiresAt || null,
       rewardType: rewardState?.rewardType || item.relationRewardType || "",
+      rewardRemainingDays: rewardState?.rewardRemainingDays || 0,
+      rewardTotalGrantedDays: rewardState?.rewardTotalGrantedDays || 0,
+      rewardGrantCount: rewardState?.rewardGrantCount || 0,
+      rewardDeactivationReason: rewardState?.rewardDeactivationReason || "",
+      rewardRelationType: rewardState?.rewardRelationType || "",
+      rewardStatusLabel,
     };
   });
 }
@@ -131,20 +207,21 @@ exports.get = async (req, res) => {
       baseQuery = { isDelete: false, rewardManaged: { $ne: true } };
       purchaseIds = await Purchase.distinct("svga", { userId: user._id, svga: { $ne: null } });
       selectedId = user.liveJoinSvga;
-      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "svga");
+      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "svga", ["anti_effect"]);
       storeItemType = "svga";
     } else if (requestedType === "exclusive") {
       Model = Frame;
       baseQuery = { isDelete: false, exclusive: true, exclusiveFor: user._id, rewardManaged: { $ne: true } };
       purchaseIds = await Purchase.distinct("frame", { userId: user._id, frame: { $ne: null } });
       selectedId = user.avatarFrame;
+      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "frame", ["exclusive_frame"]);
       storeItemType = "frame";
     } else {
       Model = Frame;
       baseQuery = { isDelete: false, exclusive: false, rewardManaged: { $ne: true } };
       purchaseIds = await Purchase.distinct("frame", { userId: user._id, frame: { $ne: null } });
       selectedId = user.avatarFrame;
-      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "frame");
+      rewardEntitlements = await getRewardEntitlementsForUser(user._id, "frame", ["exclusive_frame"]);
       storeItemType = "frame";
     }
 

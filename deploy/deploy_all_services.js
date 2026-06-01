@@ -37,6 +37,8 @@ const FRONTENDS = [
     },
 ];
 
+const NPM_BIN = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+
 const BACKENDS = [
     {
         name: 'Admin',
@@ -242,8 +244,8 @@ async function buildFrontends() {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const frontend of FRONTENDS) {
-        runLocal('npm install --legacy-peer-deps', frontend.localDir, `${frontend.name} frontend dependencies`);
-        runLocal('npm run build', frontend.localDir, `${frontend.name} frontend build`);
+        runLocal(`${NPM_BIN} install --legacy-peer-deps`, frontend.localDir, `${frontend.name} frontend dependencies`);
+        runLocal(`${NPM_BIN} run build`, frontend.localDir, `${frontend.name} frontend build`);
     }
 }
 

@@ -95,6 +95,15 @@ public class SvgaListRoot {
         @SerializedName("rewardType")
         private String rewardType;
 
+        @SerializedName("rewardStatusLabel")
+        private String rewardStatusLabel;
+
+        @SerializedName("rewardRemainingDays")
+        private int rewardRemainingDays;
+
+        @SerializedName("rewardTotalGrantedDays")
+        private int rewardTotalGrantedDays;
+
         public String getValidationTag() {
             return validationTag;
         }
@@ -166,6 +175,18 @@ public class SvgaListRoot {
             return rewardType;
         }
 
+        public String getRewardStatusLabel() {
+            return rewardStatusLabel;
+        }
+
+        public int getRewardRemainingDays() {
+            return rewardRemainingDays;
+        }
+
+        public int getRewardTotalGrantedDays() {
+            return rewardTotalGrantedDays;
+        }
+
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -178,13 +199,15 @@ public class SvgaListRoot {
                     isRewardActive() == dataItem.isRewardActive() &&
                     Objects.equals(id, dataItem.id) &&
                     Objects.equals(name, dataItem.name) &&
+                    Objects.equals(validationTag, dataItem.validationTag) &&
                     Objects.equals(rewardExpiresAt, dataItem.rewardExpiresAt) &&
-                    Objects.equals(rewardType, dataItem.rewardType);
+                    Objects.equals(rewardType, dataItem.rewardType) &&
+                    Objects.equals(rewardStatusLabel, dataItem.rewardStatusLabel);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(id, isIsPurchase(), isIsSelected(), name, isRewardItem(), isRewardOwned(), isRewardActive(), rewardExpiresAt, rewardType);
+            return Objects.hash(id, isIsPurchase(), isIsSelected(), name, validationTag, isRewardItem(), isRewardOwned(), isRewardActive(), rewardExpiresAt, rewardType, rewardStatusLabel);
         }
 
     }
