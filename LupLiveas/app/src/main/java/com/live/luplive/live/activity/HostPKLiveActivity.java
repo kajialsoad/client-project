@@ -1546,7 +1546,6 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             setUpView(isPkView, localLiveUser);
             viewModel.initLister();
             initView();
-            configureAudioRouting(rtcEngine());
             joinChannel();
 
             pkResultPopup = new PkResultBottomSheet(HostPKLiveActivity.this);

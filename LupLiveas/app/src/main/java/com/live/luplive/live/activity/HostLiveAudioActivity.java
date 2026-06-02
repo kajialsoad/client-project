@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.drawable.Drawable;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.content.SharedPreferences;
 import android.media.MediaPlayer;
@@ -933,15 +934,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                 if (jsonObject.getInt("mute") == 1 || jsonObject.getInt("mute") == 2) {
                                     binding.ivMute.setVisibility(View.VISIBLE);
                                 } else {
-                                    rtcEngine().setEnableSpeakerphone(true);
-
-                                    AudioManager audioManager;
-                                    audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                                    if (audioManager != null) {
-                                        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                                        audioManager.setSpeakerphoneOn(true);
-                                    }
-
+                                    setAudioOutputRoute();
                                     binding.ivMute.setVisibility(View.GONE);
                                 }
                             }
@@ -1038,31 +1031,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         }
 
                         if (viewModel.isMuted) {
-                            // ✅ CRITICAL FIX: Only enable speaker if NO headphones or Bluetooth
-                            if (audioRouteManager != null &&
-                                    !audioRouteManager.isHeadphonesConnected() &&
-                                    !audioRouteManager.isBluetoothConnected()) {
-
-                                rtcEngine().setEnableSpeakerphone(true);
-
-                                AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                                if (audioManager != null) {
-                                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                                    audioManager.setSpeakerphoneOn(true);
-                                }
-                            } else {
-                                // Maintain current audio routing
-                                AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                                if (audioManager != null) {
-                                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-
-                                    if (audioRouteManager.isHeadphonesConnected()) {
-                                        rtcEngine().setEnableSpeakerphone(false);
-                                        audioManager.setSpeakerphoneOn(false);
-                                    }
-                                }
-                            }
-
+                            // Keep the current physical audio route even when seat/admin updates refresh the UI.
+                            setAudioOutputRoute();
                             binding.ivMute.setVisibility(GONE);
                         }
 
@@ -1992,16 +1962,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 binding.ivMute.setVisibility(View.VISIBLE);
                 binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_mute));
             } else {
-
-                rtcEngine().setEnableSpeakerphone(true);
-
-                AudioManager audioManager;
-                audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                if (audioManager != null) {
-                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                    audioManager.setSpeakerphoneOn(true);
-                }
-
+                setAudioOutputRoute();
                 binding.ivMute.setVisibility(GONE);
                 binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_unmute));
             }
@@ -2019,6 +1980,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 // Replace your initializeAudioRouteManager() method with this:
 
     private void initializeAudioRouteManager() {
+        // ✅ FIX: Request BLUETOOTH_CONNECT permission at runtime (required for Android 12+)
+        // Without this, AudioRouteManager cannot detect Bluetooth devices
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 9999);
+            }
+        }
+
         // Initialize Text-to-Speech for voice announcements
         textToSpeech = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
@@ -2031,14 +2002,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         // Initialize Audio Route Manager
         audioRouteManager = new AudioRouteManager(this, new AudioRouteManager.AudioRouteListener() {
+
             @Override
             public void onBluetoothConnected(String deviceName) {
                 runOnUiThread(() -> {
                     String message = "Bluetooth connected: " + deviceName;
                     Toast.makeText(HostLiveAudioActivity.this, message, Toast.LENGTH_SHORT).show();
                     speakMessage("Bluetooth device " + deviceName + " connected");
-
-                    // ✅ Let Agora handle routing automatically
+                    setAudioOutputRoute();
                 });
             }
 
@@ -2140,6 +2111,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             audioManager.startBluetoothSco();  // Then start
             audioManager.setBluetoothScoOn(true);
             audioManager.setSpeakerphoneOn(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo deviceInfo : audioManager.getAvailableCommunicationDevices()) {
+                    int type = deviceInfo.getType();
+                    if (type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                            || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                            || type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                        if (audioManager.setCommunicationDevice(deviceInfo)) {
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -2151,6 +2134,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice();
+            }
             audioManager.setSpeakerphoneOn(false);  // This routes to headphones
             audioManager.stopBluetoothSco();
             audioManager.setBluetoothScoOn(false);
@@ -2165,6 +2151,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice();
+            }
             audioManager.setSpeakerphoneOn(true);
             audioManager.stopBluetoothSco();
             audioManager.setBluetoothScoOn(false);
@@ -2337,15 +2326,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     }
                     binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_mute));
                 } else {
-                    rtcEngine().setEnableSpeakerphone(true);
-
-                    AudioManager audioManager;
-                    audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                    if (audioManager != null) {
-                        audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                        audioManager.setSpeakerphoneOn(true);
-                    }
-
+                    setAudioOutputRoute();
                     binding.ivMute.setVisibility(GONE);
                     binding.btnMute.setImageDrawable(ContextCompat.getDrawable(HostLiveAudioActivity.this, R.drawable.ic_unmute));
                 }

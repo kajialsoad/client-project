@@ -23,6 +23,8 @@ public class AudioRouteManager {
 
     private static final String TAG = "AudioRouteManager";
     private static final int STABILIZATION_DELAY_MS = 300;
+    private static final String ACTION_BLUETOOTH_ACTIVE_DEVICE_CHANGED =
+            "android.bluetooth.headset.profile.action.ACTIVE_DEVICE_CHANGED";
 
     private final Context context;
     private final AudioManager audioManager;
@@ -74,6 +76,10 @@ public class AudioRouteManager {
                     scheduleRouteChange(() -> handleBluetoothConnectionState(state));
                 }
 
+                else if (ACTION_BLUETOOTH_ACTIVE_DEVICE_CHANGED.equals(action)) {
+                    scheduleRouteChange(AudioRouteManager.this::checkInitialRoute);
+                }
+
                 else if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
                     int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1);
                     if (state == BluetoothAdapter.STATE_OFF) {
@@ -88,6 +94,7 @@ public class AudioRouteManager {
         IntentFilter filter = new IntentFilter();
         filter.addAction(AudioManager.ACTION_HEADSET_PLUG);
         filter.addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
+        filter.addAction(ACTION_BLUETOOTH_ACTIVE_DEVICE_CHANGED);
         filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -165,6 +172,7 @@ public class AudioRouteManager {
 
             // ✅ CRITICAL FIX: Explicitly disable speakerphone for wired headphones
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            clearCommunicationDevice();
             audioManager.setSpeakerphoneOn(false);  // This routes audio to headphones
 
             // Small delay to ensure routing is stable
@@ -241,8 +249,11 @@ public class AudioRouteManager {
         }
 
         audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        audioManager.setSpeakerphoneOn(false);
         audioManager.startBluetoothSco();
         audioManager.setBluetoothScoOn(true);
+        selectBluetoothCommunicationDevice();
+        handler.postDelayed(this::selectBluetoothCommunicationDevice, 200);
 
         if (listener != null)
             listener.onBluetoothConnected(deviceName);
@@ -253,6 +264,7 @@ public class AudioRouteManager {
 
         audioManager.stopBluetoothSco();
         audioManager.setBluetoothScoOn(false);
+        clearCommunicationDevice();
 
         if (!isHeadphonesConnected && listener != null)
             listener.onBluetoothDisconnected();
@@ -277,6 +289,37 @@ public class AudioRouteManager {
 
     public boolean isHeadphonesConnected() {
         return isHeadphonesConnected;
+    }
+
+    private void selectBluetoothCommunicationDevice() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+
+        try {
+            for (AudioDeviceInfo deviceInfo : audioManager.getAvailableCommunicationDevices()) {
+                int type = deviceInfo.getType();
+                if (type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                        || type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                    boolean selected = audioManager.setCommunicationDevice(deviceInfo);
+                    Log.d(TAG, "Bluetooth communication device selected=" + selected + " type=" + type);
+                    if (selected) {
+                        return;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Unable to select bluetooth communication device", e);
+        }
+    }
+
+    private void clearCommunicationDevice() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+
+        try {
+            audioManager.clearCommunicationDevice();
+        } catch (Exception e) {
+            Log.w(TAG, "Unable to clear communication device", e);
+        }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)

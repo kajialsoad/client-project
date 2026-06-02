@@ -1,15 +1,7 @@
 package com.live.luplive.agora;
 
-import android.Manifest;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothHeadset;
-import android.bluetooth.BluetoothProfile;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
@@ -20,7 +12,6 @@ import android.util.Log;
 import android.view.SurfaceView;
 
 import androidx.annotation.Nullable;
-import androidx.core.app.ActivityCompat;
 
 import com.live.luplive.BuildConfig;
 import com.live.luplive.MainApplication;
@@ -49,6 +40,11 @@ import io.socket.client.SocketOptionBuilder;
 import io.socket.engineio.client.transports.Polling;
 import io.socket.engineio.client.transports.WebSocket;
 
+/**
+ * Base activity for Agora RTC.
+ * NOTE: All audio routing (Bluetooth, headphones, speaker) is handled by
+ * AudioRouteManager in the child activities. Do NOT add audio routing here.
+ */
 public abstract class AgoraBaseActivity extends BaseActivity implements EventHandler {
     private static final String TAG = "AgoraBaseActivity";
     SessionManager sessionManager;
@@ -61,96 +57,15 @@ public abstract class AgoraBaseActivity extends BaseActivity implements EventHan
         return socket;
     }
 
-    private BroadcastReceiver wiredHeadsetReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (action != null && action.equals(Intent.ACTION_HEADSET_PLUG)) {
-                int state = intent.getIntExtra("state", -1);
-                switch (state) {
-                    case 0:
-                        Log.d(TAG, "Wired headset disconnected");
-                        configureAudioRouting(rtcEngine()); // Re-route audio
-                        break;
-                    case 1:
-                        Log.d(TAG, "Wired headset connected");
-                        configureAudioRouting(rtcEngine()); // Re-route audio
-                        break;
-                    default:
-                        break;
-                }
-            }
-        }
-    };
-    private BroadcastReceiver bluetoothReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)) {
-                Log.d(TAG, "Bluetooth connected");
-                configureAudioRouting(rtcEngine()); // Re-route audio
-            } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)) {
-                Log.d(TAG, "Bluetooth disconnected");
-                configureAudioRouting(rtcEngine()); // Re-route audio
-            }
-        }
-    };
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sessionManager = new SessionManager(this);
         registerRtcEventHandler(this);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        // Audio mode set here; actual routing (BT/headphone/speaker)
+        // is handled by AudioRouteManager in child activities.
         audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-        audioManager.setBluetoothScoOn(true);
-        audioManager.startBluetoothSco();
-
-        IntentFilter filter = new IntentFilter(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        registerReceiver(wiredHeadsetReceiver, filter);
-        IntentFilter filter2 = new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED);
-        filter2.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
-        registerReceiver(bluetoothReceiver, filter2);
-    }
-
-    private boolean isBluetoothConnected() {
-        BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-        if (bluetoothAdapter != null && bluetoothAdapter.isEnabled()) {
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-
-                return false;
-            }
-            int a2dp = bluetoothAdapter.getProfileConnectionState(BluetoothProfile.A2DP);
-            int headset = bluetoothAdapter.getProfileConnectionState(BluetoothProfile.HEADSET);
-            return (a2dp == BluetoothProfile.STATE_CONNECTED || headset == BluetoothProfile.STATE_CONNECTED);
-        }
-        return false;
-    }
-
-    private boolean isWiredHeadsetConnected() {
-        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        return audioManager.isWiredHeadsetOn();
-    }
-
-    // Call this method after initializing the Agora engine
-    public void configureAudioRouting(RtcEngine rtcEngine) {
-        if (isBluetoothConnected()) {
-            Log.d(TAG, "Bluetooth headset connected, routing audio to Bluetooth");
-            // Let Agora handle Bluetooth routing automatically
-            // No need to change audio route manually, Bluetooth takes precedence
-
-        } else if (isWiredHeadsetConnected()) {
-            Log.d(TAG, "Wired headset connected, routing audio to wired headset");
-            // Wired headsets automatically take precedence
-        } else {
-            // No external device connected, decide based on preference
-            Log.d(TAG, "No external device connected, routing to speaker");
-            // Route audio to speakerphone
-            if (rtcEngine() != null) {
-                rtcEngine().setDefaultAudioRoutetoSpeakerphone(true);
-                rtcEngine().setEnableSpeakerphone(true);
-            }
-        }
     }
 
     public void initSoketIo(String tkn, boolean ishost) {
@@ -321,9 +236,6 @@ public abstract class AgoraBaseActivity extends BaseActivity implements EventHan
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        unregisterReceiver(wiredHeadsetReceiver);
-        unregisterReceiver(bluetoothReceiver);
-
         removeRtcEventHandler(this);
     }
 
