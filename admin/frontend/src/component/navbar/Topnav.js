@@ -37,6 +37,8 @@ import NotificationDialog from "../dialog/NotificationDialog";
 const PAGE_TITLE_MAP = {
   '/admin/dashboard':           null,           // Dashboard — no title bar
   '/admin/banner':              'Banner',
+  '/admin/luckyGiftCoin':       'Lucky Gift Coin',
+  '/admin/luckyGiftCoinSlab':   'Lucky Gift Coin Slab',
   '/admin/adminProfile':        'Admin Profile',
   '/admin/mainPlan':            'Plans',
   '/admin/coinplan':            'Coin Plan',

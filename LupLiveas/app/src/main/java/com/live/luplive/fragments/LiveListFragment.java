@@ -167,8 +167,8 @@ public class LiveListFragment extends BaseFragment {
                     15
             );
         }
-        // Force a foreground refresh so keep/quit/join changes appear immediately on Home.
-        viewModel.forceRefreshSilently();
+        // Refresh only when data is stale to avoid reloading every tab on every return.
+        viewModel.refreshSilentlyIfStale();
 
         if (binding.shimmer.getVisibility() == View.VISIBLE) {
             binding.shimmer.startShimmer();

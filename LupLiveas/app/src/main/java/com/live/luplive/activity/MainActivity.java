@@ -77,6 +77,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import io.branch.referral.Branch;
 import io.branch.referral.BranchError;
@@ -350,6 +351,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     }
 
     private void preloadGiftImages(List<GiftRoot.GiftItem> gifts) {
+        ensurePreloadExecutor();
         // Preload SVGA & image gifts into cache
         for (GiftRoot.GiftItem gift : gifts) {
             if (gift.getType() == 2) {
@@ -361,8 +363,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 String svgaUrl = animationPath.startsWith("http://") || animationPath.startsWith("https://")
                         ? animationPath
                         : BuildConfig.BASE_URL + animationPath;
-                ExecutorService executor = Executors.newSingleThreadExecutor();
-                executor.execute(() -> {
+                executorService.execute(() -> {
                     SvgaCacheManager.downloadAndCacheSvga(svgaUrl, MainActivity.this);
                     Log.d(TAG, "SVGA prefetch queued: " + svgaUrl);
                 });
@@ -724,6 +725,17 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         try {
             MySocketManager.getInstance().removeLiveHandler(liveHandler);
         } catch (Exception ignored) {}
+        if (executorService != null) {
+            executorService.shutdown();
+            try {
+                if (!executorService.awaitTermination(200, TimeUnit.MILLISECONDS)) {
+                    executorService.shutdownNow();
+                }
+            } catch (InterruptedException interruptedException) {
+                executorService.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }
         MainApplication.isAppOpen = false;
         super.onDestroy();
     }
@@ -900,11 +912,11 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 public void onResponse(Call<SvgaListRoot> call, Response<SvgaListRoot> response) {
                     if (response.code() == 200) {
                         if (response.body().isStatus() && response.body().getData() != null) {
+                            ensurePreloadExecutor();
                             List<SvgaListRoot.DataItem> gifts = response.body().getData();
                             for (SvgaListRoot.DataItem gift : gifts) {
 
                                 String svgaUrl = BuildConfig.BASE_URL + gift.getImage();
-                                executorService = Executors.newSingleThreadExecutor();
                                 executorService.execute(() -> {
                                     // This runs in a background thread
                                     SvgaCacheManager.downloadAndCacheSvga(svgaUrl, MainActivity.this);
@@ -932,13 +944,13 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
             public void onResponse(Call<SvgaListRoot> call, Response<SvgaListRoot> response) {
                 if (response.code() == 200) {
                     if (response.body().isStatus() && response.body().getData() != null) {
+                        ensurePreloadExecutor();
                         List<SvgaListRoot.DataItem> gifts = response.body().getData();
                         for (SvgaListRoot.DataItem gift : gifts) {
 
                             String imageUrl = BuildConfig.BASE_URL + gift.getImage();
                             String extension = gift.getImage().substring(gift.getImage().lastIndexOf('.') + 1).toLowerCase();
 
-                            executorService = Executors.newSingleThreadExecutor();
                             executorService.execute(() -> {
                                 switch (extension) {
                                     case "svga":
@@ -972,6 +984,12 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 Log.d(TAG, "onFailure: SvgaListRoot =====" + t.getMessage());
             }
         });
+    }
+
+    private void ensurePreloadExecutor() {
+        if (executorService == null || executorService.isShutdown() || executorService.isTerminated()) {
+            executorService = Executors.newFixedThreadPool(2);
+        }
     }
 
     private void preloadImage(String imageUrl, Context context) {

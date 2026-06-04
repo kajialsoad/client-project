@@ -50,6 +50,8 @@ import FakeUserPage from '../component/dialog/FakeUserPage';
 import Banner from '../component/table/Banner';
 import BroadcastGift from '../component/table/BroadcastGift';
 import BroadcastGame from '../component/table/BroadcastGame';
+import LuckyGiftCoin from '../component/table/LuckyGiftCoin';
+import LuckyGiftCoinSlab from '../component/table/LuckyGiftCoinSlab';
 import Reaction from '../component/table/Reaction';
 import Profile from './Profile';
 import GameHistory from '../component/table/GameHistory';
@@ -234,6 +236,8 @@ const Admin = () => {
               <Route path="/banner" element={<StaffPermissionRoute element={<Banner />} modulePath="admin/banner" />} />
               <Route path="/broadcastgift" element={<StaffPermissionRoute element={<BroadcastGift />} modulePath="admin/broadcastgift" />} />
               <Route path="/broadcastgame" element={<StaffPermissionRoute element={<BroadcastGame />} modulePath="admin/broadcastgame" />} />
+              <Route path="/luckyGiftCoin" element={<StaffPermissionRoute element={<LuckyGiftCoin />} modulePath="admin/luckyGiftCoin" />} />
+              <Route path="/luckyGiftCoinSlab" element={<StaffPermissionRoute element={<LuckyGiftCoinSlab />} modulePath="admin/luckyGiftCoinSlab" />} />
               <Route path="/adminProfile" element={<Profile />} />
               {/* Plan Module  */}
               <Route path="/mainPlan" element={<StaffPermissionRoute element={<MainPlan />} modulePath="admin/mainPlan" />} />

@@ -18,30 +18,48 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class RetrofitBuilder {
 
+    private static volatile RetrofitService retrofitService;
+    private static volatile RetrofitService ipService;
+    private static volatile RetrofitService locationService;
 
-    public static RetrofitService create() {
+    private static OkHttpClient createDefaultClient() {
         HttpLoggingInterceptor interceptor = new HttpLoggingInterceptor();
-        interceptor.setLevel(HttpLoggingInterceptor.Level.BODY);
-        OkHttpClient.Builder client = new OkHttpClient.Builder().addInterceptor(interceptor);
-        client.connectTimeout(100, TimeUnit.SECONDS);
-        client.writeTimeout(30, TimeUnit.SECONDS);
-        client.readTimeout(100, TimeUnit.SECONDS).retryOnConnectionFailure(true).build();
-        client.addInterceptor(chain -> {
-            Request request = chain.request().newBuilder().addHeader("key", Const.KEY).build();
-            return chain.proceed(request);
-        });
+        // BODY logging is very expensive on large feed/chat/live payloads.
+        interceptor.setLevel(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BASIC : HttpLoggingInterceptor.Level.NONE);
 
+        return new OkHttpClient.Builder()
+                .addInterceptor(interceptor)
+                .addInterceptor(chain -> {
+                    Request request = chain.request().newBuilder().addHeader("key", Const.KEY).build();
+                    return chain.proceed(request);
+                })
+                .connectTimeout(100, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(100, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build();
+    }
 
-        Gson gson = new GsonBuilder()
+    private static Gson createGson() {
+        return new GsonBuilder()
                 .setLenient()
                 .create();
+    }
 
-        return new Retrofit.Builder()
-                .baseUrl(BuildConfig.BASE_URL)
-                .client(client.build())
-                .addConverterFactory(GsonConverterFactory.create(gson))
-                .build()
-                .create(RetrofitService.class);
+    public static RetrofitService create() {
+        if (retrofitService == null) {
+            synchronized (RetrofitBuilder.class) {
+                if (retrofitService == null) {
+                    retrofitService = new Retrofit.Builder()
+                            .baseUrl(BuildConfig.BASE_URL)
+                            .client(createDefaultClient())
+                            .addConverterFactory(GsonConverterFactory.create(createGson()))
+                            .build()
+                            .create(RetrofitService.class);
+                }
+            }
+        }
+        return retrofitService;
 
     }
 
@@ -91,21 +109,23 @@ public class RetrofitBuilder {
     }
 
     public static RetrofitService getIp() {
-        HttpLoggingInterceptor interceptor = new HttpLoggingInterceptor();
-        interceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
-        OkHttpClient client = new OkHttpClient.Builder().addInterceptor(interceptor).build();
+        if (ipService == null) {
+            synchronized (RetrofitBuilder.class) {
+                if (ipService == null) {
+                    HttpLoggingInterceptor interceptor = new HttpLoggingInterceptor();
+                    interceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
+                    OkHttpClient client = new OkHttpClient.Builder().addInterceptor(interceptor).build();
 
-
-        Gson gson = new GsonBuilder()
-                .setLenient()
-                .create();
-
-        return new Retrofit.Builder()
-                .baseUrl("http://ip-api.com/")
-                .client(client)
-                .addConverterFactory(GsonConverterFactory.create(gson))
-                .build()
-                .create(RetrofitService.class);
+                    ipService = new Retrofit.Builder()
+                            .baseUrl("http://ip-api.com/")
+                            .client(client)
+                            .addConverterFactory(GsonConverterFactory.create(createGson()))
+                            .build()
+                            .create(RetrofitService.class);
+                }
+            }
+        }
+        return ipService;
 
 
     }
@@ -154,20 +174,23 @@ public class RetrofitBuilder {
     }
 
     public static RetrofitService getLocation() {
-        HttpLoggingInterceptor interceptor = new HttpLoggingInterceptor();
-        interceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
-        OkHttpClient client = new OkHttpClient.Builder().addInterceptor(interceptor).build();
+        if (locationService == null) {
+            synchronized (RetrofitBuilder.class) {
+                if (locationService == null) {
+                    HttpLoggingInterceptor interceptor = new HttpLoggingInterceptor();
+                    interceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
+                    OkHttpClient client = new OkHttpClient.Builder().addInterceptor(interceptor).build();
 
-        Gson gson = new GsonBuilder()
-                .setLenient()
-                .create();
-
-        return new Retrofit.Builder()
-                .baseUrl("http://api.positionstack.com/")
-                .client(client)
-                .addConverterFactory(GsonConverterFactory.create(gson))
-                .build()
-                .create(RetrofitService.class);
+                    locationService = new Retrofit.Builder()
+                            .baseUrl("http://api.positionstack.com/")
+                            .client(client)
+                            .addConverterFactory(GsonConverterFactory.create(createGson()))
+                            .build()
+                            .create(RetrofitService.class);
+                }
+            }
+        }
+        return locationService;
 
 
     }

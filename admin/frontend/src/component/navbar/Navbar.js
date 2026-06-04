@@ -244,7 +244,7 @@ const Navbar = () => {
             </li>
           )}
 
-          {canViewAny(staffPerms, ['admin/giftCategory', 'admin/gift']) && (
+          {canViewAny(staffPerms, ['admin/giftCategory', 'admin/gift', 'admin/luckyGiftCoin', 'admin/luckyGiftCoinSlab']) && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Gift" className="pointer-cursor">
               <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
                 <span className="sidenav__icon"><i data-feather="gift"></i></span>
@@ -263,6 +263,20 @@ const Navbar = () => {
                   <li>
                     <Link to="/admin/gift" className="nav-link" onClick={() => sessionStorage.setItem('GiftClick', true)}>
                       <i className="far fa-circle"></i>Gift
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/luckyGiftCoin') && (
+                  <li>
+                    <Link to="/admin/luckyGiftCoin" className="nav-link">
+                      <i className="far fa-circle"></i>Lucky Gift Coin
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/luckyGiftCoinSlab') && (
+                  <li>
+                    <Link to="/admin/luckyGiftCoinSlab" className="nav-link">
+                      <i className="far fa-circle"></i>Lucky Gift Coin Slab
                     </Link>
                   </li>
                 )}

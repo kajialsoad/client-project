@@ -101,7 +101,8 @@ public class LiveFragmentMain extends BaseFragment {
         Log.d(TAG, "initView: " + sessionManager.getLiveUserForBackground());
 
         binding.viewPager.setAdapter(new HomeViewPagerAdapter(getChildFragmentManager(), liveUserType));
-        binding.viewPager.setOffscreenPageLimit(liveUserType.length); // keep all tabs alive
+        // Keep only nearby tabs in memory so Home does not eagerly load every category at once.
+        binding.viewPager.setOffscreenPageLimit(1);
         setupTabLayout();
 
         bannerAdapter.submitList(sessionManager.getBannerList());
