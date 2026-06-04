@@ -206,6 +206,9 @@ public class Const {
     // ─── Music Permission Request Events ───
     public static final String EVENT_REQUEST_MUSIC_PERMISSION = "requestMusicPermission";
     public static final String EVENT_RESPONSE_MUSIC_PERMISSION = "responseMusicPermission";
+    public static final String EVENT_WIN_LUCKY_GIFT = "winLuckyGift";
+    public static final String EVENT_LUCKY_GIFT = "luckyGift";
+    public static final String HIGH_VALUE_GIFT_RECEIVE = "highValueGiftReceive";
 
     public static final String LIVE = "live";
     public static final String CALL_GIFT = "callgift";

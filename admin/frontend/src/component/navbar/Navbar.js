@@ -48,6 +48,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const staffPerms = getStaffPermissions();
+  const preventAnchorNavigation = (event) => event.preventDefault();
 
   const handleLogout = () => {
     const data = warning();
@@ -96,9 +97,31 @@ const Navbar = () => {
             </li>
           )}
 
+          {canView(staffPerms, 'admin/broadcastgift') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Broadcast Gift">
+              <Link to="/admin/broadcastgift" className="nav-link">
+                <span className="sidenav__icon">
+                  <i data-feather="image"></i>
+                </span>
+                Broadcast Gift
+              </Link>
+            </li>
+          )}
+
+          {canView(staffPerms, 'admin/broadcastgame') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Broadcast Game">
+              <Link to="/admin/broadcastgame" className="nav-link">
+                <span className="sidenav__icon">
+                  <i data-feather="image"></i>
+                </span>
+                Broadcast Game
+              </Link>
+            </li>
+          )}
+
           {canViewAny(staffPerms, ['admin/user', 'admin/fakeUser', 'admin/liveuser']) && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="User" className="pointer-cursor">
-              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
                 <span className="sidenav__icon"><i data-feather="users"></i></span>
                 Users
                 <i className="fas fa-chevron-right dropdown-icon"></i>
@@ -119,7 +142,7 @@ const Navbar = () => {
 
           {canViewAny(staffPerms, ['admin/agency', 'admin/agencyHistory', 'admin/agencyRedeemRequest']) && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Agency" className="pointer-cursor">
-              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
                 <span className="sidenav__icon"><i data-feather="image"></i></span>
                 Agency
                 <i className="fas fa-chevron-right dropdown-icon"></i>
@@ -223,7 +246,7 @@ const Navbar = () => {
 
           {canViewAny(staffPerms, ['admin/giftCategory', 'admin/gift']) && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Gift" className="pointer-cursor">
-              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
                 <span className="sidenav__icon"><i data-feather="gift"></i></span>
                 Gift
                 <i className="fas fa-chevron-right dropdown-icon"></i>
@@ -260,7 +283,7 @@ const Navbar = () => {
 
           {canViewAny(staffPerms, ['admin/entryEffect', 'admin/avatarFrame']) && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Store" className="pointer-cursor">
-              <a href={() => false} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
                 <span className="sidenav__icon"><i data-feather="loader"></i></span>
                 Store
                 <i className="fas fa-chevron-right dropdown-icon"></i>
@@ -430,8 +453,11 @@ const Navbar = () => {
 
           <li data-bs-toggle="tooltip" data-bs-placement="top" title="Logout">
             <a
-              href={() => false}
-              onClick={handleLogout}
+              href="#!"
+              onClick={(event) => {
+                event.preventDefault();
+                handleLogout();
+              }}
               className="add-collapse-margin cursor-pointer"
               role="button"
               tabIndex={0}
@@ -443,7 +469,8 @@ const Navbar = () => {
 
         </ul>
         <a
-          href={() => false}
+          href="#!"
+          onClick={preventAnchorNavigation}
           id="sidebar-collapsed-toggle"
           style={{ opacity: 0, pointerEvents: 'none' }}
         >

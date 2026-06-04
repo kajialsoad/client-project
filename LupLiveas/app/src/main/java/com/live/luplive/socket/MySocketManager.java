@@ -575,6 +575,36 @@ public class MySocketManager {
             }
         });
 
+        socket.on(Const.EVENT_WIN_LUCKY_GIFT, args1 -> {
+            Log.d(TAG, "createGlobal: EVENT_WIN_LUCKY_GIFT " + args1.length);
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onWinLuckyGift(args1);
+            }
+            for (LiveHandler liveHandler : liveHandlerList) {
+                liveHandler.onWinLuckyGift(args1);
+            }
+        });
+
+        socket.on(Const.EVENT_LUCKY_GIFT, args1 -> {
+            Log.d(TAG, "createGlobal: EVENT_LUCKY_GIFT " + args1.length);
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onLuckyGift(args1);
+            }
+            for (LiveHandler liveHandler : liveHandlerList) {
+                liveHandler.onLuckyGift(args1);
+            }
+        });
+
+        socket.on(Const.HIGH_VALUE_GIFT_RECEIVE, args1 -> {
+            Log.d(TAG, "createGlobal: HIGH_VALUE_GIFT_RECEIVE " + args1.length);
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onBroadcastNotification(args1);
+            }
+            for (LiveHandler liveHandler : liveHandlerList) {
+                liveHandler.onBroadcastNotification(args1);
+            }
+        });
+
     }
 
     public Socket getSocket() {

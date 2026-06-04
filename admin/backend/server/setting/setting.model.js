@@ -80,6 +80,14 @@ const settingSchema = new mongoose.Schema(
     locationApiKey: { type: String, default: "LOCATION API KEY" },
     callReceiverPercent: { type: Number, default: 0 }, //coin earn by call receiver
 
+    //lucky gift
+    adminTaxPercentForLuckyGift: { type: Number, default: 0 }, // lucky gift admin tax percentage
+    receiverPercentForLuckyGift: { type: Number, default: 0 }, // lucky gift receiver percentage
+    targetLuckyGiftCoin: { type: Number, default: 0 }, // total of all sender earnings from lucky gifts
+
+    coinForAllRoomAnnouncement: { type: Number, default: 0 }, // ( gift banner )
+    coinForGameAnnouncement: { type: Number, default: 0 }, // ( game banner )
+
     cpInviteCoin: { type: Number, default: 0 },
     cpInviteDiamond: { type: Number, default: 0 },
     friendInviteCoin: { type: Number, default: 0 },

@@ -40,6 +40,8 @@ import agencyRedeemReducer from './agenyRedeem/reducer';
 import notificationReducer from './notification/reducer';
 import currencyReducer from './currency/reducer';
 import suggestMsgReducer from './suggestMessage/reducer';
+import broadcastGiftReducer from './BroadcastGift/reducer';
+import broadcastGameReducer from './BroadcastGame/reducer';
 
 import badgeReducer from "./badge/reducer"
 
@@ -53,6 +55,8 @@ export default combineReducers({
   gift: giftReducer,
   host: hostReducer,
   banner: bannerReducer,
+  broadcastgift: broadcastGiftReducer,
+  broadcastgame: broadcastGameReducer,
   game: gameReducer,
   video: videoReducer,
   level: levelReducer,

@@ -19,14 +19,15 @@ const Pagination = (props) => {
           <select
             className="form-select form-control mr-3 ml-2 mb-2 mb-md-0 mb-lg-0 dropdown"
             style={{ marginLeft: 5  }}
+            value={props.rowsPerPage}
             onChange={(e) => {
-              handleRowsPerPage(e.target.value);
+              handleRowsPerPage(Number(e.target.value));
             }}
           >
             <option className="text-white" value="5">
               5
             </option>
-            <option className="text-white" value="10" selected>
+            <option className="text-white" value="10">
               10
             </option>
             <option className="text-white" value="25">

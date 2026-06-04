@@ -290,6 +290,124 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             });
         }
 
+        @Override
+        public void onWinLuckyGift(Object[] args) {
+            runOnUiThread(() -> {
+                if (args == null || args.length == 0 || args[0] == null) return;
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    JSONObject jsonObject = new JSONObject(args[0].toString());
+                    enqueueLuckyGift(jsonObject);
+                } catch (Exception e) {
+                    Log.e(TAG, "onWinLuckyGift parse failed", e);
+                }
+            });
+        }
+
+        @Override
+        public void onBroadcastNotification(Object[] args) {
+            runOnUiThread(() -> {
+                if (args == null || args.length == 0 || args[0] == null) return;
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    JSONObject raw = new JSONObject(args[0].toString());
+                    JSONObject sendData = raw.optJSONObject("sendData");
+                    JSONObject normalized = new JSONObject();
+                    normalized.put("message", raw.optString("message", ""));
+                    JSONObject data = new JSONObject();
+                    data.put("image", sendData != null ? sendData.optString("senderUserImage", "") : "");
+                    normalized.put("data", data);
+                    enqueueLuckyGift(normalized);
+                } catch (Exception e) {
+                    Log.e(TAG, "onBroadcastNotification parse failed", e);
+                }
+            });
+        }
+
+        private final Queue<JSONObject> luckyGiftQueue = new LinkedList<>();
+        private boolean isLuckyAnimating = false;
+
+        private void enqueueLuckyGift(JSONObject jsonObject) {
+            luckyGiftQueue.offer(jsonObject);
+            if (!isLuckyAnimating) {
+                showNextLuckyGift();
+            }
+        }
+
+        private void showNextLuckyGift() {
+            if (luckyGiftQueue.isEmpty()) {
+                isLuckyAnimating = false;
+                return;
+            }
+
+            isLuckyAnimating = true;
+            JSONObject jsonObject = luckyGiftQueue.poll();
+
+            try {
+                String message = jsonObject.getString("message");
+                JSONObject data = jsonObject.getJSONObject("data");
+                String imageUrl = data.getString("image");
+
+                Glide.with(HostPKLiveActivity.this)
+                        .load(imageUrl)
+                        .placeholder(R.drawable.profile_placeholder)
+                        .circleCrop()
+                        .into(binding.ivLuckyGiftProfile);
+
+                binding.tvMessage.setText(message);
+                startLuckyGiftAnimation();
+            } catch (Exception e) {
+                Log.e(TAG, "showNextLuckyGift failed", e);
+                isLuckyAnimating = false;
+            }
+        }
+
+        private void startLuckyGiftAnimation() {
+            binding.lytLuckyGift.setVisibility(View.VISIBLE);
+
+            Animation slideIn = AnimationUtils.loadAnimation(HostPKLiveActivity.this, R.anim.anim_slide_right_to_left);
+            binding.lytLuckyGift.startAnimation(slideIn);
+
+            slideIn.setAnimationListener(new Animation.AnimationListener() {
+                @Override
+                public void onAnimationStart(Animation animation) {}
+
+                @Override
+                public void onAnimationEnd(Animation animation) {
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        Animation slideOut = AnimationUtils.loadAnimation(HostPKLiveActivity.this, R.anim.slide_right_to_left);
+                        binding.lytLuckyGift.startAnimation(slideOut);
+
+                        slideOut.setAnimationListener(new Animation.AnimationListener() {
+                            @Override
+                            public void onAnimationStart(Animation animation) {}
+
+                            @Override
+                            public void onAnimationEnd(Animation animation) {
+                                binding.lytLuckyGift.setVisibility(GONE);
+                                isLuckyAnimating = false;
+                                showNextLuckyGift();
+                            }
+
+                            @Override
+                            public void onAnimationRepeat(Animation animation) {}
+                        });
+                    }, 3000);
+                }
+
+                @Override
+                public void onAnimationRepeat(Animation animation) {}
+            });
+        }
+
+        @Override
+        public void onLuckyGift(Object[] args) {
+            runOnUiThread(() -> {
+                if (args == null || args.length == 0 || args[0] == null) return;
+                Toast.makeText(HostPKLiveActivity.this, "You win lucky gift " + args[0].toString() + " coins", Toast.LENGTH_SHORT).show();
+            });
+        }
+
 
         @Override
         public void onGift(Object[] args) {

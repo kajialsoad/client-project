@@ -16,11 +16,16 @@ const Spinner = () => {
   const open = useSelector((state) => state.spinner.networkProgressDialog);
   const ref = createRef();
 
+  const handleClose = (_, reason) => {
+    if (reason === "backdropClick" || reason === "escapeKeyDown") {
+      return;
+    }
+  };
 
   return (
     <Dialog
       open={open}
-      disableBackdropClick
+      onClose={handleClose}
       disableEscapeKeyDown
       PaperComponent="div"
       ref={ref}

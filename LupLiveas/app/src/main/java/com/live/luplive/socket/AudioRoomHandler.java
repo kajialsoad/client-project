@@ -56,4 +56,10 @@ public interface AudioRoomHandler {
     void onRoomDeleted(Object[] args);
 
     void onRoomForceClose(Object[] args);
+
+    void onWinLuckyGift(Object[] args);
+
+    void onLuckyGift(Object[] args);
+
+    default void onBroadcastNotification(Object[] args) {}
 }

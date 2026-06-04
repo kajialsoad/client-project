@@ -49,18 +49,17 @@ android {
     }
 
     buildTypes {
-        def IS_PRODUCTION_SERVER = true
         def PROD_URL = "\"https://admin.luplive.com/\""
         def LOCAL_URL = "\"http://192.168.0.100:5000/\""
 
         release {
-            buildConfigField("String", "BASE_URL", IS_PRODUCTION_SERVER ? PROD_URL : LOCAL_URL)
+            buildConfigField("String", "BASE_URL", PROD_URL)
             minifyEnabled = false
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
             signingConfig signingConfigs.release
         }
         debug {
-            buildConfigField("String", "BASE_URL", IS_PRODUCTION_SERVER ? PROD_URL : LOCAL_URL)
+            buildConfigField("String", "BASE_URL", LOCAL_URL)
             minifyEnabled = false
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
         }
@@ -108,6 +107,8 @@ dependencies {
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
 
+    implementation project(':gifmakerlib')
+
     // Glide
     implementation 'com.github.bumptech.glide:glide:5.0.0-rc01'
     ksp 'com.github.bumptech.glide:compiler:5.0.0-rc01'
@@ -122,7 +123,7 @@ dependencies {
     implementation 'com.google.firebase:firebase-analytics'
 
     // Google Ads
-    implementation 'com.google.android.gms:play-services-ads:24.1.0'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
 
     // Retrofit & JSON
     implementation 'com.google.code.gson:gson:2.13.0'

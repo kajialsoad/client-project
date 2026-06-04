@@ -117,6 +117,8 @@ exports.update = async (req, res) => {
     setting.femaleRandomCallRate = req.body?.femaleRandomCallRate ? parseInt(req.body?.femaleRandomCallRate) : setting.femaleRandomCallRate;
     setting.maleRandomCallRate = req.body?.maleRandomCallRate ? parseInt(req.body?.maleRandomCallRate) : setting.maleRandomCallRate;
     setting.bothRandomCallRate = req.body?.bothRandomCallRate ? parseInt(req.body?.bothRandomCallRate) : setting.bothRandomCallRate;
+    setting.coinForGameAnnouncement = req.body?.coinForGameAnnouncement ? parseInt(req.body?.coinForGameAnnouncement) : setting.coinForGameAnnouncement;
+    setting.coinForAllRoomAnnouncement = req.body?.coinForAllRoomAnnouncement ? parseInt(req.body?.coinForAllRoomAnnouncement) : setting.coinForAllRoomAnnouncement;
 
     await setting.save();
 

@@ -13,6 +13,7 @@ import android.net.ConnectivityManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -60,6 +61,7 @@ import com.live.luplive.reels.utils.MyExoPlayer;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.socket.MySocketManager;
+import com.live.luplive.live.utils.LiveHandler;
 import com.live.luplive.utils.NetWorkChangeReceiver;
 import com.live.luplive.utils.SvgaCacheManager;
 import com.google.gson.Gson;
@@ -70,7 +72,9 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -93,6 +97,69 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     private boolean result = false;
 
     public static int position;
+
+    private final LiveHandler liveHandler = new LiveHandler() {
+        @Override public void onGift(Object[] args) {}
+        @Override public void onComment(Object[] args) {}
+        @Override public void onView(Object[] args) {}
+        @Override public void onBlock(Object[] args) {}
+        @Override public void onAnimationFilter(Object[] args) {}
+        @Override public void onSimpleFilter(Object[] args) {}
+        @Override public void onGif(Object[] args) {}
+        @Override public void onLiveEndByEnd(Object[] args) {}
+        @Override public void onPkRequest(Object[] args) {}
+        @Override public void onPkRequestAnswer(Object[] args) {}
+        @Override public void onPkEnd(Object[] args) {}
+        @Override public void onHostLiveEnd(Object[] args) {}
+        @Override public void onSingleLiveUser(Object[] args) {}
+        @Override public void onGetUser(Object[] args) {}
+        @Override public void onUserCoinUpdate(Object[] args) {}
+        @Override public void onBlockuseralert(Object[] args) {}
+        @Override public void onBanned(Object[] args) {}
+        @Override public void onBannedUserlist(Object[] args) {}
+        @Override public void onTotalRoomcoins(Object[] args) {}
+        @Override public void onHostDetailsForAudience(Object[] args) {}
+
+        @Override
+        public void onWinLuckyGift(Object[] args) {
+            if (args == null || args.length == 0 || args[0] == null) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    JSONObject jsonObject = new JSONObject(args[0].toString());
+                    enqueueLuckyGift(jsonObject);
+                } catch (Exception e) {
+                    Log.e(TAG, "onWinLuckyGift parse failed", e);
+                }
+            });
+        }
+
+        @Override
+        public void onBroadcastNotification(Object[] args) {
+            if (args == null || args.length == 0 || args[0] == null) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    JSONObject raw = new JSONObject(args[0].toString());
+                    JSONObject sendData = raw.optJSONObject("sendData");
+                    JSONObject normalized = new JSONObject();
+                    normalized.put("message", raw.optString("message", ""));
+                    JSONObject data = new JSONObject();
+                    data.put("image", sendData != null ? sendData.optString("senderUserImage", "") : "");
+                    normalized.put("data", data);
+                    enqueueLuckyGift(normalized);
+                } catch (Exception e) {
+                    Log.e(TAG, "onBroadcastNotification parse failed", e);
+                }
+            });
+        }
+
+        @Override
+        public void onLuckyGift(Object[] args) {}
+    };
+
+    private final Queue<JSONObject> luckyGiftQueue = new LinkedList<>();
+    private boolean isLuckyAnimating = false;
 
     @Override
     protected void onStart() {
@@ -142,6 +209,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         }
         Log.e(TAG, "onCreate: globalConnecting" + MySocketManager.getInstance().globalConnecting);
         Log.e(TAG, "onCreate: globalConnected" + MySocketManager.getInstance().globalConnected);
+        MySocketManager.getInstance().addLiveHandler(liveHandler);
 
         // Start shimmer (loading UI)
         binding.mainLayout.setVisibility(View.INVISIBLE);
@@ -158,6 +226,79 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         getBackgroundTheme();
         getFrame();
         getEntry();
+    }
+
+    private void enqueueLuckyGift(JSONObject jsonObject) {
+        luckyGiftQueue.offer(jsonObject);
+        if (!isLuckyAnimating) {
+            showNextLuckyGift();
+        }
+    }
+
+    private void showNextLuckyGift() {
+        if (luckyGiftQueue.isEmpty()) {
+            isLuckyAnimating = false;
+            return;
+        }
+
+        isLuckyAnimating = true;
+        JSONObject jsonObject = luckyGiftQueue.poll();
+
+        try {
+            String message = jsonObject.getString("message");
+            JSONObject data = jsonObject.getJSONObject("data");
+            String imageUrl = data.getString("image");
+
+            Glide.with(MainActivity.this)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.profile_placeholder)
+                    .circleCrop()
+                    .into(binding.ivLuckyGiftProfile);
+
+            binding.tvMessage.setText(message);
+            startLuckyGiftAnimation();
+        } catch (Exception e) {
+            Log.e(TAG, "showNextLuckyGift failed", e);
+            isLuckyAnimating = false;
+        }
+    }
+
+    private void startLuckyGiftAnimation() {
+        binding.lytLuckyGift.setVisibility(View.VISIBLE);
+
+        Animation slideIn = AnimationUtils.loadAnimation(MainActivity.this, R.anim.anim_slide_right_to_left);
+        binding.lytLuckyGift.startAnimation(slideIn);
+
+        slideIn.setAnimationListener(new Animation.AnimationListener() {
+            @Override
+            public void onAnimationStart(Animation animation) {}
+
+            @Override
+            public void onAnimationEnd(Animation animation) {
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    Animation slideOut = AnimationUtils.loadAnimation(MainActivity.this, R.anim.slide_right_to_left);
+                    binding.lytLuckyGift.startAnimation(slideOut);
+
+                    slideOut.setAnimationListener(new Animation.AnimationListener() {
+                        @Override
+                        public void onAnimationStart(Animation animation) {}
+
+                        @Override
+                        public void onAnimationEnd(Animation animation) {
+                            binding.lytLuckyGift.setVisibility(View.GONE);
+                            isLuckyAnimating = false;
+                            showNextLuckyGift();
+                        }
+
+                        @Override
+                        public void onAnimationRepeat(Animation animation) {}
+                    });
+                }, 3000);
+            }
+
+            @Override
+            public void onAnimationRepeat(Animation animation) {}
+        });
     }
 
     // -------------------- Gift Handling -----------------------
@@ -580,6 +721,9 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         } catch (Exception e) {
             e.printStackTrace();
         }
+        try {
+            MySocketManager.getInstance().removeLiveHandler(liveHandler);
+        } catch (Exception ignored) {}
         MainApplication.isAppOpen = false;
         super.onDestroy();
     }

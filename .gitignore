@@ -58,6 +58,7 @@ yarn-error.log*
 # IDEs and Editors
 .vscode/
 .idea/
+.trae/
 *.suo
 *.ntvs*
 *.njsproj

@@ -88,6 +88,8 @@ const Setting = (props) => {
   const [resendApiKey, setResendApiKey] = useState('');
   const [aboutLink, setAboutLink] = useState('');
   const [termsLink, setTermsLink] = useState('');
+  const [giftAnnouncementCoin, setGiftAnnouncementCoin] = useState(0);
+  const [gameAnnouncementCoin, setGameAnnouncementCoin] = useState(0);
 
   const [cpInviteCoin, setCpInviteCoin] = useState(0);
   const [cpInviteDiamond, setCpInviteDiamond] = useState(0);
@@ -116,6 +118,8 @@ const Setting = (props) => {
     maleRandomCallRate: '',
     bothRandomCallRate: '',
     resendApiKey: '',
+    giftAnnouncementCoin: '',
+    gameAnnouncementCoin: '',
     aboutLink: '',
     termsLink: '',
     cpInviteCoin: '',
@@ -217,6 +221,8 @@ const Setting = (props) => {
       setResendApiKey(setting?.resendApiKey);
       setAboutLink(setting?.aboutUsLink);
       setTermsLink(setting?.termsAndConditionLink);
+      setGiftAnnouncementCoin(setting?.coinForAllRoomAnnouncement);
+      setGameAnnouncementCoin(setting?.coinForGameAnnouncement);
       setCpInviteCoin(setting?.cpInviteCoin || 0);
       setCpInviteDiamond(setting?.cpInviteDiamond || 0);
       setFriendInviteCoin(setting?.friendInviteCoin || 0);
@@ -430,6 +436,8 @@ const Setting = (props) => {
       maleRandomCallRate,
       bothRandomCallRate,
       resendApiKey,
+      coinForGameAnnouncement: gameAnnouncementCoin === '' ? 0 : gameAnnouncementCoin,
+      coinForAllRoomAnnouncement: giftAnnouncementCoin === '' ? 0 : giftAnnouncementCoin,
       aboutUsLink: aboutLink,
       termsAndConditionLink: termsLink,
       cpInviteCoin: cpInviteCoin === '' ? 0 : cpInviteCoin,
@@ -2160,12 +2168,59 @@ const Setting = (props) => {
                       )}
                     </div>
 
+                    <div className="col-12 mt-4">
+                      <h5 className="card-title">Banner Announcement Setting</h5>
+                    </div>
+
+                    <div className="col-6 mt-2">
+                      <label htmlFor="giftAnnouncementCoin" className="form-label">
+                        Minimum Gift Announcement Coin
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="giftAnnouncementCoin"
+                        placeholder={`Enter here minimun gift announcement coin`}
+                        min="0"
+                        value={giftAnnouncementCoin}
+                        onChange={(e) => setGiftAnnouncementCoin(e.target.value)}
+                      />
+                      {errors.giftAnnouncementCoin && (
+                        <div className="ml-2 mt-1">
+                          <div className="pl-1 text__left">
+                            <span className="text-red">{errors.giftAnnouncementCoin}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="col-6 mt-2">
+                      <label htmlFor="gameAnnouncementCoin" className="form-label">
+                        Minimum Game Announcement Coin
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="gameAnnouncementCoin"
+                        placeholder={`Enter here minimun game announcement coin`}
+                        min="0"
+                        value={gameAnnouncementCoin}
+                        onChange={(e) => setGameAnnouncementCoin(e.target.value)}
+                      />
+                      {errors.gameAnnouncementCoin && (
+                        <div className="ml-2 mt-1">
+                          <div className="pl-1 text__left">
+                            <span className="text-red">{errors.gameAnnouncementCoin}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
 
 
                     <div className="d-flex justify-content-end ">
                       {canEdit && (
 <button
-                        type="button"
                         className="btn btn-danger "
                         onClick={handleSubmit}
                         style={{

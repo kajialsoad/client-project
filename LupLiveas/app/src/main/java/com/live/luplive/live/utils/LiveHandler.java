@@ -41,4 +41,10 @@ public interface LiveHandler {
     void onTotalRoomcoins(Object[] args);
 
     void onHostDetailsForAudience(Object[] args);
+
+    void onWinLuckyGift(Object[] args);
+
+    void onLuckyGift(Object[] args);
+
+    default void onBroadcastNotification(Object[] args) {}
 }

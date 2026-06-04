@@ -5,9 +5,20 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 
+const getApiBaseUrl = () => {
+  const isDevelopment =
+    process.env.NODE_ENV === "development" ||
+    window.location.hostname === "localhost";
+
+  return isDevelopment
+    ? "http://localhost:5000/"
+    : "https://admin.luplive.com/api/";
+};
+
 const moduleGroups = [
   { group: "Dashboard", modules: [{ name: "Dashboard", path: "admin/dashboard" }] },
   { group: "Banner", modules: [{ name: "Banner", path: "admin/banner" }] },
+  { group: "Broadcast Banner", modules: [{ name: "Broadcast Gift", path: "admin/broadcastgift" }, { name: "Broadcast Game", path: "admin/broadcastgame" }] },
   { group: "Users", modules: [{ name: "Real", path: "admin/user" }, { name: "Fake", path: "admin/fakeUser" }, { name: "Live", path: "admin/liveuser" }] },
   { group: "Agency", modules: [{ name: "Agency", path: "admin/agency" }, { name: "Agency History", path: "admin/agencyHistory" }, { name: "Agency Redeem", path: "admin/agencyRedeemRequest" }] },
   { group: "Host Request", modules: [{ name: "Host Request", path: "admin/hostRequest" }] },
@@ -26,6 +37,7 @@ const moduleGroups = [
   { group: "Song", modules: [{ name: "Song", path: "admin/song" }] },
   { group: "Hashtag", modules: [{ name: "Hashtag", path: "admin/hashtag" }] },
   { group: "Level", modules: [{ name: "Level", path: "admin/level" }] },
+  { group: "Relation", modules: [{ name: "CP Manage", path: "admin/couple" }, { name: "Friend Manage", path: "admin/friend" }] },
   { group: "Post", modules: [{ name: "Post", path: "admin/mainPost" }] },
   { group: "Video", modules: [{ name: "Video", path: "admin/mainVideo" }] },
   { group: "Reported User", modules: [{ name: "Reported User", path: "admin/reportedUser" }] },
@@ -216,12 +228,13 @@ const CreateRoleModal = ({ onClose, isEdit = false, roleData = null }) => {
                     return;
                   }
                   try {
+                    const baseURL = getApiBaseUrl();
                     const url = isEdit
                       ? `accessRole/${roleData.id}`
                       : "accessRole/create";
                     const method = isEdit ? "PUT" : "POST";
                     const res = await fetch(
-                      `https://admin.luplive.com/api/${url}`,
+                      `${baseURL}${url}`,
                       {
                         method,
                         headers: {
@@ -265,6 +278,8 @@ const AccessRoles = () => {
     () => [
       { module: "admin/dashboard", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/banner", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/broadcastgift", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/broadcastgame", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/user", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/fakeUser", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/liveuser", actions: ["List", "Create", "Edit", "Delete"] },
@@ -278,12 +293,17 @@ const AccessRoles = () => {
       { module: "admin/planHistory", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/game", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/gameHistory", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/giftCategory", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/gift", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/reaction", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/entryEffect", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/avatarFrame", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/theme", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/song", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/hashtag", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/level", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/couple", actions: ["List", "Create", "Edit", "Delete"] },
+      { module: "admin/friend", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/mainPost", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/mainVideo", actions: ["List", "Create", "Edit", "Delete"] },
       { module: "admin/reportedUser", actions: ["List", "Create", "Edit", "Delete"] },
@@ -304,9 +324,10 @@ const AccessRoles = () => {
   const fetchRoles = useCallback(async (searchQuery = "") => {
     setLoading(true);
     try {
+      const baseURL = getApiBaseUrl();
       const params = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : "";
       const res = await fetch(
-        `https://admin.luplive.com/api/accessRole/all${params}`,
+        `${baseURL}accessRole/all${params}`,
         {
           headers: {
             Authorization: sessionStorage.getItem("TOKEN"),
@@ -394,9 +415,7 @@ const AccessRoles = () => {
   };
 
   const openRoleDetails = async (role) => {
-    // Automatically detect environment
-    const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
-    const baseURL = isDevelopment ? "http://localhost:5000/" : "https://admin.luplive.com/api/";
+    const baseURL = getApiBaseUrl();
     
     try {
       const res = await fetch(
@@ -421,9 +440,7 @@ const AccessRoles = () => {
   const closeRoleDetails = () => setSelectedRole(null);
 
   const handleEditRole = async (role) => {
-    // Automatically detect environment
-    const isDevelopment = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost';
-    const baseURL = isDevelopment ? "http://localhost:5000/" : "https://admin.luplive.com/api/";
+    const baseURL = getApiBaseUrl();
     
     try {
       const res = await fetch(

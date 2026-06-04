@@ -65,6 +65,14 @@ const RelationMediaPreview = ({
     let disposed = false;
     const container = containerRef.current;
     container.innerHTML = "";
+    const handleLoadError = () => {
+      if (disposed) return;
+      setLoadError(true);
+      playerRef.current = null;
+      if (container) {
+        container.innerHTML = "";
+      }
+    };
 
     try {
       const player = new SVGA.Player(container);
@@ -78,7 +86,7 @@ const RelationMediaPreview = ({
         if (autoPlay) {
           player.startAnimation();
         }
-      });
+      }, handleLoadError);
     } catch (error) {
       setLoadError(true);
     }
@@ -125,7 +133,7 @@ const RelationMediaPreview = ({
   if (!isSvga || loadError) {
     return (
       <img
-        src={previewUrl}
+        src={loadError && fallbackSrc ? fallbackSrc : previewUrl}
         alt={alt}
         className={className}
         style={{ ...imageStyle, width, height, ...style }}

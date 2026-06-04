@@ -27,3 +27,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "LupLive"
 include ':app'
+include ':gifmakerlib'

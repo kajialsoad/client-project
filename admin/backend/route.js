@@ -86,6 +86,10 @@ route.use("/getStreamingSummary", LiveStreamingHistoryRoute);
 const BannerRoute = require("./server/banner/banner.route");
 route.use("/banner", BannerRoute);
 
+//brodcastbanner route
+const BrodcastBannerRoute = require("./server/brodcastbanner/brodcastbanner.route");
+route.use("/brodcastbanner", BrodcastBannerRoute);
+
 //reaction route
 const reactionRoute = require("./server/reaction/reaction.route");
 route.use("/reaction", reactionRoute);
@@ -101,6 +105,14 @@ route.use("/vipPlan", VIPPlanRoute);
 //gift category route
 const GiftCategoryRoute = require("./server/giftCategory/giftCategory.route");
 route.use("/giftCategory", GiftCategoryRoute);
+
+//lucky gift coin route
+const LuckyGiftCoinRoute = require("./server/luckyGiftCoin/luckyGiftCoin.route");
+route.use("/luckyGiftCoin", LuckyGiftCoinRoute);
+
+//lucky gift coin slab route
+const LuckyGiftCoinSlabRoute = require("./server/luckyGiftCoinSlab/luckyGiftCoinSlab.route");
+route.use("/luckyGiftCoinSlab", LuckyGiftCoinSlabRoute);
 
 //fake comment route
 const FakeCommentRoute = require("./server/fakeComment/fakeComment.route");

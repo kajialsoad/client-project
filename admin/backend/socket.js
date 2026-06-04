@@ -10,6 +10,7 @@ const Agency = require("./server/agency/agency.model");
 const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
+const GiftCategory = require("./server/giftCategory/giftCategory.model");
 const RelationshipBinding = require("./server/relationship/relationshipBinding.model");
 const { applyFriendGiftProgress, getFriendLevels } = require("./server/relationship/relationshipProgress.helper");
 const {
@@ -70,6 +71,40 @@ const buildGiftNotificationText = (senderName, giftName, giftCount, receiverName
   }
 
   return `${safeSender} sent ${safeGiftName} Gift to ${safeReceiver}`;
+};
+
+const getRandomMultiplier = () => {
+  const weightedChoices = [
+    { multiplier: 0, weight: 10 },
+    { multiplier: 1, weight: 7 },
+    { multiplier: 2, weight: 7 },
+    { multiplier: 3, weight: 7 },
+    { multiplier: 4, weight: 14 },
+    { multiplier: 5, weight: 12 },
+    { multiplier: 6, weight: 12 },
+    { multiplier: 7, weight: 11 },
+    { multiplier: 8, weight: 2 },
+    { multiplier: 9, weight: 2 },
+    { multiplier: 10, weight: 2 },
+    { multiplier: 11, weight: 2 },
+    { multiplier: 12, weight: 2 },
+    { multiplier: 13, weight: 2 },
+    { multiplier: 14, weight: 2 },
+    { multiplier: 15, weight: 1 },
+  ];
+
+  const totalWeight = weightedChoices.reduce((sum, entry) => sum + entry.weight, 0);
+  const random = Math.random() * totalWeight;
+
+  let cumulative = 0;
+  for (const choice of weightedChoices) {
+    cumulative += choice.weight;
+    if (random <= cumulative) {
+      return choice.multiplier;
+    }
+  }
+
+  return 0;
 };
 
 const updateCpGiftProgress = async (senderUserId, receiverUserId, diamondValue) => {
@@ -601,13 +636,35 @@ io.on("connect", async (socket) => {
 
     console.log("Receiver Users normalUserGift:   ", receiverUsers);
 
+    if (Number(perReceiverCoin) > settingJSON?.coinForAllRoomAnnouncement) {
+      const receiverUserFind = await User.find({ _id: { $in: receiverUsers } });
+      const receiverUserNames = receiverUserFind.map((user) => user.name).join(", ");
+      const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
+
+      const sendData = {
+        ...data,
+        senderUserImage: senderUser?.image,
+      };
+
+      const message = `${senderUser?.name} sent ${Number(perReceiverCoin)} Coin(s) to ${receiverUserNames}`;
+      const data_ = {
+        message,
+        sendData,
+      };
+
+      io.to(globalRooms).emit("highValueGiftReceive", data_);
+    }
+
     for (let index = 0; index < receiverUsers.length; index++) {
       let receiverUserId = receiverUsers[index];
       const receiverDisplayName = receiverNames[index] || receiverNames[0] || "";
       receiverUserId = receiverUserId?.trim()?.replace("[", "")?.replace("]", "");
       console.log("receiverUserId:   ", receiverUserId);
 
-      const receiverUser = await User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame");
+      const [giftCategory, receiverUser] = await Promise.all([
+        GiftCategory.findById(gift?.category).select("_id name").lean(),
+        User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame"),
+      ]);
       if (!receiverUser) {
         console.log("does not found receiverUser");
         continue;
@@ -616,10 +673,67 @@ io.on("connect", async (socket) => {
       if (senderUser && receiverUser && perReceiverCoin <= senderUser.diamond) {
         console.log("gift receiverUser:  ==========================", receiverUser?.name);
 
+        const isLuckyGift = giftCategory && giftCategory.name && giftCategory.name.toLowerCase() === "lucky";
+        let receiverUserDiamond = perReceiverCoin;
+        let senderLuckyBonus = 0;
+        let senderWonLuckyGift = false;
+
+        if (isLuckyGift) {
+          const adminShare = perReceiverCoin * ((settingJSON?.adminTaxPercentForLuckyGift || 10) / 100);
+          const receiverShare = perReceiverCoin * ((settingJSON?.receiverPercentForLuckyGift || 10) / 100);
+          const remainingCoin = perReceiverCoin - (adminShare + receiverShare);
+          const senderEarnings = Math.round(remainingCoin);
+          receiverUserDiamond = Math.round(receiverShare);
+
+          console.log("adminTax Percent For LuckyGift", settingJSON?.adminTaxPercentForLuckyGift);
+          console.log("receiver Percent For LuckyGift", settingJSON?.receiverPercentForLuckyGift);
+          console.log("senderEarnings:   ", senderEarnings);
+          console.log("receiverEarnings: ", receiverUserDiamond);
+
+          await Setting.updateOne(
+            { _id: settingJSON?._id },
+            { $inc: { targetLuckyGiftCoin: senderEarnings } }
+          );
+
+          const multiplier = getRandomMultiplier();
+          const bonus = perReceiverCoin * multiplier;
+          const mainSetting = await Setting.findOne().select("targetLuckyGiftCoin").lean();
+
+          console.log("bonus -->", bonus);
+          console.log("current Potli -->", mainSetting?.targetLuckyGiftCoin);
+
+          if (bonus > 0 && bonus <= Number(mainSetting?.targetLuckyGiftCoin || 0)) {
+            await Setting.updateOne({ _id: settingJSON?._id }, { $set: { targetLuckyGiftCoin: 0 } });
+
+            senderLuckyBonus = bonus;
+            senderWonLuckyGift = true;
+            senderUser.diamond -= perReceiverCoin;
+            senderUser.diamond += senderLuckyBonus;
+
+            console.log(`User Win ${multiplier}X lucky gift`);
+            console.log(`User Lucky gift bonus ${bonus}X coin`);
+
+            const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
+            const message = `${senderUser?.name} has won a Lucky Gift worth ${bonus} coins! `;
+            io.to(globalRooms).emit("winLuckyGift", {
+              message,
+              data: {
+                image: senderUser.image,
+              },
+            });
+          } else {
+            console.log("Luckey gift criteria does't match");
+            senderUser.diamond -= perReceiverCoin;
+          }
+        } else {
+          senderUser.diamond -= perReceiverCoin;
+          senderUser.spentCoin += perReceiverCoin;
+        }
+
         let agencySavePromise = Promise.resolve();
         if (receiverUser.isHost) {
-          receiverUser.rCoin += perReceiverCoin;
-          receiverUser.currentCoin += perReceiverCoin;
+          receiverUser.rCoin += receiverUserDiamond;
+          receiverUser.currentCoin += receiverUserDiamond;
 
           const agencyId = receiverUser?.hostAgency;
           agencySavePromise = Agency.findOne({ _id: agencyId })
@@ -649,16 +763,13 @@ io.on("connect", async (socket) => {
               console.error("agency reward save error", agencyError);
             });
         } else {
-          receiverUser.rCoin += perReceiverCoin;
+          receiverUser.rCoin += receiverUserDiamond;
         }
 
         // Ensure room rCoin increases only if receiverUser matches liveUser
         if (liveUser && liveUser !== null && receiverUser._id.toString() === liveUser.liveUserId.toString()) {
-          liveUser.rCoin += perReceiverCoin;
+          liveUser.rCoin += receiverUserDiamond;
         }
-
-        senderUser.diamond -= perReceiverCoin;
-        senderUser.spentCoin += perReceiverCoin;
 
         try {
           await Promise.all([senderUser?.save(), receiverUser?.save(), liveUser?.save()]);
@@ -679,6 +790,19 @@ io.on("connect", async (socket) => {
 
         io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
         io.in(data.liveStreamingId).emit("totalRoomCoins", totalReceivedCoins);
+
+        if (senderWonLuckyGift) {
+          io.in("globalRoom:" + data?.senderUserId).emit("luckyGift", senderLuckyBonus);
+
+          await Wallet.create({
+            userId: senderUser._id,
+            diamond: senderLuckyBonus,
+            type: 22,
+            isIncome: true,
+            otherUserId: receiverUser._id,
+            date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+          });
+        }
 
         Promise.allSettled([senderUser?.save(), receiverUser?.save(), liveUser?.save(), agencySavePromise]).catch((saveError) => {
           console.error("gift async persistence error", saveError);

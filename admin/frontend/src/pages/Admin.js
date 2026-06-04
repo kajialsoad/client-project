@@ -48,6 +48,8 @@ import StickerTable from '../component/table/Sticker';
 import FakeUser from '../component/table/FakeUser';
 import FakeUserPage from '../component/dialog/FakeUserPage';
 import Banner from '../component/table/Banner';
+import BroadcastGift from '../component/table/BroadcastGift';
+import BroadcastGame from '../component/table/BroadcastGame';
 import Reaction from '../component/table/Reaction';
 import Profile from './Profile';
 import GameHistory from '../component/table/GameHistory';
@@ -230,6 +232,8 @@ const Admin = () => {
             <Routes>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/banner" element={<StaffPermissionRoute element={<Banner />} modulePath="admin/banner" />} />
+              <Route path="/broadcastgift" element={<StaffPermissionRoute element={<BroadcastGift />} modulePath="admin/broadcastgift" />} />
+              <Route path="/broadcastgame" element={<StaffPermissionRoute element={<BroadcastGame />} modulePath="admin/broadcastgame" />} />
               <Route path="/adminProfile" element={<Profile />} />
               {/* Plan Module  */}
               <Route path="/mainPlan" element={<StaffPermissionRoute element={<MainPlan />} modulePath="admin/mainPlan" />} />
@@ -247,9 +251,9 @@ const Admin = () => {
                 element={<PurchaseVIPPlanTable />}
               />
 
-              <Route path="/giftCategory" element={<GiftCategoryTable />} />
-              <Route path="/gameHistory" element={<GameHistory />} />
-              <Route path="/reaction" element={<Reaction />} />
+              <Route path="/giftCategory" element={<StaffPermissionRoute element={<GiftCategoryTable />} modulePath="admin/giftCategory" />} />
+              <Route path="/gameHistory" element={<StaffPermissionRoute element={<GameHistory />} modulePath="admin/gameHistory" />} />
+              <Route path="/reaction" element={<StaffPermissionRoute element={<Reaction />} modulePath="admin/reaction" />} />
               <Route path="/allSettlement" element={<AllSettlement />} />
               <Route path="/pending" element={<SettlementPending />} />
               <Route path="/solved" element={<SettlementSolved />} />
@@ -271,7 +275,7 @@ const Admin = () => {
                 path="/agency/agencyWiseHost"
                 element={<AgencyWiseHost />}
               />
-              <Route path="/theme" element={<ThemeTable />} />
+              <Route path="/theme" element={<StaffPermissionRoute element={<ThemeTable />} modulePath="admin/theme" />} />
               <Route path="/fake/fakeUserdialog" element={<FakeUserPage />} />
               <Route
                 path="/fake/fakePkUserdialog"
@@ -283,12 +287,12 @@ const Admin = () => {
                 element={<FakeAudioUserPage />}
               />
 
-              <Route path="/gift" element={<GiftTable />} />
-              <Route path="/gift/dialog" element={<GiftDialog />} />
-              <Route path="/song" element={<SongTable />} />
-              <Route path="/song/dialog" element={<SongDialog />} />
-              <Route path="/hashtag" element={<HashtagTable />} />
-              <Route path="/level" element={<LevelTable />} />
+              <Route path="/gift" element={<StaffPermissionRoute element={<GiftTable />} modulePath="admin/gift" />} />
+              <Route path="/gift/dialog" element={<StaffPermissionRoute element={<GiftDialog />} modulePath="admin/gift" />} />
+              <Route path="/song" element={<StaffPermissionRoute element={<SongTable />} modulePath="admin/song" />} />
+              <Route path="/song/dialog" element={<StaffPermissionRoute element={<SongDialog />} modulePath="admin/song" />} />
+              <Route path="/hashtag" element={<StaffPermissionRoute element={<HashtagTable />} modulePath="admin/hashtag" />} />
+              <Route path="/level" element={<StaffPermissionRoute element={<LevelTable />} modulePath="admin/level" />} />
               <Route path="/couple" element={<StaffPermissionRoute element={<CoupleTable />} modulePath="admin/couple" />} />
               <Route path="/friend" element={<StaffPermissionRoute element={<FriendTable />} modulePath="admin/friend" />} />
               <Route path="/user" element={<StaffPermissionRoute element={<UserTable />} modulePath="admin/user" />} />
@@ -300,18 +304,18 @@ const Admin = () => {
               <Route path="/user/history" element={<UserHistory />} />
 
               {/* Post module  */}
-              <Route path="/mainPost" element={<MainPost />} />
-              <Route path="/post" element={<PostTable />} />
-              <Route path="/post/fake" element={<FakePost />} />
-              <Route path="/post/detail" element={<PostDetail />} />
-              <Route path="/post/dialog" element={<FakePostPage />} />
+              <Route path="/mainPost" element={<StaffPermissionRoute element={<MainPost />} modulePath="admin/mainPost" />} />
+              <Route path="/post" element={<StaffPermissionRoute element={<PostTable />} modulePath="admin/mainPost" />} />
+              <Route path="/post/fake" element={<StaffPermissionRoute element={<FakePost />} modulePath="admin/mainPost" />} />
+              <Route path="/post/detail" element={<StaffPermissionRoute element={<PostDetail />} modulePath="admin/mainPost" />} />
+              <Route path="/post/dialog" element={<StaffPermissionRoute element={<FakePostPage />} modulePath="admin/mainPost" />} />
 
               {/* Video Module  */}
-              <Route path="/mainVideo" element={<MainVideo />} />
-              <Route path="/video" element={<VideoTable />} />
-              <Route path="/video/fake" element={<FakeVideo />} />
-              <Route path="/video/detail" element={<VideoDetail />} />
-              <Route path="/video/dialog" element={<FakeVideoPage />} />
+              <Route path="/mainVideo" element={<StaffPermissionRoute element={<MainVideo />} modulePath="admin/mainVideo" />} />
+              <Route path="/video" element={<StaffPermissionRoute element={<VideoTable />} modulePath="admin/mainVideo" />} />
+              <Route path="/video/fake" element={<StaffPermissionRoute element={<FakeVideo />} modulePath="admin/mainVideo" />} />
+              <Route path="/video/detail" element={<StaffPermissionRoute element={<VideoDetail />} modulePath="admin/mainVideo" />} />
+              <Route path="/video/dialog" element={<StaffPermissionRoute element={<FakeVideoPage />} modulePath="admin/mainVideo" />} />
 
               <Route path="/setting" element={<AdminOnlyRoute element={<Setting />} />} />
               {/* Also guard capital-S variant (direct URL typing) */}

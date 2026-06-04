@@ -12,6 +12,7 @@ import com.live.luplive.live.model.BannerRoot;
 import com.live.luplive.live.model.GiftCategoryRoot;
 import com.live.luplive.live.model.GiftRoot;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.modelclass.BroadcastBannerRoot;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.profile.modelclass.AdsRoot;
@@ -351,5 +352,34 @@ public class SessionManager {
         return blockedUserIds;
     }
 
+    public void saveBroadcastBannerList(List<BroadcastBannerRoot.BroadcastBannerItem> bannerRootsList) {
+        String userListJson = new Gson().toJson(bannerRootsList);
+        editor.putString("BroadcastBannerList", userListJson);
+        editor.apply();
+    }
+
+    public List<BroadcastBannerRoot.BroadcastBannerItem> getBroadcastBannerList() {
+        String bannerList = pref.getString("BroadcastBannerList", null);
+        if (bannerList != null) {
+            Type userListType = new TypeToken<List<BroadcastBannerRoot.BroadcastBannerItem>>() {}.getType();
+            return new Gson().fromJson(bannerList, userListType);
+        }
+        return new ArrayList<>();
+    }
+
+    public void saveGameBroadcastBannerList(List<BroadcastBannerRoot.BroadcastBannerItem> bannerRootsList) {
+        String userListJson = new Gson().toJson(bannerRootsList);
+        editor.putString("GameBroadcastBannerList", userListJson);
+        editor.apply();
+    }
+
+    public List<BroadcastBannerRoot.BroadcastBannerItem> getGameBroadcastBannerList() {
+        String bannerList = pref.getString("GameBroadcastBannerList", null);
+        if (bannerList != null) {
+            Type userListType = new TypeToken<List<BroadcastBannerRoot.BroadcastBannerItem>>() {}.getType();
+            return new Gson().fromJson(bannerList, userListType);
+        }
+        return new ArrayList<>();
+    }
 
 }
