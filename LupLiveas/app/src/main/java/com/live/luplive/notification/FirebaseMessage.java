@@ -65,6 +65,13 @@ public class FirebaseMessage extends FirebaseMessagingService {
     }
 
     @Override
+    public void onNewToken(@NonNull String token) {
+        super.onNewToken(token);
+        Log.d(TAG, "FCM token refreshed");
+        FcmTokenSyncHelper.syncCurrentToken(this);
+    }
+
+    @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
 

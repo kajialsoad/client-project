@@ -665,6 +665,36 @@ exports.loginSignup = async (req, res) => {
   }
 };
 
+exports.updateFcmToken = async (req, res) => {
+  try {
+    const userId = String(req.body?.userId || "").trim();
+    const fcmToken = String(req.body?.fcmToken || "").trim();
+
+    if (!userId || !fcmToken) {
+      return res.status(200).json({ status: false, message: "userId and fcmToken are required." });
+    }
+
+    const user = await User.findById(userId).populate("level liveJoinSvga avatarFrame");
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User does not exist.", user: {} });
+    }
+
+    if (user.isBlock) {
+      return res.status(200).json({ status: false, message: "You are blocked by admin!" });
+    }
+
+    if (user.fcmToken !== fcmToken) {
+      user.fcmToken = fcmToken;
+      await user.save();
+    }
+
+    return res.status(200).json({ status: true, message: "FCM token updated successfully." });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
 //get profile of user who login
 exports.getProfile = async (req, res) => {
   try {

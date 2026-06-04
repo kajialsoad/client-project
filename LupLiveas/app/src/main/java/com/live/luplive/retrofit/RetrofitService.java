@@ -91,6 +91,9 @@ public interface RetrofitService {
     @POST("/user/loginSignup")
     Call<UserRoot> createUser(@Body JsonObject jsonObject);
 
+    @POST("/user/updateFcmToken")
+    Call<RestResponse> updateFcmToken(@Body JsonObject jsonObject);
+
     @GET("/user/profile")
     Call<UserRoot> getUser(@Query("userId") String type);
 

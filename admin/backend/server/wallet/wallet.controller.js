@@ -182,11 +182,12 @@ exports.call = async (req, res) => {
       token,
     });
 
-    if (!receiverUser.isBlock && receiverUser.isOnline && receiverUser.fcmToken) {
+    const receiverFcmToken = typeof receiverUser?.fcmToken === "string" ? receiverUser.fcmToken.trim() : "";
+    if (!receiverUser.isBlock && receiverFcmToken) {
       const adminPromise = await admin;
 
       const payload = {
-        token: receiverUser.fcmToken,
+        token: receiverFcmToken,
         notification: {
           title: "Incoming Call..",
           body: `Call From ${callerUser.name}`,

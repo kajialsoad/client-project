@@ -69,11 +69,12 @@ exports.store = async (req, res) => {
       senderUser = chatTopic.receiverUser;
     }
 
-    if (receiverUser && !receiverUser.isBlock && receiverUser.notification.message && !receiverUser.fcmToken !== null) {
+    const receiverFcmToken = typeof receiverUser?.fcmToken === "string" ? receiverUser.fcmToken.trim() : "";
+    if (receiverUser && !receiverUser.isBlock && receiverUser.notification.message && receiverFcmToken) {
       const adminPromise = await admin;
 
       const payload = {
-        token: receiverUser.fcmToken,
+        token: receiverFcmToken,
         notification: {
           body: chat.message,
           title: senderUser.name,

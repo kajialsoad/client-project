@@ -470,9 +470,11 @@ exports.userIsLive = async (req, res) => {
     for (let i = 0; i < followers.length; i += 1000) {
       const filteredFollowers = followers.filter((data) => data.fromUserId && !data.fromUserId.isBlock && data.fromUserId.notification?.favoriteLive);
       const batchHosts = filteredFollowers.slice(i, i + 1000);
-      const registrationTokens = batchHosts.map((data) => data.fromUserId.fcmToken);
+      const registrationTokens = batchHosts
+        .map((data) => (typeof data?.fromUserId?.fcmToken === "string" ? data.fromUserId.fcmToken.trim() : ""))
+        .filter(Boolean);
 
-      if (registrationTokens) {
+      if (registrationTokens.length) {
         const adminPromise = await admin;
 
         const payload = {

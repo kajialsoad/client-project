@@ -73,6 +73,11 @@ const buildGiftNotificationText = (senderName, giftName, giftCount, receiverName
   return `${safeSender} sent ${safeGiftName} Gift to ${safeReceiver}`;
 };
 
+const getValidFcmToken = (user) => {
+  const token = typeof user?.fcmToken === "string" ? user.fcmToken.trim() : "";
+  return token || null;
+};
+
 const getRandomMultiplier = () => {
   const weightedChoices = [
     { multiplier: 0, weight: 10 },
@@ -721,6 +726,34 @@ io.on("connect", async (socket) => {
                 image: senderUser.image,
               },
             });
+
+            const senderLuckyFcmToken = getValidFcmToken(senderUser);
+            if (senderLuckyFcmToken) {
+              const adminPromise = await admin;
+              adminPromise
+                .messaging()
+                .send({
+                  token: senderLuckyFcmToken,
+                  notification: {
+                    title: "Lucky Gift Winner!",
+                    body: `You won ${bonus} coins from a Lucky Gift.`,
+                  },
+                  data: {
+                    type: "LUCKY_GIFT_WIN",
+                    data: JSON.stringify({
+                      coin: String(bonus),
+                      image: String(senderUser.image || ""),
+                      liveStreamingId: String(data?.liveStreamingId || ""),
+                    }),
+                  },
+                })
+                .then((response) => {
+                  console.log("Successfully sent lucky gift push:", response);
+                })
+                .catch((error) => {
+                  console.log("Error sending lucky gift push:", error);
+                });
+            }
           } else {
             console.log("Luckey gift criteria does't match");
             senderUser.diamond -= perReceiverCoin;
@@ -2945,11 +2978,12 @@ io.on("connect", async (socket) => {
           senderUser = chatTopic.receiverUser;
         }
 
-        if (receiverUser && !receiverUser.isBlock && receiverUser.notification.message && !receiverUser.fcmToken !== null) {
+        const receiverFcmToken = getValidFcmToken(receiverUser);
+        if (receiverUser && !receiverUser.isBlock && receiverUser.notification.message && receiverFcmToken) {
           const adminPromise = await admin;
 
           const payload = {
-            token: receiverUser.fcmToken,
+            token: receiverFcmToken,
             notification: {
               body: chat.message,
               title: senderUser.name,

@@ -38,6 +38,9 @@ router.post("/getUser", checkAccessWithKey(), UserController.getProfileUser);
 //user login and signup
 router.post("/loginSignup", checkAccessWithKey(), UserController.loginSignup);
 
+// keep FCM token fresh without forcing re-login
+router.post("/updateFcmToken", checkAccessWithKey(), UserController.updateFcmToken);
+
 //check referral code is valid and add referral bonus
 router.post("/addReferralCode", checkAccessWithKey(), UserController.referralCode);
 
