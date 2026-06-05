@@ -25,6 +25,7 @@ import com.live.luplive.live.model.UpdateLiveTime;
 import com.live.luplive.modelclass.BadgeResponse;
 import com.live.luplive.modelclass.BlockUnblockRoot;
 import com.live.luplive.modelclass.BlockedUserListRoot;
+import com.live.luplive.modelclass.BroadcastBannerRoot;
 import com.live.luplive.chat.modelclass.ChatSuggestion;
 import com.live.luplive.modelclass.ComplainRoot;
 import com.live.luplive.modelclass.GuestProfileRoot;
@@ -395,6 +396,9 @@ public interface RetrofitService {
 
     @GET("/banner")
     Call<BannerRoot> getBanner(@Query("type") String type);
+
+    @GET("/brodcastbanner/fetchBanners")
+    Call<BroadcastBannerRoot> getBroadcastBanners(@Query("bannerType") int bannerType);
 
     @GET("/gift/{cId}")
     Call<GiftRoot> getGiftsByCategory(@Path("cId") String categoryId);

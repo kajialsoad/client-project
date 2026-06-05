@@ -5,6 +5,11 @@ import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
 import android.Manifest;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
 import android.app.AlertDialog;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -12,6 +17,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.drawable.Drawable;
+import android.graphics.Path;
+import android.graphics.PointF;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.content.SharedPreferences;
@@ -28,8 +35,12 @@ import android.speech.tts.TextToSpeech;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
 
@@ -54,7 +65,9 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.load.resource.gif.GifDrawable;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.target.Target;
+import com.bumptech.glide.request.transition.Transition;
 import com.live.luplive.AudioRouteManager;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.MainApplication;
@@ -102,7 +115,9 @@ import com.live.luplive.live.bottomsheet.BottomSheetViewersUsers;
 import com.live.luplive.live.bottomsheet.DialogGame;
 import com.live.luplive.live.bottomsheet.UserProfileBottomSheet;
 import com.live.luplive.live.fragment.EmojiBottomSheetFragment;
+import com.live.luplive.live.model.GiftCategoryRoot;
 import com.live.luplive.live.model.GiftRoot;
+import com.live.luplive.modelclass.BroadcastBannerRoot;
 import com.live.luplive.live.model.LiveStramComment;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
@@ -121,6 +136,7 @@ import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.socket.AudioRoomHandler;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.socket.SocketConnectHandler;
+import com.live.luplive.utils.RoundProgressBar;
 import com.live.luplive.utils.SvgaCacheManager;
 import com.live.luplive.viewModel.ViewModelFactory;
 import com.google.gson.Gson;
@@ -208,6 +224,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private Queue<JSONObject> giftQueue = new LinkedList<>();
     private boolean isGiftDisplaying = false;
     private String lastGiftEventSignature = "";
+    private static final long COMBO_WINDOW_MS = 10_000L;
+    private static final float GIFT_SIZE_FACTOR = 1.60f;
+    private static final float ZOOM_START = 0.70f;
+    private static final float ZOOM_PEAK = 1.35f;
+    private static final float ZOOM_SETTLE = 0.95f;
+    private final Handler comboHandler = new Handler(Looper.getMainLooper());
+    private long comboExpiryUptime = 0L;
+    private int comboToken = 0;
+    private ObjectAnimator comboProgressAnimator;
     
     com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
 
@@ -387,6 +412,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 String message = jsonObject.getString("message");
                 JSONObject data = jsonObject.getJSONObject("data");
                 String imageUrl = data.getString("image");
+                String bannerUrl = resolveActiveBroadcastGiftBannerUrl();
+
+                Glide.with(HostLiveAudioActivity.this)
+                        .load(!TextUtils.isEmpty(bannerUrl) ? bannerUrl : R.drawable.giftbanner1)
+                        .placeholder(R.drawable.giftbanner1)
+                        .error(R.drawable.giftbanner1)
+                        .into(binding.ivLuckyGiftBanner);
 
                 Glide.with(HostLiveAudioActivity.this)
                         .load(imageUrl)
@@ -438,6 +470,25 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 @Override
                 public void onAnimationRepeat(Animation animation) {}
             });
+        }
+
+        private String resolveActiveBroadcastGiftBannerUrl() {
+            List<BroadcastBannerRoot.BroadcastBannerItem> banners = sessionManager.getBroadcastBannerList();
+            if (banners == null) {
+                return "";
+            }
+
+            for (BroadcastBannerRoot.BroadcastBannerItem banner : banners) {
+                if (banner == null || !banner.isIsActive() || TextUtils.isEmpty(banner.getImageUrl())) {
+                    continue;
+                }
+
+                String imageUrl = banner.getImageUrl().trim();
+                return imageUrl.startsWith("http://") || imageUrl.startsWith("https://")
+                        ? imageUrl
+                        : BuildConfig.BASE_URL + imageUrl;
+            }
+            return "";
         }
 
         @Override
@@ -539,6 +590,12 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                 try {
                                     GiftRoot.GiftItem prefGiftData = new Gson().fromJson(jsonObject.get("gift").toString(), GiftRoot.GiftItem.class);
                                     if (prefGiftData != null) {
+                                        if (isLuckyGift(prefGiftData)) {
+                                            if (!TextUtils.equals(jsonObject.optString("senderUserId"), sessionManager.getUser().getId())) {
+                                                triggerLuckyGiftSeatEffect(jsonObject, prefGiftData);
+                                            }
+                                            return;
+                                        }
                                         String prefetchLink = resolveGiftAssetLink(prefGiftData);
                                         if (prefGiftData.getType() == 2 && !TextUtils.isEmpty(prefetchLink) && prefetchLink.toLowerCase().endsWith(".svga")) {
                                             if (!SvgaCacheManager.isCached(prefetchLink, HostLiveAudioActivity.this)) {
@@ -614,6 +671,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 giftData.setName(giftJson.optString("userName"));
                 giftData.setReceiverUserName(Collections.singletonList(resolveReceiverName(giftJson)));
                 giftData.setMessage(giftJson.optString("notificationText"));
+
+                if (isLuckyGift(giftData)) {
+                    if (!TextUtils.equals(giftJson.optString("senderUserId"), sessionManager.getUser().getId())) {
+                        triggerLuckyGiftSeatEffect(giftJson, giftData);
+                    }
+                    finishGiftDisplay();
+                    return;
+                }
 
                 if (giftData.getType() == 2 && !TextUtils.isEmpty(finalGiftLink) && finalGiftLink.toLowerCase().endsWith(".svga")) {
                     handleSVGAGift(finalGiftLink, giftJson, giftData);
@@ -2667,6 +2732,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         if (totalDiamond >= totalGiftCoin) {
                             showOptimisticGiftSend(giftItem, selectedUsersName, totalGiftCoin);
                             MySocketManager.getInstance().getSocket().emit(Const.EVENT_NORMAL_USER_GIFT, jsonObject);
+                            if (isLuckyGift(giftItem)) {
+                                showComboButton(jsonObject, totalGiftCoin);
+                                triggerLuckyGiftSeatEffect(jsonObject, giftItem);
+                            }
                         } else {
                             Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
                         }
@@ -2714,24 +2783,333 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             return;
         }
 
-        try {
-            GiftRoot.GiftItem quickGift = new Gson().fromJson(new Gson().toJson(giftItem), GiftRoot.GiftItem.class);
-            if (quickGift != null) {
-                quickGift.setName(sessionManager.getUser().getName());
-                quickGift.setReceiverUserName(receiverNames);
-                String joinedNames = receiverNames == null || receiverNames.isEmpty() ? "" : TextUtils.join(", ", receiverNames);
-                quickGift.setMessage(sessionManager.getUser().getName() + " sent " + quickGift.getName() + " Gift to " + joinedNames);
-                giftReceiveAdapter.addGift(quickGift);
-                binding.rvGift.scrollToPosition(0);
+        if (!isLuckyGift(giftItem)) {
+            try {
+                GiftRoot.GiftItem quickGift = new Gson().fromJson(new Gson().toJson(giftItem), GiftRoot.GiftItem.class);
+                if (quickGift != null) {
+                    quickGift.setName(sessionManager.getUser().getName());
+                    quickGift.setReceiverUserName(receiverNames);
+                    String joinedNames = receiverNames == null || receiverNames.isEmpty() ? "" : TextUtils.join(", ", receiverNames);
+                    quickGift.setMessage(sessionManager.getUser().getName() + " sent " + quickGift.getName() + " Gift to " + joinedNames);
+                    giftReceiveAdapter.addGift(quickGift);
+                    binding.rvGift.scrollToPosition(0);
+                }
+            } catch (Exception exception) {
+                Log.e(TAG, "showOptimisticGiftSend failed", exception);
             }
-        } catch (Exception exception) {
-            Log.e(TAG, "showOptimisticGiftSend failed", exception);
         }
 
         UserRoot.User currentUser = sessionManager.getUser();
         currentUser.setDiamond(Math.max(0, currentUser.getDiamond() - totalGiftCoin));
         sessionManager.saveUser(currentUser);
         giftViewModel.localUserCoin.setValue(currentUser.getDiamond());
+    }
+
+    private void showComboButton(JSONObject giftPayload, double totalGiftCoin) {
+        long now = SystemClock.uptimeMillis();
+        comboExpiryUptime = now + COMBO_WINDOW_MS;
+
+        final int myToken = ++comboToken;
+        binding.layCombo.setVisibility(View.VISIBLE);
+        binding.btnCombo.setOnClickListener(view -> handleComboClick(giftPayload, totalGiftCoin));
+
+        long remaining = Math.max(0L, comboExpiryUptime - now);
+        RoundProgressBar roundProgressBar = binding.ivCombo;
+
+        if (comboProgressAnimator != null) {
+            comboProgressAnimator.cancel();
+        }
+
+        comboProgressAnimator = ObjectAnimator.ofFloat(roundProgressBar, "sweepAngle", 360f, 0f);
+        comboProgressAnimator.setDuration(remaining);
+        comboProgressAnimator.start();
+
+        comboHandler.postDelayed(() -> {
+            long tNow = SystemClock.uptimeMillis();
+            if (myToken == comboToken && tNow >= comboExpiryUptime) {
+                binding.layCombo.setVisibility(View.GONE);
+                if (comboProgressAnimator != null) {
+                    comboProgressAnimator.cancel();
+                }
+            }
+        }, remaining);
+    }
+
+    private void handleComboClick(JSONObject giftPayload, double totalGiftCoin) {
+        if (sessionManager.getUser().getDiamond() < totalGiftCoin) {
+            Toast.makeText(this, getString(R.string.insufficient_coins), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            JSONObject clonedPayload = new JSONObject(giftPayload.toString());
+            clonedPayload.put("timeStamp", System.currentTimeMillis());
+
+            GiftRoot.GiftItem giftItem = new Gson().fromJson(clonedPayload.getString("gift"), GiftRoot.GiftItem.class);
+            if (giftItem == null) {
+                return;
+            }
+
+            List<String> receiverNames = parseJsonStringArray(clonedPayload.optString("receiverUserName"));
+            showOptimisticGiftSend(giftItem, receiverNames, totalGiftCoin);
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_NORMAL_USER_GIFT, clonedPayload);
+            showComboButton(clonedPayload, totalGiftCoin);
+            triggerLuckyGiftSeatEffect(clonedPayload, giftItem);
+        } catch (JSONException exception) {
+            Log.e(TAG, "handleComboClick failed", exception);
+        }
+    }
+
+    private List<String> parseJsonStringArray(String rawValue) {
+        List<String> values = new ArrayList<>();
+        if (TextUtils.isEmpty(rawValue)) {
+            return values;
+        }
+
+        try {
+            JSONArray array = new JSONArray(rawValue);
+            for (int index = 0; index < array.length(); index++) {
+                values.add(array.getString(index));
+            }
+        } catch (JSONException exception) {
+            Log.e(TAG, "parseJsonStringArray failed", exception);
+        }
+
+        return values;
+    }
+
+    private void triggerLuckyGiftSeatEffect(JSONObject giftJson, GiftRoot.GiftItem giftItem) {
+        String giftImageUrl = resolveGiftFlightLink(giftItem);
+        if (TextUtils.isEmpty(giftImageUrl)) {
+            return;
+        }
+
+        List<String> receiverUserIds = parseReceiverIds(giftJson);
+        if (receiverUserIds.isEmpty()) {
+            return;
+        }
+
+        moveGiftToMultipleSeats(receiverUserIds, giftImageUrl, Math.max(1, giftJson.optInt("giftCount", 1)));
+    }
+
+    private List<String> parseReceiverIds(JSONObject obj) {
+        List<String> list = new ArrayList<>();
+        try {
+            Object receiverIds = obj.opt("receiverUserId");
+            if (receiverIds instanceof JSONArray) {
+                JSONArray arr = (JSONArray) receiverIds;
+                for (int i = 0; i < arr.length(); i++) {
+                    list.add(arr.optString(i));
+                }
+            } else {
+                String raw = obj.optString("receiverUserId", "")
+                        .replace("[", "")
+                        .replace("]", "")
+                        .replace(" ", "");
+                if (!raw.isEmpty()) {
+                    list.addAll(Arrays.asList(raw.split(",")));
+                }
+            }
+        } catch (Exception exception) {
+            Log.e(TAG, "parseReceiverIds failed", exception);
+        }
+        return list;
+    }
+
+    private String resolveGiftFlightLink(GiftRoot.GiftItem giftData) {
+        String previewPath = giftData.getPreviewMediaPath();
+        if (!TextUtils.isEmpty(previewPath)) {
+            return previewPath.startsWith("http://") || previewPath.startsWith("https://")
+                    ? previewPath
+                    : BuildConfig.BASE_URL + previewPath;
+        }
+
+        List<GiftRoot.GiftItem> giftItemList = sessionManager.getGiftsList(giftData.getCategory());
+        for (GiftRoot.GiftItem item : giftItemList) {
+            if (giftData.getId().equals(item.getId()) && !TextUtils.isEmpty(item.getPreviewMediaPath())) {
+                return BuildConfig.BASE_URL + item.getPreviewMediaPath();
+            }
+        }
+
+        return "";
+    }
+
+    private void moveGiftToMultipleSeats(List<String> receiverUserIds, String giftImageUrl, int cloneCount) {
+        if (receiverUserIds == null || receiverUserIds.isEmpty() || TextUtils.isEmpty(giftImageUrl)) {
+            return;
+        }
+
+        Glide.with(this)
+                .load(giftImageUrl)
+                .into(new CustomTarget<Drawable>() {
+                    @Override
+                    public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
+                        animateGiftToReceiversNow(receiverUserIds, resource, cloneCount);
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {
+                    }
+                });
+    }
+
+    private @Nullable View getSeatViewForUser(String userId) {
+        if (bookedSeatItemList == null || binding.rvSeat == null) {
+            return null;
+        }
+
+        for (int i = 0; i < bookedSeatItemList.size(); i++) {
+            PkAudioLiveUserRoot.UsersItem.SeatItem seatItem = bookedSeatItemList.get(i);
+            if (seatItem != null && userId != null && userId.equals(seatItem.getUserId())) {
+                androidx.recyclerview.widget.RecyclerView.ViewHolder vh = binding.rvSeat.findViewHolderForAdapterPosition(i);
+                if (vh != null) {
+                    return vh.itemView;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private @Nullable View getHostViewIfMatch(String userId) {
+        if (liveUser != null && userId.equals(String.valueOf(liveUser.getLiveUserId()))) {
+            return binding.hostProfileLyt;
+        }
+        return null;
+    }
+
+    private PointF getViewCenterInParent(View parent, View child) {
+        int[] p = new int[2];
+        int[] c = new int[2];
+        parent.getLocationOnScreen(p);
+        child.getLocationOnScreen(c);
+        return new PointF(
+                c[0] - p[0] + child.getWidth() / 2f,
+                c[1] - p[1] + child.getHeight() / 2f
+        );
+    }
+
+    private PointF getGiftStartCenter(FrameLayout container) {
+        float density = getResources().getDisplayMetrics().density;
+        float bottomOffset = 120f * density;
+        float safeY = Math.max(container.getHeight() * 0.72f, container.getHeight() - bottomOffset);
+        return new PointF(container.getWidth() / 2f, safeY);
+    }
+
+    private ImageView createGiftClone(FrameLayout container, Drawable gift, int giftPx, PointF startCenter) {
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(gift.getConstantState() != null ? gift.getConstantState().newDrawable().mutate() : gift.mutate());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(giftPx, giftPx);
+        iv.setLayoutParams(lp);
+        iv.setX(startCenter.x - (giftPx / 2f));
+        iv.setY(startCenter.y - (giftPx / 2f));
+        iv.setScaleX(0.3f);
+        iv.setScaleY(0.3f);
+        iv.setAlpha(0f);
+        container.addView(iv);
+        return iv;
+    }
+
+    private void playSingleGiftFlow(ImageView iv, PointF startCenter, float centerY, float targetX, float targetY, long startDelayMs) {
+        ObjectAnimator upY = ObjectAnimator.ofFloat(iv, View.Y, iv.getY(), centerY);
+        ObjectAnimator fade = ObjectAnimator.ofFloat(iv, View.ALPHA, 0f, 1f);
+        upY.setInterpolator(new AccelerateDecelerateInterpolator());
+        fade.setInterpolator(new AccelerateDecelerateInterpolator());
+        upY.setDuration(480);
+        fade.setDuration(360);
+
+        PropertyValuesHolder sX = PropertyValuesHolder.ofFloat(View.SCALE_X, ZOOM_START, ZOOM_PEAK, ZOOM_SETTLE);
+        PropertyValuesHolder sY = PropertyValuesHolder.ofFloat(View.SCALE_Y, ZOOM_START, ZOOM_PEAK, ZOOM_SETTLE);
+        ObjectAnimator zoom = ObjectAnimator.ofPropertyValuesHolder(iv, sX, sY);
+        zoom.setInterpolator(new AccelerateDecelerateInterpolator());
+        zoom.setDuration(320);
+
+        float midX = (startCenter.x + targetX) / 2f;
+        float midY = Math.min(centerY, targetY) - 120f;
+        Path path = new Path();
+        path.moveTo(iv.getX(), centerY);
+        path.quadTo(midX, midY, targetX, targetY);
+        ObjectAnimator fly = ObjectAnimator.ofFloat(iv, View.X, View.Y, path);
+        fly.setInterpolator(new AccelerateDecelerateInterpolator());
+        fly.setDuration(700);
+
+        AnimatorSet first = new AnimatorSet();
+        first.playTogether(upY, fade);
+        AnimatorSet full = new AnimatorSet();
+        full.playSequentially(first, zoom, fly);
+        full.setStartDelay(startDelayMs);
+        iv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        full.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                iv.setLayerType(View.LAYER_TYPE_NONE, null);
+                ViewParent parent = iv.getParent();
+                if (parent instanceof ViewGroup) {
+                    ((ViewGroup) parent).removeView(iv);
+                }
+            }
+        });
+        full.start();
+    }
+
+    private void animateGiftToReceiversNow(List<String> receiverUserIds, Drawable giftDrawable, int cloneCount) {
+        FrameLayout container = binding.giftAnimationContainer;
+        if (container == null || giftDrawable == null) {
+            return;
+        }
+
+        container.post(() -> {
+            int w = container.getWidth();
+            int h = container.getHeight();
+            if (w == 0 || h == 0) {
+                return;
+            }
+
+            int centerY = h / 2;
+            int giftPx = Math.round(Math.min(w, h) * 0.12f * GIFT_SIZE_FACTOR);
+            long perCloneStagger = 65L;
+            PointF startCenter = getGiftStartCenter(container);
+
+            for (String uid : receiverUserIds) {
+                View targetView = getSeatViewForUser(uid);
+                if (targetView == null) {
+                    targetView = getHostViewIfMatch(uid);
+                }
+                if (targetView == null || targetView.getWidth() == 0 || targetView.getHeight() == 0) {
+                    continue;
+                }
+
+                PointF seatCenter = getViewCenterInParent(container, targetView);
+                float targetX = seatCenter.x - (giftPx / 2f);
+                float targetY = seatCenter.y - (giftPx / 2f);
+
+                for (int i = 0; i < Math.max(1, cloneCount); i++) {
+                    ImageView iv = createGiftClone(container, giftDrawable, giftPx, startCenter);
+                    playSingleGiftFlow(iv, startCenter, centerY, targetX, targetY, i * perCloneStagger);
+                }
+            }
+        });
+    }
+
+    private boolean isLuckyGift(GiftRoot.GiftItem giftItem) {
+        if (giftItem == null || TextUtils.isEmpty(giftItem.getCategory())) {
+            return false;
+        }
+
+        String categoryValue = giftItem.getCategory().trim();
+        if ("lucky".equalsIgnoreCase(categoryValue)) {
+            return true;
+        }
+
+        for (GiftCategoryRoot.CategoryItem categoryItem : sessionManager.getGiftCategoriesList()) {
+            if (categoryItem != null
+                    && categoryValue.equals(categoryItem.getId())
+                    && "lucky".equalsIgnoreCase(categoryItem.getName())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void launchPhotoPicker() {
@@ -4382,6 +4760,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         if (audioRoomCoupleController != null) {
             audioRoomCoupleController.destroy();
+        }
+
+        comboHandler.removeCallbacksAndMessages(null);
+        if (comboProgressAnimator != null) {
+            comboProgressAnimator.cancel();
         }
 
         super.onDestroy();

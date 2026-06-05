@@ -254,8 +254,11 @@ public class FakeAudioWatchActivity extends BaseActivity {
 
             GuestProfileRoot.User fake = buildFakeUserFromSeat(seat);
 
-            sheet.setOnUserTapListener(user -> {
-                Toast.makeText(this, getString(R.string.blocked_successfully), Toast.LENGTH_SHORT).show();
+            sheet.setOnUserTapListener(new FakeUserProfileBottomSheet.OnUserTapListener() {
+                @Override
+                public void onBlockClick(GuestProfileRoot.User userDummy) {
+                    Toast.makeText(FakeAudioWatchActivity.this, getString(R.string.blocked_successfully), Toast.LENGTH_SHORT).show();
+                }
             });
 
             // isHost = false (viewer), liveStreamingId = host’s id (if you have it), isWatchAudioActivity = true

@@ -38,6 +38,7 @@ import com.live.luplive.databinding.ActivitySplashBinding;
 import com.live.luplive.live.model.BannerRoot;
 import com.live.luplive.live.model.LiveStreamRoot;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.modelclass.BroadcastBannerRoot;
 import com.live.luplive.modelclass.IpAddressRoot_e;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
@@ -141,6 +142,7 @@ public class SplashActivity extends BaseActivity {
 
         preloadGameImages();
         getBanner();
+        getBroadcastBanners();
         getFakeLiveList();
         getIp();
     }
@@ -354,6 +356,37 @@ public class SplashActivity extends BaseActivity {
             }
         });
 
+    }
+
+    public void getBroadcastBanners() {
+        getBroadcastBannersByType(1, true);
+        getBroadcastBannersByType(2, false);
+    }
+
+    private void getBroadcastBannersByType(int bannerType, boolean isGiftBanner) {
+        Call<BroadcastBannerRoot> call = RetrofitBuilder.create().getBroadcastBanners(bannerType);
+        call.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<BroadcastBannerRoot> call, Response<BroadcastBannerRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    List<BroadcastBannerRoot.BroadcastBannerItem> banners = response.body().getData() != null
+                            ? response.body().getData()
+                            : new ArrayList<>();
+                    if (isGiftBanner) {
+                        sessionManager.saveBroadcastBannerList(banners);
+                    } else {
+                        sessionManager.saveGameBroadcastBannerList(banners);
+                    }
+                } else {
+                    Log.d(TAG, "Broadcast banner fetch failed: type=" + bannerType);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<BroadcastBannerRoot> call, Throwable t) {
+                Log.e(TAG, "Broadcast banner request failed: type=" + bannerType, t);
+            }
+        });
     }
 
     private void getFakeLiveList() {

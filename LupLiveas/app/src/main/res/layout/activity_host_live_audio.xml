@@ -593,6 +593,22 @@
                 app:autoPlay="false" />
         </RelativeLayout>
 
+        <View
+            android:id="@+id/centerAnchor"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_gravity="center"
+            android:layout_centerHorizontal="true"
+            android:layout_centerVertical="true"
+            android:visibility="invisible" />
+
+        <FrameLayout
+            android:id="@+id/giftAnimationContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false" />
+
         <LinearLayout
             android:id="@+id/lytSvgagift"
             android:layout_width="wrap_content"
@@ -716,15 +732,60 @@
             </RelativeLayout>
         </RelativeLayout>
 
-        <androidx.appcompat.widget.LinearLayoutCompat
+        <RelativeLayout
+            android:id="@+id/layCombo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentBottom="true"
+            android:layout_marginEnd="@dimen/_30sdp"
+            android:layout_marginBottom="@dimen/_50sdp"
+            android:visibility="gone">
+
+            <com.live.luplive.utils.RoundProgressBar
+                android:id="@+id/ivCombo"
+                android:layout_width="@dimen/_60sdp"
+                android:layout_height="@dimen/_60sdp"
+                android:layout_centerInParent="true"
+                android:layout_gravity="center"
+                android:visibility="visible" />
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/btnCombo"
+                android:layout_width="87dp"
+                android:layout_height="87dp"
+                android:layout_centerInParent="true"
+                android:layout_gravity="center"
+                app:lottie_autoPlay="true"
+                app:lottie_loop="true"
+                app:lottie_rawRes="@raw/combo" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:text="@string/combo"
+                android:textColor="@color/white"
+                android:textSize="@dimen/_12sdp" />
+        </RelativeLayout>
+
+        <FrameLayout
             android:id="@+id/lytLuckyGift"
             android:layout_width="match_parent"
             android:layout_height="110dp"
             android:layout_marginHorizontal="@dimen/_3sdp"
             android:layout_marginTop="@dimen/_70sdp"
-            android:background="@drawable/giftbanner1"
             android:gravity="center"
             android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivLuckyGiftBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY"
+                android:src="@drawable/giftbanner1" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
@@ -751,7 +812,7 @@
                     android:textColor="#FFFFFF"
                     android:textSize="@dimen/_9sdp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
-        </androidx.appcompat.widget.LinearLayoutCompat>
+        </FrameLayout>
 
     </RelativeLayout>
 </layout>
