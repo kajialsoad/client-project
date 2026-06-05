@@ -38,6 +38,8 @@ yarn-error.log
 
 # Android / Gradle
 .gradle/
+.gradle-temp/
+.gradle-temp-build/
 build/
 app/build/
 *.apk
