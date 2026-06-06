@@ -666,10 +666,14 @@ io.on("connect", async (socket) => {
       receiverUserId = receiverUserId?.trim()?.replace("[", "")?.replace("]", "");
       console.log("receiverUserId:   ", receiverUserId);
 
+      const isSelfGift = receiverUserId === data.senderUserId;
       const [giftCategory, receiverUser] = await Promise.all([
         GiftCategory.findById(gift?.category).select("_id name").lean(),
-        User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame"),
+        isSelfGift ? senderUser : User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame"),
       ]);
+      if (isSelfGift) {
+        console.log("Self-gift detected: sender and receiver are the same user");
+      }
       if (!receiverUser) {
         console.log("does not found receiverUser");
         continue;
@@ -805,7 +809,10 @@ io.on("connect", async (socket) => {
         }
 
         try {
-          await Promise.all([senderUser?.save(), receiverUser?.save(), liveUser?.save()]);
+          // Deduplicate save targets to avoid ParallelSaveError on self-gift
+          const saveTargets = [senderUser, liveUser];
+          if (!isSelfGift && receiverUser) saveTargets.push(receiverUser);
+          await Promise.all(saveTargets.filter(Boolean).map(doc => doc.save()));
         } catch (error) {
           console.error(error);
         }
@@ -837,7 +844,10 @@ io.on("connect", async (socket) => {
           });
         }
 
-        Promise.allSettled([senderUser?.save(), receiverUser?.save(), liveUser?.save(), agencySavePromise]).catch((saveError) => {
+        // Deduplicate save targets to avoid ParallelSaveError on self-gift
+        const asyncSaveTargets = [senderUser, liveUser];
+        if (!isSelfGift && receiverUser) asyncSaveTargets.push(receiverUser);
+        Promise.allSettled([...asyncSaveTargets.filter(Boolean).map(doc => doc.save()), agencySavePromise]).catch((saveError) => {
           console.error("gift async persistence error", saveError);
         });
 

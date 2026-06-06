@@ -2382,6 +2382,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private void initLister() {
         setupMusicSocketListener();
         
+        binding.mainHostProfileImage.setOnClickListener(v -> {
+            getUser2(sessionManager.getUser().getId(), -1, null);
+        });
+        
+        binding.mainHostAvatarFrame.setOnClickListener(v -> {
+            getUser2(sessionManager.getUser().getId(), -1, null);
+        });
+        
         // Add click listener for main host seat icon (visible when host is on seat 1-8)
         // This allows host to return to main seat from any position
         binding.mainHostSeatIcon.setOnClickListener(v -> {
@@ -3139,6 +3147,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
                 Log.d(TAG, "doWork: remove sit by it self" + jsonObject.toString());
 
+            }, v -> {
+                getUser2(sessionManager.getUser().getId(), -1, null);
             });
             return;
         }

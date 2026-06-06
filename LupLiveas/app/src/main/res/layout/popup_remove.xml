@@ -48,6 +48,18 @@
                 <include layout="@layout/custom_line_view" />
 
                 <TextView
+                    android:id="@+id/btnViewProfile"
+                    style="@style/commonPopupButtonStyle"
+                    android:text="@string/view_your_profile"
+                    android:textColor="@color/textColor"
+                    android:visibility="gone" />
+
+                <include
+                    android:id="@+id/lineViewProfile"
+                    layout="@layout/custom_line_view"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/btnSure"
                     style="@style/commonPopupButtonStyle"
                     android:text="@string/yes"

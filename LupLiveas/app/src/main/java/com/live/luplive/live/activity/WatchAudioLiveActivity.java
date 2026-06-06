@@ -3215,6 +3215,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         });
 
         binding.lytHost.setOnClickListener(v -> getUser(host.getLiveUserId(), -1, null));
+        
+        binding.mainHostProfileImage.setOnClickListener(v -> {
+            if (host != null) {
+                getUser(host.getLiveUserId(), -1, null);
+            }
+        });
 
         // ivShare listener removed - using onclickShare method from XML instead
 
@@ -3691,6 +3697,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 }
                 isHost = false;
                 selfPosition = -1;
+            }, v -> {
+                getUser(sessionManager.getUser().getId(), -1, null);
             });
             return;
         }
