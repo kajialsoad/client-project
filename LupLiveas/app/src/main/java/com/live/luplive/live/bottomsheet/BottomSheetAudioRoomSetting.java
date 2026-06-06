@@ -63,7 +63,7 @@ public class BottomSheetAudioRoomSetting {
                 .load(liveUser.getRoomImage())
                 .into(audioRoomSettingsBinding.imgRoom);
 
-        audioRoomSettingsBinding.tvSeatCount.setText(liveUser.getSeat().size() + context.getString(R.string.people));
+        audioRoomSettingsBinding.tvSeatCount.setText(BottomSheetAudioRoomWheatMode.getDisplaySeatCount(liveUser.getSeat().size()) + context.getString(R.string.people));
         audioRoomSettingsBinding.tvName.setText(liveUser.getRoomName());
         audioRoomSettingsBinding.tvWelcomeMsg.setText(liveUser.getRoomWelcome());
         audioRoomSettingsBinding.tvPassCode.setText((liveUser.getPrivateCode() != 0) ? String.valueOf(liveUser.getPrivateCode()) : "");

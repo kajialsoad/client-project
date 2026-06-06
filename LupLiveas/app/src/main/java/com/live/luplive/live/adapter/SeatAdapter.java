@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -31,6 +32,7 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     private List<PkAudioLiveUserRoot.UsersItem.SeatItem> seatList = new ArrayList<>();
     private SessionManager sessionManager;
     private onSeatClick onSeatClick;
+    private int currentSeatCount;
     
     // Admin permission management
     private com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
@@ -69,6 +71,8 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         PkAudioLiveUserRoot.UsersItem.SeatItem seatItem = seatList.get(position);
 
         Log.d(TAG, "onBindViewHolder: seatItem.isMute() " + seatItem.isMute());
+
+        applySeatSizing(holder.binding);
 
         // Set the seat image
         setImage(seatItem, holder.binding);
@@ -189,9 +193,8 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         Log.d(TAG, "setImage: " + seatItem.toString());
 
         binding.avatarFrameImage.setVisibility(View.VISIBLE);
-        
-        // Standard size for all seats to match host seat
-        int imageSize = (int) (75 * context.getResources().getDisplayMetrics().density);
+
+        int imageSize = dpToPx(getAvatarSizeDp());
         
         ViewGroup.LayoutParams userImageParams = binding.userImage.getLayoutParams();
         userImageParams.width = imageSize;
@@ -216,7 +219,7 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         
         // Optimal padding (12dp) for proper spacing between profile image and frame border
         // This matches the host seat appearance - not too tight, not too loose
-        int paddingDp = 12;
+        int paddingDp = currentSeatCount >= 20 ? 8 : (currentSeatCount >= 16 ? 10 : 12);
         int paddingPx = (int) (paddingDp * context.getResources().getDisplayMetrics().density);
         if (seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty()) {
             binding.userImage.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
@@ -281,12 +284,14 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     public void addData(List<PkAudioLiveUserRoot.UsersItem.SeatItem> seat) {
         int startPosition = seatList.size();
         seatList.addAll(seat);
+        currentSeatCount = seatList.size();
         notifyItemRangeInserted(startPosition, seat.size());
     }
 
     public void updateData(List<PkAudioLiveUserRoot.UsersItem.SeatItem> seat) {
         seatList.clear();
         seatList.addAll(seat);
+        currentSeatCount = seatList.size();
         checkMuteValues();
         notifyDataSetChanged();
     }
@@ -353,6 +358,54 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
             binding.tvAdminBadge.setVisibility(View.GONE);
             Log.d(TAG, "displayRoleBadge: Hiding badge for regular member " + userId);
         }
+    }
+
+    private void applySeatSizing(ItemSeatBinding binding) {
+        int seatHeight = dpToPx(getSeatHeightDp());
+        int micIconSize = dpToPx(currentSeatCount >= 20 ? 14 : (currentSeatCount >= 16 ? 16 : 18));
+        float nameTextSp = currentSeatCount >= 20 ? 10f : (currentSeatCount >= 16 ? 11f : 12f);
+        float badgeTextSp = currentSeatCount >= 20 ? 7f : 8f;
+
+        ViewGroup.LayoutParams seatParams = binding.laySeat.getLayoutParams();
+        seatParams.height = seatHeight;
+        binding.laySeat.setLayoutParams(seatParams);
+
+        ViewGroup.LayoutParams animationParams = binding.animationView1.getLayoutParams();
+        animationParams.width = seatHeight;
+        animationParams.height = seatHeight;
+        binding.animationView1.setLayoutParams(animationParams);
+
+        ViewGroup.LayoutParams muteParams = binding.ivMute.getLayoutParams();
+        muteParams.width = micIconSize;
+        muteParams.height = micIconSize;
+        binding.ivMute.setLayoutParams(muteParams);
+
+        binding.nameCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, nameTextSp);
+        binding.tvAdminBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, badgeTextSp);
+    }
+
+    private int getSeatHeightDp() {
+        if (currentSeatCount >= 20) {
+            return 72;
+        }
+        if (currentSeatCount >= 16) {
+            return 84;
+        }
+        return 100;
+    }
+
+    private int getAvatarSizeDp() {
+        if (currentSeatCount >= 20) {
+            return 54;
+        }
+        if (currentSeatCount >= 16) {
+            return 64;
+        }
+        return 75;
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * context.getResources().getDisplayMetrics().density);
     }
 
 

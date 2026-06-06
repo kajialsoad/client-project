@@ -438,6 +438,7 @@
     <string name="use">Use</string>
     <string name="_12_seat">12 seat</string>
     <string name="_16_seat">16 seat</string>
+    <string name="_20_seat">20 seat</string>
     <string name="seat_update">seat update</string>
     <string name="room_welcome_message">Room welcome message</string>
     <string name="enter_room_welcome_message">Enter room welcome message</string>
