@@ -2200,11 +2200,11 @@ io.on("connect", async (socket) => {
     console.log("seatCount  ", seatCount);
     console.log("exist liveUser's seat ----", liveUser.seat.length);
 
-    const validSeatCounts = [8, 12, 15];
+    const validSeatCounts = [8, 12, 15, 19];
     if (!validSeatCounts.includes(seatCount)) {
       console.log("Invalid seat count:", seatCount);
 
-      io.in(data.liveStreamingId).emit("seat", "Invalid seat count. It must be 8, 12, or 15.", null);
+      io.in(data.liveStreamingId).emit("seat", "Invalid seat count. It must be 8, 12, 15, or 19.", null);
       return;
     }
 
