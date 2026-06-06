@@ -11,6 +11,7 @@ const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
 const GiftCategory = require("./server/giftCategory/giftCategory.model");
+const BroadcastBanner = require("./server/brodcastbanner/brodcastbanner.model");
 const RelationshipBinding = require("./server/relationship/relationshipBinding.model");
 const { applyFriendGiftProgress, getFriendLevels } = require("./server/relationship/relationshipProgress.helper");
 const {
@@ -30,6 +31,7 @@ const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
 
 //private key
 const admin = require("./util/privateKey");
+const config = require("./config");
 
 const parseSocketArrayValue = (value) => {
   if (Array.isArray(value)) {
@@ -642,13 +644,22 @@ io.on("connect", async (socket) => {
     console.log("Receiver Users normalUserGift:   ", receiverUsers);
 
     if (Number(perReceiverCoin) > settingJSON?.coinForAllRoomAnnouncement) {
-      const receiverUserFind = await User.find({ _id: { $in: receiverUsers } });
+      const [receiverUserFind, activeBroadcastBanner] = await Promise.all([
+        User.find({ _id: { $in: receiverUsers } }),
+        BroadcastBanner.findOne({ bannerType: 1, isActive: true }).select("imageUrl").sort({ createdAt: -1 }).lean(),
+      ]);
       const receiverUserNames = receiverUserFind.map((user) => user.name).join(", ");
       const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
+      const rawBannerImage = activeBroadcastBanner?.imageUrl || "";
+      const bannerImage =
+        rawBannerImage && !/^https?:\/\//i.test(rawBannerImage)
+          ? `${config.baseURL}${rawBannerImage.replace(/^\/+/, "")}`
+          : rawBannerImage;
 
       const sendData = {
         ...data,
         senderUserImage: senderUser?.image,
+        bannerImage,
       };
 
       const message = `${senderUser?.name} sent ${Number(perReceiverCoin)} Coin(s) to ${receiverUserNames}`;
