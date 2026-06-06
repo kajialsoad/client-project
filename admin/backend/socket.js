@@ -572,6 +572,8 @@ io.on("connect", async (socket) => {
       outgoing.type = 0;
       outgoing.isIncome = false;
       outgoing.otherUserId = null;
+      outgoing.giftId = giftExist?._id || null;
+      outgoing.giftCount = giftCount || null;
       outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
       const income = new Wallet();
@@ -580,6 +582,8 @@ io.on("connect", async (socket) => {
       income.type = 0;
       income.isIncome = true;
       //income.otherUserId = senderUser._id;
+      income.giftId = giftExist?._id || null;
+      income.giftCount = giftCount || null;
       income.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
       await Promise.all([outgoing.save(), income.save()]);
@@ -851,6 +855,8 @@ io.on("connect", async (socket) => {
             type: 22,
             isIncome: true,
             otherUserId: receiverUser._id,
+            giftId: giftExist?._id || null,
+            giftCount: giftCount || null,
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
           });
         }
@@ -1038,6 +1044,8 @@ io.on("connect", async (socket) => {
             type: 0,
             isIncome: false,
             otherUserId: receiverUser._id,
+            giftId: giftExist?._id || null,
+            giftCount: giftCount || null,
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             isAudio: liveUserExist?.audio || false,
             isPkMode: liveUserExist?.isPkMode || false,
@@ -1048,6 +1056,8 @@ io.on("connect", async (socket) => {
             type: 0,
             isIncome: true,
             otherUserId: senderUser._id,
+            giftId: giftExist?._id || null,
+            giftCount: giftCount || null,
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             isAudio: liveUserExist?.audio || false,
             isPkMode: liveUserExist?.isPkMode || false,

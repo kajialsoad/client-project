@@ -33,6 +33,9 @@ const walletSchema = new mongoose.Schema(
     isPkMode: { type: Boolean, default: false },
     isAudio: { type: Boolean, default: false },
 
+    giftId: { type: mongoose.Schema.Types.ObjectId, ref: "Gift", default: null },
+    giftCount: { type: Number, default: null },
+
     date: String,
   },
   {
@@ -50,5 +53,6 @@ walletSchema.index({ rCoin: 1 });
 walletSchema.index({ otherUserId: 1 });
 walletSchema.index({ isIncome: 1 });
 walletSchema.index({ callConnect: 1 });
+walletSchema.index({ giftId: 1 });
 
 module.exports = mongoose.model("Wallet", walletSchema);

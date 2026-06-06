@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,10 +43,12 @@ import com.live.luplive.modelclass.BadgeResponse;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.GuestUsersListRoot;
 import com.live.luplive.modelclass.MySvgaPurchaseModel;
+import com.live.luplive.modelclass.UserGiftResponse;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.retrofit.UserApiCall;
+import com.live.luplive.utils.Urls;
 import com.live.luplive.viewModel.ViewModelFactory;
 
 
@@ -64,6 +67,8 @@ public class MyBadgesActivity extends BaseActivity {
     private static final String TAB_BADGES = "badges";
     private static final String TAB_FRAMES = "frames";
     private static final String TAB_GIFTS = "gifts";
+    private static final int PICK_COVER_IMAGE = 1001;
+    private static final int PICK_PROFILE_IMAGE = 1002;
     ActivityMyBadgesBinding binding;
     String uniqueId, status, userId, statusBtn, userIds;
     private UserRoot.User user;
@@ -91,7 +96,6 @@ public class MyBadgesActivity extends BaseActivity {
         setContentView(binding.getRoot());
         setupTabs();
         setupRecyclerViews();
-        loadGiftPreviews();
 
         if (getIntent() != null) {
             uniqueId = getIntent().getStringExtra("uniqueId");
@@ -138,20 +142,30 @@ public class MyBadgesActivity extends BaseActivity {
             binding.tvLevel.setText(level);
             updateFollowButtonState();
             fetchGuestProfile(userIds);
+
+            binding.btnEditCover.setVisibility(View.GONE);
+            binding.btnEditAvatar.setVisibility(View.GONE);
         } else {
             userId = sessionManager.getUser().getUniqueId();
             setUserData();
             updateFollowButtonState();
+
+            binding.btnEditCover.setVisibility(View.VISIBLE);
+            binding.btnEditAvatar.setVisibility(View.VISIBLE);
+
             // Enable cover photo update for own profile
-            binding.imgUser1.setOnClickListener(v -> {
-                // Open image picker to update cover photo
-                openCoverPhotoImagePicker();
-            });
+            binding.imgUser1.setOnClickListener(v -> openCoverPhotoImagePicker());
+            binding.btnEditCover.setOnClickListener(v -> openCoverPhotoImagePicker());
+
+            // Enable profile photo update for own profile
+            binding.imgUser2.setOnClickListener(v -> openProfilePhotoImagePicker());
+            binding.btnEditAvatar.setOnClickListener(v -> openProfilePhotoImagePicker());
         }
 
 
         getUserBadges();
         getUserFrames();
+        getUserGifts();
         getBadges();
 
         binding.imgback.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
@@ -215,22 +229,49 @@ public class MyBadgesActivity extends BaseActivity {
         textView.setTextColor(ContextCompat.getColor(this, selected ? android.R.color.white : R.color.black));
     }
 
-    private void loadGiftPreviews() {
-        List<GiftPreviewItem> items = new ArrayList<>();
-        List<GiftCategoryRoot.CategoryItem> categories = sessionManager.getGiftCategoriesList();
-        for (GiftCategoryRoot.CategoryItem category : categories) {
-            if (category == null || TextUtils.isEmpty(category.getId())) continue;
-            List<GiftRoot.GiftItem> gifts = sessionManager.getGiftsList(category.getId());
-            for (GiftRoot.GiftItem gift : gifts) {
-                if (gift != null) {
-                    items.add(new GiftPreviewItem(gift.getImage(), gift.getName()));
-                }
-                if (items.size() >= 12) break;
-            }
-            if (items.size() >= 12) break;
+    private void getUserGifts() {
+        String targetUserId = Objects.equals(status, "1") && !TextUtils.isEmpty(userIds) ? userIds : (user != null ? user.getId() : null);
+        if (TextUtils.isEmpty(targetUserId)) {
+            binding.noData2.setVisibility(View.VISIBLE);
+            return;
         }
-        giftPreviewAdapter.submitList(items);
-        binding.noData2.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        RetrofitBuilder.create().getUserGifts(targetUserId).enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<UserGiftResponse> call,
+                                   @NonNull Response<UserGiftResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()
+                        && response.body().getGifts() != null && !response.body().getGifts().isEmpty()) {
+                    List<GiftPreviewItem> items = new ArrayList<>();
+                    for (UserGiftResponse.GiftStat stat : response.body().getGifts()) {
+                        items.add(new GiftPreviewItem(
+                                resolveGiftImage(stat.getImage()),
+                                stat.getWinCount() > 0 || stat.getLossCoins() > 0 ? "Lucky Gift" : "Gift",
+                                stat.getCoin(),
+                                stat.getPlayCount(),
+                                stat.getWinCount(),
+                                stat.getLossCoins()
+                        ));
+                    }
+                    giftPreviewAdapter.submitList(items);
+                    binding.noData2.setVisibility(View.GONE);
+                } else {
+                    giftPreviewAdapter.submitList(null);
+                    binding.noData2.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<UserGiftResponse> call,
+                                  @NonNull Throwable t) {
+                t.printStackTrace();
+                giftPreviewAdapter.submitList(null);
+                binding.noData2.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private String resolveGiftImage(String image) {
+        return TextUtils.isEmpty(image) ? null : Urls.toAbsolute(image);
     }
 
     private void fetchGuestProfile(String guestId) {
@@ -551,24 +592,97 @@ public class MyBadgesActivity extends BaseActivity {
     private void openCoverPhotoImagePicker() {
         Intent intent = new Intent(Intent.ACTION_PICK);
         intent.setType("image/*");
-        startActivityForResult(intent, 1001);
+        startActivityForResult(intent, PICK_COVER_IMAGE);
+    }
+
+    private void openProfilePhotoImagePicker() {
+        Intent intent = new Intent(Intent.ACTION_PICK);
+        intent.setType("image/*");
+        startActivityForResult(intent, PICK_PROFILE_IMAGE);
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 1001 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (resultCode == RESULT_OK && data != null && data.getData() != null) {
             android.net.Uri imageUri = data.getData();
-            // Update cover photo in UI immediately
-            Glide.with(this)
-                    .load(imageUri)
-                    .placeholder(R.drawable.profile_cover_2070)
-                    .error(R.drawable.profile_cover_2070)
-                    .into(binding.imgUser1);
-            
-            // Upload to server
-            uploadCoverPhoto(imageUri);
+            if (requestCode == PICK_COVER_IMAGE) {
+                // Update cover photo in UI immediately
+                Glide.with(this)
+                        .load(imageUri)
+                        .placeholder(R.drawable.profile_cover_2070)
+                        .error(R.drawable.profile_cover_2070)
+                        .into(binding.imgUser1);
+                
+                // Upload to server
+                uploadCoverPhoto(imageUri);
+            } else if (requestCode == PICK_PROFILE_IMAGE) {
+                // Update profile photo in UI immediately
+                Glide.with(this)
+                        .load(imageUri)
+                        .apply(MainApplication.requestOptions)
+                        .circleCrop()
+                        .into(binding.imgUser2);
+                
+                // Upload to server
+                uploadProfilePhoto(imageUri);
+            }
         }
+    }
+
+    private void uploadProfilePhoto(android.net.Uri imageUri) {
+        // Show loading
+        if (customDialogClass != null && !customDialogClass.isShowing()) {
+            customDialogClass.show();
+        }
+
+        // Copy URI to internal storage
+        String profilePhotoPath = copyUriToInternalStorage(imageUri, ".jpg");
+        if (profilePhotoPath == null) {
+            if (customDialogClass != null) customDialogClass.dismiss();
+            Toast.makeText(this, "Failed to process image", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Prepare request
+        HashMap<String, RequestBody> map = new HashMap<>();
+        map.put("userId", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getId()));
+        map.put("name", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getName()));
+        map.put("username", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getUniqueId()));
+        map.put("bio", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getBio() != null ? sessionManager.getUser().getBio() : ""));
+        map.put("gender", RequestBody.create(okhttp3.MediaType.parse("text/plain"), sessionManager.getUser().getGender()));
+        map.put("age", RequestBody.create(okhttp3.MediaType.parse("text/plain"), String.valueOf(sessionManager.getUser().getAge())));
+
+        // Prepare profile image file
+        MultipartBody.Part profileImage = prepareFilePart("image", profilePhotoPath);
+        MultipartBody.Part coverImage = null; // Not updating cover photo
+
+        // Upload to server
+        RetrofitBuilder.create().updateUser(map, profileImage, coverImage).enqueue(new Callback<UserRoot>() {
+            @Override
+            public void onResponse(@NonNull Call<UserRoot> call, @NonNull Response<UserRoot> response) {
+                if (customDialogClass != null) customDialogClass.dismiss();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    UserRoot userRoot = response.body();
+                    if (userRoot.isStatus()) {
+                        // Update session
+                        sessionManager.saveUser(userRoot.getUser());
+                        Toast.makeText(MyBadgesActivity.this, "Profile photo updated successfully", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(MyBadgesActivity.this, "Update failed: " + userRoot.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    Toast.makeText(MyBadgesActivity.this, "Update failed", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<UserRoot> call, @NonNull Throwable t) {
+                if (customDialogClass != null) customDialogClass.dismiss();
+                Toast.makeText(MyBadgesActivity.this, "Network error", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void uploadCoverPhoto(android.net.Uri imageUri) {
@@ -654,10 +768,18 @@ public class MyBadgesActivity extends BaseActivity {
     private static class GiftPreviewItem {
         private final String image;
         private final String title;
+        private final double coin;
+        private final int playCount;
+        private final int winCount;
+        private final double lossCoins;
 
-        private GiftPreviewItem(String image, String title) {
+        private GiftPreviewItem(String image, String title, double coin, int playCount, int winCount, double lossCoins) {
             this.image = image;
             this.title = title;
+            this.coin = coin;
+            this.playCount = playCount;
+            this.winCount = winCount;
+            this.lossCoins = lossCoins;
         }
     }
 
@@ -680,6 +802,38 @@ public class MyBadgesActivity extends BaseActivity {
                     .placeholder(R.drawable.gift_placeholder)
                     .error(R.drawable.gift_placeholder)
                     .into(holder.imgItem);
+
+            // Play count badge
+            if (item.playCount > 0) {
+                holder.tvCount.setVisibility(View.VISIBLE);
+                holder.tvCount.setText("x" + item.playCount);
+            } else {
+                holder.tvCount.setVisibility(View.GONE);
+            }
+
+            // Coin value
+            if (item.coin > 0) {
+                holder.layCoin.setVisibility(View.VISIBLE);
+                holder.tvCoin.setText(String.valueOf((int) item.coin));
+            } else {
+                holder.layCoin.setVisibility(View.GONE);
+            }
+
+            // Win count
+            if (item.winCount > 0) {
+                holder.layWin.setVisibility(View.VISIBLE);
+                holder.tvWin.setText("Win x" + item.winCount);
+            } else {
+                holder.layWin.setVisibility(View.GONE);
+            }
+
+            // Loss amount
+            if (item.lossCoins > 0) {
+                holder.layLoss.setVisibility(View.VISIBLE);
+                holder.tvLoss.setText("Loss: " + (int) item.lossCoins);
+            } else {
+                holder.layLoss.setVisibility(View.GONE);
+            }
         }
 
         @Override
@@ -697,12 +851,20 @@ public class MyBadgesActivity extends BaseActivity {
 
         class GiftPreviewHolder extends RecyclerView.ViewHolder {
             ImageView imgItem;
-            TextView tvItemName;
+            TextView tvItemName, tvCount, tvCoin, tvWin, tvLoss;
+            LinearLayout layCoin, layWin, layLoss;
 
             GiftPreviewHolder(@NonNull View itemView) {
                 super(itemView);
                 imgItem = itemView.findViewById(R.id.imgItem);
                 tvItemName = itemView.findViewById(R.id.tvItemName);
+                tvCount = itemView.findViewById(R.id.tvCount);
+                tvCoin = itemView.findViewById(R.id.tvCoin);
+                tvWin = itemView.findViewById(R.id.tvWin);
+                tvLoss = itemView.findViewById(R.id.tvLoss);
+                layCoin = itemView.findViewById(R.id.layCoin);
+                layWin = itemView.findViewById(R.id.layWin);
+                layLoss = itemView.findViewById(R.id.layLoss);
             }
         }
     }

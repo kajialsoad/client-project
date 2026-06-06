@@ -45,6 +45,36 @@
                     android:padding="8dp"
                     android:src="@drawable/ic_back"
                     app:tint="@android:color/white" />
+
+                <LinearLayout
+                    android:id="@+id/btnEditCover"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="51dp"
+                    android:layout_marginEnd="20dp"
+                    android:background="@drawable/bg_audio_profile_action_primary"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/icon_edit_profile_camera"
+                        app:tint="@android:color/white" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="Upload your cover photo"
+                        android:textColor="@android:color/white"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </RelativeLayout>
 
             <LinearLayout
@@ -64,19 +94,38 @@
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
 
-                    <androidx.cardview.widget.CardView
-                        android:id="@+id/layImg"
+                    <RelativeLayout
+                        android:id="@+id/avatarContainer"
                         android:layout_width="110dp"
-                        android:layout_height="110dp"
-                        app:cardCornerRadius="55dp">
+                        android:layout_height="110dp">
 
-                        <ImageView
-                            android:id="@+id/imgUser2"
+                        <androidx.cardview.widget.CardView
+                            android:id="@+id/layImg"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/profile_placeholder" />
-                    </androidx.cardview.widget.CardView>
+                            app:cardCornerRadius="55dp">
+
+                            <ImageView
+                                android:id="@+id/imgUser2"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="centerCrop"
+                                android:src="@drawable/profile_placeholder" />
+                        </androidx.cardview.widget.CardView>
+
+                        <ImageView
+                            android:id="@+id/btnEditAvatar"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_alignParentBottom="true"
+                            android:layout_alignParentEnd="true"
+                            android:layout_margin="2dp"
+                            android:background="@drawable/bg_audio_profile_action_primary"
+                            android:padding="6dp"
+                            android:src="@drawable/icon_edit_profile_camera"
+                            app:tint="@android:color/white"
+                            android:visibility="gone" />
+                    </RelativeLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
