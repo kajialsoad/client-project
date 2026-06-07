@@ -16,11 +16,10 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.AppCompatImageView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.live.luplive.BuildConfig;
+import com.live.luplive.R;
+import com.live.luplive.utils.RelationMediaRenderer;
+import com.opensource.svgaplayer.SVGAImageView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,21 +51,23 @@ public class CoupleConnectionOverlay extends FrameLayout {
         glowPaint.setStyle(Paint.Style.STROKE);
         glowPaint.setStrokeCap(Paint.Cap.ROUND);
         glowPaint.setStrokeJoin(Paint.Join.ROUND);
-        glowPaint.setStrokeWidth(dp(10));
-        glowPaint.setColor(Color.parseColor("#66FF4FB5"));
-        glowPaint.setMaskFilter(new android.graphics.BlurMaskFilter(dp(10), android.graphics.BlurMaskFilter.Blur.NORMAL));
+        glowPaint.setStrokeWidth(dp(5));
+        glowPaint.setColor(Color.parseColor("#66FFFFFF"));
+        glowPaint.setMaskFilter(new android.graphics.BlurMaskFilter(dp(5), android.graphics.BlurMaskFilter.Blur.NORMAL));
 
         pathPaint.setStyle(Paint.Style.STROKE);
         pathPaint.setStrokeCap(Paint.Cap.ROUND);
         pathPaint.setStrokeJoin(Paint.Join.ROUND);
-        pathPaint.setStrokeWidth(dp(3.5f));
-        pathPaint.setPathEffect(new CornerPathEffect(dp(8)));
+        pathPaint.setStrokeWidth(dp(2.2f));
+        pathPaint.setColor(Color.WHITE);
+        pathPaint.setPathEffect(new CornerPathEffect(dp(4)));
 
         sparklePaint.setStyle(Paint.Style.FILL);
         sparklePaint.setColor(Color.parseColor("#FFF6C8"));
     }
 
     public void clearConnections() {
+        clearMediaViews();
         connections.clear();
         removeAllViews();
         invalidate();
@@ -74,6 +75,7 @@ public class CoupleConnectionOverlay extends FrameLayout {
 
     public void setConnections(@Nullable List<ConnectionItem> items) {
         connections.clear();
+        clearMediaViews();
         removeAllViews();
         if (items != null) {
             connections.addAll(items);
@@ -94,10 +96,17 @@ public class CoupleConnectionOverlay extends FrameLayout {
     }
 
     private void drawConnection(Canvas canvas, ConnectionItem item) {
-        float startX = item.startX;
-        float startY = item.startY;
-        float endX = item.endX;
-        float endY = item.endY;
+        float dx = item.endX - item.startX;
+        float dy = item.endY - item.startY;
+        float distance = (float) Math.hypot(dx, dy);
+        float unitX = distance == 0 ? 0 : dx / distance;
+        float unitY = distance == 0 ? 0 : dy / distance;
+        float seatTrim = Math.min(distance * 0.25f, dp(item.isFriend() ? 18 : 28));
+
+        float startX = item.startX + (unitX * seatTrim);
+        float startY = item.startY + (unitY * seatTrim);
+        float endX = item.endX - (unitX * seatTrim);
+        float endY = item.endY - (unitY * seatTrim);
 
         Path path = buildWavePath(startX, startY, endX, endY);
         Shader shader = new LinearGradient(
@@ -107,16 +116,10 @@ public class CoupleConnectionOverlay extends FrameLayout {
                 Shader.TileMode.CLAMP
         );
         pathPaint.setShader(shader);
-        glowPaint.setColor(item.isFriend() ? Color.parseColor("#66FFB74D") : Color.parseColor("#66FF4FB5"));
+        glowPaint.setColor(item.isFriend() ? Color.parseColor("#55FFD36B") : Color.parseColor("#66FFFFFF"));
 
         canvas.drawPath(path, glowPaint);
         canvas.drawPath(path, pathPaint);
-
-        float midX = (startX + endX) / 2f;
-        float midY = (startY + endY) / 2f;
-        canvas.drawCircle(midX, midY, dp(3), sparklePaint);
-        canvas.drawCircle(midX - dp(10), midY + dp(6), dp(1.8f), sparklePaint);
-        canvas.drawCircle(midX + dp(10), midY - dp(6), dp(1.8f), sparklePaint);
     }
 
     private Path buildWavePath(float startX, float startY, float endX, float endY) {
@@ -126,7 +129,7 @@ public class CoupleConnectionOverlay extends FrameLayout {
         float dx = endX - startX;
         float dy = endY - startY;
         float distance = (float) Math.hypot(dx, dy);
-        float amplitude = Math.max(dp(10), Math.min(dp(24), distance * 0.14f));
+        float amplitude = Math.max(dp(3), Math.min(dp(8), distance * 0.06f));
         float nx = distance == 0 ? 0 : -dy / distance;
         float ny = distance == 0 ? 0 : dx / distance;
         int segments = 4;
@@ -148,40 +151,54 @@ public class CoupleConnectionOverlay extends FrameLayout {
             return;
         }
 
-        float midX = (item.startX + item.endX) / 2f;
-        float midY = (item.startY + item.endY) / 2f;
-        int boxSize = (int) dp(item.isFriend() ? 42 : 58);
+        float dx = item.endX - item.startX;
+        float dy = item.endY - item.startY;
+        float distance = (float) Math.hypot(dx, dy);
+        float unitX = distance == 0 ? 0 : dx / distance;
+        float unitY = distance == 0 ? 0 : dy / distance;
+        float seatTrim = Math.min(distance * 0.25f, dp(item.isFriend() ? 18 : 28));
+        float startX = item.startX + (unitX * seatTrim);
+        float startY = item.startY + (unitY * seatTrim);
+        float endX = item.endX - (unitX * seatTrim);
+        float endY = item.endY - (unitY * seatTrim);
+        float midX = (startX + endX) / 2f;
+        float midY = (startY + endY) / 2f;
+        int boxWidth = Math.round(dp(item.isFriend() ? 24 : 28));
+        int boxHeight = Math.round(dp(item.isFriend() ? 24 : 25));
+        int verticalGap = Math.round(dp(item.isFriend() ? 4 : 6));
 
-        AppCompatImageView boxView = createMediaView();
-        LayoutParams boxParams = new LayoutParams(boxSize, boxSize);
+        SVGAImageView boxView = createMediaView();
+        LayoutParams boxParams = new LayoutParams(boxWidth, boxHeight);
         boxParams.gravity = Gravity.TOP | Gravity.START;
-        boxParams.leftMargin = Math.round(midX - (boxSize / 2f));
-        boxParams.topMargin = Math.round(midY - (boxSize / 2f));
+        boxParams.leftMargin = Math.round(midX - (boxWidth / 2f));
+        boxParams.topMargin = Math.max(0, Math.round(midY - boxHeight) - verticalGap);
         addView(boxView, boxParams);
+        bringChildToFront(boxView);
 
-        Glide.with(getContext())
-                .load(toAbsoluteUrl(item.boxMedia))
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .dontAnimate()
-                .into(boxView);
+        RelationMediaRenderer.render(
+                getContext(),
+                boxView,
+                item.boxMedia,
+                item.isFriend() ? R.drawable.bg_media_transparent : R.drawable.bg_media_transparent
+        );
     }
 
-    private AppCompatImageView createMediaView() {
-        AppCompatImageView view = new AppCompatImageView(getContext());
+    private SVGAImageView createMediaView() {
+        SVGAImageView view = new SVGAImageView(getContext());
         view.setClickable(false);
         view.setFocusable(false);
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        view.setElevation(dp(12));
+        view.setTranslationZ(dp(12));
         return view;
     }
 
-    private String toAbsoluteUrl(String mediaPath) {
-        if (mediaPath == null || mediaPath.isEmpty()) {
-            return "";
+    private void clearMediaViews() {
+        for (int i = 0; i < getChildCount(); i++) {
+            if (getChildAt(i) instanceof SVGAImageView) {
+                RelationMediaRenderer.clear((SVGAImageView) getChildAt(i));
+            }
         }
-        if (mediaPath.startsWith("http://") || mediaPath.startsWith("https://")) {
-            return mediaPath;
-        }
-        return BuildConfig.BASE_URL + mediaPath;
     }
 
     private float dp(float value) {

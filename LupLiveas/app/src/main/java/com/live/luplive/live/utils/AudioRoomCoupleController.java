@@ -306,7 +306,9 @@ public class AudioRoomCoupleController {
             }
 
             RelationLevelRoot.RelationLevelItem levelItem = resolveCoupleLevel(summary, partnerSummary);
-            String coupleBox = levelItem != null ? valueOrEmpty(levelItem.getCoupleBox()) : "";
+            String coupleBox = levelItem != null
+                    ? firstNonEmpty(levelItem.getCoupleBox(), levelItem.getImage())
+                    : "";
             reservedByCouple.add(userId);
             reservedByCouple.add(partnerUserId);
             connections.add(new CoupleConnectionOverlay.ConnectionItem(
@@ -366,7 +368,9 @@ public class AudioRoomCoupleController {
                 }
 
                 RelationLevelRoot.RelationLevelItem levelItem = resolveFriendLevel(userId, partnerUserId, summary, partnerSummary);
-                String friendIcon = levelItem != null ? valueOrEmpty(levelItem.getFriendIcon()) : "";
+                String friendIcon = levelItem != null
+                        ? firstNonEmpty(levelItem.getFriendIcon(), levelItem.getImage())
+                        : "";
                 connections.add(new CoupleConnectionOverlay.ConnectionItem(
                         anchor.centerX,
                         anchor.centerY,
@@ -484,6 +488,15 @@ public class AudioRoomCoupleController {
         if (!TextUtils.isEmpty(levelId) && coupleLevelsById.containsKey(levelId)) {
             return coupleLevelsById.get(levelId);
         }
+        int unlockedLevelIndex = summary != null && summary.getCpProgress() != null
+                ? summary.getCpProgress().getUnlockedLevelIndex()
+                : -1;
+        if (unlockedLevelIndex < 0 && partnerSummary != null && partnerSummary.getCpProgress() != null) {
+            unlockedLevelIndex = partnerSummary.getCpProgress().getUnlockedLevelIndex();
+        }
+        if (unlockedLevelIndex >= 0 && unlockedLevelIndex < coupleLevelsById.size()) {
+            return new ArrayList<>(coupleLevelsById.values()).get(unlockedLevelIndex);
+        }
         if (!coupleLevelsById.isEmpty()) {
             return new ArrayList<>(coupleLevelsById.values()).get(0);
         }
@@ -533,9 +546,26 @@ public class AudioRoomCoupleController {
             if (bindingItem != null
                     && bindingItem.getPartnerUser() != null
                     && TextUtils.equals(expectedPartnerUserId, bindingItem.getPartnerUser().getId())
-                    && bindingItem.getFriendProgress() != null
-                    && !TextUtils.isEmpty(bindingItem.getFriendProgress().getUnlockedLevelId())) {
-                return bindingItem.getFriendProgress().getUnlockedLevelId();
+                    && bindingItem.getFriendProgress() != null) {
+                String levelId = firstNonEmpty(
+                        bindingItem.getFriendProgress().getUnlockedLevelId(),
+                        bindingItem.getFriendProgress().getCurrentLevelId()
+                );
+                if (!TextUtils.isEmpty(levelId)) {
+                    return levelId;
+                }
+            }
+        }
+        return "";
+    }
+
+    private String firstNonEmpty(String... values) {
+        if (values == null) {
+            return "";
+        }
+        for (String value : values) {
+            if (!TextUtils.isEmpty(value)) {
+                return value;
             }
         }
         return "";

@@ -40,7 +40,7 @@ import retrofit2.Response;
 
 public class CoupleFriendshipActivity extends BaseActivity {
 
-    private static final boolean SHOW_RELATION_MEDIA = false;
+    private static final boolean SHOW_RELATION_MEDIA = true;
     private static final String RELATION_CACHE_PREF = "RelationLevelCache";
     private static final String KEY_CP_LEVELS_CACHE = "cp_levels_cache";
     private static final String KEY_FRIEND_LEVELS_CACHE = "friend_levels_cache";
