@@ -98,6 +98,9 @@ require("./socket");
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/storage", express.static(path.join(__dirname, "storage")));
 app.use("/svga", express.static(path.join(__dirname, "svga")));
+app.use("/svga", (req, res) => {
+  res.status(404).json({ status: false, message: "SVGA file not found" });
+});
 
 app.get("/*", function (req, res) {
   res.status(200).sendFile(path.join(__dirname, "public", "index.html"));

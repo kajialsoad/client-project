@@ -14,6 +14,9 @@ import noImage from "../../assets/images/noImage.png";
 import SVGA from "svgaplayerweb";
 import $ from "jquery";
 
+const isSvgaAsset = (filePath = "") =>
+  String(filePath).trim().toLowerCase().endsWith(".svga");
+
 const AdmissionCar = (props) => {
   const dispatch = useDispatch();
 
@@ -21,6 +24,7 @@ const AdmissionCar = (props) => {
 
 
   const [data, setData] = useState([]);
+  const [invalidSvga, setInvalidSvga] = useState({});
 
   useEffect(() => {
     dispatch(getAdmissionSVGA("svga"));
@@ -32,21 +36,39 @@ const AdmissionCar = (props) => {
 
   useEffect(() => {
     if (data && data.length > 0) {
-      data.map((admissionSVGA, index) => {
-        if (admissionSVGA?.image.split(".").pop() === "svga") {
-          const player = new SVGA.Player(`div[attr="${index}"]`);
-          const parser = new SVGA.Parser();
-          parser.load(baseURL + admissionSVGA?.image, (videoItem) => {
-            player.setVideoItem(videoItem);
-            player.startAnimation();
-          });
+      data.forEach((admissionSVGA, index) => {
+        if (!isSvgaAsset(admissionSVGA?.image) || invalidSvga[index]) {
+          return;
+        }
+
+        const container = document.querySelector(`div[attr="${index}"]`);
+        if (!container) {
+          return;
+        }
+
+        try {
+          const player = new SVGA.Player(container);
+          const parser = new SVGA.Parser(container);
+          parser.load(
+            baseURL + admissionSVGA?.image,
+            (videoItem) => {
+              player.setVideoItem(videoItem);
+              player.startAnimation();
+            },
+            () => {
+              console.warn("Failed to load entry effect svga:", admissionSVGA?.image);
+              setInvalidSvga((prev) => ({ ...prev, [index]: true }));
+            }
+          );
+        } catch (error) {
+          console.warn("Entry effect svga parser crashed:", error);
+          setInvalidSvga((prev) => ({ ...prev, [index]: true }));
         }
       });
     } else {
-      // Handle the case when data is not available or is an empty array
-      console.warn("No valid data to process.");
+      setInvalidSvga({});
     }
-  }, [data]);
+  }, [data, invalidSvga]);
 
   const handleSearch = (e) => {
     const value = e.target.value.toUpperCase()
@@ -166,16 +188,15 @@ const AdmissionCar = (props) => {
           {data?.length > 0 ? (
             data.map((data, index) => {
               return (
-                <>
-                  <div
-                    className="col-12 col-sm-12 col-md-6 col-lg-4 col-xl-4 col-xxl-4"
-                    key={index}
-                  >
+                <div
+                  className="col-12 col-sm-12 col-md-6 col-lg-4 col-xl-4 col-xxl-4"
+                  key={data?._id || index}
+                >
                     <div className="card contact-card card-bg">
                       <div className="card-body p-1">
                         <div className="row px-3 py-4">
                           <div className="col-4 ps-4 d-flex">
-                            {data.image.split(".").pop() !== "svga" ? (
+                            {!isSvgaAsset(data?.image) || invalidSvga[index] ? (
                               <img
                                 src={
                                   data.image ? baseURL + data.image : noImage
@@ -259,16 +280,11 @@ const AdmissionCar = (props) => {
                         </div>
                       </div>
                     </div>
-                  </div>
-                </>
+                </div>
               );
             })
           ) : (
-            <tr>
-              <td colSpan="6" align="center">
-                Nothing to show!!
-              </td>
-            </tr>
+            <div className="col-12 text-center text-white py-4">Nothing to show!!</div>
           )}
         </div>
       </div>

@@ -27,6 +27,8 @@ import {
   CropperPreviewWrapper,
 } from "react-advanced-cropper";
 
+const isSvgaAsset = (filePath = "") =>
+  String(filePath).trim().toLowerCase().endsWith(".svga");
 
 const AdmissionCarDialogue = (props) => {
   const { Dialogue, DialogueData, DialogueType } = useSelector(
@@ -75,9 +77,8 @@ const AdmissionCarDialogue = (props) => {
       setName(DialogueData?.name);
       setImagePath(baseURL + DialogueData?.image);
       setImageData(baseURL + DialogueData?.image);
-      if (DialogueData?.imageVideo?.split(".")?.pop() === "svga") {
-        setIsSvga(true);
-      }
+      setIsSvga(isSvgaAsset(DialogueData?.image));
+      setIsSubmit(false);
     }
   }, [DialogueData]);
 
@@ -98,7 +99,7 @@ const AdmissionCarDialogue = (props) => {
         });
       });
       reader.readAsDataURL(e.target.files[0]);
-      if (e.target.files[0].name.split(".").pop() === "svga") {
+      if (isSvgaAsset(e.target.files[0].name)) {
         setIsSvga(true);
       } else {
         setIsSvga(false);
@@ -110,30 +111,53 @@ const AdmissionCarDialogue = (props) => {
   useEffect(() => {
     if (isSvga) {
       if (!!document.getElementById("svga") && imagePath) {
-        var player = new SVGA.Player(`div[attr="${mongoId}"]`);
-        var parser = new SVGA.Parser(`div[attr="${mongoId}"]`);
+        const container = document.querySelector(`div[attr="${mongoId}"]`);
+        if (!container) {
+          return;
+        }
+
+        var player = new SVGA.Player(container);
+        var parser = new SVGA.Parser(container);
+        const onLoadError = () => {
+          setError((prev) => ({
+            ...prev,
+            image: "Invalid SVGA file or missing server file.",
+          }));
+          if (DialogueData?._id) {
+            setIsSubmit(false);
+          }
+        };
+
         if (imageData?.preview) {
-          parser.load(imageData.preview, function (videoItem) {
-            player.setVideoItem(videoItem);
-            player.startAnimation();
-            setTimeout(() => {
-              captureAndSendImage(player, mongoId);
-            }, 3000);
-          });
+          parser.load(
+            imageData.preview,
+            function (videoItem) {
+              player.setVideoItem(videoItem);
+              player.startAnimation();
+              setTimeout(() => {
+                captureAndSendImage(player, mongoId);
+              }, 3000);
+            },
+            onLoadError
+          );
         } else {
-          parser.load(baseURL + DialogueData?.image, function (videoItem) {
-            player.setVideoItem(videoItem);
-            player.startAnimation();
-            setTimeout(() => {
-              captureAndSendImage(player, mongoId);
-            }, 3000);
-          });
+          parser.load(
+            baseURL + DialogueData?.image,
+            function (videoItem) {
+              player.setVideoItem(videoItem);
+              player.startAnimation();
+              setTimeout(() => {
+                captureAndSendImage(player, mongoId);
+              }, 3000);
+            },
+            onLoadError
+          );
         }
       }
     } else {
       setIsSubmit(false);
     }
-  }, [imageData, isSvga, imagePath]);
+  }, [DialogueData, imageData, imagePath, isSvga, mongoId]);
 
   const captureAndSendImage = (player, index) => {
     return new Promise((resolve) => {
