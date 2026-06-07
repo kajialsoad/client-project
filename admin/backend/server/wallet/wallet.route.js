@@ -48,4 +48,7 @@ router.get("/agencyTodayStats", checkAccessWithKey(), WalletController.agencyTod
 // agency coin total for agency Panel
 router.get("/allAgencyHistory", checkAccessWithKey(), WalletController.allAgencyHistory);
 
+// get user gifts (sent/played) with win/loss stats
+router.get("/userGifts", checkAccessWithKey(), WalletController.getUserGifts);
+
 module.exports = router;

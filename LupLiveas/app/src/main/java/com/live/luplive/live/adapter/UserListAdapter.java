@@ -60,17 +60,8 @@ public class UserListAdapter extends ListAdapter<UserSelectableClass, UserListAd
     }
 
     public List<UserSelectableClass> filterOutSessionUser(List<UserSelectableClass> originalList) {
-        String sessionId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : null;
-        if (sessionId == null) return originalList;
-
-        List<UserSelectableClass> filtered = new java.util.ArrayList<>();
-        for (UserSelectableClass user : originalList) {
-            if (user != null && user.getSeatItem() != null && user.getSeatItem().getUserId() != null
-                    && !user.getSeatItem().getUserId().equals(sessionId)) {
-                filtered.add(user);
-            }
-        }
-        return filtered;
+        // Self-gifting enabled: return original list without filtering out the session user
+        return originalList;
     }
 
     public List<UserSelectableClass> getVisibleItems() {

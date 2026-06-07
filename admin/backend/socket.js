@@ -11,6 +11,7 @@ const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
 const GiftCategory = require("./server/giftCategory/giftCategory.model");
+const BroadcastBanner = require("./server/brodcastbanner/brodcastbanner.model");
 const RelationshipBinding = require("./server/relationship/relationshipBinding.model");
 const { applyFriendGiftProgress, getFriendLevels } = require("./server/relationship/relationshipProgress.helper");
 const {
@@ -30,6 +31,7 @@ const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
 
 //private key
 const admin = require("./util/privateKey");
+const config = require("./config");
 
 const parseSocketArrayValue = (value) => {
   if (Array.isArray(value)) {
@@ -570,6 +572,8 @@ io.on("connect", async (socket) => {
       outgoing.type = 0;
       outgoing.isIncome = false;
       outgoing.otherUserId = null;
+      outgoing.giftId = giftExist?._id || null;
+      outgoing.giftCount = giftCount || null;
       outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
       const income = new Wallet();
@@ -578,6 +582,8 @@ io.on("connect", async (socket) => {
       income.type = 0;
       income.isIncome = true;
       //income.otherUserId = senderUser._id;
+      income.giftId = giftExist?._id || null;
+      income.giftCount = giftCount || null;
       income.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
       await Promise.all([outgoing.save(), income.save()]);
@@ -642,13 +648,22 @@ io.on("connect", async (socket) => {
     console.log("Receiver Users normalUserGift:   ", receiverUsers);
 
     if (Number(perReceiverCoin) > settingJSON?.coinForAllRoomAnnouncement) {
-      const receiverUserFind = await User.find({ _id: { $in: receiverUsers } });
+      const [receiverUserFind, activeBroadcastBanner] = await Promise.all([
+        User.find({ _id: { $in: receiverUsers } }),
+        BroadcastBanner.findOne({ bannerType: 1, isActive: true }).select("imageUrl").sort({ createdAt: -1 }).lean(),
+      ]);
       const receiverUserNames = receiverUserFind.map((user) => user.name).join(", ");
       const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
+      const rawBannerImage = activeBroadcastBanner?.imageUrl || "";
+      const bannerImage =
+        rawBannerImage && !/^https?:\/\//i.test(rawBannerImage)
+          ? `${config.baseURL}${rawBannerImage.replace(/^\/+/, "")}`
+          : rawBannerImage;
 
       const sendData = {
         ...data,
         senderUserImage: senderUser?.image,
+        bannerImage,
       };
 
       const message = `${senderUser?.name} sent ${Number(perReceiverCoin)} Coin(s) to ${receiverUserNames}`;
@@ -666,10 +681,14 @@ io.on("connect", async (socket) => {
       receiverUserId = receiverUserId?.trim()?.replace("[", "")?.replace("]", "");
       console.log("receiverUserId:   ", receiverUserId);
 
+      const isSelfGift = receiverUserId === data.senderUserId;
       const [giftCategory, receiverUser] = await Promise.all([
         GiftCategory.findById(gift?.category).select("_id name").lean(),
-        User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame"),
+        isSelfGift ? senderUser : User.findById(receiverUserId).populate("level liveJoinSvga avatarFrame"),
       ]);
+      if (isSelfGift) {
+        console.log("Self-gift detected: sender and receiver are the same user");
+      }
       if (!receiverUser) {
         console.log("does not found receiverUser");
         continue;
@@ -805,7 +824,10 @@ io.on("connect", async (socket) => {
         }
 
         try {
-          await Promise.all([senderUser?.save(), receiverUser?.save(), liveUser?.save()]);
+          // Deduplicate save targets to avoid ParallelSaveError on self-gift
+          const saveTargets = [senderUser, liveUser];
+          if (!isSelfGift && receiverUser) saveTargets.push(receiverUser);
+          await Promise.all(saveTargets.filter(Boolean).map(doc => doc.save()));
         } catch (error) {
           console.error(error);
         }
@@ -833,11 +855,16 @@ io.on("connect", async (socket) => {
             type: 22,
             isIncome: true,
             otherUserId: receiverUser._id,
+            giftId: giftExist?._id || null,
+            giftCount: giftCount || null,
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
           });
         }
 
-        Promise.allSettled([senderUser?.save(), receiverUser?.save(), liveUser?.save(), agencySavePromise]).catch((saveError) => {
+        // Deduplicate save targets to avoid ParallelSaveError on self-gift
+        const asyncSaveTargets = [senderUser, liveUser];
+        if (!isSelfGift && receiverUser) asyncSaveTargets.push(receiverUser);
+        Promise.allSettled([...asyncSaveTargets.filter(Boolean).map(doc => doc.save()), agencySavePromise]).catch((saveError) => {
           console.error("gift async persistence error", saveError);
         });
 
@@ -1017,6 +1044,8 @@ io.on("connect", async (socket) => {
             type: 0,
             isIncome: false,
             otherUserId: receiverUser._id,
+            giftId: giftExist?._id || null,
+            giftCount: giftCount || null,
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             isAudio: liveUserExist?.audio || false,
             isPkMode: liveUserExist?.isPkMode || false,
@@ -1027,6 +1056,8 @@ io.on("connect", async (socket) => {
             type: 0,
             isIncome: true,
             otherUserId: senderUser._id,
+            giftId: giftExist?._id || null,
+            giftCount: giftCount || null,
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             isAudio: liveUserExist?.audio || false,
             isPkMode: liveUserExist?.isPkMode || false,
@@ -2179,11 +2210,11 @@ io.on("connect", async (socket) => {
     console.log("seatCount  ", seatCount);
     console.log("exist liveUser's seat ----", liveUser.seat.length);
 
-    const validSeatCounts = [8, 12, 15];
+    const validSeatCounts = [8, 12, 15, 16, 19, 20];
     if (!validSeatCounts.includes(seatCount)) {
       console.log("Invalid seat count:", seatCount);
 
-      io.in(data.liveStreamingId).emit("seat", "Invalid seat count. It must be 8, 12, or 15.", null);
+      io.in(data.liveStreamingId).emit("seat", "Invalid seat count. It must be 8, 12, 16, or 20.", null);
       return;
     }
 

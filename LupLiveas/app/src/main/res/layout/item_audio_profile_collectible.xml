@@ -1,30 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
     android:background="@drawable/bg_audio_profile_collectible"
-    android:gravity="center"
-    android:orientation="vertical"
     android:padding="10dp">
 
     <ImageView
         android:id="@+id/imgItem"
         android:layout_width="56dp"
         android:layout_height="56dp"
+        android:layout_centerHorizontal="true"
         android:adjustViewBounds="true"
         android:scaleType="fitCenter"
         android:src="@drawable/gift_placeholder" />
 
+    <!-- Play count badge (top-right) -->
+    <TextView
+        android:id="@+id/tvCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentTop="true"
+        android:background="@drawable/bg_badge_gradient"
+        android:gravity="center"
+        android:minWidth="24dp"
+        android:textColor="@android:color/white"
+        android:textSize="9sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        tools:text="x10"
+        tools:visibility="visible" />
+
+    <!-- Gift name -->
     <TextView
         android:id="@+id/tvItemName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/imgItem"
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="2"
-        android:minLines="2"
+        android:maxLines="1"
         android:textColor="#3A4B57"
         android:textSize="10sp" />
-</LinearLayout>
+
+    <!-- Coin value row -->
+    <LinearLayout
+        android:id="@+id/layCoin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvItemName"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:src="@drawable/diamond" />
+
+        <TextView
+            android:id="@+id/tvCoin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:textColor="#E8A317"
+            android:textSize="10sp"
+            tools:text="100" />
+    </LinearLayout>
+
+    <!-- Win count row (visible only for lucky gifts with wins) -->
+    <LinearLayout
+        android:id="@+id/layWin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layCoin"
+        android:layout_marginTop="3dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:src="@drawable/diamond" />
+
+        <TextView
+            android:id="@+id/tvWin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:textColor="#22C55E"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            tools:text="Win x2" />
+    </LinearLayout>
+
+    <!-- Loss amount row (visible only when loss > 0) -->
+    <LinearLayout
+        android:id="@+id/layLoss"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layWin"
+        android:layout_marginTop="3dp"
+        android:background="@drawable/bg_loss_badge"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvLoss"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#EF4444"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            tools:text="Loss: 500" />
+    </LinearLayout>
+</RelativeLayout>

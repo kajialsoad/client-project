@@ -16,6 +16,16 @@ const fs = require("fs");
 const { deleteFiles, deleteFile } = require("../../util/deleteFile");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const isSvgaUpload = (file) => String(file?.originalname || file?.path || "").toLowerCase().endsWith(".svga");
+
+function cleanupSvgaFiles(files) {
+  if (files?.imageVideo && fs.existsSync(files.imageVideo[0]?.path)) {
+    fs.unlinkSync(files.imageVideo[0].path);
+  }
+  if (files?.thumbnail && fs.existsSync(files.thumbnail[0]?.path)) {
+    fs.unlinkSync(files.thumbnail[0].path);
+  }
+}
 
 function toItemId(item) {
   return item?._id ? String(item._id) : "";
@@ -268,15 +278,12 @@ exports.get = async (req, res) => {
 exports.store = async (req, res) => {
   try {
     if (!req.body.diamond || !req.files) {
-      if (req.files) {
-        if (req.files?.imageVideo && fs.existsSync(req.files?.imageVideo[0]?.path)) {
-          fs.unlinkSync(req.files?.imageVideo[0]?.path);
-        }
-        if (req.files?.thumbnail && fs.existsSync(req.files?.thumbnail[0]?.path)) {
-          fs.unlinkSync(req.files?.thumbnail[0]?.path);
-        }
-      }
+      if (req.files) cleanupSvgaFiles(req.files);
       return res.status(200).json({ status: false, message: "Invalid Details!" });
+    }
+    if (!req.files?.imageVideo?.[0] || !isSvgaUpload(req.files.imageVideo[0])) {
+      cleanupSvgaFiles(req.files);
+      return res.status(200).json({ status: false, message: "Only valid .svga files are allowed." });
     }
     let dataObj = {
       image: req.files?.imageVideo[0]?.path,
@@ -297,14 +304,7 @@ exports.store = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
-    if (req.files) {
-      if (req.files?.imageVideo && fs.existsSync(req.files?.imageVideo[0]?.path)) {
-        fs.unlinkSync(req.files?.imageVideo[0]?.path);
-      }
-      if (req.files?.thumbnail && fs.existsSync(req.files?.thumbnail[0]?.path)) {
-        fs.unlinkSync(req.files?.thumbnail[0]?.path);
-      }
-    }
+    if (req.files) cleanupSvgaFiles(req.files);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
   }
 };
@@ -382,6 +382,11 @@ exports.update = async (req, res) => {
     } else {
       Model = Frame;
       message = "Frame";
+    }
+
+    if (isSvga && req.files?.imageVideo?.[0] && !isSvgaUpload(req.files.imageVideo[0])) {
+      cleanupSvgaFiles(req.files);
+      return res.status(200).json({ status: false, message: "Only valid .svga files are allowed." });
     }
 
     const model = await Model.findById(req.params.Id);

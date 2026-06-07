@@ -351,6 +351,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     normalized.put("message", raw.optString("message", ""));
                     JSONObject data = new JSONObject();
                     data.put("image", sendData != null ? sendData.optString("senderUserImage", "") : "");
+                    data.put("bannerImage", sendData != null ? sendData.optString("bannerImage", "") : "");
                     normalized.put("data", data);
                     enqueueLuckyGift(normalized);
                 } catch (Exception e) {
@@ -382,7 +383,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 String message = jsonObject.getString("message");
                 JSONObject data = jsonObject.getJSONObject("data");
                 String imageUrl = data.getString("image");
-                String bannerUrl = resolveActiveBroadcastGiftBannerUrl();
+                String bannerUrl = data.optString("bannerImage");
+                if (TextUtils.isEmpty(bannerUrl)) {
+                    bannerUrl = resolveActiveBroadcastGiftBannerUrl();
+                }
 
                 Glide.with(WatchAudioLiveActivity.this)
                         .load(!TextUtils.isEmpty(bannerUrl) ? bannerUrl : R.drawable.broadcast_notification1)
@@ -2239,6 +2243,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (isMyServiceRunning()) {
                 stopService(new Intent(WatchAudioLiveActivity.this, FloatingButtonService.class));
             }
+            updateSeatGridLayout(host.getSeat() != null ? host.getSeat().size() : 0);
             seatAdapter.addData(host.getSeat());
             audioRoomCoupleController.onSeatDataChanged(host.getSeat());
             audioRoomCoupleController.start();
@@ -2338,7 +2343,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                     }
                                     MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_SEAT_COUNT, jsonObject);
                                     Toast.makeText(WatchAudioLiveActivity.this, getString(R.string.seat_update), Toast.LENGTH_SHORT).show();
-                                    audioRoomSettingsBinding.tvSeatCount.setText(seatCount + getString(R.string.people));
+                                    audioRoomSettingsBinding.tvSeatCount.setText(com.live.luplive.live.bottomsheet.BottomSheetAudioRoomWheatMode.getDisplaySeatCount(seatCount) + getString(R.string.people));
                                 }
                             });
                         }
@@ -3215,6 +3220,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         });
 
         binding.lytHost.setOnClickListener(v -> getUser(host.getLiveUserId(), -1, null));
+        
+        binding.mainHostProfileImage.setOnClickListener(v -> {
+            if (host != null) {
+                getUser(host.getLiveUserId(), -1, null);
+            }
+        });
 
         // ivShare listener removed - using onclickShare method from XML instead
 
@@ -3299,7 +3310,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (!emojiBottomsheetFragment.isAdded()) {
                 giftViewModel.users.clear();
                 giftViewModel.users.add(new UserSelectableClass(new PkAudioLiveUserRoot.UsersItem.SeatItem(host.getImage(), host.getCountry(), true,
-                        "Host", false, host.getAgoraUID(), 0, true, host.getId(), -1, false, host.getLiveUserId())));
+                        "Host", false, host.getAgoraUID(), 0, true, host.getId(), -1, false, host.getId())));
                 host.getSeat().stream().filter(PkAudioLiveUserRoot.UsersItem.SeatItem::isReserved).map(UserSelectableClass::new).forEach(giftViewModel.users::add);
                 emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
             }
@@ -3444,7 +3455,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (receiverIds instanceof JSONArray) {
                 JSONArray arr = (JSONArray) receiverIds;
                 for (int i = 0; i < arr.length(); i++) {
-                    list.add(arr.optString(i));
+                    String value = arr.optString(i);
+                    if (!TextUtils.isEmpty(value)) {
+                        list.add(value.replace("\"", "").trim());
+                    }
                 }
             } else {
                 String raw = obj.optString("receiverUserId", "")
@@ -3452,7 +3466,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         .replace("]", "")
                         .replace(" ", "");
                 if (!raw.isEmpty()) {
-                    list.addAll(Arrays.asList(raw.split(",")));
+                    for (String value : raw.split(",")) {
+                        String cleanedValue = value.replace("\"", "").trim();
+                        if (!TextUtils.isEmpty(cleanedValue)) {
+                            list.add(cleanedValue);
+                        }
+                    }
                 }
             }
         } catch (Exception exception) {
@@ -3498,6 +3517,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 });
     }
 
+    private void updateSeatGridLayout(int seatCount) {
+        if (gridLayoutManager == null) {
+            return;
+        }
+        gridLayoutManager.setSpanCount(seatCount >= 16 ? 5 : 4);
+    }
+
     private @Nullable View getSeatViewForUser(String userId) {
         if (bookedSeatItemList == null || binding.rvSeat == null) {
             return null;
@@ -3517,8 +3543,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     }
 
     private @Nullable View getHostViewIfMatch(String userId) {
-        if (host != null && userId.equals(String.valueOf(host.getLiveUserId()))) {
-            return binding.hostProfileLyt;
+        if (host != null && !TextUtils.isEmpty(userId)
+                && (TextUtils.equals(userId, host.getId())
+                || TextUtils.equals(userId, String.valueOf(host.getLiveUserId())))) {
+            return binding.mainHostProfileImage;
         }
         return null;
     }
@@ -3691,6 +3719,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 }
                 isHost = false;
                 selfPosition = -1;
+            }, v -> {
+                getUser(sessionManager.getUser().getId(), -1, null);
             });
             return;
         }

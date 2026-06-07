@@ -6,6 +6,7 @@ const TeenPattiHistory = require("../../gameModels/teenPattiHistory");
 const RouletteCasinoHistory = require("../../gameModels/rouletteGameHistory");
 const FerryWheelHistory = require("../../gameModels/ferryWheelGameHistory");
 const Block = require("../block/block.model");
+const Gift = require("../gift/gift.model");
 
 const mongoose = require("mongoose");
 
@@ -1817,6 +1818,95 @@ exports.allAgencyHistory = async (req, res) => {
     return res.status(200).json({
       status: true,
       agencyResults,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
+// get user gifts (sent/played) with win/loss stats
+exports.getUserGifts = async (req, res) => {
+  try {
+    const userId = req.query.userId;
+    if (!userId) {
+      return res.status(200).json({ status: false, message: "userId is required" });
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+
+    const gifts = await Wallet.aggregate([
+      // Match gift-related transactions for this user
+      {
+        $match: {
+          userId: userObjectId,
+          giftId: { $ne: null },
+          $or: [
+            { type: 0, isIncome: false },  // sent/played gifts (outgoing)
+            { type: 22, isIncome: true },   // lucky gift jackpot wins
+          ],
+        },
+      },
+      // Group by giftId to aggregate counts
+      {
+        $group: {
+          _id: "$giftId",
+          playCount: {
+            $sum: {
+              $cond: [{ $eq: ["$type", 0] }, { $ifNull: ["$giftCount", 1] }, 0],
+            },
+          },
+          spentDiamond: {
+            $sum: {
+              $cond: [{ $eq: ["$type", 0] }, { $ifNull: ["$diamond", 0] }, 0],
+            },
+          },
+          winCount: {
+            $sum: {
+              $cond: [{ $eq: ["$type", 22] }, 1, 0],
+            },
+          },
+          winCoins: {
+            $sum: {
+              $cond: [{ $eq: ["$type", 22] }, { $ifNull: ["$diamond", 0] }, 0],
+            },
+          },
+        },
+      },
+      // Join with gifts collection to get image, coin, category
+      {
+        $lookup: {
+          from: "gifts",
+          localField: "_id",
+          foreignField: "_id",
+          as: "giftDetails",
+        },
+      },
+      { $unwind: { path: "$giftDetails", preserveNullAndEmptyArrays: true } },
+      // Project final shape
+      {
+        $project: {
+          _id: 0,
+          giftId: "$_id",
+          playCount: 1,
+          winCount: 1,
+          winCoins: 1,
+          spentDiamond: 1,
+          lossCoins: {
+            $max: [{ $subtract: ["$spentDiamond", "$winCoins"] }, 0],
+          },
+          image: "$giftDetails.image",
+          coin: "$giftDetails.coin",
+        },
+      },
+      // Sort by playCount descending (most played first)
+      { $sort: { playCount: -1 } },
+    ]);
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      gifts,
     });
   } catch (error) {
     console.error(error);

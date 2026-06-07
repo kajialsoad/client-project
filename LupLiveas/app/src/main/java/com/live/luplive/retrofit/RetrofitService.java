@@ -35,6 +35,7 @@ import com.live.luplive.modelclass.LiveStatusRoot;
 import com.live.luplive.modelclass.MySvgaPurchaseModel;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.modelclass.UserGiftResponse;
 import com.live.luplive.post.model.PostCommentRoot;
 import com.live.luplive.post.model.PostRoot;
 import com.live.luplive.profile.modelclass.AdsRoot;
@@ -455,4 +456,7 @@ public interface RetrofitService {
 
     @HTTP(method = "DELETE", path = "liveUser/deleteAudioRoom", hasBody = true)
     Call<RestResponse> deleteAudioRoom(@Body JsonObject jsonObject);
+
+    @GET("wallet/userGifts")
+    Call<UserGiftResponse> getUserGifts(@Query("userId") String userId);
 }

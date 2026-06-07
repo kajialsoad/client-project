@@ -39,17 +39,26 @@ public class BottomSheetAudioRoomWheatMode {
             audioRoomSettingsBinding.laySelect8.setBackgroundColor(Color.parseColor("#BA3A7E"));
             audioRoomSettingsBinding.laySelect12.setBackgroundColor(Color.parseColor("#80000000"));
             audioRoomSettingsBinding.laySelect16.setBackgroundColor(Color.parseColor("#80000000"));
+            audioRoomSettingsBinding.laySelect20.setBackgroundColor(Color.parseColor("#80000000"));
             audioRoomSettingsBinding.tvSeatSelect8.setText(R.string.using);
         } else if (size == 12) {
             audioRoomSettingsBinding.laySelect8.setBackgroundColor(Color.parseColor("#80000000"));
             audioRoomSettingsBinding.laySelect12.setBackgroundColor(Color.parseColor("#BA3A7E"));
             audioRoomSettingsBinding.laySelect16.setBackgroundColor(Color.parseColor("#80000000"));
+            audioRoomSettingsBinding.laySelect20.setBackgroundColor(Color.parseColor("#80000000"));
             audioRoomSettingsBinding.tvSeatSelect12.setText(R.string.using);
-        } else if (size == 15) {
+        } else if (size == 15 || size == 16) {
             audioRoomSettingsBinding.laySelect16.setBackgroundColor(Color.parseColor("#BA3A7E"));
             audioRoomSettingsBinding.laySelect8.setBackgroundColor(Color.parseColor("#80000000"));
             audioRoomSettingsBinding.laySelect12.setBackgroundColor(Color.parseColor("#80000000"));
+            audioRoomSettingsBinding.laySelect20.setBackgroundColor(Color.parseColor("#80000000"));
             audioRoomSettingsBinding.tvSeatSelect16.setText(R.string.using);
+        } else if (size == 19 || size == 20) {
+            audioRoomSettingsBinding.laySelect20.setBackgroundColor(Color.parseColor("#BA3A7E"));
+            audioRoomSettingsBinding.laySelect8.setBackgroundColor(Color.parseColor("#80000000"));
+            audioRoomSettingsBinding.laySelect12.setBackgroundColor(Color.parseColor("#80000000"));
+            audioRoomSettingsBinding.laySelect16.setBackgroundColor(Color.parseColor("#80000000"));
+            audioRoomSettingsBinding.tvSeatSelect20.setText(R.string.using);
         }
 
         audioRoomSettingsBinding.laySelect8.setOnClickListener(v -> {
@@ -63,7 +72,12 @@ public class BottomSheetAudioRoomWheatMode {
         });
 
         audioRoomSettingsBinding.laySelect16.setOnClickListener(v -> {
-            onSeatClickListener.onSeatClick(15);
+            onSeatClickListener.onSeatClick(16);
+            bottomSheetDialog.dismiss();
+        });
+
+        audioRoomSettingsBinding.laySelect20.setOnClickListener(v -> {
+            onSeatClickListener.onSeatClick(20);
             bottomSheetDialog.dismiss();
         });
 
@@ -74,5 +88,15 @@ public class BottomSheetAudioRoomWheatMode {
 
     public interface OnSeatClickListener {
         void onSeatClick(int seatCount);
+    }
+
+    public static int getDisplaySeatCount(int seatCount) {
+        if (seatCount == 15) {
+            return 16;
+        }
+        if (seatCount == 19) {
+            return 20;
+        }
+        return seatCount;
     }
 }

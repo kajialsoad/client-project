@@ -216,6 +216,10 @@ public class PopupBuilder {
     }
 
     public void showRemovePopup(OnRemovePopupClickListener onRemovePopupClickListener) {
+        showRemovePopup(onRemovePopupClickListener, null);
+    }
+
+    public void showRemovePopup(OnRemovePopupClickListener onRemovePopupClickListener, android.view.View.OnClickListener onViewProfileClickListener) {
         if (mContext == null)
             return;
 
@@ -223,6 +227,18 @@ public class PopupBuilder {
         mBuilder.setCanceledOnTouchOutside(true);
         PopupRemoveBinding binding = DataBindingUtil.inflate(LayoutInflater.from(mContext), R.layout.popup_remove, null, false);
         mBuilder.setContentView(binding.getRoot());
+
+        if (onViewProfileClickListener != null) {
+            binding.btnViewProfile.setVisibility(android.view.View.VISIBLE);
+            binding.lineViewProfile.getRoot().setVisibility(android.view.View.VISIBLE);
+            binding.btnViewProfile.setOnClickListener(v -> {
+                mBuilder.dismiss();
+                onViewProfileClickListener.onClick(v);
+            });
+        } else {
+            binding.btnViewProfile.setVisibility(android.view.View.GONE);
+            binding.lineViewProfile.getRoot().setVisibility(android.view.View.GONE);
+        }
 
         binding.btnSure.setOnClickListener(v -> {
             mBuilder.dismiss();
