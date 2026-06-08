@@ -3113,6 +3113,8 @@ io.on("connect", async (socket) => {
         type: walletType,
         isIncome: false,
         otherUserId: receiver._id,
+        giftId: gift._id || null,
+        giftCount: giftCount || null,
         date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
       }),
       Wallet.create({
@@ -3121,6 +3123,8 @@ io.on("connect", async (socket) => {
         type: walletType,
         isIncome: true,
         otherUserId: sender._id,
+        giftId: gift._id || null,
+        giftCount: giftCount || null,
         date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
       }),
     ];

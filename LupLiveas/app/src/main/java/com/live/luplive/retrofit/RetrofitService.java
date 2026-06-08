@@ -457,6 +457,6 @@ public interface RetrofitService {
     @HTTP(method = "DELETE", path = "liveUser/deleteAudioRoom", hasBody = true)
     Call<RestResponse> deleteAudioRoom(@Body JsonObject jsonObject);
 
-    @GET("wallet/userGifts")
+    @GET("/history/userGifts")
     Call<UserGiftResponse> getUserGifts(@Query("userId") String userId);
 }

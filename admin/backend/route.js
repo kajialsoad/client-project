@@ -32,6 +32,7 @@ route.use("/admin", AdminRoute);
 //wallet route
 const WalletRoute = require("./server/wallet/wallet.route");
 route.use("/history", WalletRoute);
+route.use("/wallet", WalletRoute);
 
 
 const CurrencyRoute = require("./server/currency/currency.route");

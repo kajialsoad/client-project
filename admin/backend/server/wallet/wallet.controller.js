@@ -1842,8 +1842,8 @@ exports.getUserGifts = async (req, res) => {
           userId: userObjectId,
           giftId: { $ne: null },
           $or: [
-            { type: 0, isIncome: false },  // sent/played gifts (outgoing)
-            { type: 22, isIncome: true },   // lucky gift jackpot wins
+            { isIncome: false },           // all sent/played gifts (outgoing: live, chat, call)
+            { type: 22, isIncome: true },  // lucky gift jackpot wins
           ],
         },
       },
@@ -1853,12 +1853,12 @@ exports.getUserGifts = async (req, res) => {
           _id: "$giftId",
           playCount: {
             $sum: {
-              $cond: [{ $eq: ["$type", 0] }, { $ifNull: ["$giftCount", 1] }, 0],
+              $cond: [{ $eq: ["$isIncome", false] }, { $ifNull: ["$giftCount", 1] }, 0],
             },
           },
           spentDiamond: {
             $sum: {
-              $cond: [{ $eq: ["$type", 0] }, { $ifNull: ["$diamond", 0] }, 0],
+              $cond: [{ $eq: ["$isIncome", false] }, { $ifNull: ["$diamond", 0] }, 0],
             },
           },
           winCount: {
