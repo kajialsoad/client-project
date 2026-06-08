@@ -98,30 +98,56 @@ exports.particularUserNotification = async (req, res) => {
 exports.allUserNotification = async (req, res) => {
   try {
     console.log("req.body", req.body);
-    const userFCM = await User.find({
+
+    // Fetch all non-blocked user tokens
+    let rawTokens = await User.find({
       isBlock: false,
+      fcmToken: { $ne: null },
     }).distinct("fcmToken");
 
-    const payload = {
-      tokens: userFCM,
-      notification: {
-        title: req.body.title,
-        body: req.body.message,
-        image: req.file ? config.baseURL + req.file.path : "",
-      },
-    };
+    // Filter out empty/invalid tokens and remove duplicates
+    const userFCM = [
+      ...new Set(rawTokens.filter((token) => token && token.trim() !== "")),
+    ];
 
-    const adminPromise  = await admin
+    console.log(`Total valid FCM tokens: ${userFCM.length}`);
 
-    adminPromise
-      .messaging()
-      .sendEachForMulticast(payload)
-      .then(async (response) => {
-        console.log("Successfully sent with response: ", response);
-      })
-      .catch((error) => {
-        console.log("Error sending message:", error);
-      });
+    if (userFCM.length === 0) {
+      return res
+        .status(200)
+        .json({ status: true, message: "No active FCM tokens found." });
+    }
+
+    const adminPromise = await admin;
+    const chunkSize = 500; // FCM sendEachForMulticast limit is 500 tokens per call
+    const totalChunks = Math.ceil(userFCM.length / chunkSize);
+
+    // Send notifications in chunks to stay within FCM's 500-token limit
+    for (let i = 0; i < userFCM.length; i += chunkSize) {
+      const chunk = userFCM.slice(i, i + chunkSize);
+      const chunkIndex = Math.floor(i / chunkSize) + 1;
+
+      const payload = {
+        tokens: chunk,
+        notification: {
+          title: req.body.title,
+          body: req.body.message,
+          image: req.file ? config.baseURL + req.file.path : "",
+        },
+      };
+
+      adminPromise
+        .messaging()
+        .sendEachForMulticast(payload)
+        .then((response) => {
+          console.log(
+            `Chunk ${chunkIndex}/${totalChunks} sent — success: ${response.successCount}, failed: ${response.failureCount}`
+          );
+        })
+        .catch((error) => {
+          console.error(`Error sending chunk ${chunkIndex}/${totalChunks}:`, error);
+        });
+    }
 
     return res.status(200).json({ status: true, message: "Success" });
   } catch (error) {

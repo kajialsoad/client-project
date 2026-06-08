@@ -35,8 +35,6 @@ import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
-import com.google.gson.Gson;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -74,119 +72,124 @@ public class FirebaseMessage extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
-
-        Log.d(TAG, "FCM Received Message: " + new Gson().toJson(remoteMessage));
-        if (remoteMessage.getNotification() != null) {
-            RemoteMessage.Notification notification = remoteMessage.getNotification();
-            Log.d(TAG, "Notification Title: " + notification.getTitle());
-            Log.d(TAG, "Notification Body: " + notification.getBody());
-            Log.d(TAG, "Notification Image URL: " + notification.getImageUrl());
-        }
-        if (!remoteMessage.getData().isEmpty()) {
-            Log.d(TAG, "Data Payload: " + new Gson().toJson(remoteMessage.getData()));
-        }
-
-        Map<String, String> messageData = remoteMessage.getData();
-        String type = messageData.get("type");
-        String data = messageData.get("data");
-
         try {
-            JSONObject json = new JSONObject(messageData);
-            Log.d(TAG, "Formatted Data Payload:\n" + json.toString(4)); // Pretty print
-        } catch (JSONException e) {
-            Log.e(TAG, "Failed to format data payload.", e);
-        }
-
-
-        if (type == null || type.isEmpty()) {
-            handleDefaultNotification(remoteMessage);
-            return;
-        }
-
-        if ("CALL".equals(type)) {
-            handleCallNotification(remoteMessage, data, messageData);
-            return;
-        }
-
-        Intent intent = resolveIntentByType(type, data);
-        if (intent == null) {
-            Log.w(TAG, "Intent is null. Aborting notification handling.");
-            return;
-        }
-
-        if ("MESSAGE".equals(type) && isUserInChat(data)) {
-            Log.d(TAG, "User already chatting. Skipping notification.");
-            return;
-        }
-
-        if ("MESSAGE".equals(type)) {
-            try {
-                JSONObject jsonData = new JSONObject(data);
-                final String senderId = jsonData.optString("userId", "");
-                final String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : null;
-
-                Log.d(TAG, "Checking blocked status for senderId: " + senderId);
-
-                if (currentUserId == null) {
-                    Log.w(TAG, "Current user ID is null. Cannot fetch block list.");
-                    return;
-                }
-
-                RetrofitBuilder.create().getBlockUser(currentUserId).enqueue(new Callback<BlockedUserListRoot>() {
-                    @Override
-                    public void onResponse(Call<BlockedUserListRoot> call, Response<BlockedUserListRoot> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            List<BlockedUserListRoot.BlockedUsersItem> blockedUsers = response.body().getBlockedUsers();
-                            blockedUserIds.clear();
-
-                            if (blockedUsers != null) {
-                                for (BlockedUserListRoot.BlockedUsersItem blockedUser : blockedUsers) {
-                                    if (blockedUser != null && blockedUser.getToUserId() != null) {
-                                        blockedUserIds.add(blockedUser.getToUserId().getId());
-                                    }
-                                }
-                            }
-
-                            Log.d(TAG, "Blocked user IDs updated: " + blockedUserIds);
-
-                            if (blockedUserIds.contains(senderId)) {
-                                Log.w(TAG, "Notification blocked — sender is in blocked list: " + senderId);
-                                return; // ⛔ Don't show notification
-                            }
-
-                            // ✅ Show notification only if not blocked
-                            if (sessionManager.isNotificationOn()) {
-                                showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
-                            }
-                        } else {
-                            Log.w(TAG, "Failed to fetch blocked users. Code: " + response.code());
-                            // Optional fallback
-                            if (sessionManager.isNotificationOn()) {
-                                showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(Call<BlockedUserListRoot> call, Throwable t) {
-                        Log.e(TAG, "Error fetching blocked users", t);
-                        // Optional fallback
-                        if (sessionManager.isNotificationOn()) {
-                            showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
-                        }
-                    }
-                });
-
-            } catch (JSONException e) {
-                Log.e(TAG, "Failed to parse message data", e);
+            // Safe logging — avoid Gson().toJson(remoteMessage) which crashes
+            // because RemoteMessage contains non-serializable internal fields.
+            Log.d(TAG, "FCM Received Message from: " + remoteMessage.getFrom());
+            if (remoteMessage.getNotification() != null) {
+                RemoteMessage.Notification notification = remoteMessage.getNotification();
+                Log.d(TAG, "Notification Title: " + notification.getTitle());
+                Log.d(TAG, "Notification Body: " + notification.getBody());
+                Log.d(TAG, "Notification Image URL: " + notification.getImageUrl());
+            }
+            if (!remoteMessage.getData().isEmpty()) {
+                // getData() returns Map<String,String> — safe to serialize.
+                Log.d(TAG, "Data Payload: " + remoteMessage.getData().toString());
             }
 
-            return; // ⛔ Important! Prevents further notification showing
-        }
+            Map<String, String> messageData = remoteMessage.getData();
+            String type = messageData.get("type");
+            String data = messageData.get("data");
 
-        // ✅ For other types (not MESSAGE), show notification directly
-        if (sessionManager.isNotificationOn()) {
-            showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
+            try {
+                JSONObject json = new JSONObject(messageData);
+                Log.d(TAG, "Formatted Data Payload:\n" + json.toString(4));
+            } catch (JSONException e) {
+                Log.e(TAG, "Failed to format data payload.", e);
+            }
+
+            if (type == null || type.isEmpty()) {
+                handleDefaultNotification(remoteMessage);
+                return;
+            }
+
+            if ("CALL".equals(type)) {
+                handleCallNotification(remoteMessage, data, messageData);
+                return;
+            }
+
+            Intent intent = resolveIntentByType(type, data);
+            if (intent == null) {
+                Log.w(TAG, "Intent is null. Aborting notification handling.");
+                return;
+            }
+
+            if ("MESSAGE".equals(type) && isUserInChat(data)) {
+                Log.d(TAG, "User already chatting. Skipping notification.");
+                return;
+            }
+
+            if ("MESSAGE".equals(type)) {
+                try {
+                    JSONObject jsonData = new JSONObject(data);
+                    final String senderId = jsonData.optString("userId", "");
+                    final String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : null;
+
+                    Log.d(TAG, "Checking blocked status for senderId: " + senderId);
+
+                    if (currentUserId == null) {
+                        Log.w(TAG, "Current user ID is null. Cannot fetch block list.");
+                        return;
+                    }
+
+                    RetrofitBuilder.create().getBlockUser(currentUserId).enqueue(new Callback<BlockedUserListRoot>() {
+                        @Override
+                        public void onResponse(Call<BlockedUserListRoot> call, Response<BlockedUserListRoot> response) {
+                            if (response.isSuccessful() && response.body() != null) {
+                                List<BlockedUserListRoot.BlockedUsersItem> blockedUsers = response.body().getBlockedUsers();
+                                blockedUserIds.clear();
+
+                                if (blockedUsers != null) {
+                                    for (BlockedUserListRoot.BlockedUsersItem blockedUser : blockedUsers) {
+                                        if (blockedUser != null && blockedUser.getToUserId() != null) {
+                                            blockedUserIds.add(blockedUser.getToUserId().getId());
+                                        }
+                                    }
+                                }
+
+                                Log.d(TAG, "Blocked user IDs updated: " + blockedUserIds);
+
+                                if (blockedUserIds.contains(senderId)) {
+                                    Log.w(TAG, "Notification blocked — sender is in blocked list: " + senderId);
+                                    return; // ⛔ Don't show notification
+                                }
+
+                                // ✅ Show notification only if not blocked
+                                if (sessionManager.isNotificationOn()) {
+                                    showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
+                                }
+                            } else {
+                                Log.w(TAG, "Failed to fetch blocked users. Code: " + response.code());
+                                if (sessionManager.isNotificationOn()) {
+                                    showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
+                                }
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Call<BlockedUserListRoot> call, Throwable t) {
+                            Log.e(TAG, "Error fetching blocked users", t);
+                            if (sessionManager.isNotificationOn()) {
+                                showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
+                            }
+                        }
+                    });
+
+                } catch (JSONException e) {
+                    Log.e(TAG, "Failed to parse message data", e);
+                }
+
+                return; // ⛔ Important! Prevents further notification showing
+            }
+
+            // ✅ For other types (not MESSAGE), show notification directly
+            if (sessionManager.isNotificationOn()) {
+                showFirebaseNotification(remoteMessage, remoteMessage.getNotification(), intent);
+            }
+
+        } catch (Exception e) {
+            // Safety net — prevents FCM service crash from propagating
+            Log.e(TAG, "Unhandled exception in onMessageReceived", e);
         }
     }
 

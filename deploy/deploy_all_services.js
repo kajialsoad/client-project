@@ -84,7 +84,14 @@ const BACKEND_ALLOWED_EXTENSIONS = new Set([
 
 function runLocal(command, cwd, label) {
     console.log(`\n[LOCAL] ${label}`);
-    execSync(command, { cwd, stdio: 'inherit' });
+    execSync(command, { 
+        cwd, 
+        stdio: 'inherit',
+        env: {
+            ...process.env,
+            NODE_OPTIONS: '--max-old-space-size=4096'
+        }
+    });
 }
 
 function quoteRemote(value) {
