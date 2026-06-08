@@ -1895,7 +1895,19 @@ exports.getUserGifts = async (req, res) => {
           lossCoins: {
             $max: [{ $subtract: ["$spentDiamond", "$winCoins"] }, 0],
           },
-          image: "$giftDetails.image",
+          image: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ["$giftDetails.type", 2] },
+                  { $ne: ["$giftDetails.svgaImage", ""] },
+                  { $ne: ["$giftDetails.svgaImage", null] }
+                ]
+              },
+              "$giftDetails.svgaImage",
+              "$giftDetails.image"
+            ]
+          },
           coin: "$giftDetails.coin",
         },
       },
