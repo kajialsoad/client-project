@@ -747,51 +747,6 @@ io.on("connect", async (socket) => {
     }
   });
 
-  socket.on("createLuckyBagSimulate", async (data) => {
-    try {
-      const payload = typeof data === "string" ? JSON.parse(data) : data;
-      console.log("createLuckyBagSimulate payload received:", payload);
-      const luckyBagId = payload._id || ("simulated_" + Date.now());
-      const creatorId = payload.creatorId || "simulated_creator";
-      const creatorName = payload.creatorName || "Simulated Sender";
-      const creatorAvatar = payload.creatorAvatar || "";
-      const totalValue = payload.totalValue || 10000;
-      const recipientsCount = payload.recipientsCount || 10;
-      const message = payload.message || "Simulated Lucky Bag!";
-      const duration = payload.duration || 30;
-
-      io.in(payload.liveStreamingId).emit("luckyBagCreated", {
-        _id: luckyBagId,
-        creatorId,
-        creatorName,
-        creatorAvatar,
-        luckyBagId,
-        creatorImage: creatorAvatar,
-        totalValue,
-        recipientsCount,
-        message,
-        duration,
-      });
-
-      // Emit global broadcast banner for simulation
-      const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
-      const msg = `${creatorName} sent a ${totalValue} Coins Lucky Bag! (Simulated Mode) Go >`;
-      io.to(globalRooms).emit("globalBroadcastBanner", {
-        luckyBagId,
-        liveStreamingId: payload.liveStreamingId,
-        creatorName,
-        totalValue,
-        message: msg,
-        bannerUrl: "",
-        audioUrl: "",
-        bannerDuration: 5
-      });
-
-    } catch (e) {
-      console.error("createLuckyBagSimulate failed:", e);
-    }
-  });
-
   socket.on("claimLuckyBag", async (data) => {
     console.log("claimLuckyBag data received:", data);
     try {

@@ -70,12 +70,14 @@ public class BottomSheetLuckyBagDetails {
                                 e.printStackTrace();
                             }
                         }
-                        simulateDetails(binding);
+                        Toast.makeText(context, "Failed to load Lucky Bag details", Toast.LENGTH_SHORT).show();
+                        bottomSheetDialog.dismiss();
                     }
 
                     @Override
                     public void onFailure(Call<JsonObject> call, Throwable t) {
-                        simulateDetails(binding);
+                        Toast.makeText(context, "Network error. Failed to load details.", Toast.LENGTH_SHORT).show();
+                        bottomSheetDialog.dismiss();
                     }
                 });
     }
@@ -101,33 +103,5 @@ public class BottomSheetLuckyBagDetails {
         if (details.getClaims() != null) {
             adapter.addData(details.getClaims());
         }
-    }
-
-    private void simulateDetails(BottomSheetLuckyBagDetailsBinding binding) {
-        // Simulated winners list for local testing
-        binding.tvCreatorName.setText("Simulated Sender");
-        binding.tvClaimSummary.setText("3/10 have been received, a total of 10000 coins.");
-        Glide.with(context).load(R.drawable.profile_placeholder).into(binding.ivCreatorAvatar);
-
-        List<ClaimItem> fakeClaims = new ArrayList<>();
-        // Generate a few simulated claims
-        fakeClaims.add(createFakeClaim("Winner A", "101", 3500, "10/06 12:26"));
-        fakeClaims.add(createFakeClaim("Winner B", "102", 4200, "10/06 12:27"));
-        fakeClaims.add(createFakeClaim("Winner C", "103", 2300, "10/06 12:28"));
-
-        adapter.addData(fakeClaims);
-    }
-
-    private ClaimItem createFakeClaim(String name, String userId, int coins, String time) {
-        JsonObject claimObj = new JsonObject();
-        claimObj.addProperty("_id", "sim_claim_" + userId);
-        claimObj.addProperty("luckyBagId", luckyBagId);
-        claimObj.addProperty("userId", userId);
-        claimObj.addProperty("name", name);
-        claimObj.addProperty("uid", userId);
-        claimObj.addProperty("coins", coins);
-        claimObj.addProperty("success", true);
-        claimObj.addProperty("createdAt", time);
-        return new Gson().fromJson(claimObj.toString(), ClaimItem.class);
     }
 }

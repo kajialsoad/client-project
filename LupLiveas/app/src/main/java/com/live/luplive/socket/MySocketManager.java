@@ -627,14 +627,6 @@ public class MySocketManager {
             }
         });
 
-        // Offline Simulator Listener
-        socket.on("createLuckyBagSimulate", args1 -> {
-            Log.d(TAG, "createGlobal: createLuckyBagSimulate");
-            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
-                audioRoomHandler.onLuckyBagCreated(args1);
-            }
-        });
-
         // ─── Global Broadcast Banner (Lucky Bag cross-room notification) ───
         socket.on(Const.EVENT_GLOBAL_BROADCAST_BANNER, args1 -> {
             Log.d(TAG, "createGlobal: EVENT_GLOBAL_BROADCAST_BANNER");

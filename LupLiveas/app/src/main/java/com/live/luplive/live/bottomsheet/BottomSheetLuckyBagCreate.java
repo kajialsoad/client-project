@@ -157,57 +157,26 @@ public class BottomSheetLuckyBagCreate {
                             if (res.has("status") && res.get("status").getAsBoolean()) {
                                 Toast.makeText(context, "Lucky Bag sent successfully!", Toast.LENGTH_SHORT).show();
                                 
-                                // Optimistically deduct coins locally
+                                // Deduct coins locally
                                 com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
                                 user.setDiamond(Math.max(0, user.getDiamond() - selectedCoins));
                                 sessionManager.saveUser(user);
 
                                 bottomSheetDialog.dismiss();
                                 return;
+                            } else {
+                                String msg = res.has("message") ? res.get("message").getAsString() : "Failed to create Lucky Bag";
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
                             }
+                        } else {
+                            Toast.makeText(context, "Failed to create Lucky Bag: HTTP " + response.code(), Toast.LENGTH_LONG).show();
                         }
-                        // Fallback/Mock local success for offline simulation if backend isn't ready
-                        simulateLocalSuccess();
                     }
 
                     @Override
                     public void onFailure(Call<JsonObject> call, Throwable t) {
-                        // Fallback/Mock local success for offline simulation if API connection fails
-                        simulateLocalSuccess();
+                        Toast.makeText(context, "Network connection failed. Cannot create Lucky Bag.", Toast.LENGTH_LONG).show();
                     }
                 });
-    }
-
-    private void simulateLocalSuccess() {
-        Toast.makeText(context, "Lucky Bag Created! (Simulated Mode)", Toast.LENGTH_SHORT).show();
-        
-        // Optimistically deduct coins locally
-        com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
-        user.setDiamond(Math.max(0, user.getDiamond() - selectedCoins));
-        sessionManager.saveUser(user);
-
-        // Notify parent activity to simulate a local bag creation event via socket or handler
-        try {
-            JsonObject simulatedBag = new JsonObject();
-            simulatedBag.addProperty("_id", "simulated_" + System.currentTimeMillis());
-            simulatedBag.addProperty("creatorId", sessionManager.getUser().getId());
-            simulatedBag.addProperty("creatorName", sessionManager.getUser().getName());
-            simulatedBag.addProperty("creatorUid", sessionManager.getUser().getUniqueId());
-            simulatedBag.addProperty("totalValue", selectedCoins);
-            simulatedBag.addProperty("recipientsCount", selectedUsers);
-            simulatedBag.addProperty("duration", 30);
-            simulatedBag.addProperty("liveStreamingId", liveStreamingId);
-
-            // Trigger simulated event on Socket connection
-            io.socket.client.Socket socket = com.live.luplive.socket.MySocketManager.getInstance().getSocket();
-            if (socket != null && socket.connected()) {
-                // Emit event to socket so that other room members receive it
-                socket.emit("createLuckyBagSimulate", simulatedBag);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        bottomSheetDialog.dismiss();
     }
 }

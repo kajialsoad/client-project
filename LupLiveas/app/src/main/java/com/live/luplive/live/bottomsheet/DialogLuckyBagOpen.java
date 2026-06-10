@@ -139,20 +139,29 @@ public class DialogLuckyBagOpen {
                             JsonObject res = response.body();
                             if (res.has("status") && res.get("status").getAsBoolean()) {
                                 int wonCoins = res.has("coins") ? res.get("coins").getAsInt() : 0;
+                                
+                                // Update local user diamond balance
+                                com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
+                                user.setDiamond(user.getDiamond() + wonCoins);
+                                sessionManager.saveUser(user);
+
                                 showClaimResult(wonCoins);
                                 return;
-                            } else if (res.has("duplicate") && res.get("duplicate").getAsBoolean()) {
-                                Toast.makeText(context, "You have already claimed this Lucky Bag!", Toast.LENGTH_SHORT).show();
+                            } else {
+                                String msg = res.has("message") ? res.get("message").getAsString() : "Failed to claim Lucky Bag";
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
                                 dismiss();
                                 return;
                             }
                         }
-                        simulateClaimResult();
+                        Toast.makeText(context, "Failed to claim Lucky Bag: HTTP " + response.code(), Toast.LENGTH_LONG).show();
+                        dismiss();
                     }
 
                     @Override
                     public void onFailure(Call<JsonObject> call, Throwable t) {
-                        simulateClaimResult();
+                        Toast.makeText(context, "Network connection failed. Cannot claim Lucky Bag.", Toast.LENGTH_LONG).show();
+                        binding.btnOpen.setEnabled(true);
                     }
                 });
     }
@@ -160,18 +169,6 @@ public class DialogLuckyBagOpen {
     private void showClaimResult(int coins) {
         dismiss();
         new DialogLuckyBagResult(context, luckyBagId, creatorName, coins);
-    }
-
-    private void simulateClaimResult() {
-        // Simulated claim logic for testing UI flow locally
-        int fakeCoinsWon = (int) (Math.random() * 500) + 10;
-        
-        // Optimistically add coins to local balance
-        com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
-        user.setDiamond(user.getDiamond() + fakeCoinsWon);
-        sessionManager.saveUser(user);
-
-        showClaimResult(fakeCoinsWon);
     }
 
     public void dismiss() {
