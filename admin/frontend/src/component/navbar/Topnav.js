@@ -39,6 +39,7 @@ const PAGE_TITLE_MAP = {
   '/admin/banner':              'Banner',
   '/admin/luckyGiftCoin':       'Lucky Gift Coin',
   '/admin/luckyGiftCoinSlab':   'Lucky Gift Coin Slab',
+  '/admin/luckybag':            'Lucky Bag',
   '/admin/adminProfile':        'Admin Profile',
   '/admin/mainPlan':            'Plans',
   '/admin/coinplan':            'Coin Plan',

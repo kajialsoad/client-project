@@ -284,6 +284,18 @@ const Navbar = () => {
             </li>
           )}
 
+          {canView(staffPerms, 'admin/luckybag') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Lucky Bag">
+              <Link to="/admin/luckybag" className="nav-link" style={{ display: 'flex' }}>
+                <span className="sidenav__icon" style={{ display: 'flex', alignItems: 'center' }}>
+                  <i className="far fa-envelope-open" style={{ fontSize: '23px' }}></i>
+                </span>
+                <span>Lucky Bag</span>
+              </Link>
+            </li>
+          )}
+
+
           {canView(staffPerms, 'admin/reaction') && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Reaction">
               <Link to="/admin/reaction" className="nav-link" style={{ display: 'flex' }}>

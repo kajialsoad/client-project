@@ -111,6 +111,10 @@ route.use("/giftCategory", GiftCategoryRoute);
 const LuckyGiftCoinRoute = require("./server/luckyGiftCoin/luckyGiftCoin.route");
 route.use("/luckyGiftCoin", LuckyGiftCoinRoute);
 
+//lucky bag route
+const LuckyBagRoute = require("./server/luckyBag/luckyBag.route");
+route.use("/luckyBag", LuckyBagRoute);
+
 //lucky gift coin slab route
 const LuckyGiftCoinSlabRoute = require("./server/luckyGiftCoinSlab/luckyGiftCoinSlab.route");
 route.use("/luckyGiftCoinSlab", LuckyGiftCoinSlabRoute);

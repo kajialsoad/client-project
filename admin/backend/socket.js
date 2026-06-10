@@ -2,6 +2,9 @@ const Wallet = require("./server/wallet/wallet.model");
 const User = require("./server/user/user.model");
 const Follower = require("./server/follower/follower.model");
 const LiveUser = require("./server/liveUser/liveUser.model");
+const LuckyBagSetting = require("./server/luckyBagSetting/luckyBagSetting.model");
+const LuckyBag = require("./server/luckyBag/luckyBag.model");
+const LuckyBagClaim = require("./server/luckyBag/luckyBagClaim.model");
 const Chat = require("./server/chat/chat.model");
 const ChatTopic = require("./server/chatTopic/chatTopic.model");
 const LiveStreamingHistory = require("./server/liveStreamingHistory/liveStreamingHistory.model");
@@ -52,7 +55,7 @@ const parseSocketArrayValue = (value) => {
     if (Array.isArray(parsed)) {
       return parsed.map((item) => String(item || "").trim()).filter(Boolean);
     }
-  } catch (error) {}
+  } catch (error) { }
 
   return trimmed
     .replace(/^\[/, "")
@@ -215,6 +218,77 @@ const pkGiftTopUserFunc = async (data) => {
   console.log("pkGiftTopUser: ", pkGiftTopUser);
 };
 
+const processLuckyBagDistribution = async (luckyBagId) => {
+  try {
+    const bag = await LuckyBag.findById(luckyBagId);
+    if (!bag || bag.status !== "Active") return;
+
+    const claims = await LuckyBagClaim.find({ luckyBagId, success: true });
+
+    // Process claimants' wallets & balances
+    for (const claim of claims) {
+      const user = await User.findById(claim.userId);
+      if (user) {
+        user.diamond += claim.coins;
+        await user.save();
+
+        // Transaction Type 24: Lucky Bag Claim (isIncome: true)
+        const wallet = new Wallet({
+          userId: user._id,
+          diamond: claim.coins,
+          type: 24,
+          isIncome: true,
+          otherUserId: bag.creatorId,
+          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+        });
+        await wallet.save();
+      }
+    }
+
+    // Refund the remaining splits to the creator
+    const unclaimedCount = bag.recipientsCount - bag.claimedCount;
+    let refundAmount = 0;
+    if (unclaimedCount > 0) {
+      refundAmount = Math.floor(bag.totalValue * (unclaimedCount / bag.recipientsCount));
+    }
+
+    if (refundAmount > 0) {
+      const creator = await User.findById(bag.creatorId);
+      if (creator) {
+        creator.diamond += refundAmount;
+        await creator.save();
+
+        // Transaction Type 25: Lucky Bag Refund (isIncome: true)
+        const wallet = new Wallet({
+          userId: creator._id,
+          diamond: refundAmount,
+          type: 25,
+          isIncome: true,
+          otherUserId: null,
+          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+        });
+        await wallet.save();
+        bag.refundAmount = refundAmount;
+        bag.refundTxId = wallet._id.toString();
+      }
+    }
+
+    bag.status = unclaimedCount === bag.recipientsCount ? "Refunded" : "Distributed";
+    await bag.save();
+
+    // Trigger Socket.io result broadcast
+    io.in(bag.liveStreamingId).emit("luckyBagResult", {
+      luckyBagId: bag._id.toString(),
+      status: bag.status,
+      refundAmount: bag.refundAmount,
+      winners: claims.map(c => ({ uid: c.uid, name: c.name, coins: c.coins }))
+    });
+    console.log(`Lucky Bag ${luckyBagId} distributed successfully.`);
+  } catch (error) {
+    console.error("Error in processLuckyBagDistribution:", error);
+  }
+};
+
 //socket io
 io.on("connect", async (socket) => {
   console.log("Connection done");
@@ -234,7 +308,7 @@ io.on("connect", async (socket) => {
 
     socket.join(data.liveStreamingId);
     io.in(data.liveStreamingId).emit("liveRoomConnect", data);
-    
+
     // ✅ SYNC ADMIN PERMISSIONS TO THE NEWLY CONNECTED/RECONNECTED SOCKET
     try {
       if (data && data.liveStreamingId) {
@@ -270,8 +344,8 @@ io.on("connect", async (socket) => {
         liveStreamingId: data.liveStreamingId,
         liveUserId: data.liveUserId,
       },
-      { 
-        isHostExists: true, 
+      {
+        isHostExists: true,
         isActive: true  // ✅ Host ঢুকলে room automatically active হবে
       },
       { new: true }
@@ -281,7 +355,7 @@ io.on("connect", async (socket) => {
       const activeViewsCount = liveUserObj.view ? liveUserObj.view.filter(v => v.isAdd === true).length : 0;
       io.emit("room_state_update", { liveUser: liveUserObj, action: "active" });
       io.emit("update_participant_count", { liveStreamingId: liveUserObj.liveStreamingId, count: activeViewsCount + 1 });
-      
+
       setTimeout(() => {
         socket.emit("view", liveUserObj?.view, data);
         io.in(data.liveStreamingId).emit(
@@ -333,7 +407,7 @@ io.on("connect", async (socket) => {
   socket.on("liveRejoin", async (data) => {
     console.log("liveRejoin connected:   ", data);
     socket.join(data.liveStreamingId);
-    
+
     // ✅ SYNC ADMIN PERMISSIONS TO THE RECONNECTED SOCKET
     try {
       if (data && data.liveStreamingId) {
@@ -427,11 +501,11 @@ io.on("connect", async (socket) => {
   // ============================================
   socket.on("adminPermissionUpdate", async (data) => {
     console.log("🔐 adminPermissionUpdate received:", data);
-    
+
     try {
       const { liveStreamingId, userId, isAdmin, permissions } = data;
       let liveUser = null;
-      
+
       // Validate required fields
       if (!liveStreamingId || !userId) {
         console.error("❌ Invalid adminPermissionUpdate data - missing required fields");
@@ -440,10 +514,10 @@ io.on("connect", async (socket) => {
         });
         return;
       }
-      
+
       // Determine action type for logging
       const action = isAdmin ? "updated" : "removed";
-      
+
       // Prepare broadcast data - match Android client expectations
       const broadcastData = {
         liveStreamingId,
@@ -464,10 +538,10 @@ io.on("connect", async (socket) => {
       } catch (joinError) {
         console.error("❌ Error joining target socket to live room:", joinError);
       }
-      
+
       // ✅ CRITICAL: Broadcast to ALL users in the room (cross-network)
       io.in(liveStreamingId).emit("adminPermissionUpdate", broadcastData);
-      
+
       // ✅ SAVE TO DB SO NEW JOINERS AND RECONNECTING USERS GET IT
       try {
         liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
@@ -476,12 +550,12 @@ io.on("connect", async (socket) => {
           if (!liveUser.adminPermissions) {
             liveUser.adminPermissions = [];
           }
-          
+
           // Remove existing entry for this user if any
           liveUser.adminPermissions = liveUser.adminPermissions.filter(
             ap => ap.userId && ap.userId.toString() !== userId.toString()
           );
-          
+
           // Add new permissions if they are still an admin
           if (isAdmin && permissions && permissions.length > 0) {
             liveUser.adminPermissions.push({
@@ -489,7 +563,7 @@ io.on("connect", async (socket) => {
               permissions: permissions
             });
           }
-          
+
           await liveUser.save();
           liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
           console.log(`✅ Saved admin permissions to DB for user ${userId}`);
@@ -511,19 +585,252 @@ io.on("connect", async (socket) => {
         );
         console.log(`✅ Emitted seat refresh with adminPermissions for room ${liveStreamingId}`);
       }
-      
+
       // Log success
       console.log(`✅ Admin permission ${action} for user ${userId}`);
       console.log(`   Room: ${liveStreamingId}`);
       console.log(`   Permissions: ${permissions ? permissions.join(", ") : "None"}`);
       console.log(`   Broadcast to room: ${liveStreamingId}`);
-      
+
     } catch (error) {
       console.error("❌ Error in adminPermissionUpdate:", error);
       socket.emit("adminPermissionError", {
         message: "Failed to update admin permissions",
         error: error.message
       });
+    }
+  });
+
+  socket.on("createLuckyBag", async (data) => {
+    console.log("createLuckyBag data received:", data);
+    try {
+      const payload = typeof data === "string" ? JSON.parse(data) : data;
+      const { liveStreamingId, userId, totalValue, recipientsCount, message, distributionType, duration } = payload;
+
+      if (!liveStreamingId || !userId || !totalValue || !recipientsCount) {
+        return socket.emit("luckyBagError", { message: "Invalid lucky bag creation details." });
+      }
+
+      const setting = await LuckyBagSetting.findOne() || new LuckyBagSetting();
+      if (!setting.isEnabled) {
+        return socket.emit("luckyBagError", { message: "Lucky Bag feature is currently disabled by Admin." });
+      }
+
+      // Check bounds
+      if (totalValue < setting.minCoins || totalValue > setting.maxCoins) {
+        return socket.emit("luckyBagError", { message: `Coins must be between ${setting.minCoins} and ${setting.maxCoins}.` });
+      }
+      if (recipientsCount < setting.minRecipients || recipientsCount > setting.maxRecipients) {
+        return socket.emit("luckyBagError", { message: `Recipients must be between ${setting.minRecipients} and ${setting.maxRecipients}.` });
+      }
+
+      const creator = await User.findById(userId);
+      if (!creator) {
+        return socket.emit("luckyBagError", { message: "User not found." });
+      }
+      if (creator.diamond < totalValue) {
+        return socket.emit("luckyBagError", { message: "Insufficient diamond balance." });
+      }
+
+      const liveUser = await LiveUser.findOne({ liveStreamingId });
+      if (!liveUser) {
+        return socket.emit("luckyBagError", { message: "Room/Channel not found." });
+      }
+
+      // Calculate splits
+      const taxRate = setting.adminTax || 0;
+      const adminTaxAmount = Math.floor(totalValue * (taxRate / 100));
+      const netValue = totalValue - adminTaxAmount;
+      const splits = [];
+
+      if (distributionType === "Random") {
+        let remainingValue = netValue;
+        let remainingRecipients = recipientsCount;
+        for (let i = 0; i < recipientsCount - 1; i++) {
+          const max = remainingValue - remainingRecipients + 1;
+          const avg = Math.floor(remainingValue / remainingRecipients) * 2;
+          const coins = Math.floor(Math.random() * (avg || 1)) + 1;
+          const finalCoins = Math.min(coins, max);
+          splits.push(finalCoins);
+          remainingValue -= finalCoins;
+          remainingRecipients--;
+        }
+        splits.push(remainingValue);
+      } else {
+        const base = Math.floor(netValue / recipientsCount);
+        for (let i = 0; i < recipientsCount; i++) splits.push(base);
+        const sum = splits.reduce((a, b) => a + b, 0);
+        if (sum < netValue) splits[0] += (netValue - sum);
+      }
+
+      // Deduct balance
+      creator.diamond -= totalValue;
+      creator.spentCoin += totalValue;
+      await creator.save();
+
+      // Create LuckyBag document
+      const bag = new LuckyBag({
+        creatorId: creator._id,
+        creatorName: creator.name || "",
+        creatorUid: creator.uniqueId || creator.uid || "",
+        roomId: liveUser._id,
+        liveStreamingId,
+        roomName: liveUser.roomName || "",
+        roomWelcome: liveUser.roomWelcome || "",
+        totalValue,
+        recipientsCount,
+        message: message || "",
+        distributionType: distributionType || "Equal",
+        duration: duration || 30,
+        adminTaxAmount,
+        netValue,
+        splits,
+        status: "Active"
+      });
+      await bag.save();
+
+      // Save Wallet transaction
+      const wallet = new Wallet({
+        userId: creator._id,
+        diamond: totalValue,
+        type: 23, // Lucky Bag Create
+        isIncome: false,
+        otherUserId: null,
+        date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+      });
+      await wallet.save();
+
+      // Emit room notification
+      io.in(liveStreamingId).emit("luckyBagCreated", {
+        _id: bag._id.toString(),
+        creatorId: creator._id.toString(),
+        creatorName: creator.name,
+        creatorAvatar: creator.image,
+        luckyBagId: bag._id.toString(),
+        creatorImage: creator.image,
+        totalValue,
+        recipientsCount,
+        message: bag.message,
+        duration: bag.duration,
+      });
+
+      // Global broadcast banner if value exceeds minimum
+      if (totalValue >= setting.minCoinsForBroadcast) {
+        const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
+        let msg = setting.textTemplate || "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >";
+        msg = msg.replace("{senderName}", creator.name || "").replace("{totalCoins}", String(totalValue));
+
+        io.to(globalRooms).emit("globalBroadcastBanner", {
+          luckyBagId: bag._id.toString(),
+          liveStreamingId,
+          creatorName: creator.name,
+          totalValue,
+          message: msg,
+          bannerUrl: setting.bannerUrl,
+          audioUrl: setting.audioUrl,
+          bannerDuration: setting.bannerDuration
+        });
+      }
+
+      // Start distribution countdown
+      setTimeout(async () => {
+        try {
+          await processLuckyBagDistribution(bag._id);
+        } catch (e) {
+          console.error("Error distributing lucky bag:", e);
+        }
+      }, bag.duration * 1000);
+
+    } catch (error) {
+      console.error("createLuckyBag error:", error);
+      socket.emit("luckyBagError", { message: "Internal server error occurred." });
+    }
+  });
+
+  socket.on("createLuckyBagSimulate", async (data) => {
+    try {
+      const payload = typeof data === "string" ? JSON.parse(data) : data;
+      console.log("createLuckyBagSimulate payload received:", payload);
+      io.in(payload.liveStreamingId).emit("luckyBagCreated", {
+        _id: payload._id || ("simulated_" + Date.now()),
+        creatorId: payload.creatorId || "simulated_creator",
+        creatorName: payload.creatorName || "Simulated Sender",
+        creatorAvatar: payload.creatorAvatar || "",
+        luckyBagId: payload._id || ("simulated_" + Date.now()),
+        creatorImage: payload.creatorAvatar || "",
+        totalValue: payload.totalValue || 10000,
+        recipientsCount: payload.recipientsCount || 10,
+        message: payload.message || "Simulated Lucky Bag!",
+        duration: payload.duration || 30,
+      });
+    } catch (e) {
+      console.error("createLuckyBagSimulate failed:", e);
+    }
+  });
+
+  socket.on("claimLuckyBag", async (data) => {
+    console.log("claimLuckyBag data received:", data);
+    try {
+      const payload = typeof data === "string" ? JSON.parse(data) : data;
+      const { luckyBagId, userId } = payload;
+
+      if (!luckyBagId || !userId) {
+        return socket.emit("luckyBagClaimError", { message: "Invalid claim details." });
+      }
+
+      const bag = await LuckyBag.findById(luckyBagId);
+      if (!bag) {
+        return socket.emit("luckyBagClaimError", { message: "Lucky Bag not found." });
+      }
+
+      if (bag.status !== "Active") {
+        return socket.emit("luckyBagClaimError", { message: "Lucky Bag is no longer active." });
+      }
+
+      const claimant = await User.findById(userId);
+      if (!claimant) {
+        return socket.emit("luckyBagClaimError", { message: "User not found." });
+      }
+
+      // Check duplicate claim
+      const existing = await LuckyBagClaim.findOne({ luckyBagId, userId });
+      if (existing) {
+        return socket.emit("luckyBagClaimError", { message: "You have already claimed this Lucky Bag!" });
+      }
+
+      if (bag.claimedCount >= bag.recipientsCount) {
+        return socket.emit("luckyBagClaimError", { message: "All rewards have been claimed!" });
+      }
+
+      // Successful claim registration
+      const coinsWon = bag.splits[bag.claimedCount];
+      bag.claimedCount += 1;
+      await bag.save();
+
+      const claim = new LuckyBagClaim({
+        luckyBagId: bag._id,
+        userId: claimant._id,
+        name: claimant.name || "",
+        uid: claimant.uniqueId || claimant.uid || "",
+        coins: coinsWon,
+        success: true,
+      });
+      await claim.save();
+
+      socket.emit("luckyBagClaimSuccess", {
+        luckyBagId: bag._id.toString(),
+        coins: coinsWon,
+      });
+
+      io.in(bag.liveStreamingId).emit("luckyBagClaimed", {
+        luckyBagId: bag._id.toString(),
+        claimedCount: bag.claimedCount,
+        recipientsCount: bag.recipientsCount,
+      });
+
+    } catch (error) {
+      console.error("claimLuckyBag error:", error);
+      socket.emit("claimLuckyBagError", { message: "Internal server error occurred." });
     }
   });
 
@@ -1170,7 +1477,7 @@ io.on("connect", async (socket) => {
       io.in(data.liveStreamingId).emit("view", _liveUser.view, data);
       io.in(data.liveStreamingId).emit("hostDetailsForAudience", liveUser[0]);
       io.in(data.liveStreamingId).emit("seat", liveUser[0], null);
-      
+
       const activeViewsCount = _liveUser.view ? _liveUser.view.filter(v => v.isAdd === true).length : 0;
       io.emit("update_participant_count", { liveStreamingId: data.liveStreamingId, count: activeViewsCount });
 
@@ -2161,7 +2468,7 @@ io.on("connect", async (socket) => {
     // ✅ FIX: Room থাকবে, শুধু isActive update হবে participant count অনুযায়ী
     if (updatedLiveUser) {
       const activeViewsCount = updatedLiveUser.view ? updatedLiveUser.view.filter(v => v.isAdd === true).length : 0;
-      
+
       // ✅ CORRECT LOGIC: participant_count > 0 → active, else → inactive
       if (activeViewsCount === 0) {
         updatedLiveUser.isActive = false;

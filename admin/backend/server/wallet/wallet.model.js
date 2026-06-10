@@ -8,10 +8,10 @@ const walletSchema = new mongoose.Schema(
 
     type: {
       type: Number,
-      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22],
+      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
     },
     //0:gift, 1:convert, 2:purchase [diamond purchase], 3:call, 4:ad[from watching ad], 5:login bonus, 6:referral bonus, 7:cashOut, 8:admin [admin add or less the rCoin or diamond through admin panel],
-    //9:svga, 10:teenPatti, 11:avatarFrame, 12:Coinseller, 13:call coin receive, 15:Roulette_game, 16:ferryWheelGame, 17:agencyCommission, 18:chat gift, 19:video call gift, 20:externalGame, 21:relationship invite, 22:lucky gift
+    //9:svga, 10:teenPatti, 11:avatarFrame, 12:Coinseller, 13:call coin receive, 15:Roulette_game, 16:ferryWheelGame, 17:agencyCommission, 18:chat gift, 19:video call gift, 20:externalGame, 21:relationship invite, 22:lucky gift, 23:lucky bag create, 24:lucky bag claim, 25:lucky bag refund
 
     diamond: { type: Number, default: null },
     rCoin: { type: Number, default: null },

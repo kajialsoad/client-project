@@ -87,6 +87,7 @@ import PlanHistory from './PlanHistory.js';
 import AccessRoles from './AccessRoles.js';
 import Staff from './Staff.js';
 import AuditHistory from './AuditHistory.js';
+import LuckyBag from './LuckyBag.js';
 
 
 // ── Helper: safely decode JWT without a library ──────────────────────────────
@@ -327,6 +328,7 @@ const Admin = () => {
 
               <Route path="/reportedUser" element={<StaffPermissionRoute element={<ReportedUserTable />} modulePath="admin/reportedUser" />} />
               <Route path="/advertisement" element={<StaffPermissionRoute element={<Advertisement />} modulePath="admin/advertisement" />} />
+              <Route path="/luckybag" element={<StaffPermissionRoute element={<LuckyBag />} modulePath="admin/luckybag" />} />
               <Route path="/accessRoles" element={<AdminOnlyRoute element={<AccessRoles />} />} />
               <Route path="/staff" element={<AdminOnlyRoute element={<Staff />} />} />
               <Route path="/auditHistory" element={<AdminOnlyRoute element={<AuditHistory />} />} />
