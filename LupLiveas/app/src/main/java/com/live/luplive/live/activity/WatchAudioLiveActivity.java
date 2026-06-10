@@ -572,7 +572,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     String bannerUrl = raw.optString("bannerUrl", "");
 
                     // Don't show banner for your own room
-                    if (liveUser != null && targetLiveStreamingId.equals(liveUser.getLiveStreamingId())) return;
+                    if (host != null && targetLiveStreamingId.equals(host.getLiveStreamingId())) return;
 
                     JSONObject normalized = new JSONObject();
                     normalized.put("message", message);
