@@ -74,27 +74,54 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <!-- Open Button (Gold Coin Circle) -->
-            <RelativeLayout
-                android:id="@+id/btnOpen"
+            <!-- Gold Coin/Countdown Container -->
+            <FrameLayout
                 android:layout_width="100dp"
                 android:layout_height="100dp"
-                android:layout_marginBottom="25dp"
-                android:background="@drawable/bg_50dp"
-                android:backgroundTint="#FFFFD400"
-                android:clickable="true"
-                android:focusable="true"
-                android:elevation="6dp">
+                android:layout_marginBottom="25dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerInParent="true"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:text="Open"
-                    android:textColor="#FF8800"
-                    android:textSize="22sp" />
-            </RelativeLayout>
+                <!-- Open Button (Gold Coin Circle) -->
+                <RelativeLayout
+                    android:id="@+id/btnOpen"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_50dp"
+                    android:backgroundTint="#FFFFD400"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:elevation="6dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="Open"
+                        android:textColor="#FF8800"
+                        android:textSize="22sp" />
+                </RelativeLayout>
+
+                <!-- Countdown Placeholder (Styled Circle) -->
+                <RelativeLayout
+                    android:id="@+id/lytCountdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_50dp"
+                    android:backgroundTint="#20FFFFFF"
+                    android:elevation="4dp">
+
+                    <TextView
+                        android:id="@+id/tvCountdownText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="30s"
+                        android:textColor="@color/white"
+                        android:textSize="24sp" />
+                </RelativeLayout>
+            </FrameLayout>
 
             <View
                 android:layout_width="match_parent"

@@ -265,15 +265,22 @@
             </RelativeLayout>
         </RelativeLayout>
 
-        <androidx.appcompat.widget.LinearLayoutCompat
+        <FrameLayout
             android:id="@+id/lytLuckyGift"
             android:layout_width="match_parent"
             android:layout_height="110dp"
             android:layout_marginHorizontal="@dimen/_3sdp"
             android:layout_marginTop="@dimen/_70sdp"
-            android:background="@drawable/broadcast_notification1"
             android:gravity="center"
             android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivLuckyGiftBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY"
+                android:src="@drawable/broadcast_notification1" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
@@ -300,7 +307,7 @@
                     android:textColor="#FFFFFF"
                     android:textSize="@dimen/_9sdp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
-        </androidx.appcompat.widget.LinearLayoutCompat>
+        </FrameLayout>
 
         <com.facebook.shimmer.ShimmerFrameLayout
             android:id="@+id/shimmer"

@@ -87,21 +87,38 @@ public class DialogLuckyBagOpen {
         binding.btnClose.setOnClickListener(v -> {
             dismiss();
         });
+
+        // Toggle visibility based on remaining duration
+        if (remainingSeconds > 0) {
+            binding.btnOpen.setVisibility(View.GONE);
+            binding.lytCountdown.setVisibility(View.VISIBLE);
+            binding.tvCountdownText.setText(remainingSeconds + "s");
+        } else {
+            binding.btnOpen.setVisibility(View.VISIBLE);
+            binding.lytCountdown.setVisibility(View.GONE);
+            binding.tvExpiryTimer.setText("Lucky Bag is ready to open!");
+        }
     }
 
     private void startTimer(DialogLuckyBagOpenBinding binding) {
+        if (remainingSeconds <= 0) {
+            return;
+        }
+
         countDownTimer = new CountDownTimer(remainingSeconds * 1000L, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 remainingSeconds = (int) (millisUntilFinished / 1000);
                 binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + remainingSeconds + "s");
+                binding.tvCountdownText.setText(remainingSeconds + "s");
             }
 
             @Override
             public void onFinish() {
-                binding.tvExpiryTimer.setText("Lucky Bag Expired!");
-                Toast.makeText(context, "This Lucky Bag has expired!", Toast.LENGTH_SHORT).show();
-                dismiss();
+                remainingSeconds = 0;
+                binding.tvExpiryTimer.setText("Lucky Bag is ready to open!");
+                binding.btnOpen.setVisibility(View.VISIBLE);
+                binding.lytCountdown.setVisibility(View.GONE);
             }
         }.start();
     }

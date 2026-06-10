@@ -165,11 +165,13 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                     JSONObject raw = new JSONObject(args[0].toString());
                     String message = raw.optString("message", "");
                     String targetLiveStreamingId = raw.optString("liveStreamingId", "");
+                    String bannerUrl = raw.optString("bannerUrl", "");
 
                     JSONObject normalized = new JSONObject();
                     normalized.put("message", message);
                     JSONObject data = new JSONObject();
                     data.put("image", "");
+                    data.put("bannerImage", bannerUrl);
                     normalized.put("data", data);
                     enqueueLuckyGift(normalized);
 
@@ -285,12 +287,24 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
             String message = jsonObject.getString("message");
             JSONObject data = jsonObject.getJSONObject("data");
             String imageUrl = data.getString("image");
+            String bannerUrl = data.optString("bannerImage", "");
 
             Glide.with(MainActivity.this)
-                    .load(imageUrl)
-                    .placeholder(R.drawable.profile_placeholder)
-                    .circleCrop()
-                    .into(binding.ivLuckyGiftProfile);
+                    .load(!TextUtils.isEmpty(bannerUrl) ? bannerUrl : R.drawable.broadcast_notification1)
+                    .placeholder(R.drawable.broadcast_notification1)
+                    .error(R.drawable.broadcast_notification1)
+                    .into(binding.ivLuckyGiftBanner);
+
+            if (!TextUtils.isEmpty(imageUrl)) {
+                Glide.with(MainActivity.this)
+                        .load(imageUrl)
+                        .placeholder(R.drawable.profile_placeholder)
+                        .circleCrop()
+                        .into(binding.ivLuckyGiftProfile);
+                binding.ivLuckyGiftProfile.setVisibility(View.VISIBLE);
+            } else {
+                binding.ivLuckyGiftProfile.setVisibility(View.GONE);
+            }
 
             binding.tvMessage.setText(message);
             startLuckyGiftAnimation();
