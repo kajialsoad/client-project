@@ -17,6 +17,8 @@ const initialForm = {
 const LuckyBagSettings = () => {
   const { canEdit } = usePermission("admin/luckybag");
   const [form, setForm] = useState(initialForm);
+  const [coinSlabsStr, setCoinSlabsStr] = useState("10000, 300000, 600000, 1500000, 3000000");
+  const [recipientSlabsStr, setRecipientSlabsStr] = useState("10, 20, 30, 50, 70");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
@@ -37,6 +39,10 @@ const LuckyBagSettings = () => {
           durations: res.data.durations ?? [30, 60, 120],
           adminTax: res.data.adminTax ?? 0,
         });
+        const cSlabs = res.data.coinSlabs ?? [10000, 300000, 600000, 1500000, 3000000];
+        const rSlabs = res.data.recipientSlabs ?? [10, 20, 30, 50, 70];
+        setCoinSlabsStr(cSlabs.join(", "));
+        setRecipientSlabsStr(rSlabs.join(", "));
       }
     } catch (error) {
       console.warn("Failed to fetch settings, using fallback initial values", error);
@@ -99,6 +105,16 @@ const LuckyBagSettings = () => {
       nextErrors.durations = "Select at least one duration option.";
     }
 
+    const coinSlabs = coinSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
+    const recipientSlabs = recipientSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
+
+    if (coinSlabs.length === 0) {
+      nextErrors.coinSlabs = "Enter at least one valid coin slab option.";
+    }
+    if (recipientSlabs.length === 0) {
+      nextErrors.recipientSlabs = "Enter at least one valid user slab option.";
+    }
+
     if (form.adminTax === "" || Number.isNaN(adminTax) || adminTax < 0 || adminTax > 10) {
       nextErrors.adminTax = "Admin tax must be between 0% and 10%.";
     }
@@ -111,6 +127,9 @@ const LuckyBagSettings = () => {
     e.preventDefault();
     if (!validate()) return;
 
+    const coinSlabs = coinSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0).sort((a, b) => a - b);
+    const recipientSlabs = recipientSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0).sort((a, b) => a - b);
+
     setLoading(true);
     const payload = {
       isEnabled: form.isEnabled,
@@ -119,6 +138,8 @@ const LuckyBagSettings = () => {
       minRecipients: Number(form.minRecipients),
       maxRecipients: Number(form.maxRecipients),
       durations: form.durations,
+      coinSlabs,
+      recipientSlabs,
       adminTax: Number(form.adminTax),
     };
 
@@ -301,6 +322,48 @@ const LuckyBagSettings = () => {
                       ))}
                     </div>
                     {errors.durations && <span className="text-red d-block mt-1">{errors.durations}</span>}
+                  </div>
+                </div>
+
+                <div className="row mt-3">
+                  {/* Coin Slabs Options */}
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white">Coin Option Slabs (Comma-separated)</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={coinSlabsStr}
+                      onChange={(e) => {
+                        setCoinSlabsStr(e.target.value);
+                        setErrors((prev) => ({ ...prev, coinSlabs: "" }));
+                      }}
+                      disabled={!canEdit}
+                      placeholder="e.g. 10000, 300000, 600000"
+                    />
+                    <small className="text-muted d-block mt-1">
+                      Available coin presets shown during Lucky Bag creation
+                    </small>
+                    {errors.coinSlabs && <span className="text-red">{errors.coinSlabs}</span>}
+                  </div>
+
+                  {/* Recipient/User Slabs Options */}
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white">User Option Slabs (Comma-separated)</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={recipientSlabsStr}
+                      onChange={(e) => {
+                        setRecipientSlabsStr(e.target.value);
+                        setErrors((prev) => ({ ...prev, recipientSlabs: "" }));
+                      }}
+                      disabled={!canEdit}
+                      placeholder="e.g. 10, 20, 30, 50"
+                    />
+                    <small className="text-muted d-block mt-1">
+                      Available recipient count presets shown during Lucky Bag creation
+                    </small>
+                    {errors.recipientSlabs && <span className="text-red">{errors.recipientSlabs}</span>}
                   </div>
                 </div>
 

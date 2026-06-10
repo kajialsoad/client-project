@@ -8,6 +8,8 @@ const luckyBagSettingSchema = new mongoose.Schema(
     minRecipients: { type: Number, default: 5 },
     maxRecipients: { type: Number, default: 100 },
     durations: { type: [Number], default: [30, 60, 120] },
+    coinSlabs: { type: [Number], default: [10000, 300000, 600000, 1500000, 3000000] },
+    recipientSlabs: { type: [Number], default: [10, 20, 30, 50, 70] },
     adminTax: { type: Number, default: 0 }, // Admin Tax percentage (0% to 10%)
     
     // Broadcast Banner settings

@@ -33,8 +33,8 @@ public class BottomSheetLuckyBagCreate {
     private TextView[] coinViews;
     private TextView[] userViews;
 
-    private final int[] coinSlabs = {10000, 300000, 600000, 1500000, 3000000};
-    private final int[] userSlabs = {10, 20, 30, 50, 70};
+    private int[] coinSlabs = {10000, 300000, 600000, 1500000, 3000000};
+    private int[] userSlabs = {10, 20, 30, 50, 70};
 
     public BottomSheetLuckyBagCreate(Context context, String liveStreamingId, String liveUserMongoId) {
         this.context = context;
@@ -58,6 +58,7 @@ public class BottomSheetLuckyBagCreate {
         };
 
         setupUI(binding);
+        fetchSettings();
         bottomSheetDialog.show();
     }
 
@@ -178,5 +179,50 @@ public class BottomSheetLuckyBagCreate {
                         Toast.makeText(context, "Network connection failed. Cannot create Lucky Bag.", Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    private void fetchSettings() {
+        RetrofitBuilder.create()
+                .getLuckyBagSettings()
+                .enqueue(new retrofit2.Callback<JsonObject>() {
+                    @Override
+                    public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            JsonObject res = response.body();
+                            if (res.has("status") && res.get("status").getAsBoolean() && res.has("data")) {
+                                JsonObject data = res.getAsJsonObject("data");
+                                if (data.has("coinSlabs")) {
+                                    com.google.gson.JsonArray coinsArr = data.getAsJsonArray("coinSlabs");
+                                    for (int i = 0; i < Math.min(coinsArr.size(), coinSlabs.length); i++) {
+                                        coinSlabs[i] = coinsArr.get(i).getAsInt();
+                                    }
+                                }
+                                if (data.has("recipientSlabs")) {
+                                    com.google.gson.JsonArray recArr = data.getAsJsonArray("recipientSlabs");
+                                    for (int i = 0; i < Math.min(recArr.size(), userSlabs.length); i++) {
+                                        userSlabs[i] = recArr.get(i).getAsInt();
+                                    }
+                                }
+                                updateSlabTexts();
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<JsonObject> call, Throwable t) {
+                        // ignore and use default slabs
+                    }
+                });
+    }
+
+    private void updateSlabTexts() {
+        for (int i = 0; i < coinViews.length; i++) {
+            coinViews[i].setText(String.valueOf(coinSlabs[i]));
+        }
+        for (int i = 0; i < userViews.length; i++) {
+            userViews[i].setText(String.valueOf(userSlabs[i]));
+        }
+        selectCoinSlab(0);
+        selectUserSlab(0);
     }
 }

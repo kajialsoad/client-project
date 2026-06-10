@@ -32,7 +32,7 @@ exports.settingsGet = async (req, res) => {
 // ── UPDATE SETTINGS ─────────────────────────────────────────────
 exports.settingsUpdate = async (req, res) => {
   try {
-    const { isEnabled, minCoins, maxCoins, minRecipients, maxRecipients, durations, adminTax } = req.body;
+    const { isEnabled, minCoins, maxCoins, minRecipients, maxRecipients, durations, adminTax, coinSlabs, recipientSlabs } = req.body;
     const setting = await getSettingsDoc();
 
     setting.isEnabled = isEnabled !== undefined ? isEnabled : setting.isEnabled;
@@ -41,6 +41,8 @@ exports.settingsUpdate = async (req, res) => {
     setting.minRecipients = minRecipients !== undefined ? Number(minRecipients) : setting.minRecipients;
     setting.maxRecipients = maxRecipients !== undefined ? Number(maxRecipients) : setting.maxRecipients;
     setting.durations = Array.isArray(durations) ? durations.map(Number) : setting.durations;
+    setting.coinSlabs = Array.isArray(coinSlabs) ? coinSlabs.map(Number).sort((a, b) => a - b) : setting.coinSlabs;
+    setting.recipientSlabs = Array.isArray(recipientSlabs) ? recipientSlabs.map(Number).sort((a, b) => a - b) : setting.recipientSlabs;
     setting.adminTax = adminTax !== undefined ? Number(adminTax) : setting.adminTax;
 
     await setting.save();
