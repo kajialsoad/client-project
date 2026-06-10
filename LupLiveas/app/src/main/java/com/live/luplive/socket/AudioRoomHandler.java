@@ -62,4 +62,10 @@ public interface AudioRoomHandler {
     void onLuckyGift(Object[] args);
 
     default void onBroadcastNotification(Object[] args) {}
+
+    // ─── Lucky Bag Callbacks ───
+    default void onLuckyBagCreated(Object[] args) {}
+    default void onLuckyBagClaimed(Object[] args) {}
+    default void onLuckyBagResult(Object[] args) {}
+    default void onGlobalBroadcastBanner(Object[] args) {}
 }

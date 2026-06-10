@@ -459,4 +459,17 @@ public interface RetrofitService {
 
     @GET("/history/userGifts")
     Call<UserGiftResponse> getUserGifts(@Query("userId") String userId);
+
+    // ─── Lucky Bag Endpoints ───
+    @GET("/luckyBag/settings/get")
+    Call<JsonObject> getLuckyBagSettings();
+
+    @POST("/luckyBag/create")
+    Call<JsonObject> createLuckyBag(@Body JsonObject jsonObject);
+
+    @POST("/luckyBag/claim")
+    Call<JsonObject> claimLuckyBag(@Body JsonObject jsonObject);
+
+    @GET("/luckyBag/details")
+    Call<JsonObject> getLuckyBagDetails(@Query("luckyBagId") String luckyBagId);
 }

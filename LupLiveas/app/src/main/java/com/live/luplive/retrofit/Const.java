@@ -210,6 +210,12 @@ public class Const {
     public static final String EVENT_LUCKY_GIFT = "luckyGift";
     public static final String HIGH_VALUE_GIFT_RECEIVE = "highValueGiftReceive";
 
+    // ─── Lucky Bag Socket Events ───
+    public static final String EVENT_LUCKY_BAG_CREATED = "luckyBagCreated";
+    public static final String EVENT_LUCKY_BAG_CLAIMED = "luckyBagClaimed";
+    public static final String EVENT_LUCKY_BAG_RESULT = "luckyBagResult";
+    public static final String EVENT_GLOBAL_BROADCAST_BANNER = "globalBroadcastBanner";
+
     public static final String LIVE = "live";
     public static final String CALL_GIFT = "callgift";
     public static final String CHAT_GIFT = "chatgift";

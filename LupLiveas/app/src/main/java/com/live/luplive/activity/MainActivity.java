@@ -157,6 +157,40 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         }
 
         @Override
+        public void onGlobalBroadcastBanner(Object[] args) {
+            if (args == null || args.length == 0 || args[0] == null) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    JSONObject raw = new JSONObject(args[0].toString());
+                    String message = raw.optString("message", "");
+                    String targetLiveStreamingId = raw.optString("liveStreamingId", "");
+
+                    JSONObject normalized = new JSONObject();
+                    normalized.put("message", message);
+                    JSONObject data = new JSONObject();
+                    data.put("image", "");
+                    normalized.put("data", data);
+                    enqueueLuckyGift(normalized);
+
+                    // Make banner clickable to navigate to the Lucky Bag room
+                    binding.lytLuckyGift.setOnClickListener(v -> {
+                        if (!targetLiveStreamingId.isEmpty()) {
+                            PkAudioLiveUserRoot.UsersItem targetRoom = new PkAudioLiveUserRoot.UsersItem();
+                            targetRoom.setLiveStreamingId(targetLiveStreamingId);
+                            targetRoom.setAudio(true);
+                            Intent intent = new Intent(MainActivity.this, WatchAudioLiveActivity.class);
+                            intent.putExtra(Const.DATA, new Gson().toJson(targetRoom));
+                            startActivity(intent);
+                        }
+                    });
+                } catch (Exception e) {
+                    Log.e(TAG, "onGlobalBroadcastBanner parse failed", e);
+                }
+            });
+        }
+
+        @Override
         public void onLuckyGift(Object[] args) {}
     };
 

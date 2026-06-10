@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center">
+
+        <!-- Red Envelope Box -->
+        <LinearLayout
+            android:id="@+id/envelopeBox"
+            android:layout_width="290dp"
+            android:layout_height="380dp"
+            android:layout_centerHorizontal="true"
+            android:background="@drawable/bg_15dp"
+            android:backgroundTint="#FFE64D3D"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="20dp">
+
+            <!-- Profile Frame and Image -->
+            <RelativeLayout
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:layout_marginTop="20dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/ivCreatorAvatar"
+                    android:layout_width="70dp"
+                    android:layout_height="70dp"
+                    android:layout_centerInParent="true"
+                    android:src="@drawable/profile_placeholder"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/circleImageView" />
+
+                <ImageView
+                    android:id="@+id/ivCreatorFrame"
+                    android:layout_width="85dp"
+                    android:layout_height="85dp"
+                    android:layout_centerInParent="true"
+                    android:visibility="gone" />
+            </RelativeLayout>
+
+            <!-- Sender Name -->
+            <TextView
+                android:id="@+id/tvCreatorName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="Sender Name"
+                android:textColor="#FFFFD400"
+                android:textSize="18sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <!-- Subtitle -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:text="Sent you a Lucky Bag"
+                android:textColor="@color/white"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Open Button (Gold Coin Circle) -->
+            <RelativeLayout
+                android:id="@+id/btnOpen"
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:layout_marginBottom="25dp"
+                android:background="@drawable/bg_50dp"
+                android:backgroundTint="#FFFFD400"
+                android:clickable="true"
+                android:focusable="true"
+                android:elevation="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="Open"
+                    android:textColor="#FF8800"
+                    android:textSize="22sp" />
+            </RelativeLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Countdown Timer text -->
+            <TextView
+                android:id="@+id/tvExpiryTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:text="The Lucky Bags will expire in 30s"
+                android:textColor="#80FFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Close Cross Icon -->
+        <ImageView
+            android:id="@+id/btnClose"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_below="@id/envelopeBox"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="20dp"
+            android:padding="6dp"
+            android:src="@drawable/a_close"
+            android:background="@drawable/bg_50dp"
+            android:backgroundTint="#80000000"
+            app:tint="@color/white"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </RelativeLayout>
+</layout>

@@ -605,6 +605,47 @@ public class MySocketManager {
             }
         });
 
+        // ─── Lucky Bag Socket Listeners ───
+        socket.on(Const.EVENT_LUCKY_BAG_CREATED, args1 -> {
+            Log.d(TAG, "createGlobal: EVENT_LUCKY_BAG_CREATED");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onLuckyBagCreated(args1);
+            }
+        });
+
+        socket.on(Const.EVENT_LUCKY_BAG_CLAIMED, args1 -> {
+            Log.d(TAG, "createGlobal: EVENT_LUCKY_BAG_CLAIMED");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onLuckyBagClaimed(args1);
+            }
+        });
+
+        socket.on(Const.EVENT_LUCKY_BAG_RESULT, args1 -> {
+            Log.d(TAG, "createGlobal: EVENT_LUCKY_BAG_RESULT");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onLuckyBagResult(args1);
+            }
+        });
+
+        // Offline Simulator Listener
+        socket.on("createLuckyBagSimulate", args1 -> {
+            Log.d(TAG, "createGlobal: createLuckyBagSimulate");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onLuckyBagCreated(args1);
+            }
+        });
+
+        // ─── Global Broadcast Banner (Lucky Bag cross-room notification) ───
+        socket.on(Const.EVENT_GLOBAL_BROADCAST_BANNER, args1 -> {
+            Log.d(TAG, "createGlobal: EVENT_GLOBAL_BROADCAST_BANNER");
+            for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
+                audioRoomHandler.onGlobalBroadcastBanner(args1);
+            }
+            for (LiveHandler liveHandler : liveHandlerList) {
+                liveHandler.onGlobalBroadcastBanner(args1);
+            }
+        });
+
     }
 
     public Socket getSocket() {

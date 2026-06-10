@@ -185,4 +185,9 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:fontFamily">@font/airbnb_cereal_medium</item>
     </style>
+
+    <style name="circleImageView">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
 </resources>

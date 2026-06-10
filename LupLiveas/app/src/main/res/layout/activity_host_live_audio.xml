@@ -437,21 +437,40 @@
                 <!-- Bottom bar pinned to bottom -->
                 <RelativeLayout
                     android:id="@+id/lytBottomBar"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/_3sdp"
                     android:layout_marginBottom="@dimen/_5sdp"
-                    android:gravity="center"
+                    android:gravity="center_vertical"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent">
 
+                    <!-- Left-side Microphone Mute toggle -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnMute"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="5dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="1dp"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_unmute" />
+
                     <!-- Input field and send button -->
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_toStartOf="@+id/lytButtons"
+                        android:layout_toEndOf="@+id/btnMute"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginEnd="5dp"
                         android:background="@drawable/bg_etblack_a"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <androidx.appcompat.widget.AppCompatImageView
@@ -461,12 +480,6 @@
                             android:layout_marginHorizontal="@dimen/_5sdp"
                             android:padding="@dimen/_1sdp"
                             android:src="@drawable/icon_et_comment" />
-
-                        <View
-                            android:layout_width=".3dp"
-                            android:layout_height="@dimen/_12sdp"
-                            android:layout_gravity="center_vertical"
-                            android:background="@color/white" />
 
                         <EditText
                             android:id="@+id/etComment"
@@ -478,7 +491,7 @@
                             android:background="@android:color/transparent"
                             android:fontFamily="@font/airbnb_cereal_regular"
                             android:gravity="center_vertical"
-                            android:hint="@string/add_a_comment"
+                            android:hint="Say Hi..."
                             android:singleLine="true"
                             android:textColor="@color/textColor"
                             android:textColorHint="@color/hintColor"
@@ -501,9 +514,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
-                        android:layout_gravity="end"
+                        android:layout_centerVertical="true"
                         android:layout_marginEnd="5dp"
-                        android:gravity="end"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -532,17 +545,6 @@
                             android:src="@drawable/ic_emoji_hist" />
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/btnMute"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="5dp"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:padding="1dp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/ic_unmute" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/btnGift"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
@@ -553,12 +555,22 @@
                             android:src="@drawable/a_gift" />
 
                         <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnMore"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="5dp"
+                            android:padding="1dp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/application" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/imgGame"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginStart="5dp"
                             android:layout_marginEnd="5dp"
                             android:padding="1dp"
+                            android:visibility="gone"
                             android:scaleType="centerCrop"
                             android:src="@drawable/a_game_ic" />
 
@@ -813,6 +825,39 @@
                     android:textSize="@dimen/_9sdp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
         </FrameLayout>
+
+        <!-- Lucky Bag Floating Countdown Container -->
+        <LinearLayout
+            android:id="@+id/lytLuckyBagFloating"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_marginTop="145dp"
+            android:layout_marginStart="10dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:elevation="5dp">
+
+            <ImageView
+                android:id="@+id/ivLuckyBagFloatingIcon"
+                android:layout_width="45dp"
+                android:layout_height="45dp"
+                android:src="@drawable/moneybag" />
+
+            <TextView
+                android:id="@+id/tvLuckyBagFloatingTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_timer_lucky_bag"
+                android:textColor="@color/white"
+                android:textSize="9sp"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="30s" />
+        </LinearLayout>
 
     </RelativeLayout>
 </layout>

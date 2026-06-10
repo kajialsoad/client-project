@@ -365,6 +365,14 @@ public class PkAudioLiveUserRoot {
             return liveStreamingId;
         }
 
+        public void setLiveStreamingId(String liveStreamingId) {
+            this.liveStreamingId = liveStreamingId;
+        }
+
+        public void setAudio(boolean audio) {
+            this.audio = audio;
+        }
+
         public boolean isIsVIP() {
             return isVIP;
         }

@@ -26,6 +26,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -81,6 +82,8 @@ import com.live.luplive.agora.stats.RemoteStatsData;
 import com.live.luplive.agora.stats.StatsData;
 import com.live.luplive.agora.token.RtcTokenBuilderSample;
 import com.live.luplive.bottomsheets.BottomSheetOptions;
+import com.live.luplive.bottomsheets.BottomSheetMore;
+import com.live.luplive.profile.activity.StoreActivity;
 import com.live.luplive.live.adapter.MusicAdapter;
 import com.live.luplive.live.adapter.AddedMusicAdapter;
 import com.live.luplive.live.model.MusicModel;
@@ -235,6 +238,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private ObjectAnimator comboProgressAnimator;
     
     com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
+
+    // Lucky Bag variables
+    private String activeLuckyBagId;
+    private String activeLuckyBagCreatorId;
+    private String activeLuckyBagCreatorName;
+    private String activeLuckyBagCreatorAvatar;
+    private int activeLuckyBagDuration = 30;
+    private CountDownTimer luckyBagCountdownTimer;
 
     // Music player variables
     private List<MusicModel> addedMusicList = new ArrayList<>();
@@ -511,6 +522,101 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     );
                     MySocketManager.getInstance().getSocket().emit(Const.EVENT_COMMENT_AUDIO, new Gson().toJson(liveStramComment));
                 } catch (Exception ignored) {}
+            });
+        }
+
+        @Override
+        public void onLuckyBagCreated(Object[] args) {
+            runOnUiThread(() -> {
+                if (args == null || args.length == 0 || args[0] == null) return;
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    org.json.JSONObject json = new org.json.JSONObject(args[0].toString());
+                    
+                    activeLuckyBagId = json.optString("_id");
+                    activeLuckyBagCreatorId = json.optString("creatorId");
+                    activeLuckyBagCreatorName = json.optString("creatorName");
+                    activeLuckyBagCreatorAvatar = json.optString("creatorAvatar", "");
+                    activeLuckyBagDuration = json.optInt("duration", 30);
+                    
+                    // Show floating countdown icon
+                    binding.lytLuckyBagFloating.setVisibility(View.VISIBLE);
+                    binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
+
+                    // Click opens open dialog
+                    binding.lytLuckyBagFloating.setOnClickListener(v -> {
+                        new com.live.luplive.live.bottomsheet.DialogLuckyBagOpen(
+                                HostLiveAudioActivity.this,
+                                activeLuckyBagId,
+                                activeLuckyBagCreatorId,
+                                activeLuckyBagCreatorName,
+                                activeLuckyBagCreatorAvatar,
+                                activeLuckyBagDuration,
+                                liveUser.getLiveStreamingId()
+                        );
+                    });
+
+                    // Start local countdown
+                    if (luckyBagCountdownTimer != null) {
+                        luckyBagCountdownTimer.cancel();
+                    }
+                    
+                    luckyBagCountdownTimer = new android.os.CountDownTimer(activeLuckyBagDuration * 1000L, 1000) {
+                        @Override
+                        public void onTick(long millisUntilFinished) {
+                            activeLuckyBagDuration = (int) (millisUntilFinished / 1000);
+                            binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
+                        }
+
+                        @Override
+                        public void onFinish() {
+                            binding.lytLuckyBagFloating.setVisibility(View.GONE);
+                        }
+                    }.start();
+
+                } catch (Exception e) {
+                    Log.e(TAG, "onLuckyBagCreated failed", e);
+                }
+            });
+        }
+
+        @Override
+        public void onLuckyBagResult(Object[] args) {
+            runOnUiThread(() -> {
+                if (luckyBagCountdownTimer != null) {
+                    luckyBagCountdownTimer.cancel();
+                }
+                binding.lytLuckyBagFloating.setVisibility(View.GONE);
+                Toast.makeText(HostLiveAudioActivity.this, "Lucky Bag distribution completed!", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @Override
+        public void onGlobalBroadcastBanner(Object[] args) {
+            runOnUiThread(() -> {
+                if (args == null || args.length == 0 || args[0] == null) return;
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    JSONObject raw = new JSONObject(args[0].toString());
+                    String message = raw.optString("message", "");
+                    String targetLiveStreamingId = raw.optString("liveStreamingId", "");
+                    String bannerUrl = raw.optString("bannerUrl", "");
+
+                    // Don't show banner for your own room
+                    if (liveUser != null && targetLiveStreamingId.equals(liveUser.getLiveStreamingId())) return;
+
+                    JSONObject normalized = new JSONObject();
+                    normalized.put("message", message);
+                    JSONObject data = new JSONObject();
+                    data.put("image", "");
+                    data.put("bannerImage", bannerUrl);
+                    normalized.put("data", data);
+                    enqueueLuckyGift(normalized);
+
+                    // Host can't leave their room, so banner is just informational
+                } catch (Exception e) {
+                    Log.e(TAG, "onGlobalBroadcastBanner parse failed", e);
+                }
             });
         }
 
@@ -1789,8 +1895,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
         
-        // Host can see music button - keep it visible
-        binding.btnMusic.setVisibility(VISIBLE);
+        // Host can see music button - keep it visible in more sheet, not main screen
+        binding.btnMusic.setVisibility(GONE);
         
         MySocketManager.getInstance().addAudioRoomHandler(audioRoomHandler);
         MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);
@@ -2484,6 +2590,56 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 Log.e(TAG, "btnMusic click error: " + e.getMessage());
                 Toast.makeText(this, "Unable to open mixer: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
+        });
+
+        binding.btnMore.setOnClickListener(v -> {
+            boolean showSeatMode = true; // Host always can change seat mode
+            boolean showMusic = true; // Host always can play music
+            new BottomSheetMore(this, showMusic, showSeatMode, new BottomSheetMore.OnClickListener() {
+                @Override
+                public void onGameClick() {
+                    binding.imgGame.performClick();
+                }
+
+                @Override
+                public void onMusicClick() {
+                    binding.btnMusic.performClick();
+                }
+
+                @Override
+                public void onStoreClick() {
+                    startActivity(new Intent(HostLiveAudioActivity.this, StoreActivity.class));
+                }
+
+                @Override
+                public void onLuckyBagClick() {
+                    new com.live.luplive.live.bottomsheet.BottomSheetLuckyBagCreate(
+                            HostLiveAudioActivity.this,
+                            liveUser.getLiveStreamingId(),
+                            liveUser.getId()
+                    );
+                }
+
+                @Override
+                public void onSeatModeClick() {
+                    new BottomSheetAudioRoomWheatMode(HostLiveAudioActivity.this, liveUser.getSeat().size(), seatCount -> {
+                        JSONObject jsonObject = new JSONObject();
+                        try {
+                            jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                            jsonObject.put("seatCount", seatCount);
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_UPDATE_SEAT_COUNT, jsonObject);
+                        Toast.makeText(HostLiveAudioActivity.this, getString(R.string.seat_update), Toast.LENGTH_SHORT).show();
+                    });
+                }
+
+                @Override
+                public void onThemeClick() {
+                    startActivity(new Intent(HostLiveAudioActivity.this, StoreActivity.class));
+                }
+            });
         });
         
         viewModel.clickedComment.observe(this, user -> {
@@ -3816,7 +3972,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         
         // Show/hide music button
         if (binding.btnMusic != null) {
-            binding.btnMusic.setVisibility(canControlMusic ? View.VISIBLE : View.GONE);
+            binding.btnMusic.setVisibility(View.GONE);
         }
         
         Log.d(TAG, "Music control visibility: " + (canControlMusic ? "VISIBLE" : "GONE"));

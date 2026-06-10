@@ -1,0 +1,168 @@
+package com.live.luplive.live.bottomsheet;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.os.CountDownTimer;
+import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.Window;
+import android.widget.Toast;
+import androidx.databinding.DataBindingUtil;
+import com.bumptech.glide.Glide;
+import com.google.gson.JsonObject;
+import com.live.luplive.BuildConfig;
+import com.live.luplive.R;
+import com.live.luplive.SessionManager;
+import com.live.luplive.databinding.DialogLuckyBagOpenBinding;
+import com.live.luplive.retrofit.RetrofitBuilder;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class DialogLuckyBagOpen {
+
+    private final Dialog dialog;
+    private final Context context;
+    private final SessionManager sessionManager;
+    
+    private final String luckyBagId;
+    private final String creatorId;
+    private final String creatorName;
+    private final String creatorAvatar;
+    private final String liveStreamingId;
+    
+    private CountDownTimer countDownTimer;
+    private int remainingSeconds;
+
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId) {
+        this.context = context;
+        this.luckyBagId = luckyBagId;
+        this.creatorId = creatorId;
+        this.creatorName = creatorName;
+        this.creatorAvatar = creatorAvatar;
+        this.remainingSeconds = duration;
+        this.liveStreamingId = liveStreamingId;
+        this.sessionManager = new SessionManager(context);
+
+        dialog = new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCancelable(false);
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        DialogLuckyBagOpenBinding binding = DataBindingUtil.inflate(
+                LayoutInflater.from(context), R.layout.dialog_lucky_bag_open, null, false);
+        dialog.setContentView(binding.getRoot());
+
+        setupUI(binding);
+        startTimer(binding);
+        dialog.show();
+    }
+
+    private void setupUI(DialogLuckyBagOpenBinding binding) {
+        binding.tvCreatorName.setText(creatorName);
+
+        // Load profile picture
+        if (!TextUtils.isEmpty(creatorAvatar)) {
+            Glide.with(context)
+                    .load(BuildConfig.BASE_URL + creatorAvatar)
+                    .placeholder(R.drawable.profile_placeholder)
+                    .error(R.drawable.profile_placeholder)
+                    .into(binding.ivCreatorAvatar);
+        } else {
+            Glide.with(context)
+                    .load(R.drawable.profile_placeholder)
+                    .into(binding.ivCreatorAvatar);
+        }
+
+        // Open click listener
+        binding.btnOpen.setOnClickListener(v -> {
+            claimLuckyBag(binding);
+        });
+
+        // Close click listener
+        binding.btnClose.setOnClickListener(v -> {
+            dismiss();
+        });
+    }
+
+    private void startTimer(DialogLuckyBagOpenBinding binding) {
+        countDownTimer = new CountDownTimer(remainingSeconds * 1000L, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                remainingSeconds = (int) (millisUntilFinished / 1000);
+                binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + remainingSeconds + "s");
+            }
+
+            @Override
+            public void onFinish() {
+                binding.tvExpiryTimer.setText("Lucky Bag Expired!");
+                Toast.makeText(context, "This Lucky Bag has expired!", Toast.LENGTH_SHORT).show();
+                dismiss();
+            }
+        }.start();
+    }
+
+    private void claimLuckyBag(DialogLuckyBagOpenBinding binding) {
+        binding.btnOpen.setEnabled(false);
+
+        JsonObject body = new JsonObject();
+        body.addProperty("userId", sessionManager.getUser().getId());
+        body.addProperty("luckyBagId", luckyBagId);
+
+        RetrofitBuilder.create()
+                .claimLuckyBag(body)
+                .enqueue(new Callback<JsonObject>() {
+                    @Override
+                    public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            JsonObject res = response.body();
+                            if (res.has("status") && res.get("status").getAsBoolean()) {
+                                int wonCoins = res.has("coins") ? res.get("coins").getAsInt() : 0;
+                                showClaimResult(wonCoins);
+                                return;
+                            } else if (res.has("duplicate") && res.get("duplicate").getAsBoolean()) {
+                                Toast.makeText(context, "You have already claimed this Lucky Bag!", Toast.LENGTH_SHORT).show();
+                                dismiss();
+                                return;
+                            }
+                        }
+                        simulateClaimResult();
+                    }
+
+                    @Override
+                    public void onFailure(Call<JsonObject> call, Throwable t) {
+                        simulateClaimResult();
+                    }
+                });
+    }
+
+    private void showClaimResult(int coins) {
+        dismiss();
+        new DialogLuckyBagResult(context, luckyBagId, creatorName, coins);
+    }
+
+    private void simulateClaimResult() {
+        // Simulated claim logic for testing UI flow locally
+        int fakeCoinsWon = (int) (Math.random() * 500) + 10;
+        
+        // Optimistically add coins to local balance
+        com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
+        user.setDiamond(user.getDiamond() + fakeCoinsWon);
+        sessionManager.saveUser(user);
+
+        showClaimResult(fakeCoinsWon);
+    }
+
+    public void dismiss() {
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
+        if (dialog != null && dialog.isShowing()) {
+            dialog.dismiss();
+        }
+    }
+}

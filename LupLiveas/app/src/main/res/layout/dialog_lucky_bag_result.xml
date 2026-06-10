@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center">
+
+        <!-- Result Box -->
+        <LinearLayout
+            android:id="@+id/resultBox"
+            android:layout_width="280dp"
+            android:layout_height="320dp"
+            android:layout_centerHorizontal="true"
+            android:background="@drawable/bg_15dp"
+            android:backgroundTint="#FFFFFBEA"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="20dp">
+
+            <!-- "You got" Text -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="15dp"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="You got"
+                android:textColor="#FF4E3115"
+                android:textSize="22sp" />
+
+            <!-- Coin stack icon/image -->
+            <ImageView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:layout_marginTop="20dp"
+                android:src="@drawable/moneybag" /> <!-- Fallback or generic coins image -->
+
+            <!-- Coin Reward amount -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="15dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center_vertical"
+                    android:src="@drawable/diamond" />
+
+                <TextView
+                    android:id="@+id/tvRewardAmount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="0"
+                    android:textColor="#FFFF5A3F"
+                    android:textSize="22sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- "Check the details >" Link -->
+            <TextView
+                android:id="@+id/btnCheckDetails"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="15dp"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="Check the details >"
+                android:textColor="#FFFF5A3F"
+                android:textSize="14sp"
+                android:clickable="true"
+                android:focusable="true" />
+
+        </LinearLayout>
+
+        <!-- Close Cross Icon -->
+        <ImageView
+            android:id="@+id/btnClose"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_below="@id/resultBox"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="20dp"
+            android:padding="6dp"
+            android:src="@drawable/a_close"
+            android:background="@drawable/bg_50dp"
+            android:backgroundTint="#80000000"
+            app:tint="@color/white"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </RelativeLayout>
+</layout>
