@@ -175,8 +175,9 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                     normalized.put("creatorAvatar", raw.optString("creatorAvatar", ""));
                     normalized.put("totalValue", raw.optInt("totalValue", 0));
                     normalized.put("duration", raw.optInt("duration", 60));
-                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 5));
+                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
                     normalized.put("liveStreamingId", targetLiveStreamingId);
+                    normalized.put("audioUrl", raw.optString("audioUrl", ""));
 
                     JSONObject data = new JSONObject();
                     data.put("image", raw.optString("creatorAvatar", ""));
@@ -299,6 +300,9 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 binding.lytNormalLuckyGiftDetails.setVisibility(View.GONE);
                 binding.lytLuckyBagBannerDetails.setVisibility(View.VISIBLE);
 
+                com.live.luplive.utils.LuckyBagUiHelper.playAlertSound(
+                        MainActivity.this, jsonObject.optString("audioUrl", ""));
+
                 String creatorAvatar = jsonObject.optString("creatorAvatar", "");
                 String fullAvatarUrl = creatorAvatar;
                 if (!TextUtils.isEmpty(creatorAvatar) && !creatorAvatar.startsWith("http")) {
@@ -331,14 +335,18 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 binding.lytLuckyGift.setOnClickListener(navigateClickListener);
                 binding.btnLuckyBagBannerGo.setOnClickListener(navigateClickListener);
 
-                int totalDuration = jsonObject.optInt("duration", 60);
-                binding.tvLuckyBagBannerCountdown.setText(String.valueOf(totalDuration));
+                int bannerDuration = com.live.luplive.utils.LuckyBagUiHelper.resolveBannerDuration(jsonObject);
+                binding.tvLuckyBagBannerCountdown.setText(String.valueOf(bannerDuration));
 
                 if (bannerCountdownTimer != null) {
                     bannerCountdownTimer.cancel();
                 }
 
-                bannerCountdownTimer = new android.os.CountDownTimer(totalDuration * 1000L, 1000) {
+                binding.lytLuckyGift.setVisibility(View.VISIBLE);
+                Animation slideIn = AnimationUtils.loadAnimation(MainActivity.this, R.anim.anim_slide_right_to_left);
+                binding.lytLuckyGift.startAnimation(slideIn);
+
+                bannerCountdownTimer = new android.os.CountDownTimer(bannerDuration * 1000L, 1000) {
                     @Override
                     public void onTick(long millisUntilFinished) {
                         binding.tvLuckyBagBannerCountdown.setText(String.valueOf(millisUntilFinished / 1000));
@@ -350,9 +358,6 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                         dismissBanner();
                     }
                 }.start();
-
-                int bannerDuration = jsonObject.optInt("bannerDuration", 5);
-                startLuckyGiftAnimation(bannerDuration);
 
             } else {
                 binding.lytNormalLuckyGiftDetails.setVisibility(View.VISIBLE);

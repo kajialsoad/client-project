@@ -281,7 +281,7 @@ const processLuckyBagDistribution = async (luckyBagId) => {
       luckyBagId: bag._id.toString(),
       status: bag.status,
       refundAmount: bag.refundAmount,
-      winners: claims.map(c => ({ uid: c.uid, name: c.name, coins: c.coins }))
+      winners: claims.map(c => ({ userId: c.userId.toString(), uid: c.uid, name: c.name, coins: c.coins }))
     });
     console.log(`Lucky Bag ${luckyBagId} distributed successfully.`);
   } catch (error) {

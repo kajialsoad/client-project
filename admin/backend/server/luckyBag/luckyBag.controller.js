@@ -163,6 +163,7 @@ exports.details = async (req, res) => {
     const winners = claims
       .filter((c) => c.success && c.coins > 0)
       .map((c) => ({
+        userId: c.userId.toString(),
         uid: c.uid,
         name: c.name,
         coins: c.coins,
@@ -181,6 +182,7 @@ exports.details = async (req, res) => {
       message: "Success!!",
       data: {
         _id: bag._id,
+        creatorId: bag.creatorId,
         creatorName: bag.creatorName,
         creatorUid: bag.creatorUid,
         roomName: bag.roomName,
@@ -294,7 +296,7 @@ exports.expire = async (req, res) => {
         luckyBagId: bag._id,
         status: bag.status,
         refundAmount: bag.refundAmount,
-        winners: claims.map(c => ({ uid: c.uid, name: c.name, coins: c.coins }))
+        winners: claims.map(c => ({ userId: c.userId.toString(), uid: c.uid, name: c.name, coins: c.coins }))
       });
     }
 
@@ -370,7 +372,7 @@ const processLuckyBagDistribution = async (luckyBagId) => {
         luckyBagId: bag._id.toString(),
         status: bag.status,
         refundAmount: bag.refundAmount,
-        winners: claims.map(c => ({ uid: c.uid, name: c.name, coins: c.coins }))
+        winners: claims.map(c => ({ userId: c.userId.toString(), uid: c.uid, name: c.name, coins: c.coins }))
       });
     }
     console.log(`Lucky Bag ${luckyBagId} distributed successfully.`);
@@ -595,6 +597,80 @@ exports.claim = async (req, res) => {
 
   } catch (error) {
     console.error("claimLuckyBag error:", error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
+// ── GET USER LUCKY BAG HISTORY (SENT / RECEIVED) ───────────────
+exports.userHistory = async (req, res) => {
+  try {
+    const { userId, type = "sent", page = 1, limit = 20 } = req.query;
+    if (!userId) {
+      return res.status(200).json({ status: false, message: "User ID is required." });
+    }
+
+    const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 50);
+    const skip = (pageNum - 1) * limitNum;
+
+    if (type === "received") {
+      const total = await LuckyBagClaim.countDocuments({ userId, success: true });
+      const claims = await LuckyBagClaim.find({ userId, success: true })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .lean();
+
+      const bagIds = claims.map((c) => c.luckyBagId).filter(Boolean);
+      const bags = bagIds.length
+        ? await LuckyBag.find({ _id: { $in: bagIds } }).lean()
+        : [];
+      const bagMap = {};
+      bags.forEach((b) => {
+        bagMap[b._id.toString()] = b;
+      });
+
+      const data = claims.map((c) => {
+        const bag = bagMap[c.luckyBagId?.toString()] || {};
+        return {
+          luckyBagId: c.luckyBagId?.toString() || "",
+          type: "received",
+          coins: c.coins || 0,
+          creatorName: bag.creatorName || "",
+          roomName: bag.roomName || "",
+          totalValue: bag.totalValue || 0,
+          status: bag.status || "",
+          createdAt: c.createdAt,
+        };
+      });
+
+      return res.status(200).json({ status: true, message: "Success!!", total, data });
+    }
+
+    const total = await LuckyBag.countDocuments({ creatorId: userId });
+    const bags = await LuckyBag.find({ creatorId: userId })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+      .lean();
+
+    const data = bags.map((b) => ({
+      luckyBagId: b._id.toString(),
+      type: "sent",
+      coins: b.totalValue,
+      creatorName: b.creatorName || "",
+      roomName: b.roomName || "",
+      totalValue: b.totalValue,
+      recipientsCount: b.recipientsCount,
+      claimedCount: b.claimedCount,
+      status: b.status,
+      message: b.message || "",
+      createdAt: b.createdAt,
+    }));
+
+    return res.status(200).json({ status: true, message: "Success!!", total, data });
+  } catch (error) {
+    console.error("userHistory error:", error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
   }
 };

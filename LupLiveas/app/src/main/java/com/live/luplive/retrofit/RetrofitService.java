@@ -472,4 +472,12 @@ public interface RetrofitService {
 
     @GET("/luckyBag/details")
     Call<JsonObject> getLuckyBagDetails(@Query("luckyBagId") String luckyBagId);
+
+    @GET("/luckyBag/userHistory")
+    Call<JsonObject> getLuckyBagUserHistory(
+            @Query("userId") String userId,
+            @Query("type") String type,
+            @Query("page") int page,
+            @Query("limit") int limit
+    );
 }

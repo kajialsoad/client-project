@@ -26,6 +26,7 @@ route.post(
 
 // History & Monitoring logs
 route.get("/history", checkAccessWithKey(), luckyBagController.history);
+route.get("/userHistory", checkAccessWithKey(), luckyBagController.userHistory);
 route.get("/details", checkAccessWithKey(), luckyBagController.details);
 route.post("/expire", checkAccessWithKey(), luckyBagController.expire);
 

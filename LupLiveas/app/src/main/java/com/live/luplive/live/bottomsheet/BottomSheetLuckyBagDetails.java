@@ -91,13 +91,18 @@ public class BottomSheetLuckyBagDetails {
                     " have been received, a total of " + details.getBag().getTotalValue() + " coins.";
             binding.tvClaimSummary.setText(summaryText);
 
-            // Set avatar
-            String avatarUrl = details.getBag().getCreatorId(); // placeholder or URL
-            Glide.with(context)
-                    .load(BuildConfig.BASE_URL + "user/profile?userId=" + avatarUrl)
-                    .placeholder(R.drawable.profile_placeholder)
-                    .error(R.drawable.profile_placeholder)
-                    .into(binding.ivCreatorAvatar);
+            String creatorId = details.getBag().getCreatorId();
+            if (!TextUtils.isEmpty(creatorId)) {
+                Glide.with(context)
+                        .load(BuildConfig.BASE_URL + "user/profile?userId=" + creatorId)
+                        .placeholder(R.drawable.profile_placeholder)
+                        .error(R.drawable.profile_placeholder)
+                        .into(binding.ivCreatorAvatar);
+            } else {
+                Glide.with(context)
+                        .load(R.drawable.profile_placeholder)
+                        .into(binding.ivCreatorAvatar);
+            }
         }
 
         if (details.getClaims() != null) {

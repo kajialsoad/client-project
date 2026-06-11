@@ -26,10 +26,12 @@ public class BottomSheetLuckyBagCreate {
     private final SessionManager sessionManager;
     private final String liveStreamingId;
     private final String liveUserMongoId;
+    private BottomSheetLuckyBagCreateBinding createBinding;
 
     private int selectedCoins = 10000;
     private int selectedUsers = 10;
     private int selectedUserIndex = 0;
+    private String distributionType = "Equal";
 
     private TextView[] coinViews;
     private TextView[] userViews;
@@ -47,19 +49,19 @@ public class BottomSheetLuckyBagCreate {
         bottomSheetDialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         bottomSheetDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
-        BottomSheetLuckyBagCreateBinding binding = DataBindingUtil.inflate(
+        createBinding = DataBindingUtil.inflate(
                 LayoutInflater.from(context), R.layout.bottom_sheet_lucky_bag_create, null, false);
-        bottomSheetDialog.setContentView(binding.getRoot());
+        bottomSheetDialog.setContentView(createBinding.getRoot());
 
         coinViews = new TextView[]{
-                binding.coinSlab1, binding.coinSlab2, binding.coinSlab3, binding.coinSlab4, binding.coinSlab5
+                createBinding.coinSlab1, createBinding.coinSlab2, createBinding.coinSlab3, createBinding.coinSlab4, createBinding.coinSlab5
         };
 
         userViews = new TextView[]{
-                binding.userSlab1, binding.userSlab2, binding.userSlab3, binding.userSlab4, binding.userSlab5
+                createBinding.userSlab1, createBinding.userSlab2, createBinding.userSlab3, createBinding.userSlab4, createBinding.userSlab5
         };
 
-        setupUI(binding);
+        setupUI(createBinding);
         fetchSettings();
         bottomSheetDialog.show();
     }
@@ -84,6 +86,10 @@ public class BottomSheetLuckyBagCreate {
         selectCoinSlab(0);
         selectUserSlab(0);
 
+        binding.rgDistribution.setOnCheckedChangeListener((group, checkedId) -> {
+            distributionType = checkedId == binding.rbRandom.getId() ? "Random" : "Equal";
+        });
+
         // Recharge click
         binding.btnRecharge.setOnClickListener(v -> {
             context.startActivity(new Intent(context, MyWalletActivity.class));
@@ -98,7 +104,12 @@ public class BottomSheetLuckyBagCreate {
                 return;
             }
 
-            sendCreateRequest();
+            new androidx.appcompat.app.AlertDialog.Builder(context, R.style.customStyle)
+                    .setTitle("Send Lucky Bag")
+                    .setMessage("Are you sure you want to send this Lucky Bag? " + selectedCoins + " coins will be deducted from your balance.")
+                    .setPositiveButton("Send", (dialog, which) -> sendCreateRequest(binding))
+                    .setNegativeButton("Cancel", null)
+                    .show();
         });
 
         // Info click
@@ -107,7 +118,8 @@ public class BottomSheetLuckyBagCreate {
         });
         
         binding.btnRecord.setOnClickListener(v -> {
-            Toast.makeText(context, "Lucky Bag records will be shown here.", Toast.LENGTH_SHORT).show();
+            bottomSheetDialog.dismiss();
+            new BottomSheetLuckyBagHistory(context);
         });
     }
 
@@ -142,19 +154,24 @@ public class BottomSheetLuckyBagCreate {
         }
     }
 
-    private void sendCreateRequest() {
+    private void sendCreateRequest(BottomSheetLuckyBagCreateBinding binding) {
         JsonObject body = new JsonObject();
         body.addProperty("userId", sessionManager.getUser().getId());
         body.addProperty("liveStreamingId", liveStreamingId);
         body.addProperty("totalValue", selectedCoins);
         body.addProperty("recipientsCount", selectedUsers);
 
-        int duration = 30; // default countdown fallback
+        int duration = 30;
         if (selectedUserIndex >= 0 && selectedUserIndex < durationSlabs.length) {
             duration = durationSlabs[selectedUserIndex];
         }
         body.addProperty("duration", duration);
-        body.addProperty("distributionType", "Equal"); // Equal coins default distribution
+        body.addProperty("distributionType", distributionType);
+        String message = binding.etBlessingMessage.getText() != null
+                ? binding.etBlessingMessage.getText().toString().trim() : "";
+        if (!android.text.TextUtils.isEmpty(message)) {
+            body.addProperty("message", message);
+        }
 
         RetrofitBuilder.create()
                 .createLuckyBag(body)
@@ -164,14 +181,16 @@ public class BottomSheetLuckyBagCreate {
                         if (response.isSuccessful() && response.body() != null) {
                             JsonObject res = response.body();
                             if (res.has("status") && res.get("status").getAsBoolean()) {
-                                Toast.makeText(context, "Lucky Bag sent successfully!", Toast.LENGTH_SHORT).show();
-                                
-                                // Deduct coins locally
                                 com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
                                 user.setDiamond(Math.max(0, user.getDiamond() - selectedCoins));
                                 sessionManager.saveUser(user);
-
                                 bottomSheetDialog.dismiss();
+
+                                new androidx.appcompat.app.AlertDialog.Builder(context, R.style.customStyle)
+                                        .setTitle("Lucky Bag Sent!")
+                                        .setMessage(selectedCoins + " coins have been deducted and your Lucky Bag was sent successfully.")
+                                        .setPositiveButton("OK", null)
+                                        .show();
                                 return;
                             } else {
                                 String msg = res.has("message") ? res.get("message").getAsString() : "Failed to create Lucky Bag";

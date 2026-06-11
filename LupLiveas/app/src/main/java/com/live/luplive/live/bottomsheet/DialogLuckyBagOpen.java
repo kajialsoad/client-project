@@ -92,13 +92,14 @@ public class DialogLuckyBagOpen {
             dismiss();
         });
 
-        // Toggle visibility based on remaining duration
+        // Always show the open button so users can claim during the countdown
+        binding.btnOpen.setVisibility(View.VISIBLE);
+
         if (remainingSeconds > 0) {
-            binding.btnOpen.setVisibility(View.GONE);
             binding.lytCountdown.setVisibility(View.VISIBLE);
             binding.tvCountdownText.setText(remainingSeconds + "s");
+            binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + remainingSeconds + "s");
         } else {
-            binding.btnOpen.setVisibility(View.VISIBLE);
             binding.lytCountdown.setVisibility(View.GONE);
             binding.tvExpiryTimer.setText("Lucky Bag is ready to open!");
         }
@@ -121,7 +122,6 @@ public class DialogLuckyBagOpen {
             public void onFinish() {
                 remainingSeconds = 0;
                 binding.tvExpiryTimer.setText("Lucky Bag is ready to open!");
-                binding.btnOpen.setVisibility(View.VISIBLE);
                 binding.lytCountdown.setVisibility(View.GONE);
             }
         }.start();
@@ -142,14 +142,8 @@ public class DialogLuckyBagOpen {
                         if (response.isSuccessful() && response.body() != null) {
                             JsonObject res = response.body();
                             if (res.has("status") && res.get("status").getAsBoolean()) {
-                                int wonCoins = res.has("coins") ? res.get("coins").getAsInt() : 0;
-                                
-                                // Update local user diamond balance
-                                com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
-                                user.setDiamond(user.getDiamond() + wonCoins);
-                                sessionManager.saveUser(user);
-
-                                showClaimResult(wonCoins);
+                                Toast.makeText(context, "অংশগ্রহণ সফল! কাউন্টডাউন শেষে পুরস্কার দেখুন।", Toast.LENGTH_LONG).show();
+                                dismiss();
                                 return;
                             } else {
                                 String msg = res.has("message") ? res.get("message").getAsString() : "Failed to claim Lucky Bag";
@@ -168,11 +162,6 @@ public class DialogLuckyBagOpen {
                         binding.btnOpen.setEnabled(true);
                     }
                 });
-    }
-
-    private void showClaimResult(int coins) {
-        dismiss();
-        new DialogLuckyBagResult(context, luckyBagId, creatorName, coins);
     }
 
     public void dismiss() {

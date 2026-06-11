@@ -238,6 +238,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private String activeLuckyBagCreatorId;
     private String activeLuckyBagCreatorName;
     private String activeLuckyBagCreatorAvatar;
+    private int activeLuckyBagClaimedCount = 0;
+    private int activeLuckyBagRecipientsCount = 0;
     private int activeLuckyBagDuration = 30;
     private CountDownTimer luckyBagCountdownTimer;
     private CountDownTimer bannerCountdownTimer;
@@ -411,6 +413,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     binding.lytNormalLuckyGiftDetails.setVisibility(View.GONE);
                     binding.lytLuckyBagBannerDetails.setVisibility(View.VISIBLE);
 
+                    com.live.luplive.utils.LuckyBagUiHelper.playAlertSound(
+                            WatchAudioLiveActivity.this, jsonObject.optString("audioUrl", ""));
+
                     String creatorAvatar = jsonObject.optString("creatorAvatar", "");
                     String fullAvatarUrl = creatorAvatar;
                     if (!TextUtils.isEmpty(creatorAvatar) && !creatorAvatar.startsWith("http")) {
@@ -444,14 +449,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     binding.lytLuckyGift.setOnClickListener(navigateClickListener);
                     binding.btnLuckyBagBannerGo.setOnClickListener(navigateClickListener);
 
-                    int totalDuration = jsonObject.optInt("duration", 60);
-                    binding.tvLuckyBagBannerCountdown.setText(String.valueOf(totalDuration));
+                    int bannerDuration = com.live.luplive.utils.LuckyBagUiHelper.resolveBannerDuration(jsonObject);
+                    binding.tvLuckyBagBannerCountdown.setText(String.valueOf(bannerDuration));
 
                     if (bannerCountdownTimer != null) {
                         bannerCountdownTimer.cancel();
                     }
 
-                    bannerCountdownTimer = new android.os.CountDownTimer(totalDuration * 1000L, 1000) {
+                    binding.lytLuckyGift.setVisibility(View.VISIBLE);
+                    Animation slideIn = AnimationUtils.loadAnimation(WatchAudioLiveActivity.this, R.anim.anim_slide_right_to_left);
+                    binding.lytLuckyGift.startAnimation(slideIn);
+
+                    bannerCountdownTimer = new android.os.CountDownTimer(bannerDuration * 1000L, 1000) {
                         @Override
                         public void onTick(long millisUntilFinished) {
                             binding.tvLuckyBagBannerCountdown.setText(String.valueOf(millisUntilFinished / 1000));
@@ -463,9 +472,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             dismissBanner();
                         }
                     }.start();
-
-                    int bannerDuration = jsonObject.optInt("bannerDuration", 5);
-                    startLuckyGiftAnimation(bannerDuration);
 
                 } else {
                     binding.lytNormalLuckyGiftDetails.setVisibility(View.VISIBLE);
@@ -606,11 +612,14 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     activeLuckyBagCreatorId = json.optString("creatorId");
                     activeLuckyBagCreatorName = json.optString("creatorName");
                     activeLuckyBagCreatorAvatar = json.optString("creatorAvatar", "");
+                    activeLuckyBagClaimedCount = json.optInt("claimedCount", 0);
+                    activeLuckyBagRecipientsCount = json.optInt("recipientsCount", 0);
                     activeLuckyBagDuration = json.optInt("duration", 30);
                     
-                    // Show floating countdown icon
+                    // Show floating countdown icon on the right
                     binding.lytLuckyBagFloating.setVisibility(View.VISIBLE);
                     binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
+                    com.live.luplive.utils.LuckyBagUiHelper.startSparkle(binding.ivLuckyBagFloatingIcon);
 
                     // Click opens open dialog
                     binding.lytLuckyBagFloating.setOnClickListener(v -> {
@@ -650,13 +659,71 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         }
 
         @Override
+        public void onLuckyBagClaimed(Object[] args) {
+            runOnUiThread(() -> {
+                if (args == null || args.length == 0 || args[0] == null) return;
+                try {
+                    JSONObject json = new JSONObject(args[0].toString());
+                    String luckyBagId = json.optString("luckyBagId", "");
+                    if (TextUtils.isEmpty(activeLuckyBagId) || !activeLuckyBagId.equals(luckyBagId)) {
+                        return;
+                    }
+
+                    activeLuckyBagClaimedCount = json.optInt("claimedCount", activeLuckyBagClaimedCount);
+                    activeLuckyBagRecipientsCount = json.optInt("recipientsCount", activeLuckyBagRecipientsCount);
+
+                    if (activeLuckyBagRecipientsCount > 0 && activeLuckyBagClaimedCount >= activeLuckyBagRecipientsCount) {
+                        if (luckyBagCountdownTimer != null) {
+                            luckyBagCountdownTimer.cancel();
+                        }
+                        binding.lytLuckyBagFloating.setVisibility(View.GONE);
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "onLuckyBagClaimed failed", e);
+                }
+            });
+        }
+
+        @Override
         public void onLuckyBagResult(Object[] args) {
             runOnUiThread(() -> {
                 if (luckyBagCountdownTimer != null) {
                     luckyBagCountdownTimer.cancel();
                 }
                 binding.lytLuckyBagFloating.setVisibility(View.GONE);
-                Toast.makeText(WatchAudioLiveActivity.this, "Lucky Bag distribution completed!", Toast.LENGTH_SHORT).show();
+                if (args == null || args.length == 0 || args[0] == null) return;
+                try {
+                    JSONObject json = new JSONObject(args[0].toString());
+                    JSONArray winners = json.optJSONArray("winners");
+                    if (winners == null) return;
+
+                    String currentUserId = sessionManager.getUser().getId();
+                    String currentUid = sessionManager.getUser().getUniqueId() != null
+                            ? sessionManager.getUser().getUniqueId() : "";
+                    for (int i = 0; i < winners.length(); i++) {
+                        JSONObject winner = winners.getJSONObject(i);
+                        String wUserId = winner.optString("userId");
+                        String wUid = winner.optString("uid");
+                        if (currentUserId.equals(wUserId) || (!TextUtils.isEmpty(currentUid) && currentUid.equals(wUid))) {
+                            int wonCoins = winner.optInt("coins", 0);
+                            com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
+                            user.setDiamond(user.getDiamond() + wonCoins);
+                            sessionManager.saveUser(user);
+                            showCoinRain();
+                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                new com.live.luplive.live.bottomsheet.DialogLuckyBagResult(
+                                        WatchAudioLiveActivity.this,
+                                        json.optString("luckyBagId"),
+                                        activeLuckyBagCreatorName,
+                                        wonCoins
+                                );
+                            }, 1500);
+                            break;
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "onLuckyBagResult parse failed", e);
+                }
             });
         }
 
@@ -681,8 +748,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     normalized.put("creatorAvatar", raw.optString("creatorAvatar", ""));
                     normalized.put("totalValue", raw.optInt("totalValue", 0));
                     normalized.put("duration", raw.optInt("duration", 60));
-                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 5));
+                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
                     normalized.put("liveStreamingId", targetLiveStreamingId);
+                    normalized.put("audioUrl", raw.optString("audioUrl", ""));
 
                     JSONObject data = new JSONObject();
                     data.put("image", raw.optString("creatorAvatar", ""));
@@ -3381,6 +3449,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             showMusicPlayerDialog();
         });
 
+        binding.btnLuckyBag.setOnClickListener(v -> openLuckyBagCreate());
+
         binding.btnMore.setOnClickListener(v -> {
             if (host == null || sessionManager.getUser() == null || adminPermissionManager == null) return;
             
@@ -5160,5 +5230,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         }
     }
 
+    private void showCoinRain() {
+        com.live.luplive.utils.LuckyBagUiHelper.showCoinRain(this, (android.view.ViewGroup) binding.getRoot());
+    }
+
+    private void openLuckyBagCreate() {
+        if (host == null) return;
+        new com.live.luplive.live.bottomsheet.BottomSheetLuckyBagCreate(
+                WatchAudioLiveActivity.this,
+                host.getLiveStreamingId(),
+                host.getId()
+        );
+    }
 
 }

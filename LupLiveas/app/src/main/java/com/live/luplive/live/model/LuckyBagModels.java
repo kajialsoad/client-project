@@ -232,4 +232,58 @@ public class LuckyBagModels {
         public boolean isSuccess() { return success; }
         public String getCreatedAt() { return createdAt != null ? createdAt : claimedAt; }
     }
+
+    // ─── USER HISTORY ───
+    public static class LuckyBagHistoryRoot {
+        @SerializedName("status")
+        private boolean status;
+        @SerializedName("message")
+        private String message;
+        @SerializedName("total")
+        private int total;
+        @SerializedName("data")
+        private List<HistoryItem> data;
+
+        public boolean isStatus() { return status; }
+        public String getMessage() { return message; }
+        public int getTotal() { return total; }
+        public List<HistoryItem> getData() { return data; }
+    }
+
+    public static class HistoryItem {
+        @SerializedName("luckyBagId")
+        private String luckyBagId;
+        @SerializedName("type")
+        private String type;
+        @SerializedName("coins")
+        private int coins;
+        @SerializedName("creatorName")
+        private String creatorName;
+        @SerializedName("roomName")
+        private String roomName;
+        @SerializedName("totalValue")
+        private int totalValue;
+        @SerializedName("recipientsCount")
+        private int recipientsCount;
+        @SerializedName("claimedCount")
+        private int claimedCount;
+        @SerializedName("status")
+        private String status;
+        @SerializedName("message")
+        private String message;
+        @SerializedName("createdAt")
+        private String createdAt;
+
+        public String getLuckyBagId() { return luckyBagId; }
+        public String getType() { return type; }
+        public int getCoins() { return coins; }
+        public String getCreatorName() { return creatorName; }
+        public String getRoomName() { return roomName; }
+        public int getTotalValue() { return totalValue; }
+        public int getRecipientsCount() { return recipientsCount; }
+        public int getClaimedCount() { return claimedCount; }
+        public String getStatus() { return status; }
+        public String getMessage() { return message; }
+        public String getCreatedAt() { return createdAt; }
+    }
 }
