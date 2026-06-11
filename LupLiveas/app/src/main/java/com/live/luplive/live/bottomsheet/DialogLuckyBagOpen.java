@@ -67,8 +67,12 @@ public class DialogLuckyBagOpen {
 
         // Load profile picture
         if (!TextUtils.isEmpty(creatorAvatar)) {
+            String imgUrl = creatorAvatar;
+            if (!imgUrl.startsWith("http://") && !imgUrl.startsWith("https://")) {
+                imgUrl = BuildConfig.BASE_URL + imgUrl;
+            }
             Glide.with(context)
-                    .load(BuildConfig.BASE_URL + creatorAvatar)
+                    .load(imgUrl)
                     .placeholder(R.drawable.profile_placeholder)
                     .error(R.drawable.profile_placeholder)
                     .into(binding.ivCreatorAvatar);
