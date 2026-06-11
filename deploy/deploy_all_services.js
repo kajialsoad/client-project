@@ -290,19 +290,21 @@ async function syncFrontends(conn, sftp) {
 
 async function restartServices(conn) {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 5: RESTART ALL BACKENDS');
+    console.log('  STEP 5: RESTART ALL BACKENDS & RELOAD NGINX');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     await execRemote(
         conn,
         [
+            'cp /var/www/Lup/nginx-config.conf /etc/nginx/sites-available/default',
+            'nginx -t && systemctl reload nginx',
             `${PM2_BIN} restart admin-backend`,
             `${PM2_BIN} restart agency`,
             `${PM2_BIN} restart host`,
             'sleep 5',
             `${PM2_BIN} list | grep -E "admin-backend|agency|host"`,
         ].join(' ; '),
-        'Restarting PM2 services'
+        'Restarting PM2 services and Nginx'
     );
 }
 

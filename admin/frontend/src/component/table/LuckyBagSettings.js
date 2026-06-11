@@ -19,6 +19,7 @@ const LuckyBagSettings = () => {
   const [form, setForm] = useState(initialForm);
   const [coinSlabsStr, setCoinSlabsStr] = useState("10000, 300000, 600000, 1500000, 3000000");
   const [recipientSlabsStr, setRecipientSlabsStr] = useState("10, 20, 30, 50, 70");
+  const [durationSlabsStr, setDurationSlabsStr] = useState("180, 120, 60, 45, 30");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
@@ -41,8 +42,10 @@ const LuckyBagSettings = () => {
         });
         const cSlabs = res.data.coinSlabs ?? [10000, 300000, 600000, 1500000, 3000000];
         const rSlabs = res.data.recipientSlabs ?? [10, 20, 30, 50, 70];
+        const dSlabs = res.data.durationSlabs ?? [180, 120, 60, 45, 30];
         setCoinSlabsStr(cSlabs.join(", "));
         setRecipientSlabsStr(rSlabs.join(", "));
+        setDurationSlabsStr(dSlabs.join(", "));
       }
     } catch (error) {
       console.warn("Failed to fetch settings, using fallback initial values", error);
@@ -107,12 +110,18 @@ const LuckyBagSettings = () => {
 
     const coinSlabs = coinSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
     const recipientSlabs = recipientSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
+    const durationSlabs = durationSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
 
     if (coinSlabs.length === 0) {
       nextErrors.coinSlabs = "Enter at least one valid coin slab option.";
     }
     if (recipientSlabs.length === 0) {
       nextErrors.recipientSlabs = "Enter at least one valid user slab option.";
+    }
+    if (durationSlabs.length === 0) {
+      nextErrors.durationSlabs = "Enter at least one valid duration slab option.";
+    } else if (durationSlabs.length !== recipientSlabs.length) {
+      nextErrors.durationSlabs = `The number of durations (${durationSlabs.length}) must match the number of user slabs (${recipientSlabs.length}).`;
     }
 
     if (form.adminTax === "" || Number.isNaN(adminTax) || adminTax < 0 || adminTax > 10) {
@@ -128,7 +137,14 @@ const LuckyBagSettings = () => {
     if (!validate()) return;
 
     const coinSlabs = coinSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0).sort((a, b) => a - b);
-    const recipientSlabs = recipientSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0).sort((a, b) => a - b);
+    
+    // Pair-sort recipientSlabs and durationSlabs together
+    const rawRecipientSlabs = recipientSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
+    const rawDurationSlabs = durationSlabsStr.split(",").map(item => Number(item.trim())).filter(num => !Number.isNaN(num) && num > 0);
+    const zipped = rawRecipientSlabs.map((r, i) => ({ recipient: r, duration: rawDurationSlabs[i] }));
+    zipped.sort((a, b) => a.recipient - b.recipient);
+    const recipientSlabs = zipped.map(z => z.recipient);
+    const durationSlabs = zipped.map(z => z.duration);
 
     setLoading(true);
     const payload = {
@@ -140,6 +156,7 @@ const LuckyBagSettings = () => {
       durations: form.durations,
       coinSlabs,
       recipientSlabs,
+      durationSlabs,
       adminTax: Number(form.adminTax),
     };
 
@@ -147,6 +164,14 @@ const LuckyBagSettings = () => {
       const res = await apiInstanceFetch.post("luckyBag/settings/update", payload);
       if (res.status) {
         Toast("success", "Lucky Bag settings updated successfully!");
+        if (res.data) {
+          const cSlabs = res.data.coinSlabs ?? [];
+          const rSlabs = res.data.recipientSlabs ?? [];
+          const dSlabs = res.data.durationSlabs ?? [];
+          setCoinSlabsStr(cSlabs.join(", "));
+          setRecipientSlabsStr(rSlabs.join(", "));
+          setDurationSlabsStr(dSlabs.join(", "));
+        }
       } else {
         Toast("error", res.message || "Failed to update settings.");
       }
@@ -364,6 +389,28 @@ const LuckyBagSettings = () => {
                       Available recipient count presets shown during Lucky Bag creation
                     </small>
                     {errors.recipientSlabs && <span className="text-red">{errors.recipientSlabs}</span>}
+                  </div>
+                </div>
+
+                <div className="row mt-3">
+                  {/* Duration Presets mapped to User Slabs */}
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white">User Count Durations in Seconds (Comma-separated)</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={durationSlabsStr}
+                      onChange={(e) => {
+                        setDurationSlabsStr(e.target.value);
+                        setErrors((prev) => ({ ...prev, durationSlabs: "" }));
+                      }}
+                      disabled={!canEdit}
+                      placeholder="e.g. 180, 120, 60, 45, 30"
+                    />
+                    <small className="text-muted d-block mt-1">
+                      Countdown duration (in seconds) corresponding to each User Slab preset (must have the same number of items)
+                    </small>
+                    {errors.durationSlabs && <span className="text-red">{errors.durationSlabs}</span>}
                   </div>
                 </div>
 

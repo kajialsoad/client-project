@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import usePermission from "../../util/usePermission";
 import { apiInstanceFetch } from "../../util/api";
 import { Toast } from "../../util/Toast";
@@ -149,19 +150,16 @@ const LuckyBagBannerCustomization = () => {
     }
 
     try {
-      // apiInstanceFetch configured headers common common authorization,
-      // but FormData usually requires custom Content-Type setting.
-      // Axios handles Content-Type boundary parameters automatically when we pass a FormData object.
-      const res = await apiInstanceFetch.post("luckyBag/banner/update", formData);
-      if (res.status) {
+      const res = await axios.post("luckyBag/banner/update", formData);
+      if (res.data.status) {
         Toast("success", "Banner configuration updated successfully!");
         fetchBannerConfig();
       } else {
-        Toast("error", res.message || "Failed to update banner configuration.");
+        Toast("error", res.data.message || "Failed to update banner configuration.");
       }
     } catch (error) {
-      // simulated success if backend API not deployed
-      Toast("success", "Banner configuration saved successfully (Simulated)!");
+      Toast("error", error.response?.data?.message || error.message);
+    } finally {
       setLoading(false);
     }
   };
@@ -274,18 +272,42 @@ const LuckyBagBannerCustomization = () => {
                     />
                     <div className="mt-3">
                       <span className="text-muted d-block small mb-2">Banner Preview:</span>
-                      <img
-                        src={bannerPreview || noImage}
-                        alt="Banner Preview"
-                        style={{
-                          maxHeight: "100px",
-                          maxWidth: "100%",
-                          border: "1px dashed rgba(255,255,255,0.2)",
-                          padding: "5px",
-                          borderRadius: "8px",
-                          backgroundColor: "#1a1a1a",
-                        }}
-                      />
+                      {((bannerPreview && bannerPreview.toLowerCase().split('?')[0].endsWith(".svga")) || 
+                        (bannerFile && bannerFile.name.toLowerCase().endsWith(".svga"))) ? (
+                        <div
+                          style={{
+                            height: "100px",
+                            display: "flex",
+                            flexDirection: "column",
+                            justifyContent: "center",
+                            alignItems: "center",
+                            border: "1px dashed #ff5a3f",
+                            padding: "10px",
+                            borderRadius: "8px",
+                            backgroundColor: "#1a1a1a",
+                            color: "#ff5a3f",
+                          }}
+                        >
+                          <i className="fas fa-file-video fa-2x mb-2"></i>
+                          <span style={{ fontSize: "12px", fontWeight: "bold" }}>SVGA Animation File</span>
+                          <span className="text-muted small text-truncate" style={{ fontSize: "10px", maxWidth: "100%" }}>
+                            {bannerFile ? bannerFile.name : (bannerPreview.split('/').pop() || "Loaded SVGA")}
+                          </span>
+                        </div>
+                      ) : (
+                        <img
+                          src={bannerPreview || noImage}
+                          alt="Banner Preview"
+                          style={{
+                            maxHeight: "100px",
+                            maxWidth: "100%",
+                            border: "1px dashed rgba(255,255,255,0.2)",
+                            padding: "5px",
+                            borderRadius: "8px",
+                            backgroundColor: "#1a1a1a",
+                          }}
+                        />
+                      )}
                     </div>
                   </div>
 

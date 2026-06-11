@@ -32,7 +32,7 @@ exports.settingsGet = async (req, res) => {
 // ── UPDATE SETTINGS ─────────────────────────────────────────────
 exports.settingsUpdate = async (req, res) => {
   try {
-    const { isEnabled, minCoins, maxCoins, minRecipients, maxRecipients, durations, adminTax, coinSlabs, recipientSlabs } = req.body;
+    const { isEnabled, minCoins, maxCoins, minRecipients, maxRecipients, durations, adminTax, coinSlabs, recipientSlabs, durationSlabs } = req.body;
     const setting = await getSettingsDoc();
 
     setting.isEnabled = isEnabled !== undefined ? isEnabled : setting.isEnabled;
@@ -42,7 +42,21 @@ exports.settingsUpdate = async (req, res) => {
     setting.maxRecipients = maxRecipients !== undefined ? Number(maxRecipients) : setting.maxRecipients;
     setting.durations = Array.isArray(durations) ? durations.map(Number) : setting.durations;
     setting.coinSlabs = Array.isArray(coinSlabs) ? coinSlabs.map(Number).sort((a, b) => a - b) : setting.coinSlabs;
-    setting.recipientSlabs = Array.isArray(recipientSlabs) ? recipientSlabs.map(Number).sort((a, b) => a - b) : setting.recipientSlabs;
+    
+    if (Array.isArray(recipientSlabs) && Array.isArray(durationSlabs) && recipientSlabs.length === durationSlabs.length) {
+      const zipped = recipientSlabs.map((r, i) => ({ recipient: Number(r), duration: Number(durationSlabs[i]) }));
+      zipped.sort((a, b) => a.recipient - b.recipient);
+      setting.recipientSlabs = zipped.map(z => z.recipient);
+      setting.durationSlabs = zipped.map(z => z.duration);
+    } else {
+      if (Array.isArray(recipientSlabs)) {
+        setting.recipientSlabs = recipientSlabs.map(Number).sort((a, b) => a - b);
+      }
+      if (Array.isArray(durationSlabs)) {
+        setting.durationSlabs = durationSlabs.map(Number);
+      }
+    }
+    
     setting.adminTax = adminTax !== undefined ? Number(adminTax) : setting.adminTax;
 
     await setting.save();

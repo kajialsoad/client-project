@@ -29,12 +29,14 @@ public class BottomSheetLuckyBagCreate {
 
     private int selectedCoins = 10000;
     private int selectedUsers = 10;
+    private int selectedUserIndex = 0;
 
     private TextView[] coinViews;
     private TextView[] userViews;
 
     private int[] coinSlabs = {10000, 300000, 600000, 1500000, 3000000};
     private int[] userSlabs = {10, 20, 30, 50, 70};
+    private int[] durationSlabs = {180, 120, 60, 45, 30};
 
     public BottomSheetLuckyBagCreate(Context context, String liveStreamingId, String liveUserMongoId) {
         this.context = context;
@@ -125,6 +127,7 @@ public class BottomSheetLuckyBagCreate {
     }
 
     private void selectUserSlab(int index) {
+        selectedUserIndex = index;
         selectedUsers = userSlabs[index];
         for (int i = 0; i < userViews.length; i++) {
             if (i == index) {
@@ -145,7 +148,12 @@ public class BottomSheetLuckyBagCreate {
         body.addProperty("liveStreamingId", liveStreamingId);
         body.addProperty("totalValue", selectedCoins);
         body.addProperty("recipientsCount", selectedUsers);
-        body.addProperty("duration", 30); // 30 seconds default countdown
+
+        int duration = 30; // default countdown fallback
+        if (selectedUserIndex >= 0 && selectedUserIndex < durationSlabs.length) {
+            duration = durationSlabs[selectedUserIndex];
+        }
+        body.addProperty("duration", duration);
         body.addProperty("distributionType", "Equal"); // Equal coins default distribution
 
         RetrofitBuilder.create()
@@ -201,6 +209,12 @@ public class BottomSheetLuckyBagCreate {
                                     com.google.gson.JsonArray recArr = data.getAsJsonArray("recipientSlabs");
                                     for (int i = 0; i < Math.min(recArr.size(), userSlabs.length); i++) {
                                         userSlabs[i] = recArr.get(i).getAsInt();
+                                    }
+                                }
+                                if (data.has("durationSlabs")) {
+                                    com.google.gson.JsonArray durArr = data.getAsJsonArray("durationSlabs");
+                                    for (int i = 0; i < Math.min(durArr.size(), durationSlabs.length); i++) {
+                                        durationSlabs[i] = durArr.get(i).getAsInt();
                                     }
                                 }
                                 updateSlabTexts();
