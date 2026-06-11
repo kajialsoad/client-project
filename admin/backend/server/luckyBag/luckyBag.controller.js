@@ -496,17 +496,24 @@ exports.create = async (req, res) => {
       if (totalValue >= setting.minCoinsForBroadcast) {
         const globalRooms = Array.from(global.io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
         let msg = setting.textTemplate || "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >";
-        msg = msg.replace("{senderName}", creator.name || "").replace("{totalCoins}", String(totalValue));
+        msg = msg.replace(/{senderName}/g, creator.name || "")
+                 .replace(/{totalCoins}/g, String(totalValue))
+                 .replace(/{roomName}/g, liveUser.roomName || "")
+                 .replace(/{roomId}/g, liveUser.username || liveUser.liveStreamingId || "");
 
         global.io.to(globalRooms).emit("globalBroadcastBanner", {
           luckyBagId: bag._id.toString(),
           liveStreamingId,
           creatorName: creator.name,
+          creatorAvatar: creator.image || "",
+          roomName: liveUser.roomName || "",
+          roomId: liveUser.username || liveUser.liveStreamingId || "",
           totalValue,
           message: msg,
           bannerUrl: setting.bannerUrl,
           audioUrl: setting.audioUrl,
-          bannerDuration: setting.bannerDuration
+          bannerDuration: setting.bannerDuration,
+          duration: bag.duration
         });
       }
     }

@@ -800,6 +800,7 @@
                 android:src="@drawable/giftbanner1" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/lytNormalLuckyGiftDetails"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
@@ -824,6 +825,96 @@
                     android:textColor="#FFFFFF"
                     android:textSize="@dimen/_9sdp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- Custom Lucky Bag Banner overlay details -->
+            <RelativeLayout
+                android:id="@+id/lytLuckyBagBannerDetails"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingHorizontal="24dp"
+                android:visibility="gone">
+
+                <!-- Profile picture + text -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@+id/lytLuckyBagRightContainer"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:id="@+id/ivLuckyBagBannerProfile"
+                        android:layout_width="45dp"
+                        android:layout_height="45dp"
+                        android:layout_marginEnd="10dp"
+                        android:scaleType="centerCrop" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvLuckyBagBannerSenderName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/airbnb_cereal_bold" />
+
+                        <TextView
+                            android:id="@+id/tvLuckyBagBannerCoins"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="#FFFFE5A3"
+                            android:textSize="12sp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/airbnb_cereal_medium" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Right container: Countdown circle & Go button -->
+                <LinearLayout
+                    android:id="@+id/lytLuckyBagRightContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_alignParentEnd="true"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <!-- Countdown circle timer badge -->
+                    <TextView
+                        android:id="@+id/tvLuckyBagBannerCountdown"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_lucky_bag_banner_timer"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:text="60" />
+
+                    <!-- Go button pill -->
+                    <TextView
+                        android:id="@+id/btnLuckyBagBannerGo"
+                        android:layout_width="65dp"
+                        android:layout_height="30dp"
+                        android:background="@drawable/bg_lucky_bag_banner_go"
+                        android:textColor="#5C1300"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:text="Go" />
+                </LinearLayout>
+            </RelativeLayout>
         </FrameLayout>
 
         <!-- Lucky Bag Floating Countdown Container -->

@@ -16,7 +16,7 @@ const luckyBagSettingSchema = new mongoose.Schema(
     // Broadcast Banner settings
     bannerDuration: { type: Number, default: 20 }, // banner display time in seconds
     minCoinsForBroadcast: { type: Number, default: 1000 }, // min coins to trigger global broadcast
-    textTemplate: { type: String, default: "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >" },
+    textTemplate: { type: String, default: "{senderName} sent a {totalCoins} Coins Lucky Bag in {roomName} (ID: {roomId})! Go >" },
     bannerUrl: { type: String, default: "" },
     audioUrl: { type: String, default: "" },
   },

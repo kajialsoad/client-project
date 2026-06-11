@@ -724,11 +724,15 @@ io.on("connect", async (socket) => {
           luckyBagId: bag._id.toString(),
           liveStreamingId,
           creatorName: creator.name,
+          creatorAvatar: creator.image || "",
+          roomName: liveUser.roomName || "",
+          roomId: liveUser.username || liveUser.liveStreamingId || "",
           totalValue,
           message: msg,
           bannerUrl: setting.bannerUrl,
           audioUrl: setting.audioUrl,
-          bannerDuration: setting.bannerDuration
+          bannerDuration: setting.bannerDuration,
+          duration: bag.duration
         });
       }
 

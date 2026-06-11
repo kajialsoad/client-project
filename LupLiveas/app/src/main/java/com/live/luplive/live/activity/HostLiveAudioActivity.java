@@ -246,6 +246,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private String activeLuckyBagCreatorAvatar;
     private int activeLuckyBagDuration = 30;
     private CountDownTimer luckyBagCountdownTimer;
+    private CountDownTimer bannerCountdownTimer;
 
     // Music player variables
     private List<MusicModel> addedMusicList = new ArrayList<>();
@@ -421,6 +422,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             JSONObject jsonObject = luckyGiftQueue.poll();
 
             try {
+                boolean isLuckyBag = jsonObject.optBoolean("isLuckyBag", false);
                 String message = jsonObject.getString("message");
                 JSONObject data = jsonObject.getJSONObject("data");
                 String imageUrl = data.getString("image");
@@ -435,21 +437,74 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         .error(R.drawable.giftbanner1)
                         .into(binding.ivLuckyGiftBanner);
 
-                Glide.with(HostLiveAudioActivity.this)
-                        .load(imageUrl)
-                        .placeholder(R.drawable.profile_placeholder)
-                        .circleCrop()
-                        .into(binding.ivLuckyGiftProfile);
+                if (isLuckyBag) {
+                    binding.lytNormalLuckyGiftDetails.setVisibility(View.GONE);
+                    binding.lytLuckyBagBannerDetails.setVisibility(View.VISIBLE);
 
-                binding.tvMessage.setText(message);
-                startLuckyGiftAnimation();
+                    String creatorAvatar = jsonObject.optString("creatorAvatar", "");
+                    String fullAvatarUrl = creatorAvatar;
+                    if (!TextUtils.isEmpty(creatorAvatar) && !creatorAvatar.startsWith("http")) {
+                        fullAvatarUrl = com.live.luplive.BuildConfig.BASE_URL + creatorAvatar;
+                    }
+
+                    Glide.with(HostLiveAudioActivity.this)
+                            .load(fullAvatarUrl)
+                            .placeholder(R.drawable.profile_placeholder)
+                            .circleCrop()
+                            .into(binding.ivLuckyBagBannerProfile);
+
+                    binding.tvLuckyBagBannerSenderName.setText(jsonObject.optString("creatorName", ""));
+                    binding.tvLuckyBagBannerCoins.setText(jsonObject.optInt("totalValue", 0) + " coins Lucky Bag");
+
+                    // Host cannot click to leave their own room, so disable clicks on Go button
+                    binding.lytLuckyGift.setOnClickListener(null);
+                    binding.btnLuckyBagBannerGo.setOnClickListener(null);
+
+                    int totalDuration = jsonObject.optInt("duration", 60);
+                    binding.tvLuckyBagBannerCountdown.setText(String.valueOf(totalDuration));
+
+                    if (bannerCountdownTimer != null) {
+                        bannerCountdownTimer.cancel();
+                    }
+
+                    bannerCountdownTimer = new android.os.CountDownTimer(totalDuration * 1000L, 1000) {
+                        @Override
+                        public void onTick(long millisUntilFinished) {
+                            binding.tvLuckyBagBannerCountdown.setText(String.valueOf(millisUntilFinished / 1000));
+                        }
+
+                        @Override
+                        public void onFinish() {
+                            binding.tvLuckyBagBannerCountdown.setText("0");
+                            dismissBanner();
+                        }
+                    }.start();
+
+                    int bannerDuration = jsonObject.optInt("bannerDuration", 5);
+                    startLuckyGiftAnimation(bannerDuration);
+
+                } else {
+                    binding.lytNormalLuckyGiftDetails.setVisibility(View.VISIBLE);
+                    binding.lytLuckyBagBannerDetails.setVisibility(View.GONE);
+
+                    Glide.with(HostLiveAudioActivity.this)
+                            .load(imageUrl)
+                            .placeholder(R.drawable.profile_placeholder)
+                            .circleCrop()
+                            .into(binding.ivLuckyGiftProfile);
+
+                    binding.tvMessage.setText(message);
+                    binding.lytLuckyGift.setOnClickListener(null);
+
+                    startLuckyGiftAnimation(3);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "showNextLuckyGift failed", e);
                 isLuckyAnimating = false;
             }
         }
 
-        private void startLuckyGiftAnimation() {
+        private void startLuckyGiftAnimation(int displayDurationSeconds) {
             binding.lytLuckyGift.setVisibility(View.VISIBLE);
 
             Animation slideIn = AnimationUtils.loadAnimation(HostLiveAudioActivity.this, R.anim.anim_slide_right_to_left);
@@ -462,6 +517,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 @Override
                 public void onAnimationEnd(Animation animation) {
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        if (binding.lytLuckyGift.getVisibility() != View.VISIBLE) return;
+
                         Animation slideOut = AnimationUtils.loadAnimation(HostLiveAudioActivity.this, R.anim.slide_right_to_left);
                         binding.lytLuckyGift.startAnimation(slideOut);
 
@@ -472,6 +529,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             @Override
                             public void onAnimationEnd(Animation animation) {
                                 binding.lytLuckyGift.setVisibility(GONE);
+                                if (bannerCountdownTimer != null) {
+                                    bannerCountdownTimer.cancel();
+                                }
                                 isLuckyAnimating = false;
                                 showNextLuckyGift();
                             }
@@ -479,11 +539,37 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             @Override
                             public void onAnimationRepeat(Animation animation) {}
                         });
-                    }, 3000);
+                    }, displayDurationSeconds * 1000L);
                 }
 
                 @Override
                 public void onAnimationRepeat(Animation animation) {}
+            });
+        }
+
+        private void dismissBanner() {
+            runOnUiThread(() -> {
+                if (binding.lytLuckyGift.getVisibility() == View.VISIBLE) {
+                    Animation slideOut = AnimationUtils.loadAnimation(HostLiveAudioActivity.this, R.anim.slide_right_to_left);
+                    binding.lytLuckyGift.startAnimation(slideOut);
+                    slideOut.setAnimationListener(new Animation.AnimationListener() {
+                        @Override
+                        public void onAnimationStart(Animation animation) {}
+
+                        @Override
+                        public void onAnimationEnd(Animation animation) {
+                            binding.lytLuckyGift.setVisibility(GONE);
+                            if (bannerCountdownTimer != null) {
+                                bannerCountdownTimer.cancel();
+                            }
+                            isLuckyAnimating = false;
+                            showNextLuckyGift();
+                        }
+
+                        @Override
+                        public void onAnimationRepeat(Animation animation) {}
+                    });
+                }
             });
         }
 
@@ -606,14 +692,21 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     if (liveUser != null && targetLiveStreamingId.equals(liveUser.getLiveStreamingId())) return;
 
                     JSONObject normalized = new JSONObject();
+                    normalized.put("isLuckyBag", true);
                     normalized.put("message", message);
+                    normalized.put("creatorName", raw.optString("creatorName", ""));
+                    normalized.put("creatorAvatar", raw.optString("creatorAvatar", ""));
+                    normalized.put("totalValue", raw.optInt("totalValue", 0));
+                    normalized.put("duration", raw.optInt("duration", 60));
+                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 5));
+                    normalized.put("liveStreamingId", targetLiveStreamingId);
+
                     JSONObject data = new JSONObject();
-                    data.put("image", "");
+                    data.put("image", raw.optString("creatorAvatar", ""));
                     data.put("bannerImage", bannerUrl);
                     normalized.put("data", data);
-                    enqueueLuckyGift(normalized);
 
-                    // Host can't leave their room, so banner is just informational
+                    enqueueLuckyGift(normalized);
                 } catch (Exception e) {
                     Log.e(TAG, "onGlobalBroadcastBanner parse failed", e);
                 }
