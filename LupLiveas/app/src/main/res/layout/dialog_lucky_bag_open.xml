@@ -17,8 +17,7 @@
             android:layout_width="290dp"
             android:layout_height="380dp"
             android:layout_centerHorizontal="true"
-            android:background="@drawable/bg_15dp"
-            android:backgroundTint="#FFE64D3D"
+            android:background="@drawable/bg_lucky_bag_envelope"
             android:orientation="vertical"
             android:gravity="center_horizontal"
             android:padding="20dp">
@@ -85,8 +84,7 @@
                     android:id="@+id/btnOpen"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_50dp"
-                    android:backgroundTint="#FFFFD400"
+                    android:background="@drawable/bg_lucky_bag_open_btn"
                     android:clickable="true"
                     android:focusable="true"
                     android:elevation="6dp"
@@ -107,8 +105,7 @@
                     android:id="@+id/lytCountdown"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_50dp"
-                    android:backgroundTint="#20FFFFFF"
+                    android:background="@drawable/bg_lucky_bag_countdown"
                     android:elevation="4dp">
 
                     <TextView

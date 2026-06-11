@@ -843,7 +843,7 @@
                 android:id="@+id/ivLuckyBagFloatingIcon"
                 android:layout_width="45dp"
                 android:layout_height="45dp"
-                android:src="@drawable/moneybag" />
+                android:src="@drawable/redu" />
 
             <TextView
                 android:id="@+id/tvLuckyBagFloatingTimer"

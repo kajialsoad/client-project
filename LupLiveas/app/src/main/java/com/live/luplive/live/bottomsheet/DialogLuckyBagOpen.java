@@ -45,7 +45,7 @@ public class DialogLuckyBagOpen {
         this.liveStreamingId = liveStreamingId;
         this.sessionManager = new SessionManager(context);
 
-        dialog = new Dialog(context);
+        dialog = new Dialog(context, R.style.customStyle);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCancelable(false);
 

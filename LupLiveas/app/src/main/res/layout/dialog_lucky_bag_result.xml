@@ -17,8 +17,7 @@
             android:layout_width="280dp"
             android:layout_height="320dp"
             android:layout_centerHorizontal="true"
-            android:background="@drawable/bg_15dp"
-            android:backgroundTint="#FFFFFBEA"
+            android:background="@drawable/bg_lucky_bag_result"
             android:orientation="vertical"
             android:gravity="center_horizontal"
             android:padding="20dp">

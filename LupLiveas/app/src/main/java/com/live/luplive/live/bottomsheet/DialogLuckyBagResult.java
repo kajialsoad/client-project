@@ -22,7 +22,7 @@ public class DialogLuckyBagResult {
         this.creatorName = creatorName;
         this.rewardAmount = rewardAmount;
 
-        dialog = new Dialog(context);
+        dialog = new Dialog(context, R.style.customStyle);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCancelable(true);
 
