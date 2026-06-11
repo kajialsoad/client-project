@@ -28,6 +28,9 @@ axios.defaults.headers.common["key"] = key;
 axios.interceptors.request.use(
   (req) => {
     store.dispatch({ type: OPEN_SPINNER_PROGRESS });
+    if (req.method && req.method.toLowerCase() === "get") {
+      req.params = { ...req.params, _t: Date.now() };
+    }
     return req;
   },
   (error) => {

@@ -27,7 +27,9 @@ export const apiInstanceFetch = {
 
   get: (url) => {
     openSpinner();
-    return fetch(`${baseURL}${url}`, {
+    const separator = url.includes("?") ? "&" : "?";
+    const cacheBusterUrl = `${url}${separator}_=${Date.now()}`;
+    return fetch(`${baseURL}${cacheBusterUrl}`, {
       method: "GET",
       headers: getHeaders(),
     })
