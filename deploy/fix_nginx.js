@@ -49,7 +49,7 @@ server {
     }
 
     # Mobile App API Routes
-    location ~ ^/(user|badge|tag|liveUser|history|currency|dashboard|chatTopic|chat|post|video|favorite|comment|svga|gift|setting|getStreamingSummary|banner|reaction|coinPlan|vipPlan|giftCategory|fakeComment|location|host|level|complain|commissionRate|coinSeller|coinSellerHistory|block|advertisement|agency|agencyRedeem|agencySettlementHistory|hostRequest|hostSettlementHistory|liveStreamingHistory|notification|paymentMethod|pkGiftHistory|purchase|redeem|report|song|staff|sticker|suggestedMessage|theme|wallet|avatarFrame|fansRanking|accessRole|auditHistory|validateLogin|checkUserLiveOrNot|getFakeLiveList)(/|$) {
+    location ~ ^/(user|badge|tag|liveUser|luckyBag|history|currency|dashboard|chatTopic|chat|post|video|favorite|comment|svga|gift|setting|getStreamingSummary|banner|reaction|coinPlan|vipPlan|giftCategory|fakeComment|location|host|level|complain|commissionRate|commission|coinSeller|coinSellerHistory|block|advertisement|agency|agencyRedeem|agencySettlement|agencySettlementHistory|hostRequest|hostSettlementHistory|liveStreamingHistory|notification|paymentMethod|pkGiftHistory|purchase|redeem|report|song|staff|sticker|suggestedMessage|theme|wallet|avatarFrame|fansRanking|accessRole|auditHistory|validateLogin|checkUserLiveOrNot|getFakeLiveList|relationLevel|relationship|brodcastbanner|luckyGiftCoin|luckyGiftCoinSlab)(/|$) {
         proxy_pass http://127.0.0.1:5000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
