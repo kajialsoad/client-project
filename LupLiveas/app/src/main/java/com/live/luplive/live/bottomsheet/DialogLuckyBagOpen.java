@@ -22,6 +22,10 @@ import retrofit2.Response;
 
 public class DialogLuckyBagOpen {
 
+    public interface OnClaimSuccessListener {
+        void onClaimSuccess();
+    }
+
     private final Dialog dialog;
     private final Context context;
     private final SessionManager sessionManager;
@@ -34,8 +38,22 @@ public class DialogLuckyBagOpen {
     
     private CountDownTimer countDownTimer;
     private int remainingSeconds;
+    public interface OnDismissListener {
+        void onDismiss();
+    }
+
+    private final OnDismissListener onDismissListener;
+    private final OnClaimSuccessListener onClaimSuccessListener;
 
     public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId) {
+        this(context, luckyBagId, creatorId, creatorName, creatorAvatar, duration, liveStreamingId, null);
+    }
+
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId, OnClaimSuccessListener onClaimSuccessListener) {
+        this(context, luckyBagId, creatorId, creatorName, creatorAvatar, duration, liveStreamingId, onClaimSuccessListener, null);
+    }
+
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId, OnClaimSuccessListener onClaimSuccessListener, OnDismissListener onDismissListener) {
         this.context = context;
         this.luckyBagId = luckyBagId;
         this.creatorId = creatorId;
@@ -43,6 +61,8 @@ public class DialogLuckyBagOpen {
         this.creatorAvatar = creatorAvatar;
         this.remainingSeconds = duration;
         this.liveStreamingId = liveStreamingId;
+        this.onClaimSuccessListener = onClaimSuccessListener;
+        this.onDismissListener = onDismissListener;
         this.sessionManager = new SessionManager(context);
 
         dialog = new Dialog(context, R.style.customStyle);
@@ -59,7 +79,16 @@ public class DialogLuckyBagOpen {
 
         setupUI(binding);
         startTimer(binding);
+        dialog.setOnDismissListener(d -> {
+            if (onDismissListener != null) {
+                onDismissListener.onDismiss();
+            }
+        });
         dialog.show();
+    }
+
+    public boolean isShowing() {
+        return dialog != null && dialog.isShowing();
     }
 
     private void setupUI(DialogLuckyBagOpenBinding binding) {
@@ -142,7 +171,14 @@ public class DialogLuckyBagOpen {
                         if (response.isSuccessful() && response.body() != null) {
                             JsonObject res = response.body();
                             if (res.has("status") && res.get("status").getAsBoolean()) {
+                                notifyClaimSuccess();
                                 Toast.makeText(context, "অংশগ্রহণ সফল! কাউন্টডাউন শেষে পুরস্কার দেখুন।", Toast.LENGTH_LONG).show();
+                                dismiss();
+                                return;
+                            } else if (res.has("duplicate") && res.get("duplicate").getAsBoolean()) {
+                                notifyClaimSuccess();
+                                String msg = res.has("message") ? res.get("message").getAsString() : "Already claimed";
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
                                 dismiss();
                                 return;
                             } else {
@@ -162,6 +198,12 @@ public class DialogLuckyBagOpen {
                         binding.btnOpen.setEnabled(true);
                     }
                 });
+    }
+
+    private void notifyClaimSuccess() {
+        if (onClaimSuccessListener != null) {
+            onClaimSuccessListener.onClaimSuccess();
+        }
     }
 
     public void dismiss() {

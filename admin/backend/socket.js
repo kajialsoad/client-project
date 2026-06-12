@@ -5,6 +5,7 @@ const LiveUser = require("./server/liveUser/liveUser.model");
 const LuckyBagSetting = require("./server/luckyBagSetting/luckyBagSetting.model");
 const LuckyBag = require("./server/luckyBag/luckyBag.model");
 const LuckyBagClaim = require("./server/luckyBag/luckyBagClaim.model");
+const luckyBagController = require("./server/luckyBag/luckyBag.controller");
 const Chat = require("./server/chat/chat.model");
 const ChatTopic = require("./server/chatTopic/chatTopic.model");
 const LiveStreamingHistory = require("./server/liveStreamingHistory/liveStreamingHistory.model");
@@ -340,6 +341,14 @@ io.on("connect", async (socket) => {
     } catch (err) {
       console.error("❌ Error syncing admin permissions on liveRoomConnect:", err);
     }
+
+    try {
+      if (data?.liveStreamingId) {
+        await luckyBagController.syncActiveLuckyBagToSocket(socket, data.liveStreamingId, data.userId);
+      }
+    } catch (err) {
+      console.error("❌ Error syncing active lucky bag on liveRoomConnect:", err);
+    }
   });
 
   socket.on("hostJoinAudioRoom", async (data) => {
@@ -347,6 +356,14 @@ io.on("connect", async (socket) => {
 
     socket.join(data.liveStreamingId);
     io.in(data.liveStreamingId).emit("hostJoinAudioRoom", data);
+
+    try {
+      if (data?.liveStreamingId) {
+        await luckyBagController.syncActiveLuckyBagToSocket(socket, data.liveStreamingId, data.liveUserId || data.userId);
+      }
+    } catch (err) {
+      console.error("❌ Error syncing active lucky bag on hostJoinAudioRoom:", err);
+    }
 
     // ✅ FIX: Host ALWAYS can rejoin, even if room is inactive
     const liveUserObj = await LiveUser.findOneAndUpdate(
@@ -711,18 +728,7 @@ io.on("connect", async (socket) => {
       await wallet.save();
 
       // Emit room notification
-      io.in(liveStreamingId).emit("luckyBagCreated", {
-        _id: bag._id.toString(),
-        creatorId: creator._id.toString(),
-        creatorName: creator.name,
-        creatorAvatar: creator.image,
-        luckyBagId: bag._id.toString(),
-        creatorImage: creator.image,
-        totalValue,
-        recipientsCount,
-        message: bag.message,
-        duration: bag.duration,
-      });
+      io.in(liveStreamingId).emit("luckyBagCreated", luckyBagController.buildLuckyBagCreatedPayload(bag, creator));
 
       // Global broadcast banner if value exceeds minimum
       if (totalValue >= setting.minCoinsForBroadcast) {
@@ -821,6 +827,7 @@ io.on("connect", async (socket) => {
 
       io.in(bag.liveStreamingId).emit("luckyBagClaimed", {
         luckyBagId: bag._id.toString(),
+        userId: claimant._id.toString(),
         claimedCount: bag.claimedCount,
         recipientsCount: bag.recipientsCount,
       });

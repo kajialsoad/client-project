@@ -244,6 +244,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private int activeLuckyBagDuration = 30;
     private CountDownTimer luckyBagCountdownTimer;
     private CountDownTimer bannerCountdownTimer;
+    private boolean luckyBagAutoOpenedAtThree;
+    private boolean luckyBagAutoOpenedAtEnd;
+    private com.live.luplive.live.bottomsheet.DialogLuckyBagOpen activeLuckyBagOpenDialog;
     AudioRoomHandler audioRoomHandler = new AudioRoomHandler() {
 
         @Override
@@ -609,52 +612,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 if (args == null || args.length == 0 || args[0] == null) return;
                 try {
                     if (isFinishing() || isDestroyed()) return;
-                    org.json.JSONObject json = new org.json.JSONObject(args[0].toString());
-                    
-                    activeLuckyBagId = json.optString("_id");
-                    activeLuckyBagCreatorId = json.optString("creatorId");
-                    activeLuckyBagCreatorName = json.optString("creatorName");
-                    activeLuckyBagCreatorAvatar = json.optString("creatorAvatar", "");
-                    activeLuckyBagClaimedCount = json.optInt("claimedCount", 0);
-                    activeLuckyBagRecipientsCount = json.optInt("recipientsCount", 0);
-                    activeLuckyBagDuration = json.optInt("duration", 30);
-                    
-                    // Show floating countdown icon on the right
-                    binding.lytLuckyBagFloating.setVisibility(View.VISIBLE);
-                    binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
-                    com.live.luplive.utils.LuckyBagUiHelper.startSparkle(binding.ivLuckyBagFloatingIcon);
-
-                    // Click opens open dialog
-                    binding.lytLuckyBagFloating.setOnClickListener(v -> {
-                        new com.live.luplive.live.bottomsheet.DialogLuckyBagOpen(
-                                WatchAudioLiveActivity.this,
-                                activeLuckyBagId,
-                                activeLuckyBagCreatorId,
-                                activeLuckyBagCreatorName,
-                                activeLuckyBagCreatorAvatar,
-                                activeLuckyBagDuration,
-                                host.getLiveStreamingId()
-                        );
-                    });
-
-                    // Start local countdown
-                    if (luckyBagCountdownTimer != null) {
-                        luckyBagCountdownTimer.cancel();
-                    }
-                    
-                    luckyBagCountdownTimer = new android.os.CountDownTimer(activeLuckyBagDuration * 1000L, 1000) {
-                        @Override
-                        public void onTick(long millisUntilFinished) {
-                            activeLuckyBagDuration = (int) (millisUntilFinished / 1000);
-                            binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
-                        }
-
-                        @Override
-                        public void onFinish() {
-                            binding.lytLuckyBagFloating.setVisibility(View.GONE);
-                        }
-                    }.start();
-
+                    applyActiveLuckyBag(new JSONObject(args[0].toString()));
                 } catch (Exception e) {
                     Log.e(TAG, "onLuckyBagCreated failed", e);
                 }
@@ -668,6 +626,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 try {
                     JSONObject json = new JSONObject(args[0].toString());
                     String luckyBagId = json.optString("luckyBagId", "");
+                    String claimUserId = json.optString("userId", "");
+                    if (sessionManager.getUser() != null
+                            && claimUserId.equals(sessionManager.getUser().getId())) {
+                        hideLuckyBagFloatingIcon();
+                        return;
+                    }
                     if (TextUtils.isEmpty(activeLuckyBagId) || !activeLuckyBagId.equals(luckyBagId)) {
                         return;
                     }
@@ -676,10 +640,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     activeLuckyBagRecipientsCount = json.optInt("recipientsCount", activeLuckyBagRecipientsCount);
 
                     if (activeLuckyBagRecipientsCount > 0 && activeLuckyBagClaimedCount >= activeLuckyBagRecipientsCount) {
-                        if (luckyBagCountdownTimer != null) {
-                            luckyBagCountdownTimer.cancel();
-                        }
-                        binding.lytLuckyBagFloating.setVisibility(View.GONE);
+                        hideLuckyBagFloatingIcon();
                     }
                 } catch (Exception e) {
                     Log.e(TAG, "onLuckyBagClaimed failed", e);
@@ -690,10 +651,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         @Override
         public void onLuckyBagResult(Object[] args) {
             runOnUiThread(() -> {
-                if (luckyBagCountdownTimer != null) {
-                    luckyBagCountdownTimer.cancel();
-                }
-                binding.lytLuckyBagFloating.setVisibility(View.GONE);
+                hideLuckyBagFloatingIcon();
                 if (args == null || args.length == 0 || args[0] == null) return;
                 try {
                     JSONObject json = new JSONObject(args[0].toString());
@@ -2333,10 +2291,171 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             
             MySocketManager.getInstance().getSocket().emit("liveRoomConnect", joinData);
             Log.d(TAG, "✅ Joined socket room: " + host.getLiveStreamingId());
+            new Handler(Looper.getMainLooper()).postDelayed(this::fetchActiveLuckyBagIfAny, 500);
             
         } catch (JSONException e) {
             Log.e(TAG, "❌ Error joining socket room", e);
         }
+    }
+
+    private void applyActiveLuckyBag(JSONObject json) {
+        if (isFinishing() || isDestroyed() || host == null || json == null) {
+            return;
+        }
+        if (json.optBoolean("alreadyClaimed", false)) {
+            hideLuckyBagFloatingIcon();
+            return;
+        }
+        int remainingSeconds = com.live.luplive.utils.LuckyBagUiHelper.resolveRemainingSeconds(json);
+        if (remainingSeconds <= 0) {
+            hideLuckyBagFloatingIcon();
+            return;
+        }
+
+        activeLuckyBagId = json.optString("_id", json.optString("luckyBagId", ""));
+        activeLuckyBagCreatorId = json.optString("creatorId", "");
+        activeLuckyBagCreatorName = json.optString("creatorName", "");
+        activeLuckyBagCreatorAvatar = json.optString("creatorAvatar", "");
+        activeLuckyBagClaimedCount = json.optInt("claimedCount", 0);
+        activeLuckyBagRecipientsCount = json.optInt("recipientsCount", 0);
+        activeLuckyBagDuration = remainingSeconds;
+        luckyBagAutoOpenedAtThree = false;
+        luckyBagAutoOpenedAtEnd = false;
+
+        binding.lytLuckyBagFloating.setVisibility(View.VISIBLE);
+        binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
+        com.live.luplive.utils.LuckyBagUiHelper.startSparkle(binding.ivLuckyBagFloatingIcon);
+
+        binding.lytLuckyBagFloating.setOnClickListener(v -> openActiveLuckyBagDialog());
+
+        if (luckyBagCountdownTimer != null) {
+            luckyBagCountdownTimer.cancel();
+        }
+
+        luckyBagCountdownTimer = new CountDownTimer(activeLuckyBagDuration * 1000L, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                activeLuckyBagDuration = (int) (millisUntilFinished / 1000);
+                binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
+                maybeAutoOpenLuckyBagDialog(activeLuckyBagDuration);
+            }
+
+            @Override
+            public void onFinish() {
+                maybeAutoOpenLuckyBagDialog(0);
+                if (activeLuckyBagOpenDialog == null || !activeLuckyBagOpenDialog.isShowing()) {
+                    hideLuckyBagFloatingIcon();
+                }
+            }
+        };
+        luckyBagCountdownTimer.start();
+        maybeAutoOpenLuckyBagDialog(activeLuckyBagDuration);
+    }
+
+    private void maybeAutoOpenLuckyBagDialog(int remainingSeconds) {
+        if (isFinishing() || isDestroyed() || TextUtils.isEmpty(activeLuckyBagId)) {
+            return;
+        }
+        if (activeLuckyBagOpenDialog != null && activeLuckyBagOpenDialog.isShowing()) {
+            return;
+        }
+        if (sessionManager.getUser() != null
+                && sessionManager.getUser().getId().equals(activeLuckyBagCreatorId)) {
+            return;
+        }
+        if (remainingSeconds <= com.live.luplive.utils.LuckyBagUiHelper.LUCKY_BAG_AUTO_OPEN_SECONDS
+                && remainingSeconds > 0
+                && !luckyBagAutoOpenedAtThree) {
+            luckyBagAutoOpenedAtThree = true;
+            openActiveLuckyBagDialog();
+        } else if (remainingSeconds <= 0 && !luckyBagAutoOpenedAtEnd) {
+            luckyBagAutoOpenedAtEnd = true;
+            openActiveLuckyBagDialog();
+        }
+    }
+
+    private void openActiveLuckyBagDialog() {
+        if (TextUtils.isEmpty(activeLuckyBagId) || host == null) {
+            return;
+        }
+        if (activeLuckyBagOpenDialog != null && activeLuckyBagOpenDialog.isShowing()) {
+            return;
+        }
+        activeLuckyBagOpenDialog = new com.live.luplive.live.bottomsheet.DialogLuckyBagOpen(
+                WatchAudioLiveActivity.this,
+                activeLuckyBagId,
+                activeLuckyBagCreatorId,
+                activeLuckyBagCreatorName,
+                activeLuckyBagCreatorAvatar,
+                activeLuckyBagDuration,
+                host.getLiveStreamingId(),
+                this::hideLuckyBagFloatingIcon,
+                () -> activeLuckyBagOpenDialog = null
+        );
+    }
+
+    private void dismissActiveLuckyBagDialog() {
+        if (activeLuckyBagOpenDialog != null) {
+            activeLuckyBagOpenDialog.dismiss();
+            activeLuckyBagOpenDialog = null;
+        }
+    }
+
+    private void hideLuckyBagFloatingIcon() {
+        if (luckyBagCountdownTimer != null) {
+            luckyBagCountdownTimer.cancel();
+            luckyBagCountdownTimer = null;
+        }
+        if (binding != null && binding.lytLuckyBagFloating != null) {
+            binding.lytLuckyBagFloating.setVisibility(GONE);
+        }
+    }
+
+    private void clearLuckyBagState() {
+        dismissActiveLuckyBagDialog();
+        hideLuckyBagFloatingIcon();
+        activeLuckyBagId = null;
+        activeLuckyBagCreatorId = null;
+        activeLuckyBagCreatorName = null;
+        activeLuckyBagCreatorAvatar = null;
+        activeLuckyBagClaimedCount = 0;
+        activeLuckyBagRecipientsCount = 0;
+        activeLuckyBagDuration = 0;
+        luckyBagAutoOpenedAtThree = false;
+        luckyBagAutoOpenedAtEnd = false;
+    }
+
+    private void fetchActiveLuckyBagIfAny() {
+        if (host == null || sessionManager == null || sessionManager.getUser() == null) {
+            return;
+        }
+        if (!TextUtils.isEmpty(activeLuckyBagId)) {
+            return;
+        }
+        RetrofitBuilder.create()
+                .getActiveLuckyBag(host.getLiveStreamingId(), sessionManager.getUser().getId())
+                .enqueue(new Callback<com.google.gson.JsonObject>() {
+                    @Override
+                    public void onResponse(Call<com.google.gson.JsonObject> call, Response<com.google.gson.JsonObject> response) {
+                        if (!response.isSuccessful() || response.body() == null || isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        com.google.gson.JsonObject body = response.body();
+                        if (!body.has("status") || !body.get("status").getAsBoolean() || body.get("data") == null || body.get("data").isJsonNull()) {
+                            return;
+                        }
+                        try {
+                            applyActiveLuckyBag(new JSONObject(body.get("data").toString()));
+                        } catch (Exception e) {
+                            Log.e(TAG, "fetchActiveLuckyBagIfAny parse failed", e);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<com.google.gson.JsonObject> call, Throwable t) {
+                        Log.e(TAG, "fetchActiveLuckyBagIfAny failed", t);
+                    }
+                });
     }
     
     /**
@@ -4403,6 +4522,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (audioRoomCoupleController != null) {
             audioRoomCoupleController.destroy();
         }
+
+        clearLuckyBagState();
 
         comboHandler.removeCallbacksAndMessages(null);
         if (comboProgressAnimator != null) {

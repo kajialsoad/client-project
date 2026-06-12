@@ -18,6 +18,84 @@ const getSettingsDoc = async () => {
   return setting;
 };
 
+const getRemainingSeconds = (bag) => {
+  if (!bag || bag.status !== "Active") return 0;
+  const duration = Number(bag.duration) || 30;
+  const createdAt = bag.createdAt ? new Date(bag.createdAt).getTime() : Date.now();
+  const elapsed = Math.floor((Date.now() - createdAt) / 1000);
+  return Math.max(0, duration - elapsed);
+};
+
+const buildLuckyBagCreatedPayload = (bag, creator) => {
+  const remainingSeconds = getRemainingSeconds(bag);
+  const creatorId = bag.creatorId?._id?.toString?.() || bag.creatorId?.toString?.() || String(bag.creatorId || "");
+  return {
+    _id: bag._id.toString(),
+    creatorId,
+    creatorName: bag.creatorName || creator?.name || "",
+    creatorAvatar: creator?.image || "",
+    luckyBagId: bag._id.toString(),
+    creatorImage: creator?.image || "",
+    totalValue: bag.totalValue,
+    recipientsCount: bag.recipientsCount,
+    claimedCount: bag.claimedCount || 0,
+    message: bag.message || "",
+    duration: bag.duration,
+    remainingSeconds,
+  };
+};
+
+exports.getRemainingSeconds = getRemainingSeconds;
+exports.buildLuckyBagCreatedPayload = buildLuckyBagCreatedPayload;
+
+exports.syncActiveLuckyBagToSocket = async (socket, liveStreamingId, userId) => {
+  if (!socket || !liveStreamingId) return;
+  const bag = await LuckyBag.findOne({ liveStreamingId, status: "Active" }).sort({ createdAt: -1 });
+  if (!bag) return;
+  if (getRemainingSeconds(bag) <= 0) return;
+  if (userId) {
+    const existing = await LuckyBagClaim.findOne({ luckyBagId: bag._id, userId });
+    if (existing) return;
+  }
+  const creator = await User.findById(bag.creatorId);
+  socket.emit("luckyBagCreated", buildLuckyBagCreatedPayload(bag, creator));
+};
+
+// ── GET ACTIVE LUCKY BAG FOR ROOM (late join sync) ───────────────
+exports.activeGet = async (req, res) => {
+  try {
+    const { liveStreamingId, userId } = req.query;
+    if (!liveStreamingId) {
+      return res.status(200).json({ status: false, message: "liveStreamingId is required." });
+    }
+
+    const bag = await LuckyBag.findOne({ liveStreamingId, status: "Active" }).sort({ createdAt: -1 });
+    if (!bag) {
+      return res.status(200).json({ status: true, message: "No active Lucky Bag.", data: null });
+    }
+
+    const remainingSeconds = getRemainingSeconds(bag);
+    if (remainingSeconds <= 0) {
+      return res.status(200).json({ status: true, message: "Lucky Bag expired.", data: null });
+    }
+
+    let alreadyClaimed = false;
+    if (userId) {
+      const existing = await LuckyBagClaim.findOne({ luckyBagId: bag._id, userId });
+      alreadyClaimed = !!existing;
+    }
+
+    const creator = await User.findById(bag.creatorId);
+    const payload = buildLuckyBagCreatedPayload(bag, creator);
+    payload.alreadyClaimed = alreadyClaimed;
+
+    return res.status(200).json({ status: true, message: "Success!!", data: payload });
+  } catch (error) {
+    console.error("activeGet error:", error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
 // ── GET SETTINGS ────────────────────────────────────────────────
 exports.settingsGet = async (req, res) => {
   try {
@@ -501,18 +579,7 @@ exports.create = async (req, res) => {
 
     // Emit room notification to socket.io (both legacy and android client properties)
     if (global.io) {
-      global.io.in(liveStreamingId).emit("luckyBagCreated", {
-        _id: bag._id.toString(),
-        creatorId: creator._id.toString(),
-        creatorName: creator.name,
-        creatorAvatar: creator.image,
-        luckyBagId: bag._id.toString(),
-        creatorImage: creator.image,
-        totalValue,
-        recipientsCount,
-        message: bag.message,
-        duration: bag.duration,
-      });
+      global.io.in(liveStreamingId).emit("luckyBagCreated", buildLuckyBagCreatedPayload(bag, creator));
 
       // Global broadcast banner if value exceeds minimum
       if (totalValue >= setting.minCoinsForBroadcast) {
@@ -612,6 +679,7 @@ exports.claim = async (req, res) => {
     if (global.io) {
       global.io.in(bag.liveStreamingId).emit("luckyBagClaimed", {
         luckyBagId: bag._id.toString(),
+        userId: claimant._id.toString(),
         claimedCount: bag.claimedCount,
         recipientsCount: bag.recipientsCount,
       });

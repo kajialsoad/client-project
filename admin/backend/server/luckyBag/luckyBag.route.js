@@ -31,6 +31,7 @@ route.get("/details", checkAccessWithKey(), luckyBagController.details);
 route.post("/expire", checkAccessWithKey(), luckyBagController.expire);
 
 // Create and Claim HTTP APIs for Mobile App
+route.get("/active", checkAccessWithKey(), luckyBagController.activeGet);
 route.post("/create", checkAccessWithKey(), luckyBagController.create);
 route.post("/claim", checkAccessWithKey(), luckyBagController.claim);
 

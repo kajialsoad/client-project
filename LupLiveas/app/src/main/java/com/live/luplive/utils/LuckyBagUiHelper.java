@@ -25,6 +25,7 @@ import com.google.gson.Gson;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
+import com.live.luplive.live.activity.HostLiveAudioActivity;
 import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.retrofit.Const;
@@ -151,6 +152,19 @@ public final class LuckyBagUiHelper {
         return Math.min(bannerDuration, 120);
     }
 
+    public static final int LUCKY_BAG_AUTO_OPEN_SECONDS = 3;
+
+    public static int resolveRemainingSeconds(org.json.JSONObject jsonObject) {
+        if (jsonObject == null) {
+            return 0;
+        }
+        int remaining = jsonObject.optInt("remainingSeconds", -1);
+        if (remaining >= 0) {
+            return remaining;
+        }
+        return jsonObject.optInt("duration", 0);
+    }
+
     public static String resolveAbsoluteUrl(String url) {
         if (TextUtils.isEmpty(url)) {
             return "";
@@ -233,6 +247,37 @@ public final class LuckyBagUiHelper {
             Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
             return;
         }
+
+        PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
+        boolean isHostKeep = sessionManager.getBooleanValue("isHostKeep");
+        boolean isUserKeep = sessionManager.getBooleanValue("isUserKeep");
+        boolean inBackgroundRoom = backgroundRoom != null
+                && (!sessionManager.getIsAudioRoomExit() || isHostKeep || isUserKeep);
+
+        if (inBackgroundRoom) {
+            if (isHostKeep && matchesTargetRoom(backgroundRoom, liveStreamingId, liveUserId)) {
+                if (onBeforeNavigate != null) {
+                    onBeforeNavigate.run();
+                }
+                activity.startActivity(new android.content.Intent(activity, HostLiveAudioActivity.class)
+                        .putExtra(Const.DATA, new Gson().toJson(backgroundRoom))
+                        .putExtra(Const.PRIVACY, "Public"));
+                return;
+            }
+            if (!isHostKeep && matchesTargetRoom(backgroundRoom, liveStreamingId, liveUserId)) {
+                if (onBeforeNavigate != null) {
+                    onBeforeNavigate.run();
+                }
+                activity.startActivity(new android.content.Intent(activity, WatchAudioLiveActivity.class)
+                        .putExtra(Const.DATA, new Gson().toJson(backgroundRoom)));
+                return;
+            }
+            Toast.makeText(activity,
+                    R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         Socket socket = MySocketManager.getInstance().getSocket();
         if (socket == null || !MySocketManager.getInstance().globalConnected) {
             Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
@@ -280,5 +325,18 @@ public final class LuckyBagUiHelper {
         } catch (Exception e) {
             Log.e(TAG, "navigateToAudioRoom failed", e);
         }
+    }
+
+    private static boolean matchesTargetRoom(PkAudioLiveUserRoot.UsersItem backgroundRoom,
+                                             String liveStreamingId, String liveUserId) {
+        if (backgroundRoom == null) {
+            return false;
+        }
+        if (!TextUtils.isEmpty(liveStreamingId)
+                && liveStreamingId.equals(backgroundRoom.getLiveStreamingId())) {
+            return true;
+        }
+        return !TextUtils.isEmpty(liveUserId)
+                && liveUserId.equals(backgroundRoom.getLiveUserId());
     }
 }

@@ -473,6 +473,12 @@ public interface RetrofitService {
     @GET("/luckyBag/details")
     Call<JsonObject> getLuckyBagDetails(@Query("luckyBagId") String luckyBagId);
 
+    @GET("/luckyBag/active")
+    Call<JsonObject> getActiveLuckyBag(
+            @Query("liveStreamingId") String liveStreamingId,
+            @Query("userId") String userId
+    );
+
     @GET("/luckyBag/userHistory")
     Call<JsonObject> getLuckyBagUserHistory(
             @Query("userId") String userId,
