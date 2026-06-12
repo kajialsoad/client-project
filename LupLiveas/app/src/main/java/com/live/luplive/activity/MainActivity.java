@@ -66,6 +66,7 @@ import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.live.utils.LiveHandler;
 import com.live.luplive.utils.NetWorkChangeReceiver;
 import com.live.luplive.utils.SvgaCacheManager;
+import com.live.luplive.utils.LuckyBagUiHelper;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 

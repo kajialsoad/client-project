@@ -125,6 +125,7 @@ import com.live.luplive.live.model.LiveStramComment;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
 import com.live.luplive.live.utils.FloatingButtonService;
+import com.live.luplive.utils.LuckyBagUiHelper;
 import com.live.luplive.live.utils.HostAPICall;
 import com.live.luplive.live.utils.AudioRoomCoupleController;
 import com.live.luplive.live.utils.UserSelectableClass;

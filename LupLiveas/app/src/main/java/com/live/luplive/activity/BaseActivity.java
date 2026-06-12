@@ -43,6 +43,7 @@ import com.live.luplive.live.model.StickerRoot;
 import com.live.luplive.live.activity.HostLiveAudioActivity;
 import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.live.bottomsheet.DialogLuckyBagResult;
+import com.live.luplive.live.utils.FloatingButtonService;
 import com.live.luplive.live.utils.LiveHandler;
 import com.live.luplive.utils.LuckyBagUiHelper;
 import com.live.luplive.modelclass.RestResponse;
