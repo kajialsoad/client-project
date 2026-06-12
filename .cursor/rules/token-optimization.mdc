@@ -1,0 +1,43 @@
+---
+description: Minimize tokens in responses and code output; brief, direct, context-aware edits only
+alwaysApply: true
+---
+
+# Token & Context Optimization
+
+## Code Output
+
+- **Unchanged code**: Never rewrite methods that did not change. Omit them entirely from Java/JS output.
+- **XML edits**: Output only modified tags/attributes with their parent tag — never the full layout.
+- **Bug fixes**: Output only the buggy block with the fix, not the entire class or file.
+- **Logic**: Prefer performance-optimized, lightweight logic; keep the code footprint small.
+
+```java
+// ❌ BAD — full class when only one method changed
+public class Foo {
+    public void unchanged() { /* ... */ }
+    public void fixed() { /* fix here */ }
+}
+
+// ✅ GOOD — only the changed method
+public void fixed() { /* fix here */ }
+```
+
+```xml
+<!-- ❌ BAD — entire layout -->
+<LinearLayout>...</LinearLayout>
+
+<!-- ✅ GOOD — parent + changed attribute only -->
+<TextView android:id="@+id/title" android:text="@string/new_label" />
+```
+
+## Response Style
+
+- Be extremely brief. No filler, greetings, or explanations unless requested.
+- Do not repeat the prompt or summarize requirements before writing code.
+- Assume I know the context; never summarize what the code does.
+- Output raw code snippets immediately (direct-to-code).
+
+## Avoid Unless Asked
+
+- Long setup guides, dependency installation steps, or deployment commands.

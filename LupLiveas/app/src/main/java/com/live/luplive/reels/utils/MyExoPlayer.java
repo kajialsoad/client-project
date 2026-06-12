@@ -41,7 +41,7 @@ public class MyExoPlayer {
 
     private MyExoPlayer() {
         cacheDataSourceFactory = new CacheDataSource.Factory()
-                .setCache(MainApplication.simpleCache)
+                .setCache(MainApplication.ensureExoCache())
                 .setUpstreamDataSourceFactory(new DefaultHttpDataSourceFactory("TejTok"))
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
 

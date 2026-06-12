@@ -403,11 +403,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     bannerUrl = resolveActiveBroadcastGiftBannerUrl();
                 }
 
-                Glide.with(WatchAudioLiveActivity.this)
-                        .load(!TextUtils.isEmpty(bannerUrl) ? bannerUrl : R.drawable.broadcast_notification1)
-                        .placeholder(R.drawable.broadcast_notification1)
-                        .error(R.drawable.broadcast_notification1)
-                        .into(binding.ivLuckyGiftBanner);
+                LuckyBagUiHelper.loadBannerBackground(
+                        WatchAudioLiveActivity.this,
+                        binding.lytLuckyGift,
+                        binding.ivLuckyGiftBanner,
+                        bannerUrl,
+                        R.drawable.broadcast_notification1);
 
                 if (isLuckyBag) {
                     binding.lytNormalLuckyGiftDetails.setVisibility(View.GONE);
@@ -432,19 +433,20 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     binding.tvLuckyBagBannerCoins.setText(jsonObject.optInt("totalValue", 0) + " coins Lucky Bag");
 
                     String targetLiveStreamingId = jsonObject.optString("liveStreamingId", "");
+                    String targetLiveUserId = jsonObject.optString("liveUserId", "");
                     View.OnClickListener navigateClickListener = v -> {
                         if (bannerCountdownTimer != null) {
                             bannerCountdownTimer.cancel();
                         }
-                        if (!targetLiveStreamingId.isEmpty()) {
-                            PkAudioLiveUserRoot.UsersItem targetRoom = new PkAudioLiveUserRoot.UsersItem();
-                            targetRoom.setLiveStreamingId(targetLiveStreamingId);
-                            targetRoom.setAudio(true);
-                            Intent intent = new Intent(WatchAudioLiveActivity.this, WatchAudioLiveActivity.class);
-                            intent.putExtra(Const.DATA, new Gson().toJson(targetRoom));
-                            startActivity(intent);
-                            finish();
-                        }
+                        LuckyBagUiHelper.navigateToAudioRoom(
+                                WatchAudioLiveActivity.this,
+                                sessionManager,
+                                targetLiveUserId,
+                                targetLiveStreamingId,
+                                () -> {
+                                    dismissBanner();
+                                    finish();
+                                });
                     };
                     binding.lytLuckyGift.setOnClickListener(navigateClickListener);
                     binding.btnLuckyBagBannerGo.setOnClickListener(navigateClickListener);
@@ -750,6 +752,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     normalized.put("duration", raw.optInt("duration", 60));
                     normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
                     normalized.put("liveStreamingId", targetLiveStreamingId);
+                    normalized.put("liveUserId", raw.optString("liveUserId", ""));
                     normalized.put("audioUrl", raw.optString("audioUrl", ""));
 
                     JSONObject data = new JSONObject();
@@ -2514,9 +2517,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (isMyServiceRunning()) {
                 stopService(new Intent(WatchAudioLiveActivity.this, FloatingButtonService.class));
             }
-            updateSeatGridLayout(host.getSeat() != null ? host.getSeat().size() : 0);
-            seatAdapter.addData(host.getSeat());
-            audioRoomCoupleController.onSeatDataChanged(host.getSeat());
+            java.util.List<PkAudioLiveUserRoot.UsersItem.SeatItem> initialSeats =
+                    host.getSeat() != null ? host.getSeat() : new java.util.ArrayList<>();
+            updateSeatGridLayout(initialSeats.size());
+            seatAdapter.addData(initialSeats);
+            audioRoomCoupleController.onSeatDataChanged(initialSeats);
             audioRoomCoupleController.start();
 
             seatAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {

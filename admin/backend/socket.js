@@ -277,12 +277,22 @@ const processLuckyBagDistribution = async (luckyBagId) => {
     await bag.save();
 
     // Trigger Socket.io result broadcast
-    io.in(bag.liveStreamingId).emit("luckyBagResult", {
+    const resultPayload = {
       luckyBagId: bag._id.toString(),
       status: bag.status,
       refundAmount: bag.refundAmount,
+      creatorName: bag.creatorName || "",
       winners: claims.map(c => ({ userId: c.userId.toString(), uid: c.uid, name: c.name, coins: c.coins }))
-    });
+    };
+    io.in(bag.liveStreamingId).emit("luckyBagResult", resultPayload);
+    const notifiedRooms = new Set();
+    for (const claim of claims) {
+      const winnerRoom = `globalRoom:${claim.userId}`;
+      if (!notifiedRooms.has(winnerRoom)) {
+        io.in(winnerRoom).emit("luckyBagResult", resultPayload);
+        notifiedRooms.add(winnerRoom);
+      }
+    }
     console.log(`Lucky Bag ${luckyBagId} distributed successfully.`);
   } catch (error) {
     console.error("Error in processLuckyBagDistribution:", error);
@@ -720,9 +730,10 @@ io.on("connect", async (socket) => {
         let msg = setting.textTemplate || "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >";
         msg = msg.replace("{senderName}", creator.name || "").replace("{totalCoins}", String(totalValue));
 
-        io.to(globalRooms).emit("globalBroadcastBanner", {
+        const bannerPayload = {
           luckyBagId: bag._id.toString(),
           liveStreamingId,
+          liveUserId: liveUser.liveUserId?.toString() || "",
           creatorName: creator.name,
           creatorAvatar: creator.image || "",
           roomName: liveUser.roomName || "",
@@ -733,7 +744,10 @@ io.on("connect", async (socket) => {
           audioUrl: setting.audioUrl,
           bannerDuration: setting.bannerDuration,
           duration: bag.duration
-        });
+        };
+        for (const room of globalRooms) {
+          io.to(room).emit("globalBroadcastBanner", bannerPayload);
+        }
       }
 
       // Start distribution countdown
@@ -1779,13 +1793,19 @@ io.on("connect", async (socket) => {
   socket.on("singleLiveUser", async (data) => {
     console.log("singleLiveUser Data ============================================================", data);
 
-    const socket1 = await io.in("globalRoom:" + data.userId).fetchSockets();
+    let liveUser = data.userId
+      ? await LiveUser.findOne({ liveUserId: data.userId })
+      : null;
+    if (!liveUser && data.liveStreamingId) {
+      liveUser = await LiveUser.findOne({ liveStreamingId: data.liveStreamingId, audio: true });
+    }
+    if (!liveUser) return io.in("globalRoom:" + data.joinUserId).emit("isLiveUser", data);
+
+    const hostGlobalRoom = "globalRoom:" + (liveUser.liveUserId?.toString() || data.userId || "");
+    const socket1 = await io.in(hostGlobalRoom).fetchSockets();
     socket1?.length ? socket1[0].join(data.liveStreamingId) : console.log("socket1 not able to join in singleLiveUser");
 
     socket.join(data.liveStreamingId);
-
-    const liveUser = await LiveUser.findOne({ liveUserId: data.userId });
-    if (!liveUser) return io.in("globalRoom:" + data.joinUserId).emit("isLiveUser", data);
 
     var duration = Math.round((new Date(liveUser.pkEndTime).getTime() - new Date().getTime()) / 1000);
 
@@ -1811,6 +1831,7 @@ io.on("connect", async (socket) => {
             rCoin: 1,
             diamond: 1,
             username: 1,
+            uniqueId: 1,
             duration: 1,
             isVIP: 1,
             age: 1,
@@ -1823,6 +1844,11 @@ io.on("connect", async (socket) => {
             liveStreamingId: 1,
             agoraUID: 1,
             filter: 1,
+            audio: 1,
+            background: 1,
+            roomName: 1,
+            roomImage: 1,
+            seat: 1,
             view: { $size: "$view" },
           },
         },

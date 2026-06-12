@@ -90,6 +90,7 @@ import retrofit2.Response;
 public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdListener {
 
     private static final String TAG = "MainActivity";
+    private long lastLiveStatusMs = 0L;
     private ActivityMainBinding binding;
     private NetWorkChangeReceiver netWorkChangeReceiver;
     private BroadcastReceiver uploadProgressReceiver;
@@ -177,6 +178,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                     normalized.put("duration", raw.optInt("duration", 60));
                     normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
                     normalized.put("liveStreamingId", targetLiveStreamingId);
+                    normalized.put("liveUserId", raw.optString("liveUserId", ""));
                     normalized.put("audioUrl", raw.optString("audioUrl", ""));
 
                     JSONObject data = new JSONObject();
@@ -260,11 +262,16 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         FcmTokenSyncHelper.syncCurrentToken(this);
         getAdsKeys();
         getStickers();
-        getGiftCategory();  // fetch categories & preload gifts
         getVipPlan();
         getBackgroundTheme();
-        getFrame();
-        getEntry();
+
+        // Defer heavy preloads (gift catalog SVGA, frames, entry SVGA) until UI is idle.
+        // Keeps first-frame fast while these still complete in the background.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            getGiftCategory();
+            getFrame();
+            getEntry();
+        }, 1500);
     }
 
     private void enqueueLuckyGift(JSONObject jsonObject) {
@@ -290,11 +297,12 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
             String imageUrl = data.getString("image");
             String bannerUrl = data.optString("bannerImage", "");
 
-            Glide.with(MainActivity.this)
-                    .load(!TextUtils.isEmpty(bannerUrl) ? bannerUrl : R.drawable.broadcast_notification1)
-                    .placeholder(R.drawable.broadcast_notification1)
-                    .error(R.drawable.broadcast_notification1)
-                    .into(binding.ivLuckyGiftBanner);
+            LuckyBagUiHelper.loadBannerBackground(
+                    MainActivity.this,
+                    binding.lytLuckyGift,
+                    binding.ivLuckyGiftBanner,
+                    bannerUrl,
+                    R.drawable.broadcast_notification1);
 
             if (isLuckyBag) {
                 binding.lytNormalLuckyGiftDetails.setVisibility(View.GONE);
@@ -319,18 +327,17 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 binding.tvLuckyBagBannerCoins.setText(jsonObject.optInt("totalValue", 0) + " coins Lucky Bag");
 
                 String targetLiveStreamingId = jsonObject.optString("liveStreamingId", "");
+                String targetLiveUserId = jsonObject.optString("liveUserId", "");
                 View.OnClickListener navigateClickListener = v -> {
                     if (bannerCountdownTimer != null) {
                         bannerCountdownTimer.cancel();
                     }
-                    if (!targetLiveStreamingId.isEmpty()) {
-                        PkAudioLiveUserRoot.UsersItem targetRoom = new PkAudioLiveUserRoot.UsersItem();
-                        targetRoom.setLiveStreamingId(targetLiveStreamingId);
-                        targetRoom.setAudio(true);
-                        Intent intent = new Intent(MainActivity.this, WatchAudioLiveActivity.class);
-                        intent.putExtra(Const.DATA, new Gson().toJson(targetRoom));
-                        startActivity(intent);
-                    }
+                    LuckyBagUiHelper.navigateToAudioRoom(
+                            MainActivity.this,
+                            sessionManager,
+                            targetLiveUserId,
+                            targetLiveStreamingId,
+                            this::dismissBanner);
                 };
                 binding.lytLuckyGift.setOnClickListener(navigateClickListener);
                 binding.btnLuckyBagBannerGo.setOnClickListener(navigateClickListener);
@@ -842,7 +849,12 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         else binding.pkLayout.setVisibility(View.GONE);
 
         applyLiveIconVisibility(sessionManager == null || sessionManager.isGlobalLiveEnabled());
-        refreshGlobalLiveStatus();
+        // Throttle: only hit /live-status if >60s since last refresh
+        long now = System.currentTimeMillis();
+        if (now - lastLiveStatusMs > 60_000L) {
+            lastLiveStatusMs = now;
+            refreshGlobalLiveStatus();
+        }
 
         // Force stop ExoPlayer if not in Relites tab
         if (binding.viewpagerMain.getCurrentItem() != 2) {

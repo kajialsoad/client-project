@@ -433,11 +433,12 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     bannerUrl = resolveActiveBroadcastGiftBannerUrl();
                 }
 
-                Glide.with(HostLiveAudioActivity.this)
-                        .load(!TextUtils.isEmpty(bannerUrl) ? bannerUrl : R.drawable.giftbanner1)
-                        .placeholder(R.drawable.giftbanner1)
-                        .error(R.drawable.giftbanner1)
-                        .into(binding.ivLuckyGiftBanner);
+                LuckyBagUiHelper.loadBannerBackground(
+                        HostLiveAudioActivity.this,
+                        binding.lytLuckyGift,
+                        binding.ivLuckyGiftBanner,
+                        bannerUrl,
+                        R.drawable.giftbanner1);
 
                 if (isLuckyBag) {
                     binding.lytNormalLuckyGiftDetails.setVisibility(View.GONE);
@@ -767,6 +768,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     normalized.put("duration", raw.optInt("duration", 60));
                     normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
                     normalized.put("liveStreamingId", targetLiveStreamingId);
+                    normalized.put("liveUserId", raw.optString("liveUserId", ""));
                     normalized.put("audioUrl", raw.optString("audioUrl", ""));
 
                     JSONObject data = new JSONObject();

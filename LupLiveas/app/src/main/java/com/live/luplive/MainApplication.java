@@ -158,30 +158,27 @@ public class MainApplication extends Application {
         CONTAINER.install(new JacksonProvider());
         CONTAINER.install(new RoomProvider(this));
 
+        ensureChannel(context);
+
+        // ExoPlayer cache + Agora init deferred off the cold-start critical path.
+        // ExoPlayer cache is now lazy via ensureExoCache(); Agora inits in Splash after settings.
+    }
+
+    public static synchronized SimpleCache ensureExoCache() {
+        if (simpleCache != null) return simpleCache;
+        Context ctx = getAppContext();
         if (leastRecentlyUsedCacheEvictor == null) {
             leastRecentlyUsedCacheEvictor = new LeastRecentlyUsedCacheEvictor(exoPlayerCacheSize);
         }
-
         if (exoDatabaseProvider == null) {
-            exoDatabaseProvider = new ExoDatabaseProvider(this);
-            Log.i(TAG, "ExoDatabaseProvider initialized.");
+            exoDatabaseProvider = new ExoDatabaseProvider(ctx);
         }
-
-        if (simpleCache == null) {
-            File exoCacheDir = new File(getCacheDir(), "exo_cache");
-            simpleCache = new SimpleCache(exoCacheDir, leastRecentlyUsedCacheEvictor, exoDatabaseProvider);
-            Log.i(TAG, "SimpleCache initialized at: ===================== " + getCacheDir().getAbsolutePath());
-            Log.i(TAG, "Initial cache size: " + simpleCache.getCacheSpace() + " bytes");
-
-            if (simpleCache.getCacheSpace() >= 400_207_768) {
-                Log.w(TAG, "Cache is large (>=400MB), consider clearing.");
-                 clearExoCache(); // if you have a manual clear option
-            }
+        File exoCacheDir = new File(ctx.getCacheDir(), "exo_cache");
+        simpleCache = new SimpleCache(exoCacheDir, leastRecentlyUsedCacheEvictor, exoDatabaseProvider);
+        if (simpleCache.getCacheSpace() >= 400_207_768) {
+            clearExoCache();
         }
-
-        initAgora(this);
-
-        ensureChannel(context);
+        return simpleCache;
     }
 
     public static void clearExoCache() {

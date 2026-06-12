@@ -48,4 +48,5 @@ public interface LiveHandler {
 
     default void onBroadcastNotification(Object[] args) {}
     default void onGlobalBroadcastBanner(Object[] args) {}
+    default void onLuckyBagResult(Object[] args) {}
 }

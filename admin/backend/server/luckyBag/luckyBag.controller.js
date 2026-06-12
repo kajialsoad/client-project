@@ -292,12 +292,22 @@ exports.expire = async (req, res) => {
 
     // Trigger Socket.io result broadcast (if socket manager is configured)
     if (global.io) {
-      global.io.in(bag.liveStreamingId).emit("luckyBagResult", {
-        luckyBagId: bag._id,
+      const resultPayload = {
+        luckyBagId: bag._id.toString(),
         status: bag.status,
         refundAmount: bag.refundAmount,
+        creatorName: bag.creatorName || "",
         winners: claims.map(c => ({ userId: c.userId.toString(), uid: c.uid, name: c.name, coins: c.coins }))
-      });
+      };
+      global.io.in(bag.liveStreamingId).emit("luckyBagResult", resultPayload);
+      const notifiedRooms = new Set();
+      for (const claim of claims) {
+        const winnerRoom = `globalRoom:${claim.userId}`;
+        if (!notifiedRooms.has(winnerRoom)) {
+          global.io.in(winnerRoom).emit("luckyBagResult", resultPayload);
+          notifiedRooms.add(winnerRoom);
+        }
+      }
     }
 
     return res.status(200).json({ status: true, message: "Lucky Bag forced expired and refunded successfully!", data: bag });
@@ -368,12 +378,22 @@ const processLuckyBagDistribution = async (luckyBagId) => {
 
     // Trigger Socket.io result broadcast
     if (global.io) {
-      global.io.in(bag.liveStreamingId).emit("luckyBagResult", {
+      const resultPayload = {
         luckyBagId: bag._id.toString(),
         status: bag.status,
         refundAmount: bag.refundAmount,
+        creatorName: bag.creatorName || "",
         winners: claims.map(c => ({ userId: c.userId.toString(), uid: c.uid, name: c.name, coins: c.coins }))
-      });
+      };
+      global.io.in(bag.liveStreamingId).emit("luckyBagResult", resultPayload);
+      const notifiedRooms = new Set();
+      for (const claim of claims) {
+        const winnerRoom = `globalRoom:${claim.userId}`;
+        if (!notifiedRooms.has(winnerRoom)) {
+          global.io.in(winnerRoom).emit("luckyBagResult", resultPayload);
+          notifiedRooms.add(winnerRoom);
+        }
+      }
     }
     console.log(`Lucky Bag ${luckyBagId} distributed successfully.`);
   } catch (error) {
@@ -503,9 +523,10 @@ exports.create = async (req, res) => {
                  .replace(/{roomName}/g, liveUser.roomName || "")
                  .replace(/{roomId}/g, liveUser.username || liveUser.liveStreamingId || "");
 
-        global.io.to(globalRooms).emit("globalBroadcastBanner", {
+        const bannerPayload = {
           luckyBagId: bag._id.toString(),
           liveStreamingId,
+          liveUserId: liveUser.liveUserId?.toString() || "",
           creatorName: creator.name,
           creatorAvatar: creator.image || "",
           roomName: liveUser.roomName || "",
@@ -516,7 +537,10 @@ exports.create = async (req, res) => {
           audioUrl: setting.audioUrl,
           bannerDuration: setting.bannerDuration,
           duration: bag.duration
-        });
+        };
+        for (const room of globalRooms) {
+          global.io.to(room).emit("globalBroadcastBanner", bannerPayload);
+        }
       }
     }
 

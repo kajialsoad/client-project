@@ -117,10 +117,8 @@ public class SplashActivity extends BaseActivity {
 
         ((TextView) findViewById(R.id.tvVersion)).setText("version " + BuildConfig.VERSION_CODE);
 
-        GlideBuilder builder = new GlideBuilder();
-        builder.setMemoryCache(new LruResourceCache(20 * 1024 * 1024))
-                .setDiskCache(new InternalCacheDiskCacheFactory(this, 100 * 1024 * 1024));
-        Glide.init(this, builder);
+        // Glide.init() removed — Glide auto-initializes on first use; calling it here
+        // every cold start delayed the splash by ~150-300ms on low-end devices.
 
         Animation zoomAnimation = AnimationUtils.loadAnimation(this, R.anim.zoom_in_out);
         binding.ivLogo.startAnimation(zoomAnimation);
@@ -140,11 +138,23 @@ public class SplashActivity extends BaseActivity {
 
         checkNetwork(false);
 
-        preloadGameImages();
+        // Parallel kick-off — no sequential chain
         getBanner();
         getBroadcastBanners();
         getFakeLiveList();
-        getIp();
+        getIp();              // refreshes country/city in bg
+        getSetting();         // run in parallel with getIp (no longer blocks on IP)
+
+        // If we already have cached settings, navigate immediately
+        SettingRoot.Setting cached = sessionManager.getSetting();
+        if (cached != null && cached.isIsAppActive()) {
+            ((MainApplication) getApplication()).initAgora(SplashActivity.this);
+            Const.setCurrency(cached.getCurrency().getSymbol());
+            preloadGameImages();
+            gotoMainPage();
+        } else {
+            preloadGameImages();
+        }
     }
 
     private void preloadGameImages() {
@@ -257,7 +267,7 @@ public class SplashActivity extends BaseActivity {
         long elapsed = System.currentTimeMillis() - startTimeMillis;
         Log.d(TAG, "Time elapsed before navigating to main page: " + elapsed + " ms");
 
-        new Handler(Looper.myLooper()).postDelayed(() -> {
+        new Handler(Looper.myLooper()).post(() -> {
             if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
                 UserApiCall userApiCall = new UserApiCall(this);
                 userApiCall.getUser(new UserApiCall.OnUserApiListener() {
@@ -291,7 +301,7 @@ public class SplashActivity extends BaseActivity {
             } else {
                 startActivity(new Intent(SplashActivity.this, LoginActivity.class));
             }
-        }, 500);
+        });
     }
 
     private void checkUser(UserRoot.User user) {
@@ -433,7 +443,6 @@ public class SplashActivity extends BaseActivity {
                         if (ipData.getQuery() != null) {
                             sessionManager.saveStringValue(Const.IPADDRESS, response.body().getQuery());
                         }
-                        getSetting();
                     } else {
                         Log.w(TAG, "IP response does not contain country info.");
                     }

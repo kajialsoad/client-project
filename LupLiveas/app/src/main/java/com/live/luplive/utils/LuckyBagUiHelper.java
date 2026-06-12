@@ -14,10 +14,31 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bumptech.glide.Glide;
+import com.google.gson.Gson;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.R;
+import com.live.luplive.SessionManager;
+import com.live.luplive.live.activity.WatchAudioLiveActivity;
+import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.retrofit.Const;
+import com.live.luplive.socket.MySocketManager;
+import com.opensource.svgaplayer.SVGADrawable;
+import com.opensource.svgaplayer.SVGAImageView;
+import com.opensource.svgaplayer.SVGAParser;
+import com.opensource.svgaplayer.SVGAVideoEntity;
 
+import org.json.JSONObject;
+
+import io.socket.client.Socket;
+
+import java.util.ArrayList;
 import java.util.Random;
 
 public final class LuckyBagUiHelper {
@@ -31,7 +52,7 @@ public final class LuckyBagUiHelper {
         releaseAlertPlayer();
         try {
             if (!TextUtils.isEmpty(audioUrl)) {
-                String url = audioUrl.startsWith("http") ? audioUrl : BuildConfig.BASE_URL + audioUrl;
+                String url = resolveAbsoluteUrl(audioUrl);
                 alertPlayer = new MediaPlayer();
                 alertPlayer.setDataSource(url);
                 alertPlayer.setOnPreparedListener(MediaPlayer::start);
@@ -128,5 +149,136 @@ public final class LuckyBagUiHelper {
             bannerDuration = 20;
         }
         return Math.min(bannerDuration, 120);
+    }
+
+    public static String resolveAbsoluteUrl(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return "";
+        }
+        String trimmed = url.trim();
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        return BuildConfig.BASE_URL + trimmed;
+    }
+
+    public static boolean isSvgaUrl(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return false;
+        }
+        return url.toLowerCase().split("\\?")[0].endsWith(".svga");
+    }
+
+    public static void loadBannerBackground(Context context, ViewGroup container, ImageView imageView, String bannerUrl, int fallbackRes) {
+        if (context == null || container == null || imageView == null) {
+            return;
+        }
+        String absoluteUrl = resolveAbsoluteUrl(bannerUrl);
+        View existingSvga = container.findViewWithTag("lucky_bag_banner_svga");
+        if (isSvgaUrl(absoluteUrl)) {
+            imageView.setVisibility(View.GONE);
+            SVGAImageView svgaView;
+            if (existingSvga instanceof SVGAImageView) {
+                svgaView = (SVGAImageView) existingSvga;
+            } else {
+                svgaView = new SVGAImageView(context);
+                svgaView.setTag("lucky_bag_banner_svga");
+                svgaView.setLayoutParams(new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+                container.addView(svgaView, 0);
+            }
+            svgaView.setVisibility(View.VISIBLE);
+            loadSvgaBanner(context, svgaView, absoluteUrl);
+            return;
+        }
+        if (existingSvga != null) {
+            existingSvga.setVisibility(View.GONE);
+        }
+        imageView.setVisibility(View.VISIBLE);
+        Glide.with(context)
+                .load(!TextUtils.isEmpty(absoluteUrl) ? absoluteUrl : fallbackRes)
+                .placeholder(fallbackRes)
+                .error(fallbackRes)
+                .into(imageView);
+    }
+
+    private static void loadSvgaBanner(Context context, SVGAImageView imageView, String absoluteUrl) {
+        if (!SvgaCacheManager.isCached(absoluteUrl, context)) {
+            SvgaCacheManager.downloadAndCacheSvga(absoluteUrl, context);
+        }
+        SvgaCacheManager.decodeSvgaFromCache(context, absoluteUrl, new SVGAParser.ParseCompletion() {
+            @Override
+            public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                imageView.post(() -> {
+                    SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
+                    imageView.setImageDrawable(drawable);
+                    imageView.startAnimation();
+                });
+            }
+
+            @Override
+            public void onError() {
+                imageView.post(() -> imageView.setVisibility(View.GONE));
+            }
+        });
+    }
+
+    public static void navigateToAudioRoom(AppCompatActivity activity, SessionManager sessionManager,
+                                           String liveUserId, String liveStreamingId, Runnable onBeforeNavigate) {
+        if (activity == null || sessionManager == null || sessionManager.getUser() == null) {
+            return;
+        }
+        if (TextUtils.isEmpty(liveStreamingId)) {
+            Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Socket socket = MySocketManager.getInstance().getSocket();
+        if (socket == null || !MySocketManager.getInstance().globalConnected) {
+            Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            JSONObject json = new JSONObject();
+            json.put("userId", liveUserId != null ? liveUserId : "");
+            json.put("joinUserId", sessionManager.getUser().getId());
+            json.put("liveStreamingId", liveStreamingId);
+            json.put("type", "audio");
+
+            socket.once(Const.DUMMY, args -> activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+                if (args == null || args.length == 0 || args[0] == null) {
+                    Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                PkAudioLiveUserRoot.UsersItem socketUser =
+                        new Gson().fromJson(args[0].toString(), PkAudioLiveUserRoot.UsersItem.class);
+                if (socketUser == null || TextUtils.isEmpty(socketUser.getToken())) {
+                    Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (TextUtils.isEmpty(socketUser.getLiveStreamingId())) {
+                    socketUser.setLiveStreamingId(liveStreamingId);
+                }
+                if (socketUser.getSeat() == null) {
+                    socketUser.setSeat(new ArrayList<>());
+                }
+                socketUser.setAudio(true);
+                if (onBeforeNavigate != null) {
+                    onBeforeNavigate.run();
+                }
+                activity.startActivity(new android.content.Intent(activity, WatchAudioLiveActivity.class)
+                        .putExtra(Const.DATA, new Gson().toJson(socketUser)));
+            }));
+
+            socket.once(Const.IS_LIVE_USER, args -> activity.runOnUiThread(() ->
+                    Toast.makeText(activity, activity.getString(R.string.s_live_has_ended), Toast.LENGTH_SHORT).show()));
+
+            socket.emit("singleLiveUser", json);
+        } catch (Exception e) {
+            Log.e(TAG, "navigateToAudioRoom failed", e);
+        }
     }
 }

@@ -625,6 +625,9 @@ public class MySocketManager {
             for (AudioRoomHandler audioRoomHandler : audioRoomHandlerList) {
                 audioRoomHandler.onLuckyBagResult(args1);
             }
+            for (LiveHandler liveHandler : liveHandlerList) {
+                liveHandler.onLuckyBagResult(args1);
+            }
         });
 
         // ─── Global Broadcast Banner (Lucky Bag cross-room notification) ───

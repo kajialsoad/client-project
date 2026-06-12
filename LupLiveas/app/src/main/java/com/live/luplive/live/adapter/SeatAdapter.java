@@ -282,6 +282,9 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     }
 
     public void addData(List<PkAudioLiveUserRoot.UsersItem.SeatItem> seat) {
+        if (seat == null || seat.isEmpty()) {
+            return;
+        }
         int startPosition = seatList.size();
         seatList.addAll(seat);
         currentSeatCount = seatList.size();
@@ -290,7 +293,9 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
 
     public void updateData(List<PkAudioLiveUserRoot.UsersItem.SeatItem> seat) {
         seatList.clear();
-        seatList.addAll(seat);
+        if (seat != null) {
+            seatList.addAll(seat);
+        }
         currentSeatCount = seatList.size();
         checkMuteValues();
         notifyDataSetChanged();
