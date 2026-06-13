@@ -2283,14 +2283,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
         luckyBagAutoOpenedAtEnd = false;
 
-        // Sender/creator cannot claim their own bag — no floating icon for them.
-        if (!TextUtils.isEmpty(activeLuckyBagCreatorId) && activeLuckyBagCreatorId.equals(myUserId)) {
-            Log.d(LUCKY_BAG_FLOAT_TAG, "skip: creator/sender userId=" + myUserId
-                    + " bagId=" + activeLuckyBagId);
-            hideLuckyBagFloatingIcon();
-            return;
-        }
-
         Log.d(LUCKY_BAG_FLOAT_TAG, "show: userId=" + myUserId + " bagId=" + activeLuckyBagId
                 + " remaining=" + remainingSeconds + " grace=" + graceRemainingSeconds
                 + " claimed=" + activeLuckyBagClaimedCount + "/" + activeLuckyBagRecipientsCount);
@@ -2334,10 +2326,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             return;
         }
         if (activeLuckyBagOpenDialog != null && activeLuckyBagOpenDialog.isShowing()) {
-            return;
-        }
-        if (sessionManager.getUser() != null
-                && sessionManager.getUser().getId().equals(activeLuckyBagCreatorId)) {
             return;
         }
         if (remainingSeconds <= 0 && !luckyBagAutoOpenedAtEnd) {

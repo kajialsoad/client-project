@@ -664,6 +664,15 @@ io.on("connect", async (socket) => {
         return socket.emit("luckyBagError", { message: "Room/Channel not found." });
       }
 
+      const activeBag = await luckyBagController.findInProgressLuckyBag(liveStreamingId);
+      if (activeBag) {
+        return socket.emit("luckyBagError", {
+          alreadyInProgress: true,
+          message: luckyBagController.LUCKY_BAG_ALREADY_IN_PROGRESS_MSG,
+          activeLuckyBagId: activeBag._id.toString(),
+        });
+      }
+
       // Calculate splits
       const taxRate = setting.adminTax || 0;
       const adminTaxAmount = Math.floor(totalValue * (taxRate / 100));
@@ -763,7 +772,7 @@ io.on("connect", async (socket) => {
         } catch (e) {
           console.error("Error distributing lucky bag:", e);
         }
-      }, bag.duration * 1000);
+      }, (bag.duration + luckyBagController.getClaimWindowSeconds(bag)) * 1000);
 
     } catch (error) {
       console.error("createLuckyBag error:", error);
@@ -803,6 +812,20 @@ io.on("connect", async (socket) => {
 
       if (bag.claimedCount >= bag.recipientsCount) {
         return socket.emit("luckyBagClaimError", { message: "All rewards have been claimed!" });
+      }
+
+      const remainingSeconds = luckyBagController.getRemainingSeconds(bag);
+      if (remainingSeconds > 0) {
+        return socket.emit("luckyBagClaimError", {
+          message: "Countdown is still running. Please open later.",
+          countdown: true,
+          remainingSeconds,
+        });
+      }
+
+      const graceRemainingSeconds = luckyBagController.getGraceRemainingSeconds(bag);
+      if (graceRemainingSeconds <= 0) {
+        return socket.emit("luckyBagClaimError", { message: "Lucky Bag claim window has expired." });
       }
 
       // Successful claim registration

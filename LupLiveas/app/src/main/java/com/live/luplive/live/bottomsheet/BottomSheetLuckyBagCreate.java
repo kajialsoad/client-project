@@ -196,8 +196,21 @@ public class BottomSheetLuckyBagCreate {
                                 notifyRoomLuckyBagCreated();
                                 return;
                             } else {
-                                String msg = res.has("message") ? res.get("message").getAsString() : "Failed to create Lucky Bag";
-                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                                boolean inProgress = res.has("alreadyInProgress")
+                                        && res.get("alreadyInProgress").getAsBoolean();
+                                String msg = inProgress
+                                        ? context.getString(R.string.lucky_bag_already_in_progress)
+                                        : (res.has("message") ? res.get("message").getAsString()
+                                        : "Failed to create Lucky Bag");
+                                if (inProgress) {
+                                    new androidx.appcompat.app.AlertDialog.Builder(context, R.style.customStyle)
+                                            .setTitle("Lucky Bag")
+                                            .setMessage(msg)
+                                            .setPositiveButton(android.R.string.ok, null)
+                                            .show();
+                                } else {
+                                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                                }
                             }
                         } else {
                             Toast.makeText(context, "Failed to create Lucky Bag: HTTP " + response.code(), Toast.LENGTH_LONG).show();

@@ -20,7 +20,14 @@ const getSettingsDoc = async () => {
 
 // Users who open the popup right when the countdown hits 0 can still
 // claim during this grace window before coins are distributed.
+// Short buffer at distribution time; main claim window is {@link getClaimWindowSeconds}.
 const CLAIM_GRACE_SECONDS = 6;
+
+const getClaimWindowSeconds = (bag) => {
+  const duration = Number(bag?.duration) || 30;
+  // After countdown ends, users (in-room + GO joiners) can claim for this long.
+  return Math.max(duration, 30);
+};
 
 const getRemainingSeconds = (bag) => {
   if (!bag || bag.status !== "Active") return 0;
@@ -33,11 +40,33 @@ const getRemainingSeconds = (bag) => {
 const getGraceRemainingSeconds = (bag) => {
   if (!bag || bag.status !== "Active") return 0;
   const duration = Number(bag.duration) || 30;
+  const claimWindow = getClaimWindowSeconds(bag);
   const createdAt = bag.createdAt ? new Date(bag.createdAt).getTime() : Date.now();
   const elapsed = Math.floor((Date.now() - createdAt) / 1000);
   if (elapsed < duration) return 0;
-  return Math.max(0, duration + CLAIM_GRACE_SECONDS - elapsed);
+  return Math.max(0, duration + claimWindow - elapsed);
 };
+
+exports.getClaimWindowSeconds = getClaimWindowSeconds;
+exports.getGraceRemainingSeconds = getGraceRemainingSeconds;
+
+/** Returns the active in-progress bag for a room, or null if none. */
+const findInProgressLuckyBag = async (liveStreamingId) => {
+  if (!liveStreamingId) return null;
+  const bag = await LuckyBag.findOne({ liveStreamingId, status: "Active" }).sort({ createdAt: -1 });
+  if (!bag) return null;
+  const remainingSeconds = getRemainingSeconds(bag);
+  const graceRemainingSeconds = getGraceRemainingSeconds(bag);
+  if (remainingSeconds <= 0 && graceRemainingSeconds <= 0) return null;
+  return bag;
+};
+
+exports.findInProgressLuckyBag = findInProgressLuckyBag;
+
+const LUCKY_BAG_ALREADY_IN_PROGRESS_MSG =
+  "A Lucky Bag is already in progress in this room. Please wait until it finishes.";
+
+exports.LUCKY_BAG_ALREADY_IN_PROGRESS_MSG = LUCKY_BAG_ALREADY_IN_PROGRESS_MSG;
 
 const buildLuckyBagCreatedPayload = (bag, creator) => {
   const remainingSeconds = getRemainingSeconds(bag);
@@ -72,11 +101,6 @@ exports.syncActiveLuckyBagToSocket = async (socket, liveStreamingId, userId) => 
   if (remainingSeconds <= 0 && graceRemainingSeconds <= 0) return;
 
   if (userId) {
-    const userIdStr = String(userId);
-    const creatorIdStr = bag.creatorId?.toString?.() || String(bag.creatorId || "");
-    // Sender/creator does not get a claimable floating icon.
-    if (creatorIdStr && creatorIdStr === userIdStr) return;
-
     const existing = await LuckyBagClaim.findOne({ luckyBagId: bag._id, userId });
     if (existing) return;
   }
@@ -542,6 +566,16 @@ exports.create = async (req, res) => {
       return res.status(200).json({ status: false, message: "Room/Channel not found." });
     }
 
+    const activeBag = await findInProgressLuckyBag(liveStreamingId);
+    if (activeBag) {
+      return res.status(200).json({
+        status: false,
+        alreadyInProgress: true,
+        message: LUCKY_BAG_ALREADY_IN_PROGRESS_MSG,
+        activeLuckyBagId: activeBag._id.toString(),
+      });
+    }
+
     // Calculate splits
     const taxRate = setting.adminTax || 0;
     const adminTaxAmount = Math.floor(totalValue * (taxRate / 100));
@@ -647,7 +681,7 @@ exports.create = async (req, res) => {
       } catch (e) {
         console.error("Error distributing lucky bag:", e);
       }
-    }, (bag.duration + CLAIM_GRACE_SECONDS) * 1000);
+    }, (bag.duration + getClaimWindowSeconds(bag)) * 1000);
 
     return res.status(200).json({ status: true, message: "Lucky Bag created successfully!", data: bag });
 
