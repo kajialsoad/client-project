@@ -26,6 +26,7 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -145,8 +146,19 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
     };
 
-    private View globalLuckyBagBannerView;
-    private CountDownTimer globalLuckyBagTimer;
+    private LinearLayout globalLuckyBagContainer;
+    private static final int MAX_GLOBAL_LUCKY_BAG_BANNERS = 2;
+    private final java.util.Queue<JSONObject> globalLuckyBagQueue = new java.util.LinkedList<>();
+    private final List<LuckyBagBannerSlot> globalLuckyBagSlots = new ArrayList<>();
+
+    private static final class LuckyBagBannerSlot {
+        final View view;
+        CountDownTimer timer;
+        LuckyBagBannerSlot(View view) {
+            this.view = view;
+        }
+    }
+
     private final LiveHandler baseLiveHandler = new LiveHandler() {
         @Override public void onGift(Object[] args) {}
         @Override public void onComment(Object[] args) {}
@@ -181,7 +193,7 @@ public abstract class BaseActivity extends AppCompatActivity {
                     return;
                 }
                 try {
-                    showGlobalLuckyBagBanner(new JSONObject(args[0].toString()));
+                    enqueueGlobalLuckyBagBanner(new JSONObject(args[0].toString()));
                 } catch (Exception e) {
                     Log.e(TAG, "onGlobalBroadcastBanner failed", e);
                 }
@@ -207,9 +219,10 @@ public abstract class BaseActivity extends AppCompatActivity {
     };
 
     private boolean shouldSuppressGlobalLuckyBagBanner() {
-        return this instanceof MainActivity
-                || this instanceof WatchAudioLiveActivity
-                || this instanceof HostLiveAudioActivity;
+        // The unified stacked banner now renders on every screen (home, lobby,
+        // audio/video rooms, profile, etc.). Same-room users are already excluded
+        // server-side, so no per-activity suppression is needed.
+        return false;
     }
 
     private boolean shouldSuppressLuckyBagResult() {
@@ -221,27 +234,47 @@ public abstract class BaseActivity extends AppCompatActivity {
         return (FrameLayout) findViewById(android.R.id.content);
     }
 
-    private void ensureGlobalLuckyBagBannerInflated() {
-        if (globalLuckyBagBannerView != null) {
+    private void ensureGlobalLuckyBagContainer() {
+        if (globalLuckyBagContainer != null) {
             return;
         }
         FrameLayout content = getContentRoot();
         if (content == null) {
             return;
         }
-        globalLuckyBagBannerView = getLayoutInflater().inflate(
-                R.layout.layout_global_lucky_bag_banner, content, false);
+        globalLuckyBagContainer = new LinearLayout(this);
+        globalLuckyBagContainer.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.TOP;
         params.topMargin = (int) (85 * getResources().getDisplayMetrics().density);
-        content.addView(globalLuckyBagBannerView, params);
+        content.addView(globalLuckyBagContainer, params);
     }
 
-    private void showGlobalLuckyBagBanner(JSONObject raw) {
-        ensureGlobalLuckyBagBannerInflated();
-        if (globalLuckyBagBannerView == null) {
+    private void enqueueGlobalLuckyBagBanner(JSONObject raw) {
+        if (raw == null) {
+            return;
+        }
+        globalLuckyBagQueue.offer(raw);
+        fillGlobalLuckyBagSlots();
+    }
+
+    private void fillGlobalLuckyBagSlots() {
+        ensureGlobalLuckyBagContainer();
+        if (globalLuckyBagContainer == null) {
+            return;
+        }
+        while (globalLuckyBagSlots.size() < MAX_GLOBAL_LUCKY_BAG_BANNERS && !globalLuckyBagQueue.isEmpty()) {
+            JSONObject raw = globalLuckyBagQueue.poll();
+            if (raw != null) {
+                showGlobalLuckyBagCard(raw);
+            }
+        }
+    }
+
+    private void showGlobalLuckyBagCard(JSONObject raw) {
+        if (globalLuckyBagContainer == null) {
             return;
         }
 
@@ -252,16 +285,24 @@ public abstract class BaseActivity extends AppCompatActivity {
         int totalValue = raw.optInt("totalValue", 0);
         int bannerDuration = LuckyBagUiHelper.resolveBannerDuration(raw);
 
-        ImageView bannerImage = globalLuckyBagBannerView.findViewById(R.id.ivGlobalLuckyBagBanner);
-        ImageView profileImage = globalLuckyBagBannerView.findViewById(R.id.ivGlobalLuckyBagProfile);
-        TextView senderName = globalLuckyBagBannerView.findViewById(R.id.tvGlobalLuckyBagSender);
-        TextView coinsText = globalLuckyBagBannerView.findViewById(R.id.tvGlobalLuckyBagCoins);
-        TextView countdown = globalLuckyBagBannerView.findViewById(R.id.tvGlobalLuckyBagCountdown);
-        TextView goButton = globalLuckyBagBannerView.findViewById(R.id.btnGlobalLuckyBagGo);
+        View card = getLayoutInflater().inflate(
+                R.layout.layout_global_lucky_bag_banner, globalLuckyBagContainer, false);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardParams.bottomMargin = (int) (6 * getResources().getDisplayMetrics().density);
+        card.setLayoutParams(cardParams);
+
+        ImageView bannerImage = card.findViewById(R.id.ivGlobalLuckyBagBanner);
+        ImageView profileImage = card.findViewById(R.id.ivGlobalLuckyBagProfile);
+        TextView senderName = card.findViewById(R.id.tvGlobalLuckyBagSender);
+        TextView coinsText = card.findViewById(R.id.tvGlobalLuckyBagCoins);
+        TextView countdown = card.findViewById(R.id.tvGlobalLuckyBagCountdown);
+        TextView goButton = card.findViewById(R.id.btnGlobalLuckyBagGo);
 
         LuckyBagUiHelper.loadBannerBackground(
                 this,
-                (ViewGroup) globalLuckyBagBannerView,
+                (ViewGroup) card,
                 bannerImage,
                 bannerUrl,
                 R.drawable.broadcast_notification1);
@@ -277,28 +318,28 @@ public abstract class BaseActivity extends AppCompatActivity {
         coinsText.setText(totalValue + " coins Lucky Bag");
         countdown.setText(String.valueOf(bannerDuration));
 
-        LuckyBagUiHelper.playAlertSound(this, raw.optString("audioUrl", ""));
+        LuckyBagBannerSlot slot = new LuckyBagBannerSlot(card);
 
-        Runnable dismiss = this::dismissGlobalLuckyBagBanner;
+        Runnable dismiss = () -> removeGlobalLuckyBagSlot(slot);
         View.OnClickListener navigateClickListener = v -> LuckyBagUiHelper.navigateToAudioRoom(
                 BaseActivity.this,
                 sessionManager,
                 liveUserId,
                 liveStreamingId,
-                dismiss);
+                this::dismissGlobalLuckyBagBanner);
 
-        globalLuckyBagBannerView.setOnClickListener(navigateClickListener);
+        card.setOnClickListener(navigateClickListener);
         goButton.setOnClickListener(navigateClickListener);
 
-        if (globalLuckyBagTimer != null) {
-            globalLuckyBagTimer.cancel();
-        }
-
-        globalLuckyBagBannerView.setVisibility(View.VISIBLE);
+        globalLuckyBagSlots.add(slot);
+        globalLuckyBagContainer.addView(card);
+        card.setVisibility(View.VISIBLE);
         Animation slideIn = AnimationUtils.loadAnimation(this, R.anim.anim_slide_right_to_left);
-        globalLuckyBagBannerView.startAnimation(slideIn);
+        card.startAnimation(slideIn);
 
-        globalLuckyBagTimer = new CountDownTimer(bannerDuration * 1000L, 1000) {
+        LuckyBagUiHelper.playAlertSound(this, raw.optString("audioUrl", ""));
+
+        slot.timer = new CountDownTimer(bannerDuration * 1000L, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 countdown.setText(String.valueOf(millisUntilFinished / 1000));
@@ -307,31 +348,49 @@ public abstract class BaseActivity extends AppCompatActivity {
             @Override
             public void onFinish() {
                 countdown.setText("0");
-                dismissGlobalLuckyBagBanner();
+                removeGlobalLuckyBagSlot(slot);
             }
         };
-        globalLuckyBagTimer.start();
+        slot.timer.start();
     }
 
-    private void dismissGlobalLuckyBagBanner() {
-        if (globalLuckyBagBannerView == null || globalLuckyBagBannerView.getVisibility() != View.VISIBLE) {
+    private void removeGlobalLuckyBagSlot(LuckyBagBannerSlot slot) {
+        if (slot == null || !globalLuckyBagSlots.contains(slot)) {
             return;
         }
-        if (globalLuckyBagTimer != null) {
-            globalLuckyBagTimer.cancel();
-            globalLuckyBagTimer = null;
+        if (slot.timer != null) {
+            slot.timer.cancel();
+            slot.timer = null;
         }
         Animation slideOut = AnimationUtils.loadAnimation(this, R.anim.slide_right_to_left);
-        globalLuckyBagBannerView.startAnimation(slideOut);
+        slot.view.startAnimation(slideOut);
         slideOut.setAnimationListener(new Animation.AnimationListener() {
             @Override public void onAnimationStart(Animation animation) {}
             @Override public void onAnimationRepeat(Animation animation) {}
 
             @Override
             public void onAnimationEnd(Animation animation) {
-                globalLuckyBagBannerView.setVisibility(View.GONE);
+                if (globalLuckyBagContainer != null) {
+                    globalLuckyBagContainer.removeView(slot.view);
+                }
+                globalLuckyBagSlots.remove(slot);
+                fillGlobalLuckyBagSlots();
             }
         });
+    }
+
+    private void dismissGlobalLuckyBagBanner() {
+        globalLuckyBagQueue.clear();
+        for (LuckyBagBannerSlot slot : new ArrayList<>(globalLuckyBagSlots)) {
+            if (slot.timer != null) {
+                slot.timer.cancel();
+                slot.timer = null;
+            }
+            if (globalLuckyBagContainer != null) {
+                globalLuckyBagContainer.removeView(slot.view);
+            }
+        }
+        globalLuckyBagSlots.clear();
     }
 
     private void handleGlobalLuckyBagResult(JSONObject json) {

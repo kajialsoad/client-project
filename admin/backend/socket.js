@@ -751,9 +751,9 @@ io.on("connect", async (socket) => {
           bannerDuration: setting.bannerDuration,
           duration: bag.duration
         };
-        for (const room of globalRooms) {
-          io.to(room).emit("globalBroadcastBanner", bannerPayload);
-        }
+        // Exclude users already inside the originating room (and the sender,
+        // whose multiplexed socket is also joined to liveStreamingId).
+        io.to(globalRooms).except(liveStreamingId).emit("globalBroadcastBanner", bannerPayload);
       }
 
       // Start distribution countdown

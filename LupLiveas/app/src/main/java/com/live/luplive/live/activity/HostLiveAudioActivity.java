@@ -249,10 +249,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private int activeLuckyBagRecipientsCount = 0;
     private int activeLuckyBagDuration = 30;
     private CountDownTimer luckyBagCountdownTimer;
+    private CountDownTimer luckyBagGraceTimer;
     private CountDownTimer bannerCountdownTimer;
-    private boolean luckyBagAutoOpenedAtThree;
     private boolean luckyBagAutoOpenedAtEnd;
+    private int activeLuckyBagGraceSeconds = LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
     private com.live.luplive.live.bottomsheet.DialogLuckyBagOpen activeLuckyBagOpenDialog;
+    private String lastLuckyBagResultShownId;
+    private String lastLuckyBagWalletCreditedId;
 
     // Music player variables
     private List<MusicModel> addedMusicList = new ArrayList<>();
@@ -671,33 +674,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 if (args == null || args.length == 0 || args[0] == null) return;
                 try {
                     JSONObject json = new JSONObject(args[0].toString());
-                    JSONArray winners = json.optJSONArray("winners");
-                    if (winners == null) return;
-
-                    String currentUserId = sessionManager.getUser().getId();
-                    String currentUid = sessionManager.getUser().getUniqueId() != null
-                            ? sessionManager.getUser().getUniqueId() : "";
-                    for (int i = 0; i < winners.length(); i++) {
-                        JSONObject winner = winners.getJSONObject(i);
-                        String wUserId = winner.optString("userId");
-                        String wUid = winner.optString("uid");
-                        if (currentUserId.equals(wUserId) || (!TextUtils.isEmpty(currentUid) && currentUid.equals(wUid))) {
-                            int wonCoins = winner.optInt("coins", 0);
-                            com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
-                            user.setDiamond(user.getDiamond() + wonCoins);
-                            sessionManager.saveUser(user);
-                            showCoinRain();
-                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                                new com.live.luplive.live.bottomsheet.DialogLuckyBagResult(
-                                        HostLiveAudioActivity.this,
-                                        json.optString("luckyBagId"),
-                                        activeLuckyBagCreatorName,
-                                        wonCoins
-                                );
-                            }, 1500);
-                            break;
-                        }
-                    }
+                    handleLuckyBagResultPayload(json);
                 } catch (Exception e) {
                     Log.e(TAG, "onLuckyBagResult parse failed", e);
                 }
@@ -706,40 +683,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         @Override
         public void onGlobalBroadcastBanner(Object[] args) {
-            runOnUiThread(() -> {
-                if (args == null || args.length == 0 || args[0] == null) return;
-                if (isFinishing() || isDestroyed()) return;
-                try {
-                    JSONObject raw = new JSONObject(args[0].toString());
-                    String message = raw.optString("message", "");
-                    String targetLiveStreamingId = raw.optString("liveStreamingId", "");
-                    String bannerUrl = raw.optString("bannerUrl", "");
-
-                    // Don't show banner for your own room
-                    if (liveUser != null && targetLiveStreamingId.equals(liveUser.getLiveStreamingId())) return;
-
-                    JSONObject normalized = new JSONObject();
-                    normalized.put("isLuckyBag", true);
-                    normalized.put("message", message);
-                    normalized.put("creatorName", raw.optString("creatorName", ""));
-                    normalized.put("creatorAvatar", raw.optString("creatorAvatar", ""));
-                    normalized.put("totalValue", raw.optInt("totalValue", 0));
-                    normalized.put("duration", raw.optInt("duration", 60));
-                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
-                    normalized.put("liveStreamingId", targetLiveStreamingId);
-                    normalized.put("liveUserId", raw.optString("liveUserId", ""));
-                    normalized.put("audioUrl", raw.optString("audioUrl", ""));
-
-                    JSONObject data = new JSONObject();
-                    data.put("image", raw.optString("creatorAvatar", ""));
-                    data.put("bannerImage", bannerUrl);
-                    normalized.put("data", data);
-
-                    enqueueLuckyGift(normalized);
-                } catch (Exception e) {
-                    Log.e(TAG, "onGlobalBroadcastBanner parse failed", e);
-                }
-            });
+            // Lucky Bag global broadcasts are now rendered by the unified stacked
+            // banner in BaseActivity (max 2 cards, rotating). Same-room users are
+            // excluded server-side, so nothing is handled here.
         }
 
         @Override
@@ -2292,10 +2238,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 try {
                     jsonObject.put("liveUserId", sessionManager.getUser().getId());
                     jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
-                    if (sessionManager.getIsAudioRoomExit()) {
-                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_HOST_JOIN_AUDIO_ROOM, jsonObject);
-                    }
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_HOST_JOIN_AUDIO_ROOM, jsonObject);
                     new Handler(Looper.getMainLooper()).postDelayed(this::fetchActiveLuckyBagIfAny, 500);
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> fetchActiveLuckyBagIfAny(true), 1200);
                     Log.d(TAG, "onCreate: liveRoomConnect emitted...");
                     Log.d(TAG, "onCreate: hostJoinAudioRoom emitted...");
                 } catch (JSONException e) {
@@ -5095,7 +5040,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             return;
         }
         int remainingSeconds = com.live.luplive.utils.LuckyBagUiHelper.resolveRemainingSeconds(json);
-        if (remainingSeconds <= 0) {
+        int graceRemainingSeconds = json.optInt("graceRemainingSeconds", 0);
+        if (remainingSeconds <= 0 && graceRemainingSeconds <= 0) {
             hideLuckyBagFloatingIcon();
             return;
         }
@@ -5107,11 +5053,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         activeLuckyBagClaimedCount = json.optInt("claimedCount", 0);
         activeLuckyBagRecipientsCount = json.optInt("recipientsCount", 0);
         activeLuckyBagDuration = remainingSeconds;
-        luckyBagAutoOpenedAtThree = false;
+        activeLuckyBagGraceSeconds = graceRemainingSeconds > 0
+                ? graceRemainingSeconds
+                : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
         luckyBagAutoOpenedAtEnd = false;
 
         binding.lytLuckyBagFloating.setVisibility(View.VISIBLE);
-        binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
+        binding.tvLuckyBagFloatingTimer.setText(remainingSeconds > 0 ? activeLuckyBagDuration + "s" : "Open");
         com.live.luplive.utils.LuckyBagUiHelper.startSparkle(binding.ivLuckyBagFloatingIcon);
 
         binding.lytLuckyBagFloating.setOnClickListener(v -> openActiveLuckyBagDialog());
@@ -5120,24 +5068,53 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             luckyBagCountdownTimer.cancel();
         }
 
+        if (remainingSeconds <= 0) {
+            maybeAutoOpenLuckyBagDialog(0);
+            startLuckyBagGraceTimer();
+            return;
+        }
+
         luckyBagCountdownTimer = new CountDownTimer(activeLuckyBagDuration * 1000L, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 activeLuckyBagDuration = (int) (millisUntilFinished / 1000);
                 binding.tvLuckyBagFloatingTimer.setText(activeLuckyBagDuration + "s");
-                maybeAutoOpenLuckyBagDialog(activeLuckyBagDuration);
             }
 
             @Override
             public void onFinish() {
+                activeLuckyBagDuration = 0;
+                binding.tvLuckyBagFloatingTimer.setText("Open");
                 maybeAutoOpenLuckyBagDialog(0);
-                if (activeLuckyBagOpenDialog == null || !activeLuckyBagOpenDialog.isShowing()) {
-                    hideLuckyBagFloatingIcon();
-                }
+                startLuckyBagGraceTimer();
             }
         };
         luckyBagCountdownTimer.start();
-        maybeAutoOpenLuckyBagDialog(activeLuckyBagDuration);
+    }
+
+    /**
+     * Once the countdown ends the bag stays claimable for the grace window
+     * ({@code activeLuckyBagGraceSeconds}, ~6s). After that the bag is
+     * distributed server-side, so the floating icon is removed locally too
+     * instead of waiting solely for the luckyBagResult socket event.
+     */
+    private void startLuckyBagGraceTimer() {
+        if (luckyBagGraceTimer != null) {
+            luckyBagGraceTimer.cancel();
+        }
+        int graceSeconds = activeLuckyBagGraceSeconds > 0
+                ? activeLuckyBagGraceSeconds
+                : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
+        luckyBagGraceTimer = new CountDownTimer(graceSeconds * 1000L, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {}
+
+            @Override
+            public void onFinish() {
+                hideLuckyBagFloatingIcon();
+            }
+        };
+        luckyBagGraceTimer.start();
     }
 
     private void maybeAutoOpenLuckyBagDialog(int remainingSeconds) {
@@ -5151,12 +5128,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 && sessionManager.getUser().getId().equals(activeLuckyBagCreatorId)) {
             return;
         }
-        if (remainingSeconds <= com.live.luplive.utils.LuckyBagUiHelper.LUCKY_BAG_AUTO_OPEN_SECONDS
-                && remainingSeconds > 0
-                && !luckyBagAutoOpenedAtThree) {
-            luckyBagAutoOpenedAtThree = true;
-            openActiveLuckyBagDialog();
-        } else if (remainingSeconds <= 0 && !luckyBagAutoOpenedAtEnd) {
+        if (remainingSeconds <= 0 && !luckyBagAutoOpenedAtEnd) {
             luckyBagAutoOpenedAtEnd = true;
             openActiveLuckyBagDialog();
         }
@@ -5176,6 +5148,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 activeLuckyBagCreatorName,
                 activeLuckyBagCreatorAvatar,
                 activeLuckyBagDuration,
+                activeLuckyBagGraceSeconds,
                 liveUser.getLiveStreamingId(),
                 this::hideLuckyBagFloatingIcon,
                 () -> activeLuckyBagOpenDialog = null
@@ -5194,6 +5167,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             luckyBagCountdownTimer.cancel();
             luckyBagCountdownTimer = null;
         }
+        if (luckyBagGraceTimer != null) {
+            luckyBagGraceTimer.cancel();
+            luckyBagGraceTimer = null;
+        }
         if (binding != null && binding.lytLuckyBagFloating != null) {
             binding.lytLuckyBagFloating.setVisibility(View.GONE);
         }
@@ -5209,15 +5186,74 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         activeLuckyBagClaimedCount = 0;
         activeLuckyBagRecipientsCount = 0;
         activeLuckyBagDuration = 0;
-        luckyBagAutoOpenedAtThree = false;
+        activeLuckyBagGraceSeconds = LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
         luckyBagAutoOpenedAtEnd = false;
     }
 
     private void fetchActiveLuckyBagIfAny() {
+        fetchActiveLuckyBagIfAny(false);
+    }
+
+    public void refreshActiveLuckyBag() {
+        fetchActiveLuckyBagIfAny(true);
+    }
+
+    public void markLuckyBagResultShown(String luckyBagId) {
+        lastLuckyBagResultShownId = luckyBagId;
+    }
+
+    public void creditWalletForLuckyBagOnce(String luckyBagId, int coins) {
+        if (coins <= 0 || TextUtils.isEmpty(luckyBagId)
+                || luckyBagId.equals(lastLuckyBagWalletCreditedId)) {
+            return;
+        }
+        lastLuckyBagWalletCreditedId = luckyBagId;
+        com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
+        if (user != null) {
+            user.setDiamond(user.getDiamond() + coins);
+            sessionManager.saveUser(user);
+        }
+    }
+
+    private void handleLuckyBagResultPayload(JSONObject json) throws org.json.JSONException {
+        JSONArray winners = json.optJSONArray("winners");
+        if (winners == null) return;
+
+        String luckyBagId = json.optString("luckyBagId", "");
+        String currentUserId = sessionManager.getUser().getId();
+        String currentUid = sessionManager.getUser().getUniqueId() != null
+                ? sessionManager.getUser().getUniqueId() : "";
+        for (int i = 0; i < winners.length(); i++) {
+            JSONObject winner = winners.getJSONObject(i);
+            String wUserId = winner.optString("userId");
+            String wUid = winner.optString("uid");
+            if (currentUserId.equals(wUserId) || (!TextUtils.isEmpty(currentUid) && currentUid.equals(wUid))) {
+                int wonCoins = winner.optInt("coins", 0);
+                if (TextUtils.isEmpty(luckyBagId) || luckyBagId.equals(lastLuckyBagResultShownId)) {
+                    return;
+                }
+                creditWalletForLuckyBagOnce(luckyBagId, wonCoins);
+                showCoinRain();
+                lastLuckyBagResultShownId = luckyBagId;
+                String creatorName = !TextUtils.isEmpty(activeLuckyBagCreatorName)
+                        ? activeLuckyBagCreatorName : json.optString("creatorName", "");
+                new Handler(Looper.getMainLooper()).postDelayed(() ->
+                        new com.live.luplive.live.bottomsheet.DialogLuckyBagResult(
+                                HostLiveAudioActivity.this,
+                                luckyBagId,
+                                creatorName,
+                                wonCoins
+                        ), 1500);
+                break;
+            }
+        }
+    }
+
+    private void fetchActiveLuckyBagIfAny(boolean forceRefresh) {
         if (liveUser == null || sessionManager == null || sessionManager.getUser() == null) {
             return;
         }
-        if (!TextUtils.isEmpty(activeLuckyBagId)) {
+        if (!forceRefresh && !TextUtils.isEmpty(activeLuckyBagId)) {
             return;
         }
         RetrofitBuilder.create()

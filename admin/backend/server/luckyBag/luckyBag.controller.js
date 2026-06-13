@@ -18,12 +18,25 @@ const getSettingsDoc = async () => {
   return setting;
 };
 
+// Users who open the popup right when the countdown hits 0 can still
+// claim during this grace window before coins are distributed.
+const CLAIM_GRACE_SECONDS = 6;
+
 const getRemainingSeconds = (bag) => {
   if (!bag || bag.status !== "Active") return 0;
   const duration = Number(bag.duration) || 30;
   const createdAt = bag.createdAt ? new Date(bag.createdAt).getTime() : Date.now();
   const elapsed = Math.floor((Date.now() - createdAt) / 1000);
   return Math.max(0, duration - elapsed);
+};
+
+const getGraceRemainingSeconds = (bag) => {
+  if (!bag || bag.status !== "Active") return 0;
+  const duration = Number(bag.duration) || 30;
+  const createdAt = bag.createdAt ? new Date(bag.createdAt).getTime() : Date.now();
+  const elapsed = Math.floor((Date.now() - createdAt) / 1000);
+  if (elapsed < duration) return 0;
+  return Math.max(0, duration + CLAIM_GRACE_SECONDS - elapsed);
 };
 
 const buildLuckyBagCreatedPayload = (bag, creator) => {
@@ -75,7 +88,8 @@ exports.activeGet = async (req, res) => {
     }
 
     const remainingSeconds = getRemainingSeconds(bag);
-    if (remainingSeconds <= 0) {
+    const graceRemainingSeconds = getGraceRemainingSeconds(bag);
+    if (remainingSeconds <= 0 && graceRemainingSeconds <= 0) {
       return res.status(200).json({ status: true, message: "Lucky Bag expired.", data: null });
     }
 
@@ -88,6 +102,7 @@ exports.activeGet = async (req, res) => {
     const creator = await User.findById(bag.creatorId);
     const payload = buildLuckyBagCreatedPayload(bag, creator);
     payload.alreadyClaimed = alreadyClaimed;
+    payload.graceRemainingSeconds = graceRemainingSeconds;
 
     return res.status(200).json({ status: true, message: "Success!!", data: payload });
   } catch (error) {
@@ -605,20 +620,21 @@ exports.create = async (req, res) => {
           bannerDuration: setting.bannerDuration,
           duration: bag.duration
         };
-        for (const room of globalRooms) {
-          global.io.to(room).emit("globalBroadcastBanner", bannerPayload);
-        }
+        // Exclude users already inside the originating room (and the sender,
+        // whose multiplexed socket is also joined to liveStreamingId).
+        global.io.to(globalRooms).except(liveStreamingId).emit("globalBroadcastBanner", bannerPayload);
       }
     }
 
-    // Start distribution countdown
+    // Start distribution countdown (grace period lets users who open the
+    // popup right at countdown end still claim before distribution)
     setTimeout(async () => {
       try {
         await processLuckyBagDistribution(bag._id);
       } catch (e) {
         console.error("Error distributing lucky bag:", e);
       }
-    }, bag.duration * 1000);
+    }, (bag.duration + CLAIM_GRACE_SECONDS) * 1000);
 
     return res.status(200).json({ status: true, message: "Lucky Bag created successfully!", data: bag });
 
@@ -659,6 +675,21 @@ exports.claim = async (req, res) => {
 
     if (bag.claimedCount >= bag.recipientsCount) {
       return res.status(200).json({ status: false, message: "All rewards have been claimed!" });
+    }
+
+    const remainingSeconds = getRemainingSeconds(bag);
+    if (remainingSeconds > 0) {
+      return res.status(200).json({
+        status: false,
+        countdown: true,
+        remainingSeconds,
+        message: "Countdown is still running. Please open later.",
+      });
+    }
+
+    const graceRemainingSeconds = getGraceRemainingSeconds(bag);
+    if (graceRemainingSeconds <= 0) {
+      return res.status(200).json({ status: false, message: "Lucky Bag claim window has expired." });
     }
 
     // Successful claim registration

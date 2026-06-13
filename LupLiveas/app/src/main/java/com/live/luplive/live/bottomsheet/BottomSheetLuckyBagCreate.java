@@ -13,6 +13,8 @@ import com.google.gson.JsonObject;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.BottomSheetLuckyBagCreateBinding;
+import com.live.luplive.live.activity.HostLiveAudioActivity;
+import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.profile.fragment.MyWalletActivity;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import retrofit2.Call;
@@ -191,6 +193,7 @@ public class BottomSheetLuckyBagCreate {
                                         .setMessage(selectedCoins + " coins have been deducted and your Lucky Bag was sent successfully.")
                                         .setPositiveButton("OK", null)
                                         .show();
+                                notifyRoomLuckyBagCreated();
                                 return;
                             } else {
                                 String msg = res.has("message") ? res.get("message").getAsString() : "Failed to create Lucky Bag";
@@ -206,6 +209,14 @@ public class BottomSheetLuckyBagCreate {
                         Toast.makeText(context, "Network connection failed. Cannot create Lucky Bag.", Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    private void notifyRoomLuckyBagCreated() {
+        if (context instanceof HostLiveAudioActivity) {
+            ((HostLiveAudioActivity) context).refreshActiveLuckyBag();
+        } else if (context instanceof WatchAudioLiveActivity) {
+            ((WatchAudioLiveActivity) context).refreshActiveLuckyBag();
+        }
     }
 
     private void fetchSettings() {

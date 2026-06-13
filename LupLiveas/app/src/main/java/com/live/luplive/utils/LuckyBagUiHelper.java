@@ -4,6 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import android.content.Intent;
 import android.media.MediaPlayer;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
@@ -23,13 +24,19 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.google.gson.Gson;
 import com.live.luplive.BuildConfig;
+import com.live.luplive.MainApplication;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
+import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.live.activity.HostLiveAudioActivity;
 import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.live.utils.FloatingButtonService;
+import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.socket.MySocketManager;
+
+import io.agora.rtc2.RtcEngine;
 import com.opensource.svgaplayer.SVGADrawable;
 import com.opensource.svgaplayer.SVGAImageView;
 import com.opensource.svgaplayer.SVGAParser;
@@ -147,12 +154,12 @@ public final class LuckyBagUiHelper {
     public static int resolveBannerDuration(org.json.JSONObject jsonObject) {
         int bannerDuration = jsonObject.optInt("bannerDuration", 0);
         if (bannerDuration <= 0) {
-            bannerDuration = 20;
+            bannerDuration = 3;
         }
-        return Math.min(bannerDuration, 120);
+        return Math.min(bannerDuration, 10);
     }
 
-    public static final int LUCKY_BAG_AUTO_OPEN_SECONDS = 3;
+    public static final int LUCKY_BAG_CLAIM_GRACE_SECONDS = 6;
 
     public static int resolveRemainingSeconds(org.json.JSONObject jsonObject) {
         if (jsonObject == null) {
@@ -248,36 +255,113 @@ public final class LuckyBagUiHelper {
             return;
         }
 
-        PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
+        PkAudioLiveUserRoot.UsersItem backgroundRoom = resolveBackgroundRoom(sessionManager);
         boolean isHostKeep = sessionManager.getBooleanValue("isHostKeep");
         boolean isUserKeep = sessionManager.getBooleanValue("isUserKeep");
         boolean inBackgroundRoom = backgroundRoom != null
-                && (!sessionManager.getIsAudioRoomExit() || isHostKeep || isUserKeep);
+                && (isHostKeep || isUserKeep || !sessionManager.getIsAudioRoomExit());
 
         if (inBackgroundRoom) {
             if (isHostKeep && matchesTargetRoom(backgroundRoom, liveStreamingId, liveUserId)) {
-                if (onBeforeNavigate != null) {
-                    onBeforeNavigate.run();
-                }
-                activity.startActivity(new android.content.Intent(activity, HostLiveAudioActivity.class)
-                        .putExtra(Const.DATA, new Gson().toJson(backgroundRoom))
-                        .putExtra(Const.PRIVACY, "Public"));
+                resumeBackgroundRoom(activity, HostLiveAudioActivity.class, backgroundRoom, "Public", onBeforeNavigate);
                 return;
             }
             if (!isHostKeep && matchesTargetRoom(backgroundRoom, liveStreamingId, liveUserId)) {
-                if (onBeforeNavigate != null) {
-                    onBeforeNavigate.run();
-                }
-                activity.startActivity(new android.content.Intent(activity, WatchAudioLiveActivity.class)
-                        .putExtra(Const.DATA, new Gson().toJson(backgroundRoom)));
+                resumeBackgroundRoom(activity, WatchAudioLiveActivity.class, backgroundRoom, null, onBeforeNavigate);
                 return;
             }
-            Toast.makeText(activity,
-                    R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live,
-                    Toast.LENGTH_SHORT).show();
+            // User is in a different room: confirm before leaving it.
+            confirmLeaveAndNavigate(activity, sessionManager, liveUserId, liveStreamingId, onBeforeNavigate, isHostKeep);
             return;
         }
 
+        // Foreground host broadcasting their own live cannot leave via a banner.
+        if (activity instanceof HostLiveAudioActivity) {
+            if (onBeforeNavigate != null) {
+                onBeforeNavigate.run();
+            }
+            return;
+        }
+
+        // Foreground watcher already inside a room: confirm, then finish the
+        // current room before joining the target so it is not reused via SINGLE_TOP.
+        if (activity instanceof WatchAudioLiveActivity) {
+            new PopupBuilder(activity).deletePopup(
+                    activity.getString(R.string.lucky_bag_leave_room_confirm),
+                    new PopupBuilder.OnMultiButtonPopupLister() {
+                        @Override
+                        public void onClickContinue() {
+                            joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, () -> {
+                                if (onBeforeNavigate != null) {
+                                    onBeforeNavigate.run();
+                                }
+                                activity.finish();
+                            });
+                        }
+
+                        @Override
+                        public void onClickCancel() {
+                            // Stay in the current room.
+                        }
+                    });
+            return;
+        }
+
+        joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, onBeforeNavigate);
+    }
+
+    private static void confirmLeaveAndNavigate(AppCompatActivity activity, SessionManager sessionManager,
+                                                String liveUserId, String liveStreamingId,
+                                                Runnable onBeforeNavigate, boolean isHostKeep) {
+        new PopupBuilder(activity).deletePopup(
+                activity.getString(R.string.lucky_bag_leave_room_confirm),
+                new PopupBuilder.OnMultiButtonPopupLister() {
+                    @Override
+                    public void onClickContinue() {
+                        leaveKeptBackgroundRoom(activity, sessionManager, isHostKeep);
+                        joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, onBeforeNavigate);
+                    }
+
+                    @Override
+                    public void onClickCancel() {
+                        // Stay in the current room.
+                    }
+                });
+    }
+
+    /**
+     * Tears down a minimized/kept audio room (host or watcher) so the user can
+     * join a different room. Leaves the RTC channel, stops the floating window
+     * service and clears the kept-room session state.
+     */
+    private static void leaveKeptBackgroundRoom(AppCompatActivity activity, SessionManager sessionManager,
+                                                boolean isHostKeep) {
+        try {
+            if (activity.getApplication() instanceof MainApplication) {
+                RtcEngine engine = ((MainApplication) activity.getApplication()).rtcEngine();
+                if (engine != null) {
+                    engine.leaveChannel();
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "leaveKeptBackgroundRoom: leaveChannel failed", e);
+        }
+        try {
+            activity.stopService(new Intent(activity, FloatingButtonService.class));
+        } catch (Exception ignored) {
+        }
+        sessionManager.saveBooleanValue("isHostKeep", false);
+        sessionManager.saveBooleanValue("isUserKeep", false);
+        sessionManager.setIsAudioRoomExit(true);
+        sessionManager.setIsAudioRoomBackground(false);
+        sessionManager.setIsUserBackgroundLive(false);
+        sessionManager.saveLiveUserForBackground(null);
+        sessionManager.saveUserAudioBgModel(null);
+        BaseActivity.STATUS_LIVE = false;
+    }
+
+    private static void joinTargetRoom(AppCompatActivity activity, SessionManager sessionManager,
+                                       String liveUserId, String liveStreamingId, Runnable onBeforeNavigate) {
         Socket socket = MySocketManager.getInstance().getSocket();
         if (socket == null || !MySocketManager.getInstance().globalConnected) {
             Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
@@ -311,11 +395,7 @@ public final class LuckyBagUiHelper {
                     socketUser.setSeat(new ArrayList<>());
                 }
                 socketUser.setAudio(true);
-                if (onBeforeNavigate != null) {
-                    onBeforeNavigate.run();
-                }
-                activity.startActivity(new android.content.Intent(activity, WatchAudioLiveActivity.class)
-                        .putExtra(Const.DATA, new Gson().toJson(socketUser)));
+                resumeBackgroundRoom(activity, WatchAudioLiveActivity.class, socketUser, null, onBeforeNavigate);
             }));
 
             socket.once(Const.IS_LIVE_USER, args -> activity.runOnUiThread(() ->
@@ -325,6 +405,29 @@ public final class LuckyBagUiHelper {
         } catch (Exception e) {
             Log.e(TAG, "navigateToAudioRoom failed", e);
         }
+    }
+
+    private static PkAudioLiveUserRoot.UsersItem resolveBackgroundRoom(SessionManager sessionManager) {
+        PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
+        if (backgroundRoom == null && sessionManager.getBooleanValue("isUserKeep")) {
+            backgroundRoom = sessionManager.getUserAudioBgModel();
+        }
+        return backgroundRoom;
+    }
+
+    private static void resumeBackgroundRoom(AppCompatActivity activity, Class<?> targetActivity,
+                                               PkAudioLiveUserRoot.UsersItem room, String privacy,
+                                               Runnable onBeforeNavigate) {
+        if (onBeforeNavigate != null) {
+            onBeforeNavigate.run();
+        }
+        Intent intent = new Intent(activity, targetActivity)
+                .putExtra(Const.DATA, new Gson().toJson(room))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (!TextUtils.isEmpty(privacy)) {
+            intent.putExtra(Const.PRIVACY, privacy);
+        }
+        activity.startActivity(intent);
     }
 
     private static boolean matchesTargetRoom(PkAudioLiveUserRoot.UsersItem backgroundRoom,

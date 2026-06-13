@@ -15,7 +15,10 @@ import com.live.luplive.BuildConfig;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.DialogLuckyBagOpenBinding;
+import com.live.luplive.live.activity.HostLiveAudioActivity;
+import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.utils.LuckyBagUiHelper;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -26,41 +29,56 @@ public class DialogLuckyBagOpen {
         void onClaimSuccess();
     }
 
-    private final Dialog dialog;
-    private final Context context;
-    private final SessionManager sessionManager;
-    
-    private final String luckyBagId;
-    private final String creatorId;
-    private final String creatorName;
-    private final String creatorAvatar;
-    private final String liveStreamingId;
-    
-    private CountDownTimer countDownTimer;
-    private int remainingSeconds;
     public interface OnDismissListener {
         void onDismiss();
     }
 
+    private final Dialog dialog;
+    private final Context context;
+    private final SessionManager sessionManager;
+    private final String luckyBagId;
+    private final String creatorName;
+    private final String creatorAvatar;
     private final OnDismissListener onDismissListener;
     private final OnClaimSuccessListener onClaimSuccessListener;
 
-    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId) {
+    private CountDownTimer countDownTimer;
+    private CountDownTimer graceCountDownTimer;
+    private int remainingSeconds;
+    private int graceRemainingSeconds;
+    private boolean claiming;
+
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName,
+                              String creatorAvatar, int duration, String liveStreamingId) {
         this(context, luckyBagId, creatorId, creatorName, creatorAvatar, duration, liveStreamingId, null);
     }
 
-    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId, OnClaimSuccessListener onClaimSuccessListener) {
-        this(context, luckyBagId, creatorId, creatorName, creatorAvatar, duration, liveStreamingId, onClaimSuccessListener, null);
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName,
+                              String creatorAvatar, int duration, String liveStreamingId,
+                              OnClaimSuccessListener onClaimSuccessListener) {
+        this(context, luckyBagId, creatorId, creatorName, creatorAvatar, duration, liveStreamingId,
+                onClaimSuccessListener, null);
     }
 
-    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName, String creatorAvatar, int duration, String liveStreamingId, OnClaimSuccessListener onClaimSuccessListener, OnDismissListener onDismissListener) {
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName,
+                              String creatorAvatar, int duration, String liveStreamingId,
+                              OnClaimSuccessListener onClaimSuccessListener, OnDismissListener onDismissListener) {
+        this(context, luckyBagId, creatorId, creatorName, creatorAvatar, duration,
+                LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS, liveStreamingId,
+                onClaimSuccessListener, onDismissListener);
+    }
+
+    public DialogLuckyBagOpen(Context context, String luckyBagId, String creatorId, String creatorName,
+                              String creatorAvatar, int duration, int graceSeconds, String liveStreamingId,
+                              OnClaimSuccessListener onClaimSuccessListener, OnDismissListener onDismissListener) {
         this.context = context;
         this.luckyBagId = luckyBagId;
-        this.creatorId = creatorId;
         this.creatorName = creatorName;
         this.creatorAvatar = creatorAvatar;
-        this.remainingSeconds = duration;
-        this.liveStreamingId = liveStreamingId;
+        this.remainingSeconds = Math.max(0, duration);
+        this.graceRemainingSeconds = graceSeconds > 0
+                ? graceSeconds
+                : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
         this.onClaimSuccessListener = onClaimSuccessListener;
         this.onDismissListener = onDismissListener;
         this.sessionManager = new SessionManager(context);
@@ -78,7 +96,7 @@ public class DialogLuckyBagOpen {
         dialog.setContentView(binding.getRoot());
 
         setupUI(binding);
-        startTimer(binding);
+        startCountdown(binding);
         dialog.setOnDismissListener(d -> {
             if (onDismissListener != null) {
                 onDismissListener.onDismiss();
@@ -94,7 +112,6 @@ public class DialogLuckyBagOpen {
     private void setupUI(DialogLuckyBagOpenBinding binding) {
         binding.tvCreatorName.setText(creatorName);
 
-        // Load profile picture
         if (!TextUtils.isEmpty(creatorAvatar)) {
             String imgUrl = creatorAvatar;
             if (!imgUrl.startsWith("http://") && !imgUrl.startsWith("https://")) {
@@ -111,31 +128,49 @@ public class DialogLuckyBagOpen {
                     .into(binding.ivCreatorAvatar);
         }
 
-        // Open click listener
-        binding.btnOpen.setOnClickListener(v -> {
-            claimLuckyBag(binding);
-        });
+        View.OnClickListener openAreaClickListener = v -> onOpenAreaClicked(binding);
+        binding.btnOpen.setOnClickListener(openAreaClickListener);
+        binding.lytCountdown.setOnClickListener(openAreaClickListener);
+        binding.btnClose.setOnClickListener(v -> dismiss());
 
-        // Close click listener
-        binding.btnClose.setOnClickListener(v -> {
-            dismiss();
-        });
+        refreshOpenState(binding);
+    }
 
-        // Always show the open button so users can claim during the countdown
-        binding.btnOpen.setVisibility(View.VISIBLE);
-
+    private void refreshOpenState(DialogLuckyBagOpenBinding binding) {
         if (remainingSeconds > 0) {
             binding.lytCountdown.setVisibility(View.VISIBLE);
+            binding.btnOpen.setVisibility(View.GONE);
             binding.tvCountdownText.setText(remainingSeconds + "s");
-            binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + remainingSeconds + "s");
+            binding.tvExpiryTimer.setText("Available after " + remainingSeconds + "s");
+            return;
+        }
+
+        binding.lytCountdown.setVisibility(View.GONE);
+        binding.btnOpen.setVisibility(View.VISIBLE);
+        if (graceRemainingSeconds > 0) {
+            binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + graceRemainingSeconds + "s");
         } else {
-            binding.lytCountdown.setVisibility(View.GONE);
             binding.tvExpiryTimer.setText("Lucky Bag is ready to open!");
         }
     }
 
-    private void startTimer(DialogLuckyBagOpenBinding binding) {
+    private void onOpenAreaClicked(DialogLuckyBagOpenBinding binding) {
+        if (remainingSeconds > 0) {
+            Toast.makeText(context,
+                    "এখনো " + remainingSeconds + " সেকেন্ড বাকি। পরে খুলুন।",
+                    Toast.LENGTH_SHORT).show();
+            binding.tvExpiryTimer.setText("Available after " + remainingSeconds + "s");
+            return;
+        }
+        if (claiming || graceRemainingSeconds <= 0) {
+            return;
+        }
+        claimLuckyBag(binding);
+    }
+
+    private void startCountdown(DialogLuckyBagOpenBinding binding) {
         if (remainingSeconds <= 0) {
+            showReadyToOpen(binding);
             return;
         }
 
@@ -143,20 +178,48 @@ public class DialogLuckyBagOpen {
             @Override
             public void onTick(long millisUntilFinished) {
                 remainingSeconds = (int) (millisUntilFinished / 1000);
-                binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + remainingSeconds + "s");
-                binding.tvCountdownText.setText(remainingSeconds + "s");
+                refreshOpenState(binding);
             }
 
             @Override
             public void onFinish() {
                 remainingSeconds = 0;
-                binding.tvExpiryTimer.setText("Lucky Bag is ready to open!");
-                binding.lytCountdown.setVisibility(View.GONE);
+                showReadyToOpen(binding);
+            }
+        }.start();
+    }
+
+    private void showReadyToOpen(DialogLuckyBagOpenBinding binding) {
+        refreshOpenState(binding);
+        startGraceTimer(binding);
+    }
+
+    private void startGraceTimer(DialogLuckyBagOpenBinding binding) {
+        if (graceCountDownTimer != null) {
+            graceCountDownTimer.cancel();
+        }
+        if (graceRemainingSeconds <= 0) {
+            graceRemainingSeconds = LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
+        }
+
+        graceCountDownTimer = new CountDownTimer(graceRemainingSeconds * 1000L, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                graceRemainingSeconds = (int) (millisUntilFinished / 1000);
+                binding.tvExpiryTimer.setText("The Lucky Bags will expire in " + graceRemainingSeconds + "s");
+            }
+
+            @Override
+            public void onFinish() {
+                graceRemainingSeconds = 0;
+                binding.btnOpen.setEnabled(false);
+                binding.tvExpiryTimer.setText("Lucky Bag expired");
             }
         }.start();
     }
 
     private void claimLuckyBag(DialogLuckyBagOpenBinding binding) {
+        claiming = true;
         binding.btnOpen.setEnabled(false);
 
         JsonObject body = new JsonObject();
@@ -168,34 +231,52 @@ public class DialogLuckyBagOpen {
                 .enqueue(new Callback<JsonObject>() {
                     @Override
                     public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                        claiming = false;
                         if (response.isSuccessful() && response.body() != null) {
                             JsonObject res = response.body();
                             if (res.has("status") && res.get("status").getAsBoolean()) {
+                                int coins = res.has("coins") ? res.get("coins").getAsInt() : 0;
                                 notifyClaimSuccess();
-                                Toast.makeText(context, "অংশগ্রহণ সফল! কাউন্টডাউন শেষে পুরস্কার দেখুন।", Toast.LENGTH_LONG).show();
                                 dismiss();
+                                showClaimResult(coins);
                                 return;
-                            } else if (res.has("duplicate") && res.get("duplicate").getAsBoolean()) {
+                            }
+                            if (res.has("duplicate") && res.get("duplicate").getAsBoolean()) {
                                 notifyClaimSuccess();
-                                String msg = res.has("message") ? res.get("message").getAsString() : "Already claimed";
-                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
-                                dismiss();
-                                return;
-                            } else {
-                                String msg = res.has("message") ? res.get("message").getAsString() : "Failed to claim Lucky Bag";
-                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
                                 dismiss();
                                 return;
                             }
+                            if (res.has("countdown") && res.get("countdown").getAsBoolean()) {
+                                remainingSeconds = res.has("remainingSeconds")
+                                        ? res.get("remainingSeconds").getAsInt()
+                                        : remainingSeconds;
+                                refreshOpenState(binding);
+                                Toast.makeText(context,
+                                        "এখনো " + remainingSeconds + " সেকেন্ড বাকি। পরে খুলুন।",
+                                        Toast.LENGTH_SHORT).show();
+                                binding.btnOpen.setEnabled(true);
+                                return;
+                            }
+                            String msg = res.has("message")
+                                    ? res.get("message").getAsString()
+                                    : "Failed to claim Lucky Bag";
+                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                            binding.btnOpen.setEnabled(graceRemainingSeconds > 0);
+                            return;
                         }
-                        Toast.makeText(context, "Failed to claim Lucky Bag: HTTP " + response.code(), Toast.LENGTH_LONG).show();
-                        dismiss();
+                        Toast.makeText(context,
+                                "Failed to claim Lucky Bag: HTTP " + response.code(),
+                                Toast.LENGTH_LONG).show();
+                        binding.btnOpen.setEnabled(graceRemainingSeconds > 0);
                     }
 
                     @Override
                     public void onFailure(Call<JsonObject> call, Throwable t) {
-                        Toast.makeText(context, "Network connection failed. Cannot claim Lucky Bag.", Toast.LENGTH_LONG).show();
-                        binding.btnOpen.setEnabled(true);
+                        claiming = false;
+                        Toast.makeText(context,
+                                "Network connection failed. Cannot claim Lucky Bag.",
+                                Toast.LENGTH_LONG).show();
+                        binding.btnOpen.setEnabled(graceRemainingSeconds > 0);
                     }
                 });
     }
@@ -206,9 +287,31 @@ public class DialogLuckyBagOpen {
         }
     }
 
+    private void showClaimResult(int coins) {
+        if (coins <= 0) {
+            Toast.makeText(context, "অংশগ্রহণ সফল!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (context instanceof HostLiveAudioActivity) {
+            HostLiveAudioActivity activity = (HostLiveAudioActivity) context;
+            activity.markLuckyBagResultShown(luckyBagId);
+            activity.creditWalletForLuckyBagOnce(luckyBagId, coins);
+        } else if (context instanceof WatchAudioLiveActivity) {
+            WatchAudioLiveActivity activity = (WatchAudioLiveActivity) context;
+            activity.markLuckyBagResultShown(luckyBagId);
+            activity.creditWalletForLuckyBagOnce(luckyBagId, coins);
+        }
+        new DialogLuckyBagResult(context, luckyBagId, creatorName, coins);
+    }
+
     public void dismiss() {
         if (countDownTimer != null) {
             countDownTimer.cancel();
+            countDownTimer = null;
+        }
+        if (graceCountDownTimer != null) {
+            graceCountDownTimer.cancel();
+            graceCountDownTimer = null;
         }
         if (dialog != null && dialog.isShowing()) {
             dialog.dismiss();

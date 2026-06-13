@@ -161,37 +161,9 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
         @Override
         public void onGlobalBroadcastBanner(Object[] args) {
-            if (args == null || args.length == 0 || args[0] == null) return;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                try {
-                    JSONObject raw = new JSONObject(args[0].toString());
-                    String message = raw.optString("message", "");
-                    String targetLiveStreamingId = raw.optString("liveStreamingId", "");
-                    String bannerUrl = raw.optString("bannerUrl", "");
-
-                    JSONObject normalized = new JSONObject();
-                    normalized.put("isLuckyBag", true);
-                    normalized.put("message", message);
-                    normalized.put("creatorName", raw.optString("creatorName", ""));
-                    normalized.put("creatorAvatar", raw.optString("creatorAvatar", ""));
-                    normalized.put("totalValue", raw.optInt("totalValue", 0));
-                    normalized.put("duration", raw.optInt("duration", 60));
-                    normalized.put("bannerDuration", raw.optInt("bannerDuration", 20));
-                    normalized.put("liveStreamingId", targetLiveStreamingId);
-                    normalized.put("liveUserId", raw.optString("liveUserId", ""));
-                    normalized.put("audioUrl", raw.optString("audioUrl", ""));
-
-                    JSONObject data = new JSONObject();
-                    data.put("image", raw.optString("creatorAvatar", ""));
-                    data.put("bannerImage", bannerUrl);
-                    normalized.put("data", data);
-
-                    enqueueLuckyGift(normalized);
-                } catch (Exception e) {
-                    Log.e(TAG, "onGlobalBroadcastBanner parse failed", e);
-                }
-            });
+            // Lucky Bag global broadcasts are now rendered by the unified stacked
+            // banner in BaseActivity (max 2 cards, rotating). Same-room users are
+            // excluded server-side, so nothing is handled here.
         }
 
         @Override

@@ -14,7 +14,7 @@ const luckyBagSettingSchema = new mongoose.Schema(
     adminTax: { type: Number, default: 0 }, // Admin Tax percentage (0% to 10%)
     
     // Broadcast Banner settings
-    bannerDuration: { type: Number, default: 20 }, // banner display time in seconds
+    bannerDuration: { type: Number, default: 3 }, // per-card banner display time in seconds
     minCoinsForBroadcast: { type: Number, default: 1000 }, // min coins to trigger global broadcast
     textTemplate: { type: String, default: "{senderName} sent a {totalCoins} Coins Lucky Bag in {roomName} (ID: {roomId})! Go >" },
     bannerUrl: { type: String, default: "" },

@@ -454,6 +454,7 @@
     <string name="rcoins">Rcoins</string>
     <string name="back_to_the_home">Back to the home</string>
     <string name="you_are_currently_in_audioroom_please_exit_room_and_watch_live">You are currently in audioroom. please exit room and watch live.</string>
+    <string name="lucky_bag_leave_room_confirm">Are you sure you want to leave the current room?</string>
     <string name="s_live_has_ended">\'s live has ended.</string>
     <string name="miya">Miya</string>
     <string name="riya">Riya</string>
