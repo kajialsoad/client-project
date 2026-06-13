@@ -3,8 +3,8 @@ const mongoose = require("mongoose");
 const luckyBagSettingSchema = new mongoose.Schema(
   {
     isEnabled: { type: Boolean, default: true },
-    minCoins: { type: Number, default: 500 },
-    maxCoins: { type: Number, default: 50000 },
+    minCoins: { type: Number, default: 100 },
+    maxCoins: { type: Number, default: 5000000 },
     minRecipients: { type: Number, default: 5 },
     maxRecipients: { type: Number, default: 100 },
     durations: { type: [Number], default: [30, 60, 120] },

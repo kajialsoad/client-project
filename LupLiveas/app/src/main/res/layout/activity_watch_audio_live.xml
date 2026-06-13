@@ -512,14 +512,7 @@
                             android:scaleType="centerCrop"
                             android:src="@drawable/a_gift" />
 
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/btnLuckyBag"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="5dp"
-                            android:padding="2dp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/redu" />
+
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/btnMore"

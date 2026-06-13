@@ -3594,7 +3594,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             showMusicPlayerDialog();
         });
 
-        binding.btnLuckyBag.setOnClickListener(v -> openLuckyBagCreate());
+
 
         binding.btnMore.setOnClickListener(v -> {
             if (host == null || sessionManager.getUser() == null || adminPermissionManager == null) return;

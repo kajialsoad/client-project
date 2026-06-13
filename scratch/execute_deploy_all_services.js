@@ -1,4 +1,4 @@
-const { Client } = require('ssh2');
+const { Client } = require('g:/Lup-main/deploy/node_modules/ssh2');
 
 const conn = new Client();
 

@@ -2668,7 +2668,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
         });
 
-        binding.btnLuckyBag.setOnClickListener(v -> openLuckyBagCreate());
+
 
         binding.btnMore.setOnClickListener(v -> {
             boolean showSeatMode = true; // Host always can change seat mode

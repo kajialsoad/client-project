@@ -287,10 +287,13 @@ public abstract class BaseActivity extends AppCompatActivity {
 
         View card = getLayoutInflater().inflate(
                 R.layout.layout_global_lucky_bag_banner, globalLuckyBagContainer, false);
+        float density = getResources().getDisplayMetrics().density;
+        // The banner layout's children use match_parent height, so the card needs an
+        // explicit height; WRAP_CONTENT collapses it to ~0 (banner looks tiny/missing).
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = (int) (6 * getResources().getDisplayMetrics().density);
+                (int) (90 * density));
+        cardParams.bottomMargin = (int) (6 * density);
         card.setLayoutParams(cardParams);
 
         ImageView bannerImage = card.findViewById(R.id.ivGlobalLuckyBagBanner);
