@@ -55,6 +55,7 @@ const buildLuckyBagCreatedPayload = (bag, creator) => {
     message: bag.message || "",
     duration: bag.duration,
     remainingSeconds,
+    graceRemainingSeconds: getGraceRemainingSeconds(bag),
   };
 };
 
@@ -65,13 +66,25 @@ exports.syncActiveLuckyBagToSocket = async (socket, liveStreamingId, userId) => 
   if (!socket || !liveStreamingId) return;
   const bag = await LuckyBag.findOne({ liveStreamingId, status: "Active" }).sort({ createdAt: -1 });
   if (!bag) return;
-  if (getRemainingSeconds(bag) <= 0) return;
+
+  const remainingSeconds = getRemainingSeconds(bag);
+  const graceRemainingSeconds = getGraceRemainingSeconds(bag);
+  if (remainingSeconds <= 0 && graceRemainingSeconds <= 0) return;
+
   if (userId) {
+    const userIdStr = String(userId);
+    const creatorIdStr = bag.creatorId?.toString?.() || String(bag.creatorId || "");
+    // Sender/creator does not get a claimable floating icon.
+    if (creatorIdStr && creatorIdStr === userIdStr) return;
+
     const existing = await LuckyBagClaim.findOne({ luckyBagId: bag._id, userId });
     if (existing) return;
   }
+
   const creator = await User.findById(bag.creatorId);
-  socket.emit("luckyBagCreated", buildLuckyBagCreatedPayload(bag, creator));
+  const payload = buildLuckyBagCreatedPayload(bag, creator);
+  payload.alreadyClaimed = false;
+  socket.emit("luckyBagCreated", payload);
 };
 
 // ── GET ACTIVE LUCKY BAG FOR ROOM (late join sync) ───────────────

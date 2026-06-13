@@ -243,7 +243,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private int activeLuckyBagRecipientsCount = 0;
     private int activeLuckyBagDuration = 30;
     private CountDownTimer luckyBagCountdownTimer;
-    private CountDownTimer luckyBagGraceTimer;
+    private static final String LUCKY_BAG_FLOAT_TAG = "LuckyBagFloat";
     private CountDownTimer bannerCountdownTimer;
     private boolean luckyBagAutoOpenedAtEnd;
     private int activeLuckyBagGraceSeconds = LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
@@ -632,6 +632,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     String claimUserId = json.optString("userId", "");
                     if (sessionManager.getUser() != null
                             && claimUserId.equals(sessionManager.getUser().getId())) {
+                        Log.d(LUCKY_BAG_FLOAT_TAG, "hide: self claimed userId=" + claimUserId
+                                + " bagId=" + luckyBagId);
                         hideLuckyBagFloatingIcon();
                         return;
                     }
@@ -641,8 +643,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                     activeLuckyBagClaimedCount = json.optInt("claimedCount", activeLuckyBagClaimedCount);
                     activeLuckyBagRecipientsCount = json.optInt("recipientsCount", activeLuckyBagRecipientsCount);
+                    Log.d(LUCKY_BAG_FLOAT_TAG, "other claimed: claimUserId=" + claimUserId
+                            + " myUserId=" + (sessionManager.getUser() != null ? sessionManager.getUser().getId() : "")
+                            + " slots=" + activeLuckyBagClaimedCount + "/" + activeLuckyBagRecipientsCount);
 
                     if (activeLuckyBagRecipientsCount > 0 && activeLuckyBagClaimedCount >= activeLuckyBagRecipientsCount) {
+                        Log.d(LUCKY_BAG_FLOAT_TAG, "hide: all slots filled bagId=" + luckyBagId);
                         hideLuckyBagFloatingIcon();
                     }
                 } catch (Exception e) {
@@ -654,6 +660,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         @Override
         public void onLuckyBagResult(Object[] args) {
             runOnUiThread(() -> {
+                Log.d(LUCKY_BAG_FLOAT_TAG, "hide: luckyBagResult userId="
+                        + (sessionManager.getUser() != null ? sessionManager.getUser().getId() : ""));
                 hideLuckyBagFloatingIcon();
                 if (args == null || args.length == 0 || args[0] == null) return;
                 try {
@@ -2249,13 +2257,16 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (isFinishing() || isDestroyed() || host == null || json == null) {
             return;
         }
+        String myUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
         if (json.optBoolean("alreadyClaimed", false)) {
+            Log.d(LUCKY_BAG_FLOAT_TAG, "hide: alreadyClaimed userId=" + myUserId);
             hideLuckyBagFloatingIcon();
             return;
         }
         int remainingSeconds = com.live.luplive.utils.LuckyBagUiHelper.resolveRemainingSeconds(json);
         int graceRemainingSeconds = json.optInt("graceRemainingSeconds", 0);
         if (remainingSeconds <= 0 && graceRemainingSeconds <= 0) {
+            Log.d(LUCKY_BAG_FLOAT_TAG, "hide: expired userId=" + myUserId);
             hideLuckyBagFloatingIcon();
             return;
         }
@@ -2272,6 +2283,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
         luckyBagAutoOpenedAtEnd = false;
 
+        // Sender/creator cannot claim their own bag — no floating icon for them.
+        if (!TextUtils.isEmpty(activeLuckyBagCreatorId) && activeLuckyBagCreatorId.equals(myUserId)) {
+            Log.d(LUCKY_BAG_FLOAT_TAG, "skip: creator/sender userId=" + myUserId
+                    + " bagId=" + activeLuckyBagId);
+            hideLuckyBagFloatingIcon();
+            return;
+        }
+
+        Log.d(LUCKY_BAG_FLOAT_TAG, "show: userId=" + myUserId + " bagId=" + activeLuckyBagId
+                + " remaining=" + remainingSeconds + " grace=" + graceRemainingSeconds
+                + " claimed=" + activeLuckyBagClaimedCount + "/" + activeLuckyBagRecipientsCount);
+
         binding.lytLuckyBagFloating.setVisibility(View.VISIBLE);
         binding.tvLuckyBagFloatingTimer.setText(remainingSeconds > 0 ? activeLuckyBagDuration + "s" : "Open");
         com.live.luplive.utils.LuckyBagUiHelper.startSparkle(binding.ivLuckyBagFloatingIcon);
@@ -2284,7 +2307,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         if (remainingSeconds <= 0) {
             maybeAutoOpenLuckyBagDialog(0);
-            startLuckyBagGraceTimer();
             return;
         }
 
@@ -2299,36 +2321,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             public void onFinish() {
                 activeLuckyBagDuration = 0;
                 binding.tvLuckyBagFloatingTimer.setText("Open");
+                Log.d(LUCKY_BAG_FLOAT_TAG, "countdown finished: userId=" + myUserId
+                        + " bagId=" + activeLuckyBagId);
                 maybeAutoOpenLuckyBagDialog(0);
-                startLuckyBagGraceTimer();
             }
         };
         luckyBagCountdownTimer.start();
-    }
-
-    /**
-     * Once the countdown ends the bag stays claimable for the grace window
-     * ({@code activeLuckyBagGraceSeconds}, ~6s). After that the bag is
-     * distributed server-side, so the floating icon is removed locally too
-     * instead of waiting solely for the luckyBagResult socket event.
-     */
-    private void startLuckyBagGraceTimer() {
-        if (luckyBagGraceTimer != null) {
-            luckyBagGraceTimer.cancel();
-        }
-        int graceSeconds = activeLuckyBagGraceSeconds > 0
-                ? activeLuckyBagGraceSeconds
-                : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
-        luckyBagGraceTimer = new CountDownTimer(graceSeconds * 1000L, 1000) {
-            @Override
-            public void onTick(long millisUntilFinished) {}
-
-            @Override
-            public void onFinish() {
-                hideLuckyBagFloatingIcon();
-            }
-        };
-        luckyBagGraceTimer.start();
     }
 
     private void maybeAutoOpenLuckyBagDialog(int remainingSeconds) {
@@ -2380,10 +2378,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (luckyBagCountdownTimer != null) {
             luckyBagCountdownTimer.cancel();
             luckyBagCountdownTimer = null;
-        }
-        if (luckyBagGraceTimer != null) {
-            luckyBagGraceTimer.cancel();
-            luckyBagGraceTimer = null;
         }
         if (binding != null && binding.lytLuckyBagFloating != null) {
             binding.lytLuckyBagFloating.setVisibility(GONE);
