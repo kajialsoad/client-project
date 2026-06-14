@@ -44,7 +44,7 @@ function runLocal(command, cwd, label) {
       ...process.env,
       NODE_OPTIONS: '--max-old-space-size=4096',
       GENERATE_SOURCEMAP: 'false',
-      CI: 'true',
+      CI: 'false',
     },
   });
 }

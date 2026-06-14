@@ -40,6 +40,7 @@ function buildRemoteHardSyncCommand(branch = getDeployBranch()) {
   return [
     `cd ${quoteRemote(REMOTE_ROOT)}`,
     NORMALIZE_REMOTE_ORIGIN_COMMAND,
+    'git stash clear || true',
     `git fetch origin ${quoteRemote(branch)}`,
     `git checkout ${quoteRemote(branch)} || git checkout -b ${quoteRemote(branch)} ${quoteRemote(remoteBranchRef)}`,
     `git reset --hard ${quoteRemote(remoteBranchRef)}`,

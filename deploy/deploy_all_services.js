@@ -8,10 +8,11 @@ const {
   pullLocalBranch,
 } = require('./lib/remote_git_sync');
 const { ALL_FRONTENDS, buildFrontends, uploadFrontends } = require('./lib/frontend_deploy');
+const { buildRestartServicesCommand, buildVerifyDeploymentCommand } = require('./lib/service_restart');
 
 console.log('=== Deploy All Services (Admin + Agency + Host) ===\n');
+console.log('Flow: pull -> build frontends -> server git sync -> npm install -> upload UI -> restart PM2 + nginx\n');
 
-const PM2_BIN = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
 const DEPLOY_BRANCH = getDeployBranch();
 
 const BACKENDS = [
@@ -56,7 +57,7 @@ async function main() {
     pullLocalBranch(DEPLOY_BRANCH);
 
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 1: BUILD LATEST FRONTENDS');
+    console.log('  STEP 1: BUILD LATEST FRONTENDS (Admin + Agency + Host)');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     await buildFrontends(ALL_FRONTENDS);
 
@@ -69,7 +70,7 @@ async function main() {
     await execRemote(conn, buildRemoteHardSyncCommand(DEPLOY_BRANCH), 'Hard syncing remote repository');
 
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 3: INSTALL BACKEND DEPS FROM GITHUB CODE');
+    console.log('  STEP 3: INSTALL BACKEND DEPS (Admin + Agency + Host)');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     for (const backend of BACKENDS) {
       await execRemote(
@@ -85,28 +86,22 @@ async function main() {
     await uploadFrontends(conn, ALL_FRONTENDS);
 
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 5: RESTART ALL BACKENDS & RELOAD NGINX');
+    console.log('  STEP 5: RESTART PM2 (admin-backend, agency, host) + NGINX');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    await execRemote(
-      conn,
-      [
-        'cp /var/www/Lup/nginx-config.conf /etc/nginx/sites-available/default',
-        'nginx -t && systemctl reload nginx',
-        `${PM2_BIN} restart admin-backend`,
-        `${PM2_BIN} restart agency`,
-        `${PM2_BIN} restart host`,
-        'sleep 5',
-        `${PM2_BIN} list | grep -E "admin-backend|agency|host"`,
-      ].join(' ; '),
-      'Restarting PM2 services and Nginx'
-    );
+    await execRemote(conn, buildRestartServicesCommand(), 'Restarting all services');
+
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('  STEP 6: VERIFY DEPLOYMENT');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    await execRemote(conn, buildVerifyDeploymentCommand(), 'Verifying deployed sites');
 
     console.log('\n✅ DEPLOYMENT COMPLETE');
-    console.log('Backend: GitHub origin/' + DEPLOY_BRANCH);
-    console.log('Frontend: latest local build upload');
+    console.log('Backend source: GitHub origin/' + DEPLOY_BRANCH);
+    console.log('Frontend source: latest local build upload');
     console.log('  ✓ https://admin.luplive.com');
     console.log('  ✓ https://agency.luplive.com');
     console.log('  ✓ https://host.luplive.com');
+    console.log('\nTip: hard refresh browser (Ctrl+F5) if UI still looks cached.');
   } catch (error) {
     console.error('\n❌ Deployment failed:', error.message);
     process.exitCode = 1;
