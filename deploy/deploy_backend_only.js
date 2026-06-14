@@ -1,52 +1,22 @@
 const { Client } = require('ssh2');
-const fs = require('fs');
-const path = require('path');
+const {
+  SSH_CONFIG,
+  REMOTE_ROOT,
+  getDeployBranch,
+  quoteRemote,
+  buildRemoteHardSyncCommand,
+} = require('./lib/remote_git_sync');
 
-console.log('=== Backend Deployment Script ===\n');
+console.log('=== Backend Deployment (GitHub source of truth) ===\n');
 
-const ROOT_DIR = path.resolve(__dirname, '..');
-const LOCAL_BACKEND_DIR = path.join(ROOT_DIR, 'admin', 'backend');
-const REMOTE_BACKEND_DIR = '/var/www/Lup/admin/backend';
 const PM2_BIN = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
-const SSH_CONFIG = {
-  host: '72.61.242.35',
-  port: 22,
-  username: 'root',
-  password: 'Munna@301Vps'
-};
-
-const EXCLUDED_DIRS = new Set([
-  'node_modules',
-  'public',
-  '.git',
-  '.idea',
-  '.vscode',
-  'coverage',
-  'dist',
-  'build',
-]);
-
-const ALLOWED_EXTENSIONS = new Set([
-  '.js',
-  '.json',
-  '.cjs',
-  '.mjs',
-  '.pem',
-  '.crt',
-  '.key',
-  '.txt',
-]);
-
-function quoteRemote(value) {
-  return `'${String(value).replace(/'/g, `'\\''`)}'`;
-}
+const REMOTE_BACKEND_DIR = `${REMOTE_ROOT}/admin/backend`;
+const branch = getDeployBranch();
 
 function connect() {
   return new Promise((resolve, reject) => {
     const conn = new Client();
-    conn.on('ready', () => resolve(conn))
-      .on('error', reject)
-      .connect(SSH_CONFIG);
+    conn.on('ready', () => resolve(conn)).on('error', reject).connect(SSH_CONFIG);
   });
 }
 
@@ -62,94 +32,23 @@ function execRemote(conn, command, label) {
         return;
       }
 
-      let stdout = '';
       let stderr = '';
-
-      stream.on('close', (code) => {
-        if (code === 0) {
-          resolve({ stdout, stderr });
-        } else {
-          reject(new Error(`Remote command failed (${code}): ${stderr || stdout}`));
-        }
-      }).on('data', (data) => {
-        const text = data.toString();
-        stdout += text;
-        process.stdout.write(text);
-      }).stderr.on('data', (data) => {
-        const text = data.toString();
-        stderr += text;
-        process.stderr.write(text);
-      });
+      stream
+        .on('close', (code) => {
+          if (code === 0) {
+            resolve();
+          } else {
+            reject(new Error(`Remote command failed (${code}): ${stderr}`));
+          }
+        })
+        .on('data', (data) => process.stdout.write(data.toString()))
+        .stderr.on('data', (data) => {
+          const text = data.toString();
+          stderr += text;
+          process.stderr.write(text);
+        });
     });
   });
-}
-
-function getSftp(conn) {
-  return new Promise((resolve, reject) => {
-    conn.sftp((err, sftp) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      resolve(sftp);
-    });
-  });
-}
-
-function fastPut(sftp, localPath, remotePath) {
-  return new Promise((resolve, reject) => {
-    sftp.fastPut(localPath, remotePath, (err) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      resolve();
-    });
-  });
-}
-
-async function ensureRemoteDir(conn, remoteDir) {
-  await execRemote(conn, `mkdir -p ${quoteRemote(remoteDir)}`);
-}
-
-function shouldUpload(localPath) {
-  const baseName = path.basename(localPath);
-  const extension = path.extname(localPath).toLowerCase();
-
-  if (baseName === '.env') {
-    return false;
-  }
-
-  return ALLOWED_EXTENSIONS.has(extension) || baseName === 'package.json' || baseName === 'package-lock.json';
-}
-
-function uploadFilter(localPath, entry) {
-  if (entry.isDirectory()) {
-    return !EXCLUDED_DIRS.has(entry.name);
-  }
-
-  return shouldUpload(localPath);
-}
-
-async function uploadDirectory(conn, sftp, localDir, remoteDir) {
-  await ensureRemoteDir(conn, remoteDir);
-
-  const entries = fs.readdirSync(localDir, { withFileTypes: true });
-  for (const entry of entries) {
-    const localPath = path.join(localDir, entry.name);
-    const remotePath = path.posix.join(remoteDir, entry.name);
-
-    if (!uploadFilter(localPath, entry)) {
-      continue;
-    }
-
-    if (entry.isDirectory()) {
-      await uploadDirectory(conn, sftp, localPath, remotePath);
-      continue;
-    }
-
-    await fastPut(sftp, localPath, remotePath);
-  }
 }
 
 async function main() {
@@ -157,12 +56,9 @@ async function main() {
 
   try {
     conn = await connect();
-    console.log('✅ Connected to server\n');
+    console.log(`✅ Connected to server\nBranch: ${branch}`);
 
-    const sftp = await getSftp(conn);
-
-    console.log('[UPLOAD] Syncing latest local admin backend...');
-    await uploadDirectory(conn, sftp, LOCAL_BACKEND_DIR, REMOTE_BACKEND_DIR);
+    await execRemote(conn, buildRemoteHardSyncCommand(branch), 'Hard sync admin backend from GitHub');
 
     await execRemote(
       conn,
@@ -182,7 +78,7 @@ async function main() {
     );
 
     console.log('\n=== Deployment Complete ===');
-    console.log('✅ Success!');
+    console.log('✅ Admin backend now matches GitHub exactly.');
   } catch (err) {
     console.error('\n❌ Deployment failed:', err.message);
     process.exitCode = 1;

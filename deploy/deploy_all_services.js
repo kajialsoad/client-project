@@ -2,19 +2,20 @@ const { Client } = require('ssh2');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const {
+    ROOT_DIR,
+    REMOTE_ROOT,
+    SSH_CONFIG,
+    getDeployBranch,
+    quoteRemote,
+    buildRemoteHardSyncCommand,
+    pullLocalBranch,
+} = require('./lib/remote_git_sync');
 
 console.log('=== Deploy All Services (Admin + Agency + Host) ===\n');
 
-const ROOT_DIR = path.resolve(__dirname, '..');
-const REMOTE_ROOT = '/var/www/Lup';
 const PM2_BIN = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
-const DEPLOY_BRANCH = execSync('git branch --show-current', { cwd: ROOT_DIR, encoding: 'utf8' }).trim();
-const SSH_CONFIG = {
-    host: '72.61.242.35',
-    port: 22,
-    username: 'root',
-    password: 'Munna@301Vps'
-};
+const DEPLOY_BRANCH = getDeployBranch();
 
 const FRONTENDS = [
     {
@@ -42,45 +43,17 @@ const NPM_BIN = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const BACKENDS = [
     {
         name: 'Admin',
-        localDir: path.join(ROOT_DIR, 'admin', 'backend'),
-        remoteDir: `${REMOTE_ROOT}/admin/backend`,
         remoteInstallDir: `${REMOTE_ROOT}/admin/backend`,
     },
     {
         name: 'Agency',
-        localDir: path.join(ROOT_DIR, 'agency', 'backend'),
-        remoteDir: `${REMOTE_ROOT}/agency/backend`,
         remoteInstallDir: `${REMOTE_ROOT}/agency/backend`,
     },
     {
         name: 'Host',
-        localDir: path.join(ROOT_DIR, 'host', 'backend'),
-        remoteDir: `${REMOTE_ROOT}/host/backend`,
         remoteInstallDir: `${REMOTE_ROOT}/host/backend`,
     },
 ];
-
-const BACKEND_EXCLUDED_DIRS = new Set([
-    'node_modules',
-    'public',
-    '.git',
-    '.idea',
-    '.vscode',
-    'coverage',
-    'dist',
-    'build',
-]);
-
-const BACKEND_ALLOWED_EXTENSIONS = new Set([
-    '.js',
-    '.json',
-    '.cjs',
-    '.mjs',
-    '.pem',
-    '.crt',
-    '.key',
-    '.txt',
-]);
 
 function runLocal(command, cwd, label) {
     console.log(`\n[LOCAL] ${label}`);
@@ -93,10 +66,6 @@ function runLocal(command, cwd, label) {
             GENERATE_SOURCEMAP: 'false'
         }
     });
-}
-
-function quoteRemote(value) {
-    return `'${String(value).replace(/'/g, `'\\''`)}'`;
 }
 
 function connect() {
@@ -170,17 +139,6 @@ async function ensureRemoteDir(conn, remoteDir) {
     await execRemote(conn, `mkdir -p ${quoteRemote(remoteDir)}`);
 }
 
-function shouldUploadBackendFile(localPath) {
-    const baseName = path.basename(localPath);
-    const extension = path.extname(localPath).toLowerCase();
-
-    if (baseName === '.env') {
-        return false;
-    }
-
-    return BACKEND_ALLOWED_EXTENSIONS.has(extension) || baseName === 'package-lock.json' || baseName === 'package.json';
-}
-
 async function uploadDirectory(conn, sftp, localDir, remoteDir, options = {}) {
     const { clean = false, filter } = options;
 
@@ -209,45 +167,15 @@ async function uploadDirectory(conn, sftp, localDir, remoteDir, options = {}) {
     }
 }
 
-function backendFilter(localPath, entry) {
-    if (entry.isDirectory()) {
-        return !BACKEND_EXCLUDED_DIRS.has(entry.name);
-    }
-
-    return shouldUploadBackendFile(localPath);
-}
-
 async function syncRemoteRepository(conn) {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log(`  STEP 2: REMOTE GIT PULL (${DEPLOY_BRANCH})`);
+    console.log(`  STEP 2: REMOTE GIT HARD SYNC (${DEPLOY_BRANCH})`);
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-    const remoteBranchRef = `origin/${DEPLOY_BRANCH}`;
-    const autoStashCommand =
-        `if [ -n "$(git status --porcelain)" ]; then ` +
-        `git stash push -u -m ${quoteRemote(`deploy-auto-stash-${Date.now()}`)}; ` +
-        'fi';
-    const normalizeRemoteOriginCommand =
-        'CURRENT_REMOTE_URL=$(git remote get-url origin); ' +
-        'if printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^https://([^@/]+@)?github.com/\'; then ' +
-        'FIXED_REMOTE_URL=$(printf "%s" "$CURRENT_REMOTE_URL" | sed -E \'s#^https://([^@/]+@)?github.com/(.+)$#git@github-lup:\\2#\'); ' +
-        'git remote set-url origin "$FIXED_REMOTE_URL"; ' +
-        'elif printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^git@github.com:\'; then ' +
-        'FIXED_REMOTE_URL=$(printf "%s" "$CURRENT_REMOTE_URL" | sed -E \'s#^git@github.com:(.+)$#git@github-lup:\\1#\'); ' +
-        'git remote set-url origin "$FIXED_REMOTE_URL"; ' +
-        'fi';
 
     await execRemote(
         conn,
-        [
-            `cd ${quoteRemote(REMOTE_ROOT)}`,
-            normalizeRemoteOriginCommand,
-            autoStashCommand,
-            'git fetch origin',
-            `git checkout ${quoteRemote(DEPLOY_BRANCH)} || git checkout -b ${quoteRemote(DEPLOY_BRANCH)} ${quoteRemote(remoteBranchRef)}`,
-            `git pull origin ${quoteRemote(DEPLOY_BRANCH)}`,
-        ].join(' && '),
-        `Syncing remote repository to ${DEPLOY_BRANCH}`
+        buildRemoteHardSyncCommand(DEPLOY_BRANCH),
+        `Hard syncing remote repository to origin/${DEPLOY_BRANCH}`
     );
 }
 
@@ -262,14 +190,12 @@ async function buildFrontends() {
     }
 }
 
-async function syncBackends(conn, sftp) {
+async function syncBackends(conn) {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 3: UPLOAD LATEST LOCAL BACKEND CODE');
+    console.log('  STEP 3: INSTALL BACKEND DEPS FROM GITHUB CODE');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const backend of BACKENDS) {
-        console.log(`\nUploading ${backend.name} backend source...`);
-        await uploadDirectory(conn, sftp, backend.localDir, backend.remoteDir, { filter: backendFilter });
         await execRemote(
             conn,
             `cd ${quoteRemote(backend.remoteInstallDir)} && npm install --omit=dev`,
@@ -312,6 +238,11 @@ async function restartServices(conn) {
 async function main() {
     let conn;
     try {
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log(`  STEP 0: SYNC LOCAL BRANCH (${DEPLOY_BRANCH})`);
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        pullLocalBranch(DEPLOY_BRANCH);
+
         await buildFrontends();
 
         conn = await connect();
@@ -319,15 +250,17 @@ async function main() {
 
         await syncRemoteRepository(conn);
 
+        await syncBackends(conn);
+
         const sftp = await getSftp(conn);
-        await syncBackends(conn, sftp);
         await syncFrontends(conn, sftp);
         await restartServices(conn);
 
         console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
         console.log('  ✅ DEPLOYMENT COMPLETE!');
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-        console.log('\nServices deployed from latest local code:');
+        console.log('\nBackend code source: GitHub origin/' + DEPLOY_BRANCH);
+        console.log('Frontend UI source: latest local build upload');
         console.log('  ✓ Admin  - https://admin.luplive.com');
         console.log('  ✓ Agency - https://agency.luplive.com');
         console.log('  ✓ Host   - https://host.luplive.com');
