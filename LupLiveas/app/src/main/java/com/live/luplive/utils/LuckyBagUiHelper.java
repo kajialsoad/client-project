@@ -22,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.gson.Gson;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.MainApplication;
@@ -32,8 +33,10 @@ import com.live.luplive.live.activity.HostLiveAudioActivity;
 import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.utils.FloatingButtonService;
+import com.live.luplive.modelclass.BroadcastBannerRoot;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
+import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.socket.MySocketManager;
 
 import io.agora.rtc2.RtcEngine;
@@ -47,7 +50,12 @@ import org.json.JSONObject;
 import io.socket.client.Socket;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public final class LuckyBagUiHelper {
 
@@ -180,7 +188,57 @@ public final class LuckyBagUiHelper {
         if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
             return trimmed;
         }
-        return BuildConfig.BASE_URL + trimmed;
+        return BuildConfig.BASE_URL + trimmed.replaceFirst("^/+", "");
+    }
+
+    /** Latest active gift broadcast banner from cached admin config (newest first). */
+    public static String resolveActiveBroadcastGiftBannerUrl(SessionManager sessionManager) {
+        if (sessionManager == null) {
+            return "";
+        }
+        List<BroadcastBannerRoot.BroadcastBannerItem> banners = sessionManager.getBroadcastBannerList();
+        if (banners == null) {
+            return "";
+        }
+        for (BroadcastBannerRoot.BroadcastBannerItem banner : banners) {
+            if (banner == null || !banner.isIsActive() || TextUtils.isEmpty(banner.getImageUrl())) {
+                continue;
+            }
+            return resolveAbsoluteUrl(banner.getImageUrl());
+        }
+        return "";
+    }
+
+    /** Refresh gift/game broadcast banners so admin panel updates appear without reinstall. */
+    public static void refreshBroadcastBanners(SessionManager sessionManager) {
+        if (sessionManager == null) {
+            return;
+        }
+        fetchBroadcastBannersByType(sessionManager, 1, true);
+        fetchBroadcastBannersByType(sessionManager, 2, false);
+    }
+
+    private static void fetchBroadcastBannersByType(SessionManager sessionManager, int bannerType, boolean isGiftBanner) {
+        RetrofitBuilder.create().getBroadcastBanners(bannerType).enqueue(new Callback<BroadcastBannerRoot>() {
+            @Override
+            public void onResponse(Call<BroadcastBannerRoot> call, Response<BroadcastBannerRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    List<BroadcastBannerRoot.BroadcastBannerItem> banners = response.body().getData() != null
+                            ? response.body().getData()
+                            : new ArrayList<>();
+                    if (isGiftBanner) {
+                        sessionManager.saveBroadcastBannerList(banners);
+                    } else {
+                        sessionManager.saveGameBroadcastBannerList(banners);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<BroadcastBannerRoot> call, Throwable t) {
+                Log.e(TAG, "Broadcast banner refresh failed: type=" + bannerType, t);
+            }
+        });
     }
 
     public static boolean isSvgaUrl(String url) {
@@ -217,11 +275,20 @@ public final class LuckyBagUiHelper {
             existingSvga.setVisibility(View.GONE);
         }
         imageView.setVisibility(View.VISIBLE);
-        Glide.with(context)
-                .load(!TextUtils.isEmpty(absoluteUrl) ? absoluteUrl : fallbackRes)
-                .placeholder(fallbackRes)
-                .error(fallbackRes)
-                .into(imageView);
+        if (!TextUtils.isEmpty(absoluteUrl)) {
+            // Admin banners change frequently; skip disk cache so updated images
+            // from the panel show immediately after refresh.
+            Glide.with(context)
+                    .load(absoluteUrl)
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .placeholder(fallbackRes)
+                    .error(fallbackRes)
+                    .into(imageView);
+        } else {
+            Glide.with(context)
+                    .load(fallbackRes)
+                    .into(imageView);
+        }
     }
 
     private static void loadSvgaBanner(Context context, SVGAImageView imageView, String absoluteUrl) {

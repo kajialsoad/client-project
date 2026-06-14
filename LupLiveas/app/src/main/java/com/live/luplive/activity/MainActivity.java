@@ -151,6 +151,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                     normalized.put("message", raw.optString("message", ""));
                     JSONObject data = new JSONObject();
                     data.put("image", sendData != null ? sendData.optString("senderUserImage", "") : "");
+                    data.put("bannerImage", sendData != null ? sendData.optString("bannerImage", "") : "");
                     normalized.put("data", data);
                     enqueueLuckyGift(normalized);
                 } catch (Exception e) {
@@ -232,6 +233,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         myRewardAds = new MyRewardAds(this, this);
 
         initMain();
+        LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         FcmTokenSyncHelper.syncCurrentToken(this);
         getAdsKeys();
         getStickers();
@@ -269,6 +271,9 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
             JSONObject data = jsonObject.getJSONObject("data");
             String imageUrl = data.getString("image");
             String bannerUrl = data.optString("bannerImage", "");
+            if (TextUtils.isEmpty(bannerUrl)) {
+                bannerUrl = LuckyBagUiHelper.resolveActiveBroadcastGiftBannerUrl(sessionManager);
+            }
 
             LuckyBagUiHelper.loadBannerBackground(
                     MainActivity.this,

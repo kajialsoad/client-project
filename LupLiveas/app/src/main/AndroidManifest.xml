@@ -39,6 +39,11 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
+    <!-- Required for the incoming-call foreground service on Android 9+ / 14+.
+         Without these the call notification service crashes on Android 14+. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+
     <application
         android:name=".MainApplication"
         android:allowBackup="true"
@@ -372,7 +377,9 @@
             android:name=".live.utils.FloatingButtonService"
             android:exported="true"
             android:permission="android.permission.SYSTEM_ALERT_WINDOW" />
-        <service android:name=".notification.HeadsUpNotificationService" />
+        <service
+            android:name=".notification.HeadsUpNotificationService"
+            android:foregroundServiceType="phoneCall" />
 
         <receiver
             android:name=".notification.CallNotificationActionReceiver"

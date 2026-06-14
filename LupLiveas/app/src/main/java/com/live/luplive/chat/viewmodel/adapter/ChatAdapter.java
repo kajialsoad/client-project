@@ -160,9 +160,65 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     public void addSingleChat(ChatItem chatUserItem) {
+        if (chatUserItem == null) return;
+
+        // Drop duplicates: server now sends a stable _id, but echoes, reloads
+        // and re-registered socket handlers could still re-deliver the same
+        // message. Guard by _id first, then fall back to a content match on the
+        // most recent items (covers payloads that still lack an _id).
+        if (isDuplicateChat(chatUserItem)) {
+            Log.d(TAG, "addSingleChat: duplicate skipped");
+            return;
+        }
+
         chatDummyList.add(0, chatUserItem);
         notifyItemInserted(0);
 
+    }
+
+    private boolean isDuplicateChat(ChatItem candidate) {
+        String candidateId = candidate.getId();
+
+        if (candidateId != null && !candidateId.isEmpty()) {
+            for (ChatItem existing : chatDummyList) {
+                if (candidateId.equals(existing.getId())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // No id available: only de-duplicate plain text/image messages, which
+        // are the ones that can be echoed without an _id. Gifts, relationship
+        // cards and other special items must NEVER be content-deduped here
+        // (e.g. sending the same gift twice in a row is perfectly valid and
+        // those items carry no message/date to compare).
+        String type = candidate.getMessageType();
+        boolean dedupableType = "message".equals(type) || "image".equals(type);
+        if (!dedupableType) {
+            return false;
+        }
+
+        int checkLimit = Math.min(chatDummyList.size(), 5);
+        for (int i = 0; i < checkLimit; i++) {
+            ChatItem existing = chatDummyList.get(i);
+            if (existing.getId() != null && !existing.getId().isEmpty()) {
+                continue;
+            }
+            if (sameValue(existing.getSenderId(), candidate.getSenderId())
+                    && sameValue(existing.getMessageType(), candidate.getMessageType())
+                    && sameValue(existing.getMessage(), candidate.getMessage())
+                    && sameValue(existing.getImage(), candidate.getImage())
+                    && sameValue(existing.getDate(), candidate.getDate())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean sameValue(String a, String b) {
+        if (a == null) return b == null;
+        return a.equals(b);
     }
 
     public void removeSingleItem(int position) {

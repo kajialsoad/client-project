@@ -49,6 +49,10 @@ public class UserProfileBottomSheet {
     private OnUserTapListener onUserTapListener;
     private final Context context;
     private final SessionManager sessionManager;
+    // Tracks the user currently displayed so late-arriving badge/tag responses
+    // from a previously opened profile are discarded instead of being shown on
+    // top of another user's profile.
+    private String currentProfileUniqueId = null;
 
     public UserProfileBottomSheet(Context context) {
         this.context = context;
@@ -137,6 +141,11 @@ public class UserProfileBottomSheet {
                 intent.putExtra("status", isSelf ? "0" : "1");
                 context.startActivity(intent);
             });
+            // Reset any badges/tags from a previously shown profile so they
+            // never leak onto this user while the fresh data loads.
+            currentProfileUniqueId = user.getUniqueId();
+            sheetDialogBinding.rvAssignedTag.setAdapter(null);
+            sheetDialogBinding.rvSquareBadges.setAdapter(null);
             getUserBadges(user.getUniqueId());
             getUserSquareBadges(user.getUniqueId());
             // ─── Admin Role Tag ───
@@ -406,6 +415,11 @@ public class UserProfileBottomSheet {
                     public void onResponse(@NonNull Call<TagsResponse> call,
                                            @NonNull Response<TagsResponse> response) {
 
+                        // Discard responses for a profile that is no longer shown.
+                        if (userId == null || !userId.equals(currentProfileUniqueId)) {
+                            return;
+                        }
+
                         if (response.isSuccessful() && response.body() != null) {
 
                             TagsResponse res = response.body();
@@ -426,7 +440,8 @@ public class UserProfileBottomSheet {
                                 sheetDialogBinding.rvAssignedTag.setAdapter(adapter);
 
                             } else {
-                                // No badges found
+                                // No tags for this user: make sure none are shown.
+                                sheetDialogBinding.rvAssignedTag.setAdapter(null);
                             }
                         }
                     }
@@ -445,6 +460,10 @@ public class UserProfileBottomSheet {
                     @Override
                     public void onResponse(@NonNull Call<BadgeResponse> call,
                                            @NonNull Response<BadgeResponse> response) {
+                        // Discard responses for a profile that is no longer shown.
+                        if (userId == null || !userId.equals(currentProfileUniqueId)) {
+                            return;
+                        }
                         if (response.isSuccessful() && response.body() != null) {
                             BadgeResponse res = response.body();
                             if (res.isStatus() && res.getBadges() != null && !res.getBadges().isEmpty()) {
@@ -455,6 +474,9 @@ public class UserProfileBottomSheet {
                                             // Handle click
                                         })
                                 );
+                            } else {
+                                // No square badges for this user: clear any stale ones.
+                                sheetDialogBinding.rvSquareBadges.setAdapter(null);
                             }
                         }
                     }

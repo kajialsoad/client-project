@@ -1054,6 +1054,7 @@ public class ChatActivity extends BaseActivity {
 
                     try {
                         JSONObject jsonObject = new JSONObject();
+                        jsonObject.put("_id", chat.getId());
                         jsonObject.put("senderId", sessionManager.getUser().getId());
                         jsonObject.put("messageType", "image");
                         jsonObject.put("topic", viewModel.chatTopic);

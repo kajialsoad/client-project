@@ -407,7 +407,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 String imageUrl = data.getString("image");
                 String bannerUrl = data.optString("bannerImage");
                 if (TextUtils.isEmpty(bannerUrl)) {
-                    bannerUrl = resolveActiveBroadcastGiftBannerUrl();
+                    bannerUrl = LuckyBagUiHelper.resolveActiveBroadcastGiftBannerUrl(sessionManager);
                 }
 
                 LuckyBagUiHelper.loadBannerBackground(
@@ -570,25 +570,6 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     });
                 }
             });
-        }
-
-        private String resolveActiveBroadcastGiftBannerUrl() {
-            List<BroadcastBannerRoot.BroadcastBannerItem> banners = sessionManager.getBroadcastBannerList();
-            if (banners == null) {
-                return "";
-            }
-
-            for (BroadcastBannerRoot.BroadcastBannerItem banner : banners) {
-                if (banner == null || !banner.isIsActive() || TextUtils.isEmpty(banner.getImageUrl())) {
-                    continue;
-                }
-
-                String imageUrl = banner.getImageUrl().trim();
-                return imageUrl.startsWith("http://") || imageUrl.startsWith("https://")
-                        ? imageUrl
-                        : BuildConfig.BASE_URL + imageUrl;
-            }
-            return "";
         }
 
         @Override
@@ -1645,6 +1626,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     GuestProfileRoot.User userData = gson.fromJson(mJson, GuestProfileRoot.User.class);
 
                     if (userData != null) {
+                        // Guard against stale/mismatched responses: when several
+                        // profiles are opened quickly the generic "data" channel
+                        // can deliver another user's profile. Only show the one we
+                        // actually requested.
+                        if (pendingProfileUserId != null
+                                && userData.getUserId() != null
+                                && !pendingProfileUserId.equals(userData.getUserId())) {
+                            Log.d(TAG, "onGetUser: ignoring mismatched profile response for "
+                                    + userData.getUserId() + " (expected " + pendingProfileUserId + ")");
+                            return;
+                        }
+
                         boolean isTargetHost = userData.getUserId().equals(host.getLiveUserId());
                         boolean isTargetAdmin = adminPermissionManager != null && adminPermissionManager.isAdmin(host.getLiveStreamingId(), userData.getUserId());
                         boolean isCurrentUserHost = sessionManager.getUser().getId().equals(host.getLiveUserId());
@@ -2278,9 +2271,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         activeLuckyBagClaimedCount = json.optInt("claimedCount", 0);
         activeLuckyBagRecipientsCount = json.optInt("recipientsCount", 0);
         activeLuckyBagDuration = remainingSeconds;
+        // While the countdown is still running the server reports
+        // graceRemainingSeconds = 0, so fall back to the full claim window the
+        // server will honor once the countdown ends (instead of a hardcoded 6s,
+        // which made the popup expire long before the backend stopped accepting
+        // claims).
+        int claimWindowSeconds = json.optInt("claimWindowSeconds", 0);
         activeLuckyBagGraceSeconds = graceRemainingSeconds > 0
                 ? graceRemainingSeconds
-                : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS;
+                : (claimWindowSeconds > 0
+                        ? claimWindowSeconds
+                        : LuckyBagUiHelper.LUCKY_BAG_CLAIM_GRACE_SECONDS);
         luckyBagAutoOpenedAtEnd = false;
 
         Log.d(LUCKY_BAG_FLOAT_TAG, "show: userId=" + myUserId + " bagId=" + activeLuckyBagId
@@ -2559,6 +2560,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         viewModel = ViewModelProviders.of(this, new ViewModelFactory(new WatchLiveViewModel()).createFor()).get(WatchLiveViewModel.class);
 
         sessionManager = new SessionManager(this);
+        LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         adminPermissionManager = new com.live.luplive.live.model.AdminPermissionManager(this);
         adminPermissionManager.setOnAdminChangeListener(new com.live.luplive.live.model.AdminPermissionManager.OnAdminChangeListener() {
             @Override
@@ -4443,6 +4445,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     private int userListPosition = -1;
     private PkAudioLiveUserRoot.UsersItem.SeatItem viewerListItem;
+    private String pendingProfileUserId = null;
 
 
 
@@ -4450,6 +4453,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         customDialogClass.show();
         userListPosition = position;
         viewerListItem = seatItem;
+        pendingProfileUserId = userId;
         try {
             JSONObject jsonObject = new JSONObject();
             jsonObject.put("fromUserId", sessionManager.getUser().getId());
@@ -5233,6 +5237,25 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             final String musicPath = music.getPath();
             final String musicName = music.getName();
 
+            // ✅ Validate file path before playing (mirrors host behavior) so an
+            // invalid/missing file gives clear feedback instead of failing silently.
+            if (musicPath == null || musicPath.isEmpty()) {
+                runOnUiThread(() -> Toast.makeText(this, "Invalid music path", Toast.LENGTH_SHORT).show());
+                currentPlayingMusicId = "";
+                isMusicPaused = false;
+                pendingSeekToSavedPosition = false;
+                return;
+            }
+
+            File musicFile = new File(musicPath);
+            if (!musicFile.exists()) {
+                runOnUiThread(() -> Toast.makeText(this, "Music file not found on device", Toast.LENGTH_SHORT).show());
+                currentPlayingMusicId = "";
+                isMusicPaused = false;
+                pendingSeekToSavedPosition = false;
+                return;
+            }
+
             if (rtcEngine() != null) {
                 int result = rtcEngine().startAudioMixing(musicPath, false, -1, 1);
                 Log.d(TAG, "playMusic: startAudioMixing result=" + result);
@@ -5356,21 +5379,15 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             jsonObject.put("action", music.isAdded() ? "add" : "remove");
             
             MySocketManager.getInstance().getSocket().emit("roomMusicUpdate", jsonObject);
-            
+
+            // NOTE: Do NOT start/stop Agora audio mixing here. playMusic() already
+            // started playback before calling this; re-invoking startAudioMixing()
+            // restarted the track and caused glitchy/incorrect playback. Only
+            // broadcast the change and keep the current-track label in sync.
             if (music.isAdded()) {
                 currentPlayingMusicName = music.getName();
-                if (rtcEngine() != null) {
-                    rtcEngine().startAudioMixing(music.getPath(), false, -1, 1);
-                }
-                Toast.makeText(this, "Music playing: " + music.getName(), Toast.LENGTH_SHORT).show();
-            } else {
-                if (currentPlayingMusicName.equals(music.getName())) {
-                    currentPlayingMusicName = "";
-                }
-                if (rtcEngine() != null) {
-                    rtcEngine().stopAudioMixing();
-                }
-                Toast.makeText(this, "Music stopped: " + music.getName(), Toast.LENGTH_SHORT).show();
+            } else if (currentPlayingMusicName.equals(music.getName())) {
+                currentPlayingMusicName = "";
             }
         } catch (JSONException e) {
             e.printStackTrace();

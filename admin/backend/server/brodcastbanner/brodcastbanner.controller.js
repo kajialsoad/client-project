@@ -1,4 +1,5 @@
 const Banner = require("./brodcastbanner.model");
+const config = require("../../config");
 
 //deletefile
 const { deleteFile } = require("../../util/deleteFile");
@@ -195,10 +196,22 @@ exports.fetchBanners = async (req, res) => {
 
     const banners = await Banner.find(filter).select("imageUrl redirectUrl isActive createdAt").sort({ createdAt: -1 }).lean();
 
+    const data = banners.map((banner) => {
+      const rawImageUrl = banner?.imageUrl || "";
+      const imageUrl =
+        rawImageUrl && !/^https?:\/\//i.test(rawImageUrl)
+          ? `${config.baseURL}${rawImageUrl.replace(/^\/+/, "")}`
+          : rawImageUrl;
+      return {
+        ...banner,
+        imageUrl,
+      };
+    });
+
     return res.status(200).json({
       status: true,
       message: "Banners retrieved successfully",
-      data: banners,
+      data,
     });
   } catch (error) {
     console.error(error);
