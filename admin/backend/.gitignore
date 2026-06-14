@@ -2,3 +2,6 @@
 /storage/*
 /svga/*
 .env
+/public/static/
+/public/index.html
+/public/asset-manifest.json

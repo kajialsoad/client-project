@@ -1,277 +1,118 @@
 const { Client } = require('ssh2');
-const { execSync } = require('child_process');
-const fs = require('fs');
-const path = require('path');
 const {
-    ROOT_DIR,
-    REMOTE_ROOT,
-    SSH_CONFIG,
-    getDeployBranch,
-    quoteRemote,
-    buildRemoteHardSyncCommand,
-    pullLocalBranch,
+  REMOTE_ROOT,
+  SSH_CONFIG,
+  getDeployBranch,
+  quoteRemote,
+  buildRemoteHardSyncCommand,
+  pullLocalBranch,
 } = require('./lib/remote_git_sync');
+const { ALL_FRONTENDS, buildFrontends, uploadFrontends } = require('./lib/frontend_deploy');
 
 console.log('=== Deploy All Services (Admin + Agency + Host) ===\n');
 
 const PM2_BIN = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
 const DEPLOY_BRANCH = getDeployBranch();
 
-const FRONTENDS = [
-    {
-        name: 'Admin',
-        localDir: path.join(ROOT_DIR, 'admin', 'frontend'),
-        buildDir: path.join(ROOT_DIR, 'admin', 'frontend', 'build'),
-        remotePublicDir: `${REMOTE_ROOT}/admin/backend/public`,
-    },
-    {
-        name: 'Agency',
-        localDir: path.join(ROOT_DIR, 'agency', 'frontend'),
-        buildDir: path.join(ROOT_DIR, 'agency', 'frontend', 'build'),
-        remotePublicDir: `${REMOTE_ROOT}/agency/backend/public`,
-    },
-    {
-        name: 'Host',
-        localDir: path.join(ROOT_DIR, 'host', 'frontend'),
-        buildDir: path.join(ROOT_DIR, 'host', 'frontend', 'build'),
-        remotePublicDir: `${REMOTE_ROOT}/host/backend/public`,
-    },
-];
-
-const NPM_BIN = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-
 const BACKENDS = [
-    {
-        name: 'Admin',
-        remoteInstallDir: `${REMOTE_ROOT}/admin/backend`,
-    },
-    {
-        name: 'Agency',
-        remoteInstallDir: `${REMOTE_ROOT}/agency/backend`,
-    },
-    {
-        name: 'Host',
-        remoteInstallDir: `${REMOTE_ROOT}/host/backend`,
-    },
+  { name: 'Admin', remoteInstallDir: `${REMOTE_ROOT}/admin/backend` },
+  { name: 'Agency', remoteInstallDir: `${REMOTE_ROOT}/agency/backend` },
+  { name: 'Host', remoteInstallDir: `${REMOTE_ROOT}/host/backend` },
 ];
-
-function runLocal(command, cwd, label) {
-    console.log(`\n[LOCAL] ${label}`);
-    execSync(command, { 
-        cwd, 
-        stdio: 'inherit',
-        env: {
-            ...process.env,
-            NODE_OPTIONS: '--max-old-space-size=4096',
-            GENERATE_SOURCEMAP: 'false'
-        }
-    });
-}
 
 function connect() {
-    return new Promise((resolve, reject) => {
-        const conn = new Client();
-        conn.on('ready', () => resolve(conn))
-            .on('error', reject)
-            .connect(SSH_CONFIG);
-    });
+  return new Promise((resolve, reject) => {
+    const conn = new Client();
+    conn.on('ready', () => resolve(conn)).on('error', reject).connect(SSH_CONFIG);
+  });
 }
 
 function execRemote(conn, command, label) {
-    return new Promise((resolve, reject) => {
-        if (label) {
-            console.log(`\n[REMOTE] ${label}`);
-        }
-
-        conn.exec(command, (err, stream) => {
-            if (err) {
-                reject(err);
-                return;
-            }
-
-            let stdout = '';
-            let stderr = '';
-
-            stream.on('close', (code) => {
-                if (code === 0) {
-                    resolve({ stdout, stderr });
-                } else {
-                    reject(new Error(`Remote command failed (${code}): ${stderr || stdout}`));
-                }
-            }).on('data', (data) => {
-                const text = data.toString();
-                stdout += text;
-                process.stdout.write(text);
-            }).stderr.on('data', (data) => {
-                const text = data.toString();
-                stderr += text;
-                process.stderr.write(text);
-            });
+  return new Promise((resolve, reject) => {
+    if (label) console.log(`\n[REMOTE] ${label}`);
+    conn.exec(command, (err, stream) => {
+      if (err) return reject(err);
+      let stderr = '';
+      stream
+        .on('close', (code) => {
+          if (code === 0) resolve();
+          else reject(new Error(`Remote command failed (${code}): ${stderr}`));
+        })
+        .on('data', (data) => process.stdout.write(data.toString()))
+        .stderr.on('data', (data) => {
+          stderr += data.toString();
+          process.stderr.write(data.toString());
         });
     });
-}
-
-function getSftp(conn) {
-    return new Promise((resolve, reject) => {
-        conn.sftp((err, sftp) => {
-            if (err) {
-                reject(err);
-                return;
-            }
-            resolve(sftp);
-        });
-    });
-}
-
-function fastPut(sftp, localPath, remotePath) {
-    return new Promise((resolve, reject) => {
-        sftp.fastPut(localPath, remotePath, (err) => {
-            if (err) {
-                reject(err);
-                return;
-            }
-            resolve();
-        });
-    });
-}
-
-async function ensureRemoteDir(conn, remoteDir) {
-    await execRemote(conn, `mkdir -p ${quoteRemote(remoteDir)}`);
-}
-
-async function uploadDirectory(conn, sftp, localDir, remoteDir, options = {}) {
-    const { clean = false, filter } = options;
-
-    await ensureRemoteDir(conn, remoteDir);
-    if (clean) {
-        await execRemote(conn, `find ${quoteRemote(remoteDir)} -mindepth 1 -maxdepth 1 -exec rm -rf {} +`, `Cleaning ${remoteDir}`);
-    }
-
-    const entries = fs.readdirSync(localDir, { withFileTypes: true });
-
-    for (const entry of entries) {
-        const localPath = path.join(localDir, entry.name);
-        const remotePath = path.posix.join(remoteDir, entry.name);
-
-        if (filter && !filter(localPath, entry)) {
-            continue;
-        }
-
-        if (entry.isDirectory()) {
-            await ensureRemoteDir(conn, remotePath);
-            await uploadDirectory(conn, sftp, localPath, remotePath, { filter });
-            continue;
-        }
-
-        await fastPut(sftp, localPath, remotePath);
-    }
-}
-
-async function syncRemoteRepository(conn) {
-    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log(`  STEP 2: REMOTE GIT HARD SYNC (${DEPLOY_BRANCH})`);
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-    await execRemote(
-        conn,
-        buildRemoteHardSyncCommand(DEPLOY_BRANCH),
-        `Hard syncing remote repository to origin/${DEPLOY_BRANCH}`
-    );
-}
-
-async function buildFrontends() {
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 1: BUILD LATEST LOCAL FRONTENDS');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-    for (const frontend of FRONTENDS) {
-        runLocal(`${NPM_BIN} install --legacy-peer-deps`, frontend.localDir, `${frontend.name} frontend dependencies`);
-        runLocal(`${NPM_BIN} run build`, frontend.localDir, `${frontend.name} frontend build`);
-    }
-}
-
-async function syncBackends(conn) {
-    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 3: INSTALL BACKEND DEPS FROM GITHUB CODE');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-    for (const backend of BACKENDS) {
-        await execRemote(
-            conn,
-            `cd ${quoteRemote(backend.remoteInstallDir)} && npm install --omit=dev`,
-            `${backend.name} backend npm install`
-        );
-    }
-}
-
-async function syncFrontends(conn, sftp) {
-    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 4: UPLOAD LATEST LOCAL FRONTEND BUILDS');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-    for (const frontend of FRONTENDS) {
-        console.log(`\nUploading ${frontend.name} frontend build...`);
-        await uploadDirectory(conn, sftp, frontend.buildDir, frontend.remotePublicDir, { clean: true });
-    }
-}
-
-async function restartServices(conn) {
-    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 5: RESTART ALL BACKENDS & RELOAD NGINX');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-    await execRemote(
-        conn,
-        [
-            'cp /var/www/Lup/nginx-config.conf /etc/nginx/sites-available/default',
-            'nginx -t && systemctl reload nginx',
-            `${PM2_BIN} restart admin-backend`,
-            `${PM2_BIN} restart agency`,
-            `${PM2_BIN} restart host`,
-            'sleep 5',
-            `${PM2_BIN} list | grep -E "admin-backend|agency|host"`,
-        ].join(' ; '),
-        'Restarting PM2 services and Nginx'
-    );
+  });
 }
 
 async function main() {
-    let conn;
-    try {
-        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-        console.log(`  STEP 0: SYNC LOCAL BRANCH (${DEPLOY_BRANCH})`);
-        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-        pullLocalBranch(DEPLOY_BRANCH);
+  let conn;
+  try {
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(`  STEP 0: SYNC LOCAL BRANCH (${DEPLOY_BRANCH})`);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    pullLocalBranch(DEPLOY_BRANCH);
 
-        await buildFrontends();
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('  STEP 1: BUILD LATEST FRONTENDS');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    await buildFrontends(ALL_FRONTENDS);
 
-        conn = await connect();
-        console.log('\n✅ Connected to server');
+    conn = await connect();
+    console.log('\n✅ Connected to server');
 
-        await syncRemoteRepository(conn);
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(`  STEP 2: REMOTE GIT HARD SYNC (${DEPLOY_BRANCH})`);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    await execRemote(conn, buildRemoteHardSyncCommand(DEPLOY_BRANCH), 'Hard syncing remote repository');
 
-        await syncBackends(conn);
-
-        const sftp = await getSftp(conn);
-        await syncFrontends(conn, sftp);
-        await restartServices(conn);
-
-        console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-        console.log('  ✅ DEPLOYMENT COMPLETE!');
-        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-        console.log('\nBackend code source: GitHub origin/' + DEPLOY_BRANCH);
-        console.log('Frontend UI source: latest local build upload');
-        console.log('  ✓ Admin  - https://admin.luplive.com');
-        console.log('  ✓ Agency - https://agency.luplive.com');
-        console.log('  ✓ Host   - https://host.luplive.com');
-    } catch (error) {
-        console.error('\n❌ Deployment failed:', error.message);
-        process.exitCode = 1;
-    } finally {
-        if (conn) {
-            conn.end();
-        }
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('  STEP 3: INSTALL BACKEND DEPS FROM GITHUB CODE');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    for (const backend of BACKENDS) {
+      await execRemote(
+        conn,
+        `cd ${quoteRemote(backend.remoteInstallDir)} && npm install --omit=dev`,
+        `${backend.name} backend npm install`
+      );
     }
+
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('  STEP 4: UPLOAD LATEST FRONTEND BUILDS');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    await uploadFrontends(conn, ALL_FRONTENDS);
+
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('  STEP 5: RESTART ALL BACKENDS & RELOAD NGINX');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    await execRemote(
+      conn,
+      [
+        'cp /var/www/Lup/nginx-config.conf /etc/nginx/sites-available/default',
+        'nginx -t && systemctl reload nginx',
+        `${PM2_BIN} restart admin-backend`,
+        `${PM2_BIN} restart agency`,
+        `${PM2_BIN} restart host`,
+        'sleep 5',
+        `${PM2_BIN} list | grep -E "admin-backend|agency|host"`,
+      ].join(' ; '),
+      'Restarting PM2 services and Nginx'
+    );
+
+    console.log('\n✅ DEPLOYMENT COMPLETE');
+    console.log('Backend: GitHub origin/' + DEPLOY_BRANCH);
+    console.log('Frontend: latest local build upload');
+    console.log('  ✓ https://admin.luplive.com');
+    console.log('  ✓ https://agency.luplive.com');
+    console.log('  ✓ https://host.luplive.com');
+  } catch (error) {
+    console.error('\n❌ Deployment failed:', error.message);
+    process.exitCode = 1;
+  } finally {
+    if (conn) conn.end();
+  }
 }
 
 main();
