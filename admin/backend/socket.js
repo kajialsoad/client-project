@@ -1195,10 +1195,13 @@ io.on("connect", async (socket) => {
           });
         }
 
-        // Deduplicate save targets to avoid ParallelSaveError on self-gift
-        const asyncSaveTargets = [senderUser, liveUser];
-        if (!isSelfGift && receiverUser) asyncSaveTargets.push(receiverUser);
-        Promise.allSettled([...asyncSaveTargets.filter(Boolean).map(doc => doc.save()), agencySavePromise]).catch((saveError) => {
+        // The sender/receiver/live documents were already persisted in the
+        // synchronous save above. Re-saving the same mongoose documents here
+        // caused ParallelSaveError and could overwrite the freshly-saved
+        // balances with a stale in-memory copy — which is one reason coins
+        // appeared to revert after sending a gift. Only the agency reward (a
+        // separate document set) still needs to be awaited.
+        Promise.allSettled([agencySavePromise]).catch((saveError) => {
           console.error("gift async persistence error", saveError);
         });
 
@@ -3343,8 +3346,21 @@ io.on("connect", async (socket) => {
 
         await Promise.all([chat.save(), chatTopic.save()]);
 
-        io.in(senderUserIdRoom).emit("chat", data);
-        io.in(receiverIdRoom).emit("chat", data);
+        // Emit the persisted document (with stable _id) so clients can
+        // de-duplicate reliably. Emitting the raw client payload (without _id)
+        // was causing duplicate messages in the inbox.
+        const chatPayload = {
+          _id: chat._id.toString(),
+          topic: chatTopic._id.toString(),
+          senderId: chat.senderId,
+          messageType: chat.messageType,
+          message: chat.message,
+          image: chat.image,
+          date: chat.date,
+        };
+
+        io.in(senderUserIdRoom).emit("chat", chatPayload);
+        io.in(receiverIdRoom).emit("chat", chatPayload);
 
         let receiverUser, senderUser;
         if (chatTopic.senderUser && chatTopic.senderUser._id.toString() === data.senderId.toString()) {
@@ -3430,6 +3446,25 @@ io.on("connect", async (socket) => {
     const eventType = parseData?.eventType === "call" ? "callGift" : "chatGift";
     const walletType = parseData?.eventType === "call" ? 19 : 18;
 
+    // Deduct the sender FIRST and atomically. Previously the success event was
+    // emitted (and the receiver credited) before confirming the deduction. When
+    // the conditional update matched 0 documents (balance changed or was
+    // insufficient) the receiver still got credited and wallet rows were
+    // written — inflating coins — while the sender's optimistic client deduction
+    // was later overwritten by the un-deducted server balance, making coins
+    // appear to "come back". Gating everything on a confirmed deduction fixes
+    // both the "coins returned to sender" and "receiver not credited" issues.
+    const deduction = await User.updateOne(
+      { _id: sender._id, diamond: { $gte: totalGiftCost } },
+      { $inc: { diamond: -totalGiftCost, spentCoin: totalGiftCost } }
+    );
+
+    if (!deduction || deduction.modifiedCount !== 1) {
+      console.log("❌ Coin deduction failed (insufficient/changed balance). Gift aborted.");
+      io.in("globalRoom:" + parseData?.senderId?.toString()).emit("insufficientCoins", "Insufficient coins to send gift.");
+      return;
+    }
+
     const newChat = new Chat({
       messageType: eventType,
       message: `🎁 ${sender.name} sent a gift`,
@@ -3443,14 +3478,6 @@ io.on("connect", async (socket) => {
     });
 
     await Promise.all([newChat.save(), ChatTopic.updateOne({ _id: chatTopic?._id }, { $set: { chat: newChat?._id } })]);
-
-    const eventData = {
-      data,
-      messageId: newChat._id.toString(),
-    };
-
-    io.in("globalRoom:" + parseData?.senderId?.toString()).emit("chatOrCallGiftSent", eventData);
-    io.in("globalRoom:" + parseData?.receiverId?.toString()).emit("chatOrCallGiftSent", eventData);
 
     const walletTransactions = [
       Wallet.create({
@@ -3475,7 +3502,8 @@ io.on("connect", async (socket) => {
       }),
     ];
 
-    const userUpdates = [User.updateOne({ _id: sender._id, diamond: { $gte: totalGiftCost } }, { $inc: { diamond: -totalGiftCost, spentCoin: totalGiftCost } })];
+    // Sender already deducted above; only the receiver credit remains.
+    const userUpdates = [];
 
     if (receiver.isHost) {
       const agency = await Agency.findById(receiver.hostAgency);
@@ -3513,6 +3541,16 @@ io.on("connect", async (socket) => {
     }
 
     await Promise.all([...userUpdates, ...walletTransactions]);
+
+    // Emit only after the deduction and receiver credit are persisted, so the
+    // client UI always matches the server ledger.
+    const eventData = {
+      data,
+      messageId: newChat._id.toString(),
+    };
+
+    io.in("globalRoom:" + parseData?.senderId?.toString()).emit("chatOrCallGiftSent", eventData);
+    io.in("globalRoom:" + parseData?.receiverId?.toString()).emit("chatOrCallGiftSent", eventData);
 
     console.log(`✅ ${eventType} sent | Cost: ${totalGiftCost} coins`);
 

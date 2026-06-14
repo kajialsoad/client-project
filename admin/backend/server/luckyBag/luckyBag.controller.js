@@ -85,6 +85,10 @@ const buildLuckyBagCreatedPayload = (bag, creator) => {
     duration: bag.duration,
     remainingSeconds,
     graceRemainingSeconds: getGraceRemainingSeconds(bag),
+    // Full claim window (seconds) that opens once the countdown reaches 0.
+    // Clients use this so the popup's grace timer matches the server instead
+    // of relying on a hardcoded fallback.
+    claimWindowSeconds: getClaimWindowSeconds(bag),
   };
 };
 
@@ -739,10 +743,27 @@ exports.claim = async (req, res) => {
       return res.status(200).json({ status: false, message: "Lucky Bag claim window has expired." });
     }
 
-    // Successful claim registration
-    const coinsWon = bag.splits[bag.claimedCount];
-    bag.claimedCount += 1;
-    await bag.save();
+    // Atomically reserve a claim slot. Reading claimedCount, picking a split and
+    // saving separately was racy: concurrent claims could grab the same split
+    // index or push claimedCount beyond recipientsCount. The conditional $inc
+    // guarantees each claimant gets a unique slot.
+    const reservedBag = await LuckyBag.findOneAndUpdate(
+      {
+        _id: bag._id,
+        status: "Active",
+        $expr: { $lt: ["$claimedCount", "$recipientsCount"] },
+      },
+      { $inc: { claimedCount: 1 } },
+      { new: false }
+    );
+
+    if (!reservedBag) {
+      return res.status(200).json({ status: false, message: "All rewards have been claimed!" });
+    }
+
+    const slotIndex = reservedBag.claimedCount; // value before the increment
+    const coinsWon = reservedBag.splits[slotIndex];
+    const newClaimedCount = slotIndex + 1;
 
     const claim = new LuckyBagClaim({
       luckyBagId: bag._id,
@@ -758,7 +779,7 @@ exports.claim = async (req, res) => {
       global.io.in(bag.liveStreamingId).emit("luckyBagClaimed", {
         luckyBagId: bag._id.toString(),
         userId: claimant._id.toString(),
-        claimedCount: bag.claimedCount,
+        claimedCount: newClaimedCount,
         recipientsCount: bag.recipientsCount,
       });
     }
