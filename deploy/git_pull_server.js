@@ -1,22 +1,24 @@
 const { Client } = require('ssh2');
-const {
-  SSH_CONFIG,
-  getDeployBranch,
-  buildRemoteHardSyncCommand,
-} = require('./lib/remote_git_sync');
-
-const branch = getDeployBranch();
-
-const commands = [
-  buildRemoteHardSyncCommand(branch),
-  'git log -n 3 --oneline',
-].join(' ; ');
 
 const conn = new Client();
 
+const commands = [
+  'cd /var/www/Lup',
+  'echo "=== Stashing remote changes ==="',
+  'git stash',
+  'echo "=== Fetching origin ==="',
+  'git fetch origin',
+  'echo "=== Checkout branch lupliveas-source-only ==="',
+  'git checkout lupliveas-source-only',
+  'echo "=== Pulling lupliveas-source-only ==="',
+  'git pull origin lupliveas-source-only',
+  'echo "=== Current Git Log ==="',
+  'git log -n 3 --oneline'
+].join(' && ');
+
 conn
   .on('ready', () => {
-    console.log(`Connected to server. Hard syncing ${branch} from GitHub...\n`);
+    console.log('Connected to server. Executing git pull commands...\n');
     conn.exec(commands, (err, stream) => {
       if (err) {
         console.error(err);
@@ -40,4 +42,9 @@ conn
     console.error('Connection error:', err);
     process.exitCode = 1;
   })
-  .connect(SSH_CONFIG);
+  .connect({
+    host: '72.61.242.35',
+    port: 22,
+    username: 'root',
+    password: 'Munna@301Vps',
+  });

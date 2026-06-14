@@ -1,18 +1,29 @@
 const { Client } = require('ssh2');
-const {
-  SSH_CONFIG,
-  getDeployBranch,
-  buildRemoteHardSyncCommand,
-} = require('./lib/remote_git_sync');
+const { execSync } = require('child_process');
+const path = require('path');
 
-const branch = getDeployBranch();
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DEPLOY_BRANCH = execSync('git branch --show-current', {
+  cwd: ROOT_DIR,
+  encoding: 'utf8',
+}).trim();
 
 const conn = new Client();
 
+const command = [
+  'cd /var/www/Lup',
+  'CURRENT_REMOTE_URL=$(git remote get-url origin)',
+  'if printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^https://([^@/]+@)?github.com/\'; then FIXED_REMOTE_URL=$(printf "%s" "$CURRENT_REMOTE_URL" | sed -E \'s#^https://([^@/]+@)?github.com/(.+)$#git@github-lup:\\2#\'); git remote set-url origin "$FIXED_REMOTE_URL"; elif printf "%s" "$CURRENT_REMOTE_URL" | grep -Eq \'^git@github.com:\'; then FIXED_REMOTE_URL=$(printf "%s" "$CURRENT_REMOTE_URL" | sed -E \'s#^git@github.com:(.+)$#git@github-lup:\\1#\'); git remote set-url origin "$FIXED_REMOTE_URL"; fi',
+  `git fetch origin ${DEPLOY_BRANCH}`,
+  `git checkout ${DEPLOY_BRANCH}`,
+  `git reset --hard origin/${DEPLOY_BRANCH}`,
+  'git clean -fd',
+  'git status --short --branch',
+].join(' && ');
+
 conn
   .on('ready', () => {
-    console.log(`Force resetting remote repo to origin/${branch}\n`);
-    conn.exec(buildRemoteHardSyncCommand(branch), (err, stream) => {
+    conn.exec(command, (err, stream) => {
       if (err) {
         console.error(err);
         conn.end();
@@ -33,4 +44,9 @@ conn
     console.error(err);
     process.exitCode = 1;
   })
-  .connect(SSH_CONFIG);
+  .connect({
+    host: '72.61.242.35',
+    port: 22,
+    username: 'root',
+    password: 'Munna@301Vps',
+  });
