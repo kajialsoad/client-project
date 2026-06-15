@@ -75,6 +75,10 @@ public class SplashActivity extends BaseActivity {
 
     private long startTimeMillis;
 
+    private boolean isCountDownFinished = false;
+    private boolean isSettingsLoaded = false;
+    private android.os.CountDownTimer countDownTimer;
+
     @Override
     public void onStart() {
         super.onStart();
@@ -115,6 +119,18 @@ public class SplashActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_splash);
 
+        // Randomly select one of the 6 promotional banners
+        int[] banners = {
+                R.drawable.weekly_star_banner,
+                R.drawable.weekly_star_banner_2,
+                R.drawable.weekly_star_banner_3,
+                R.drawable.weekly_star_banner_4,
+                R.drawable.weekly_star_banner_5,
+                R.drawable.weekly_star_banner_6
+        };
+        int randomBanner = banners[new java.util.Random().nextInt(banners.length)];
+        binding.ivBanner.setImageResource(randomBanner);
+
         ((TextView) findViewById(R.id.tvVersion)).setText("version " + BuildConfig.VERSION_CODE);
 
         // Glide.init() removed — Glide auto-initializes on first use; calling it here
@@ -145,15 +161,49 @@ public class SplashActivity extends BaseActivity {
         getIp();              // refreshes country/city in bg
         getSetting();         // run in parallel with getIp (no longer blocks on IP)
 
+        startCountDown();
+
         // If we already have cached settings, navigate immediately
         SettingRoot.Setting cached = sessionManager.getSetting();
         if (cached != null && cached.isIsAppActive()) {
             ((MainApplication) getApplication()).initAgora(SplashActivity.this);
             Const.setCurrency(cached.getCurrency().getSymbol());
             preloadGameImages();
-            gotoMainPage();
+            isSettingsLoaded = true;
+            checkAndNavigate();
         } else {
             preloadGameImages();
+        }
+    }
+
+    private void startCountDown() {
+        binding.tvSkip.setOnClickListener(v -> {
+            if (countDownTimer != null) {
+                countDownTimer.cancel();
+            }
+            isCountDownFinished = true;
+            checkAndNavigate();
+        });
+
+        countDownTimer = new android.os.CountDownTimer(5000, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                int secondsRemaining = (int) (millisUntilFinished / 1000) + 1;
+                binding.tvSkip.setText("Skip " + secondsRemaining + "s");
+            }
+
+            @Override
+            public void onFinish() {
+                binding.tvSkip.setText("Skip 0s");
+                isCountDownFinished = true;
+                checkAndNavigate();
+            }
+        }.start();
+    }
+
+    private void checkAndNavigate() {
+        if (isCountDownFinished && isSettingsLoaded) {
+            gotoMainPage();
         }
     }
 
@@ -267,41 +317,40 @@ public class SplashActivity extends BaseActivity {
         long elapsed = System.currentTimeMillis() - startTimeMillis;
         Log.d(TAG, "Time elapsed before navigating to main page: " + elapsed + " ms");
 
-        new Handler(Looper.myLooper()).post(() -> {
-            if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
-                UserApiCall userApiCall = new UserApiCall(this);
-                userApiCall.getUser(new UserApiCall.OnUserApiListener() {
-                    @Override
-                    public void onUserGot(UserRoot.User user) {
-                        long userReceivedTime = System.currentTimeMillis();
-                        Log.d(TAG, "Time elapsed until user data received: " + (userReceivedTime - startTimeMillis) + " ms");
+        if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
+            UserApiCall userApiCall = new UserApiCall(this);
+            userApiCall.getUser(new UserApiCall.OnUserApiListener() {
+                @Override
+                public void onUserGot(UserRoot.User user) {
+                    long userReceivedTime = System.currentTimeMillis();
+                    Log.d(TAG, "Time elapsed until user data received: " + (userReceivedTime - startTimeMillis) + " ms");
 
-                        if (user.isIsBlock()) {
-                            new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
-                        } else {
-                            checkUser(user);
-                        }
+                    if (user.isIsBlock()) {
+                        new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
+                    } else {
+                        checkUser(user);
                     }
+                }
 
-                    @Override
-                    public void onUserStatusFailed(String message) {
-                        long failedTime = System.currentTimeMillis();
-                        Log.d(TAG, "Time elapsed until user status failed: " + (failedTime - startTimeMillis) + " ms");
+                @Override
+                public void onUserStatusFailed(String message) {
+                    long failedTime = System.currentTimeMillis();
+                    Log.d(TAG, "Time elapsed until user status failed: " + (failedTime - startTimeMillis) + " ms");
 
-                        if (message.contains("User does not Exist")) {
-                            Toast.makeText(SplashActivity.this, message, Toast.LENGTH_SHORT).show();
-                            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
-                            finish();
-                        } else {
-                            new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
-                        }
+                    if (message.contains("User does not Exist")) {
+                        Toast.makeText(SplashActivity.this, message, Toast.LENGTH_SHORT).show();
+                        startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                        finish();
+                    } else {
+                        new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
                     }
-                });
+                }
+            });
 
-            } else {
-                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
-            }
-        });
+        } else {
+            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+            finish();
+        }
     }
 
     private void checkUser(UserRoot.User user) {
@@ -478,7 +527,8 @@ public class SplashActivity extends BaseActivity {
                         Const.setCurrency(sessionManager.getSetting().getCurrency().getSymbol());
 
                         if (sessionManager.getSetting().isIsAppActive()) {
-                            gotoMainPage();
+                            isSettingsLoaded = true;
+                            checkAndNavigate();
                         } else {
                             new PopupBuilder(SplashActivity.this)
                                     .showSimplePopup(
@@ -533,6 +583,9 @@ public class SplashActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
         if (binding.ivLogo != null) {
             binding.ivLogo.clearAnimation();
         }

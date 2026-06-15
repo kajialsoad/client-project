@@ -106,7 +106,7 @@ public class BottomSheetLuckyBagCreate {
                 return;
             }
 
-            new androidx.appcompat.app.AlertDialog.Builder(context, R.style.customStyle)
+            new androidx.appcompat.app.AlertDialog.Builder(context)
                     .setTitle("Send Lucky Bag")
                     .setMessage("Are you sure you want to send this Lucky Bag? " + selectedCoins + " coins will be deducted from your balance.")
                     .setPositiveButton("Send", (dialog, which) -> sendCreateRequest(binding))
@@ -188,7 +188,7 @@ public class BottomSheetLuckyBagCreate {
                                 sessionManager.saveUser(user);
                                 bottomSheetDialog.dismiss();
 
-                                new androidx.appcompat.app.AlertDialog.Builder(context, R.style.customStyle)
+                                new androidx.appcompat.app.AlertDialog.Builder(context)
                                         .setTitle("Lucky Bag Sent!")
                                         .setMessage(selectedCoins + " coins have been deducted and your Lucky Bag was sent successfully.")
                                         .setPositiveButton("OK", null)
@@ -203,7 +203,7 @@ public class BottomSheetLuckyBagCreate {
                                         : (res.has("message") ? res.get("message").getAsString()
                                         : "Failed to create Lucky Bag");
                                 if (inProgress) {
-                                    new androidx.appcompat.app.AlertDialog.Builder(context, R.style.customStyle)
+                                    new androidx.appcompat.app.AlertDialog.Builder(context)
                                             .setTitle("Lucky Bag")
                                             .setMessage(msg)
                                             .setPositiveButton(android.R.string.ok, null)

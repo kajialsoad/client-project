@@ -71,17 +71,23 @@ public class WebActivity extends BaseActivity {
     }
 
     private void loadUrl(String url) {
-        // Clear WebView cache to ensure fresh content loads
-        binding.webview.clearCache(true);
         binding.webview.clearHistory();
         
         WebSettings settings = binding.webview.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true); // Enable Database storage (crucial for modern WebApps / IndexedDB)
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE); // Force no cache
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT); // Enable caching for instant page load
+
+        // Enable cookies and third-party cookies for the WebView to prevent slow/blocked API requests
+        android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+            cookieManager.setAcceptThirdPartyCookies(binding.webview, true);
+        }
 
         binding.webview.addJavascriptInterface(new WebAppInterface(this), "Android");
         binding.webview.setWebViewClient(new SafeWebViewClient());
@@ -115,22 +121,16 @@ public class WebActivity extends BaseActivity {
         public boolean shouldOverrideUrlLoading(WebView view, String urlNewString) {
             android.util.Log.d("WebActivity", "Navigating to: " + urlNewString);
             
-            // Re-inject IDs before navigation
-            if (urlNewString.contains("agency.luplive.com")) {
-                String currentAgencyId = extractIdFromUrl(website);
-                if (currentAgencyId != null && !currentAgencyId.isEmpty()) {
-                    injectId(view, currentAgencyId, "agencyId");
-                }
-            } else if (urlNewString.contains("host.luplive.com")) {
-                String currentHostId = extractIdFromUrl(website);
-                if (currentHostId != null && !currentHostId.isEmpty()) {
-                    injectId(view, currentHostId, "hostId");
-                }
+            if (urlNewString.startsWith("http://") || urlNewString.startsWith("https://")) {
+                return false; // Let WebView load the URL natively. Avoids double loading / redirect loops.
             }
             
-            if (!loadingFinished) redirect = true;
-            loadingFinished = false;
-            view.loadUrl(urlNewString);
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(urlNewString));
+                view.getContext().startActivity(intent);
+            } catch (Exception e) {
+                android.util.Log.e("WebActivity", "Error handling custom URI scheme: " + e.getMessage());
+            }
             return true;
         }
 

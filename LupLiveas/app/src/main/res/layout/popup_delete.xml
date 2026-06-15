@@ -16,7 +16,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:elevation="5dp"
-            app:cardBackgroundColor="@color/bottomSheetColor"
+            app:cardBackgroundColor="@color/white"
             app:cardCornerRadius="30dp"
             app:cardUseCompatPadding="true">
 
@@ -36,16 +36,23 @@
                 <TextView
                     android:id="@+id/tvTitle"
                     style="@style/commonPopupTitleStyle"
+                    android:textColor="@color/black_back"
                     android:text="@string/confirm_deletion" />
 
                 <TextView
                     android:id="@+id/tvText"
                     style="@style/commonPopupTextStyle"
+                    android:textColor="@color/graylight"
                     android:layout_marginBottom="@dimen/_10sdp"
                     android:lineSpacingExtra="@dimen/_3sdp"
                     android:text="@string/delete_confirmation_text" />
 
-                <include layout="@layout/custom_line_view" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_gravity="center"
+                    android:layout_marginHorizontal="@dimen/_5sdp"
+                    android:background="#1A000000" />
 
                 <TextView
                     android:id="@+id/yes"
@@ -53,13 +60,18 @@
                     android:text="@string/delete"
                     android:textColor="@color/pink" />
 
-                <include layout="@layout/custom_line_view" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_gravity="center"
+                    android:layout_marginHorizontal="@dimen/_5sdp"
+                    android:background="#1A000000" />
 
                 <TextView
                     android:id="@+id/no"
                     style="@style/commonPopupButtonStyle"
                     android:text="@string/cancel"
-                    android:textColor="@color/hintColor" />
+                    android:textColor="@color/black_back" />
             </androidx.appcompat.widget.LinearLayoutCompat>
         </androidx.cardview.widget.CardView>
     </androidx.appcompat.widget.LinearLayoutCompat>

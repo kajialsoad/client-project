@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
 
@@ -9,17 +10,45 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
-        android:fitsSystemWindows="true"
+        android:background="@color/black"
+        android:fitsSystemWindows="false"
         tools:context=".activity.SplashActivity">
 
+        <!-- Fullscreen Banner -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivBanner"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:src="@drawable/weekly_star_banner" />
+
+        <!-- Skip Button (Top Right) -->
+        <TextView
+            android:id="@+id/tvSkip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="40dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/bg_skip_button"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp"
+            android:text="Skip 5s"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="visible" />
+
+        <!-- Hidden components to maintain existing variable layout references safely -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ivLogo"
-            android:layout_width="150dp"
-            android:layout_height="150dp"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
             android:layout_centerInParent="true"
-            android:src="@drawable/a_logo"
-            android:visibility="visible" />
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvVersion"
@@ -27,17 +56,21 @@
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
             android:layout_centerHorizontal="true"
-            android:layout_marginBottom="@dimen/_15sdp"
-            android:textColor="@color/white" />
+            android:layout_marginBottom="15dp"
+            android:textColor="@color/white"
+            android:textSize="10sp"
+            android:alpha="0.7" />
 
         <include layout="@layout/layout_no_internet" />
 
+        <!-- ProgressBar is hidden as requested to keep the loading progress hidden from the user -->
         <ProgressBar
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
             android:layout_centerHorizontal="true"
-            android:layout_marginBottom="@dimen/_35sdp"
-            android:indeterminateTint="@color/pink" />
+            android:layout_marginBottom="35dp"
+            android:indeterminateTint="@color/pink"
+            android:visibility="gone" />
     </RelativeLayout>
 </layout>

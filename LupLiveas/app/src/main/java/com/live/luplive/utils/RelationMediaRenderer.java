@@ -61,6 +61,7 @@ public final class RelationMediaRenderer {
 
     public static void render(Context context, SVGAImageView imageView, String mediaPath, int placeholderRes) {
         if (context == null || imageView == null) return;
+        if (isActivityDestroyed(context)) return;
 
         clear(imageView);
         imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -132,8 +133,11 @@ public final class RelationMediaRenderer {
             imageView.setImageResource(placeholderRes);
         }
 
+        Context context = imageView.getContext();
+        if (isActivityDestroyed(context)) return;
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            Glide.with(imageView.getContext())
+            Glide.with(context)
                     .asDrawable()
                     .load(absoluteUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
@@ -170,6 +174,9 @@ public final class RelationMediaRenderer {
                     if (!(currentTag instanceof String) || !absoluteUrl.equals(currentTag)) {
                         return;
                     }
+                    if (isActivityDestroyed(imageView.getContext())) {
+                        return;
+                    }
                     imageView.setImageDrawable(drawable);
                     startAnimatedDrawableIfNeeded(drawable);
                     imageView.invalidate();
@@ -180,8 +187,12 @@ public final class RelationMediaRenderer {
                     if (!(currentTag instanceof String) || !absoluteUrl.equals(currentTag)) {
                         return;
                     }
+                    Context innerContext = imageView.getContext();
+                    if (isActivityDestroyed(innerContext)) {
+                        return;
+                    }
 
-                    Glide.with(imageView.getContext())
+                    Glide.with(innerContext)
                             .asDrawable()
                             .load(absoluteUrl)
                             .diskCacheStrategy(DiskCacheStrategy.ALL)
@@ -253,5 +264,17 @@ public final class RelationMediaRenderer {
                 }
             }
         });
+    }
+
+    private static boolean isActivityDestroyed(Context context) {
+        if (context == null) return true;
+        if (context instanceof android.app.Activity) {
+            android.app.Activity activity = (android.app.Activity) context;
+            return activity.isDestroyed() || activity.isFinishing();
+        }
+        if (context instanceof android.content.ContextWrapper) {
+            return isActivityDestroyed(((android.content.ContextWrapper) context).getBaseContext());
+        }
+        return false;
     }
 }

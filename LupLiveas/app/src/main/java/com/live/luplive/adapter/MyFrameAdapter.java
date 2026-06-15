@@ -43,11 +43,12 @@ public class MyFrameAdapter extends RecyclerView.Adapter<MyFrameAdapter.Holder> 
             if (list.get(position).getFrame() != null) {
                 holder.binding.badgesName.setText(list.get(position).getFrame().getName());
 
-                String baseUrl = "https://admin.luplive.com/";
-
-                String imageUrl = baseUrl + list.get(position).getFrame().getImage();
-                Glide.with(context).load(imageUrl).into(holder.binding.imageviewData);
-
+                String rawImage = list.get(position).getFrame().getImage();
+                if (rawImage != null) {
+                    String normalized = rawImage.replace("\\", "/");
+                    String imageUrl = com.live.luplive.utils.Urls.toAbsolute(normalized);
+                    Glide.with(context).load(imageUrl).into(holder.binding.imageviewData);
+                }
 
                 holder.itemView.setOnClickListener(view -> callback.openBadge(list.get(position)));
             }

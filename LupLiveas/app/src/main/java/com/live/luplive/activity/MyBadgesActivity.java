@@ -509,13 +509,21 @@ public class MyBadgesActivity extends BaseActivity {
             @Override
             public void onResponse(@NonNull Call<MySvgaPurchaseModel> call, @NonNull Response<MySvgaPurchaseModel> response) {
                 if (response.code() == 200 && response.body() != null) {
-                    if (response.body().isStatus() && !response.body().getData().isEmpty()) {
-                        binding.noData1.setVisibility(View.GONE);
-                        binding.framesRecycler.setAdapter(new MyFrameAdapter(response.body().getData(), MyBadgesActivity.this, details -> {
-
-                            //  showBadgeDialogBox(details);
-
-                        }));
+                    if (response.body().isStatus() && response.body().getData() != null && !response.body().getData().isEmpty()) {
+                        List<MySvgaPurchaseModel.Data> filteredList = new ArrayList<>();
+                        for (MySvgaPurchaseModel.Data item : response.body().getData()) {
+                            if (item != null && item.getFrame() != null) {
+                                filteredList.add(item);
+                            }
+                        }
+                        if (!filteredList.isEmpty()) {
+                            binding.noData1.setVisibility(View.GONE);
+                            binding.framesRecycler.setAdapter(new MyFrameAdapter(filteredList, MyBadgesActivity.this, details -> {
+                                //  showBadgeDialogBox(details);
+                            }));
+                        } else {
+                            binding.noData1.setVisibility(View.VISIBLE);
+                        }
                     } else {
                         binding.noData1.setVisibility(View.VISIBLE);
                     }
