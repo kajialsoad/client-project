@@ -1754,13 +1754,40 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private void endLive() {
         Log.d(TAG, "endLive: ==== ");
         if (!isFinishing()) {
-            PkAudioLiveUserRoot.UsersItem.AudioRoomConfig audioRoomConfig = new PkAudioLiveUserRoot.UsersItem.AudioRoomConfig();
-            audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 1);
-            if (rtcEngine() != null) {
-                rtcEngine().muteLocalAudioStream(viewModel.isMuted);
-            }
-            Log.d(TAG, "onClickCancel: === isHostMute" + viewModel.isMuted);
-            confirmedEndLive();
+            new PopupBuilder(this).showLiveEndPopup(new PopupBuilder.OnMultiButtonPopupLister() {
+                @Override
+                public void onClickContinue() {
+                    PkAudioLiveUserRoot.UsersItem.AudioRoomConfig audioRoomConfig = new PkAudioLiveUserRoot.UsersItem.AudioRoomConfig();
+                    audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 1);
+                    if (rtcEngine() != null) {
+                        rtcEngine().muteLocalAudioStream(viewModel.isMuted);
+                    }
+                    Log.d(TAG, "onClickCancel: === isHostMute" + viewModel.isMuted);
+                    confirmedEndLive();
+                }
+
+                @Override
+                public void onClickCancel() {
+                    if (checkOverlayDisplayPermission()) {
+                        sessionManager.saveBooleanValue("isHostKeep", true);
+                        setRoomActiveStatus(true, true);
+                        startService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class).putExtra("image", sessionManager.getUser().getImage()));
+                        finish();
+                    } else {
+                        requestOverlayDisplayPermission();
+                    }
+                    if (rtcEngine() != null) {
+                        rtcEngine().muteLocalAudioStream(viewModel.isMuted);
+                    }
+                    PkAudioLiveUserRoot.UsersItem.AudioRoomConfig audioRoomConfig = new PkAudioLiveUserRoot.UsersItem.AudioRoomConfig();
+                    audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 0);
+                    Log.d(TAG, "onClickCancel: === isHostMute" + viewModel.isMuted);
+                    liveUser.setAudioRoomConfig(audioRoomConfig);
+                    sessionManager.saveLiveUserForBackground(liveUser);
+                    sessionManager.setIsAudioRoomBackground(true);
+                    sessionManager.setIsAudioRoomExit(false);
+                }
+            });
         }
     }
 
@@ -1817,9 +1844,6 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         sessionManager.saveLiveUserForBackground(liveUser);
         sessionManager.setIsAudioRoomBackground(false);
         sessionManager.setIsAudioRoomExit(true);
-        
-        startService(new Intent(HostLiveAudioActivity.this, FloatingButtonService.class)
-            .putExtra("image", sessionManager.getUser().getImage()));
         
         BaseActivity.STATUS_LIVE = false;
         finish();

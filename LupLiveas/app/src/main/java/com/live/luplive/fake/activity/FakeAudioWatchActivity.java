@@ -619,8 +619,17 @@ public class FakeAudioWatchActivity extends BaseActivity {
     }
 
     private void showExitConfirmation() {
-        confirmEndLive();
-        finish();
+        new PopupBuilder(this).showLiveEndPopup(new PopupBuilder.OnMultiButtonPopupLister() {
+            @Override
+            public void onClickContinue() {
+                confirmEndLive();
+                finish();
+            }
+
+            @Override
+            public void onClickCancel() {
+            }
+        });
     }
 
     private void confirmEndLive() {
