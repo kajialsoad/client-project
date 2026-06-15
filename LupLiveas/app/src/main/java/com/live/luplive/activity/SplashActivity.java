@@ -79,6 +79,10 @@ public class SplashActivity extends BaseActivity {
     private boolean isSettingsLoaded = false;
     private android.os.CountDownTimer countDownTimer;
 
+    private boolean isUserLoaded = false;
+    private UserRoot.User loadedUser = null;
+    private String userLoadErrorMessage = null;
+
     @Override
     public void onStart() {
         super.onStart();
@@ -154,6 +158,17 @@ public class SplashActivity extends BaseActivity {
 
         checkNetwork(false);
 
+        // Parallel prefetching user status concurrently with settings, banners, and IP calls
+        isUserLoaded = false;
+        loadedUser = null;
+        userLoadErrorMessage = null;
+
+        if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
+            fetchUserStatus();
+        } else {
+            isUserLoaded = true;
+        }
+
         // Parallel kick-off — no sequential chain
         getBanner();
         getBroadcastBanners();
@@ -174,6 +189,25 @@ public class SplashActivity extends BaseActivity {
         } else {
             preloadGameImages();
         }
+    }
+
+    private void fetchUserStatus() {
+        UserApiCall userApiCall = new UserApiCall(this);
+        userApiCall.getUser(new UserApiCall.OnUserApiListener() {
+            @Override
+            public void onUserGot(UserRoot.User user) {
+                loadedUser = user;
+                isUserLoaded = true;
+                checkAndNavigate();
+            }
+
+            @Override
+            public void onUserStatusFailed(String message) {
+                userLoadErrorMessage = message;
+                isUserLoaded = true;
+                checkAndNavigate();
+            }
+        });
     }
 
     private void startCountDown() {
@@ -202,7 +236,7 @@ public class SplashActivity extends BaseActivity {
     }
 
     private void checkAndNavigate() {
-        if (isCountDownFinished && isSettingsLoaded) {
+        if (isCountDownFinished && isSettingsLoaded && isUserLoaded) {
             gotoMainPage();
         }
     }
@@ -318,35 +352,31 @@ public class SplashActivity extends BaseActivity {
         Log.d(TAG, "Time elapsed before navigating to main page: " + elapsed + " ms");
 
         if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
-            UserApiCall userApiCall = new UserApiCall(this);
-            userApiCall.getUser(new UserApiCall.OnUserApiListener() {
-                @Override
-                public void onUserGot(UserRoot.User user) {
-                    long userReceivedTime = System.currentTimeMillis();
-                    Log.d(TAG, "Time elapsed until user data received: " + (userReceivedTime - startTimeMillis) + " ms");
+            if (userLoadErrorMessage != null) {
+                long failedTime = System.currentTimeMillis();
+                Log.d(TAG, "Time elapsed until user status failed: " + (failedTime - startTimeMillis) + " ms");
 
-                    if (user.isIsBlock()) {
-                        new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
-                    } else {
-                        checkUser(user);
-                    }
+                if (userLoadErrorMessage.contains("User does not Exist")) {
+                    Toast.makeText(SplashActivity.this, userLoadErrorMessage, Toast.LENGTH_SHORT).show();
+                    startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                    finish();
+                } else {
+                    new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
                 }
+            } else if (loadedUser != null) {
+                long userReceivedTime = System.currentTimeMillis();
+                Log.d(TAG, "Time elapsed until user data received: " + (userReceivedTime - startTimeMillis) + " ms");
 
-                @Override
-                public void onUserStatusFailed(String message) {
-                    long failedTime = System.currentTimeMillis();
-                    Log.d(TAG, "Time elapsed until user status failed: " + (failedTime - startTimeMillis) + " ms");
-
-                    if (message.contains("User does not Exist")) {
-                        Toast.makeText(SplashActivity.this, message, Toast.LENGTH_SHORT).show();
-                        startActivity(new Intent(SplashActivity.this, LoginActivity.class));
-                        finish();
-                    } else {
-                        new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
-                    }
+                if (loadedUser.isIsBlock()) {
+                    new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
+                } else {
+                    checkUser(loadedUser);
                 }
-            });
-
+            } else {
+                // Fallback if somehow both are null
+                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                finish();
+            }
         } else {
             startActivity(new Intent(SplashActivity.this, LoginActivity.class));
             finish();
