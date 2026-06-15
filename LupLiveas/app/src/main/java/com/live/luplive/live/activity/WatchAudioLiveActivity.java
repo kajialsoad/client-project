@@ -4472,31 +4472,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     private void endLive() {
         Log.d(TAG, "endLive: ma jay che ==== ");
-        new PopupBuilder(this).showLiveEndPopup(new PopupBuilder.OnMultiButtonPopupLister() {
-            @Override
-            public void onClickContinue() {
-                confirmEndLive();
-                sessionManager.setIsUserBackgroundLive(false);
-                finish();
-            }
-
-            @Override
-            public void onClickCancel() {
-                if (checkOverlayDisplayPermission()) {
-                    if (rtcEngine() != null) {
-                        rtcEngine().muteLocalAudioStream(viewModel.isMuted);
-                    }
-                    sessionManager.setIsUserBackgroundLive(true);
-                    sessionManager.saveUserAudioBgModel(host);
-                    sessionManager.saveBooleanValue("isUserKeep", true);
-                    startService(new Intent(WatchAudioLiveActivity.this, FloatingButtonService.class).putExtra("image", host.getImage()));
-                    finish();
-                } else {
-                    requestOverlayDisplayPermission();
-                }
-
-            }
-        });
+        confirmEndLive();
+        sessionManager.setIsUserBackgroundLive(false);
+        finish();
     }
 
     private void confirmEndLive() {
