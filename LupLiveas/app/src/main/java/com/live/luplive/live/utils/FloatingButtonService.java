@@ -292,6 +292,7 @@ public class FloatingButtonService extends Service {
         private int initialX, initialY;
         private float initialTouchX, initialTouchY;
         private long touchStartTime;
+        private boolean isClick;
 
         @Override
         public boolean onTouch(View v, MotionEvent event) {
@@ -302,25 +303,36 @@ public class FloatingButtonService extends Service {
                     initialTouchX = event.getRawX();
                     initialTouchY = event.getRawY();
                     touchStartTime = System.currentTimeMillis();
+                    isClick = true;
                     return true;
 
                 case MotionEvent.ACTION_MOVE:
-                    updatedParameters.x = (int) (initialX + (event.getRawX() - initialTouchX));
-                    updatedParameters.y = (int) (initialY + (event.getRawY() - initialTouchY));
-                    if (windowManager != null && floatView != null) {
-                        try {
-                            windowManager.updateViewLayout(floatView, updatedParameters);
-                        } catch (Exception e) {
-                            Log.e(TAG, "Failed to update floating view layout", e);
+                    float diffX = event.getRawX() - initialTouchX;
+                    float diffY = event.getRawY() - initialTouchY;
+                    
+                    if (Math.abs(diffX) > 20 || Math.abs(diffY) > 20) {
+                        isClick = false;
+                    }
+                    
+                    int targetX = (int) (initialX + diffX);
+                    int targetY = (int) (initialY + diffY);
+                    
+                    if (targetX != updatedParameters.x || targetY != updatedParameters.y) {
+                        updatedParameters.x = targetX;
+                        updatedParameters.y = targetY;
+                        if (windowManager != null && floatView != null) {
+                            try {
+                                windowManager.updateViewLayout(floatView, updatedParameters);
+                            } catch (Exception e) {
+                                Log.e(TAG, "Failed to update floating view layout", e);
+                            }
                         }
                     }
                     return true;
 
                 case MotionEvent.ACTION_UP:
                     long touchDuration = System.currentTimeMillis() - touchStartTime;
-                    if (touchDuration < 200
-                            && Math.abs(event.getRawX() - initialTouchX) < 10
-                            && Math.abs(event.getRawY() - initialTouchY) < 10) {
+                    if (isClick && touchDuration < 600) {
                         v.performClick();
                     }
                     return true;
