@@ -88,6 +88,7 @@ import AccessRoles from './AccessRoles.js';
 import Staff from './Staff.js';
 import AuditHistory from './AuditHistory.js';
 import LuckyBag from './LuckyBag.js';
+import RoomSettings from './RoomSettings.js';
 
 
 // ── Helper: safely decode JWT without a library ──────────────────────────────
@@ -325,6 +326,8 @@ const Admin = () => {
               <Route path="/setting" element={<AdminOnlyRoute element={<Setting />} />} />
               {/* Also guard capital-S variant (direct URL typing) */}
               <Route path="/Setting" element={<AdminOnlyRoute element={<Setting />} />} />
+
+              <Route path="/roomSettings" element={<StaffPermissionRoute element={<RoomSettings />} modulePath="admin/roomSettings" />} />
 
               <Route path="/reportedUser" element={<StaffPermissionRoute element={<ReportedUserTable />} modulePath="admin/reportedUser" />} />
               <Route path="/advertisement" element={<StaffPermissionRoute element={<Advertisement />} modulePath="admin/advertisement" />} />

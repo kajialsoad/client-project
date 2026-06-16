@@ -47,7 +47,7 @@ module.exports = {
   "femaleCallCharge": 20,
   "maleCallCharge": 20,
   "vipDiamond": 10,
-  "updatedAt": "2026-05-23T18:37:24.464Z",
+  "updatedAt": "2026-06-16T12:04:04.563Z",
   "game": [
     {
       "name": "ferrywheel",
@@ -102,9 +102,6 @@ module.exports = {
   "agencyCommission": 15,
   "minRcoinForCashOutAgency ": 5000,
   "callReceiverPercent": 20,
-  "targetLuckyGiftCoin": 0,
-  "adminTaxPercentForLuckyGift": 0,
-  "receiverPercentForLuckyGift": 0,
   "locationApiKey": "https://positionstack.com/",
   "minRcoinForCashOutAgency": 70000,
   "bothRandomCallRate": 10,
@@ -121,5 +118,79 @@ module.exports = {
   "friendInviteCoin": 0,
   "friendInviteDiamond": 14,
   "payPerInvite": false,
-  "relationshipCostVersion": 4
+  "relationshipCostVersion": 4,
+  "targetLuckyGiftCoin": 160,
+  "adminTaxPercentForLuckyGift": 0,
+  "coinForAllRoomAnnouncement": 0,
+  "receiverPercentForLuckyGift": 0,
+  "roomRewardPercent": 20,
+  "roomRewardSwitch": true,
+  "roomLevelEnabled": true,
+  "roomLevelThresholds": [
+    {
+      "level": 1,
+      "coins": 10000,
+      "maxMembers": 15,
+      "maxAdmin": 5,
+      "_id": "6a313bb42ef1f5f49dce868f"
+    },
+    {
+      "level": 2,
+      "coins": 500000,
+      "maxMembers": 25,
+      "maxAdmin": 10,
+      "_id": "6a313bb42ef1f5f49dce8690"
+    },
+    {
+      "level": 3,
+      "coins": 1000000,
+      "maxMembers": 30,
+      "maxAdmin": 15,
+      "_id": "6a313bb42ef1f5f49dce8691"
+    },
+    {
+      "level": 4,
+      "coins": 2500000,
+      "maxMembers": 40,
+      "maxAdmin": 20,
+      "_id": "6a313bb42ef1f5f49dce8692"
+    },
+    {
+      "level": 5,
+      "coins": 5000000,
+      "maxMembers": 50,
+      "maxAdmin": 25,
+      "_id": "6a313bb42ef1f5f49dce8693"
+    },
+    {
+      "level": 6,
+      "coins": 10000000,
+      "maxMembers": 60,
+      "maxAdmin": 30,
+      "_id": "6a313bb42ef1f5f49dce8694"
+    },
+    {
+      "level": 7,
+      "coins": 25000000,
+      "maxMembers": 70,
+      "maxAdmin": 35,
+      "_id": "6a313bb42ef1f5f49dce8695"
+    },
+    {
+      "level": 8,
+      "coins": 50000000,
+      "maxMembers": 80,
+      "maxAdmin": 40,
+      "_id": "6a313bb42ef1f5f49dce8696"
+    },
+    {
+      "level": 9,
+      "coins": 100000000,
+      "maxMembers": 90,
+      "maxAdmin": 45,
+      "_id": "6a313bb42ef1f5f49dce8697"
+    }
+  ],
+  "roomRewardEnabled": true,
+  "roomRewardPercentage": 20
 };

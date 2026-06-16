@@ -295,3 +295,78 @@ exports.getGameSetting = async (req, res) => {
     });
   }
 };
+
+// ─── Room Settings ───────────────────────────────────────────────────────────
+
+// Get room level & reward configuration
+exports.getRoomSettings = async (req, res) => {
+  try {
+    const data = global.settingJSON || {};
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      roomSettings: {
+        roomLevelEnabled: data.roomLevelEnabled !== false,
+        roomRewardEnabled: data.roomRewardEnabled !== false,
+        roomRewardPercentage: data.roomRewardPercentage || 20,
+        roomLevelThresholds: data.roomLevelThresholds || [],
+      },
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, message: error?.message || "Internal server error" });
+  }
+};
+
+// Update room level & reward configuration
+exports.updateRoomSettings = async (req, res) => {
+  try {
+    const setting = await Setting.findById(req.params.settingId);
+    if (!setting) return res.status(200).json({ status: false, message: "Setting data does not Exist!" });
+
+    const { roomLevelEnabled, roomRewardEnabled, roomRewardPercentage, roomLevelThresholds } = req.body;
+
+    if (roomLevelEnabled !== undefined) {
+      setting.roomLevelEnabled = roomLevelEnabled === true || roomLevelEnabled === "true";
+    }
+    if (roomRewardEnabled !== undefined) {
+      setting.roomRewardEnabled = roomRewardEnabled === true || roomRewardEnabled === "true";
+    }
+    if (roomRewardPercentage !== undefined) {
+      const pct = Number(roomRewardPercentage);
+      if (pct >= 1 && pct <= 100) {
+        setting.roomRewardPercentage = pct;
+      }
+    }
+    if (roomLevelThresholds !== undefined && Array.isArray(roomLevelThresholds)) {
+      // Validate and sort thresholds by level
+      const validated = roomLevelThresholds
+        .filter((t) => t.level && t.coins)
+        .map((t) => ({
+          level: Number(t.level),
+          coins: Number(t.coins),
+          maxMembers: Number(t.maxMembers) || 15,
+          maxAdmin: Number(t.maxAdmin) || 5,
+        }))
+        .sort((a, b) => a.level - b.level);
+      setting.roomLevelThresholds = validated;
+    }
+
+    await setting.save();
+    updateSettingFile(setting);
+
+    return res.status(200).json({
+      status: true,
+      message: "Room settings updated successfully!",
+      roomSettings: {
+        roomLevelEnabled: setting.roomLevelEnabled,
+        roomRewardEnabled: setting.roomRewardEnabled,
+        roomRewardPercentage: setting.roomRewardPercentage,
+        roomLevelThresholds: setting.roomLevelThresholds,
+      },
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};

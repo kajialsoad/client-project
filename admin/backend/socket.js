@@ -66,6 +66,55 @@ const parseSocketArrayValue = (value) => {
     .filter(Boolean);
 };
 
+const getRoomLevelThreshold = (roomLevel, settingJSON) => {
+  const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.level - b.level);
+  const effectiveLevel = roomLevel > 0 ? roomLevel : 1;
+  return thresholds.find((t) => t.level === effectiveLevel) || thresholds.find((t) => t.level === 1) || null;
+};
+
+const toObjectId = (id) => {
+  if (!id) return null;
+  const value = id.toString().trim();
+  if (!mongoose.Types.ObjectId.isValid(value)) return null;
+  return new mongoose.Types.ObjectId(value);
+};
+
+const getRoomViewCount = (liveUser) => {
+  if (!liveUser) return 0;
+  if (typeof liveUser.view === "number") return liveUser.view;
+  return Array.isArray(liveUser.view) ? liveUser.view.length : 0;
+};
+
+const emitRoomSeatState = (io, liveStreamingId, liveUser) => {
+  if (!liveUser) return;
+  const plain =
+    typeof liveUser.toObject === "function" ? liveUser.toObject({ depopulate: true }) : { ...liveUser };
+  io.in(liveStreamingId).emit(
+    "seat",
+    {
+      ...plain,
+      view: getRoomViewCount(liveUser),
+      adminPermissions: liveUser.adminPermissions || plain.adminPermissions || [],
+      members: (liveUser.members || plain.members || []).map((m) => m.toString()),
+    },
+    null
+  );
+};
+
+const removeUserFromRoomMembers = async (liveUserMongoId, userId) => {
+  if (!liveUserMongoId || !userId) return null;
+  return LiveUser.findOneAndUpdate(
+    { _id: new mongoose.Types.ObjectId(liveUserMongoId) },
+    {
+      $pull: {
+        members: new mongoose.Types.ObjectId(userId),
+        adminPermissions: { userId: new mongoose.Types.ObjectId(userId) },
+      },
+    },
+    { new: true }
+  );
+};
+
 const buildGiftNotificationText = (senderName, giftName, giftCount, receiverName) => {
   const safeSender = senderName || "Someone";
   const safeGiftName = giftName || "Gift";
@@ -531,8 +580,6 @@ io.on("connect", async (socket) => {
 
     try {
       const { liveStreamingId, userId, isAdmin, permissions } = data;
-      let liveUser = null;
-
       // Validate required fields
       if (!liveStreamingId || !userId) {
         console.error("❌ Invalid adminPermissionUpdate data - missing required fields");
@@ -540,6 +587,61 @@ io.on("connect", async (socket) => {
           message: "Invalid data: liveStreamingId and userId are required"
         });
         return;
+      }
+
+      // Check if target user is a member of the room
+      let liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
+      if (!liveUser) {
+        console.error("❌ LiveUser room not found during adminPermissionUpdate");
+        socket.emit("adminPermissionError", {
+          message: "Room not found"
+        });
+        return;
+      }
+
+      const callerId = id;
+      if (!callerId) {
+        console.error("❌ adminPermissionUpdate rejected - socket has no authenticated user id");
+        socket.emit("adminPermissionError", {
+          message: "Unauthorized"
+        });
+        return;
+      }
+
+      if (!liveUser.liveUserId || liveUser.liveUserId.toString() !== callerId.toString()) {
+        console.error(`❌ User ${callerId} is not the room owner. Admin permission change denied.`);
+        socket.emit("adminPermissionError", {
+          message: "Only the room owner can manage admins"
+        });
+        return;
+      }
+
+      const memberIds = (liveUser.members || []).map((m) => m.toString());
+      if (isAdmin && !memberIds.includes(userId.toString())) {
+        console.error(`❌ User ${userId} is not a member of room ${liveStreamingId}. Admin promotion denied.`);
+        socket.emit("adminPermissionError", {
+          message: "User must be a member of this room before they can be set as Admin."
+        });
+        return;
+      }
+
+      if (isAdmin) {
+        const isExistingAdmin = (liveUser.adminPermissions || []).some(
+          (ap) => ap.userId && ap.userId.toString() === userId.toString()
+        );
+        const levelThreshold = getRoomLevelThreshold(liveUser.roomLevel || 0, settingJSON);
+        const maxAdmin = levelThreshold?.maxAdmin || 5;
+        const nextAdminCount = isExistingAdmin
+          ? (liveUser.adminPermissions || []).length
+          : (liveUser.adminPermissions || []).length + 1;
+
+        if (!isExistingAdmin && nextAdminCount > maxAdmin) {
+          console.error(`❌ Admin limit reached (${maxAdmin}) for room ${liveStreamingId}`);
+          socket.emit("adminPermissionError", {
+            message: `Admin limit reached (${maxAdmin}). Room needs a higher level!`
+          });
+          return;
+        }
       }
 
       // Determine action type for logging
@@ -601,15 +703,7 @@ io.on("connect", async (socket) => {
 
       // Push a full room-state refresh because `seat` updates are already stable on WatchAudio.
       if (liveUser) {
-        io.in(liveStreamingId).emit(
-          "seat",
-          {
-            ...liveUser._doc,
-            view: liveUser.view?.length,
-            adminPermissions: liveUser.adminPermissions || [],
-          },
-          null
-        );
+        emitRoomSeatState(io, liveStreamingId, liveUser);
         console.log(`✅ Emitted seat refresh with adminPermissions for room ${liveStreamingId}`);
       }
 
@@ -923,6 +1017,21 @@ io.on("connect", async (socket) => {
       await Promise.all([outgoing.save(), income.save()]);
       if (liveUser) {
         liveUser.rCoin += coin;
+        
+        // Track total coins for Room Level system
+        liveUser.roomTotalCoins = (liveUser.roomTotalCoins || 0) + coin;
+        
+        // Recalculate room level from dynamic thresholds
+        const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.coins - b.coins);
+        let newLevel = 0;
+        for (let i = thresholds.length - 1; i >= 0; i--) {
+          if (liveUser.roomTotalCoins >= thresholds[i].coins) {
+            newLevel = thresholds[i].level;
+            break;
+          }
+        }
+        liveUser.roomLevel = newLevel;
+        
         await liveUser.save();
       }
     }
@@ -1155,6 +1264,20 @@ io.on("connect", async (socket) => {
         // Ensure room rCoin increases only if receiverUser matches liveUser
         if (liveUser && liveUser !== null && receiverUser._id.toString() === liveUser.liveUserId.toString()) {
           liveUser.rCoin += receiverUserDiamond;
+
+          // Track total coins for Room Level system
+          liveUser.roomTotalCoins = (liveUser.roomTotalCoins || 0) + perReceiverCoin;
+          
+          // Recalculate room level from dynamic thresholds
+          const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.coins - b.coins);
+          let newLevel = 0;
+          for (let i = thresholds.length - 1; i >= 0; i--) {
+            if (liveUser.roomTotalCoins >= thresholds[i].coins) {
+              newLevel = thresholds[i].level;
+              break;
+            }
+          }
+          liveUser.roomLevel = newLevel;
         }
 
         try {
@@ -2923,6 +3046,24 @@ io.on("connect", async (socket) => {
       );
     }
 
+    const removedUserId = data.removedUserID || data.userId;
+    if (removedUserId) {
+      await removeUserFromRoomMembers(data.liveUserMongoId, removedUserId);
+      io.in(data.liveStreamingId).emit("roomMemberLeft", {
+        userId: removedUserId,
+        liveStreamingId: data.liveStreamingId,
+      });
+      io.in(data.liveStreamingId).emit("memberLeft", {
+        userId: removedUserId,
+        liveStreamingId: data.liveStreamingId,
+      });
+    }
+
+    const refreshedLiveUser = await LiveUser.findById(data.liveUserMongoId);
+    if (refreshedLiveUser) {
+      emitRoomSeatState(io, data.liveStreamingId, refreshedLiveUser);
+    }
+
     const _liveUser = await LiveUser.aggregate([
       {
         $match: { _id: new mongoose.Types.ObjectId(data.liveUserMongoId) },
@@ -2930,7 +3071,6 @@ io.on("connect", async (socket) => {
       { $addFields: { view: { $size: "$view" } } },
     ]);
 
-    io.in(data.liveStreamingId).emit("seat", _liveUser[0], null);
     io.in("globalRoom:" + data?.removedUserID).emit("lessParticipants", _liveUser[0], null);
     io.in(data.liveStreamingId).emit("lessParticipants", data?.userId);
 
@@ -4321,6 +4461,281 @@ io.on("connect", async (socket) => {
 
         await offlineUser(id);
       }
+    }
+  });
+
+  // ============================================
+  // Room Info, Room Level & Room Reward Events
+  // ============================================
+
+  /**
+   * getRoomInfo - Returns room level, reward, and member data
+   * Client sends: { liveStreamingId }
+   * Server responds via ack with room info data
+   */
+  socket.on("getRoomInfo", async (data, ack) => {
+    try {
+      const liveUser = await LiveUser.findOne({ liveStreamingId: data.liveStreamingId })
+        .populate({
+          path: "members",
+          select: "_id name image uniqueId level",
+        })
+        .populate({
+          path: "liveUserId",
+          select: "_id name image uniqueId level",
+        });
+
+      if (!liveUser) {
+        if (typeof ack === "function") ack({ status: false, message: "Room not found" });
+        return;
+      }
+
+      // Calculate percentage-based reward data
+      const rewardPercentage = settingJSON?.roomRewardPercentage || 20;
+      const totalRewardEarned = Math.floor((liveUser.roomTotalCoins || 0) * rewardPercentage / 100);
+      const alreadyClaimed = liveUser.roomRewardClaimedCoins || 0;
+      const claimable = Math.max(0, totalRewardEarned - alreadyClaimed);
+
+      // Get dynamic thresholds for level progress
+      const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.coins - b.coins);
+      const currentLevel = liveUser.roomLevel || 0;
+      const currentThreshold = getRoomLevelThreshold(currentLevel, settingJSON);
+      const nextLevelNumber = currentLevel > 0 ? currentLevel + 1 : 1;
+      const nextThreshold = thresholds.find(t => t.level === nextLevelNumber);
+
+      const response = {
+        status: true,
+        roomTotalCoins: liveUser.roomTotalCoins || 0,
+        roomLevel: currentLevel,
+        roomExp: liveUser.roomExp || 0,
+        roomRewardPercentage: rewardPercentage,
+        totalRewardEarned,
+        alreadyClaimed,
+        claimable,
+        roomRewardThisWeek: liveUser.roomRewardThisWeek || 0,
+        roomLevelEnabled: settingJSON?.roomLevelEnabled !== false,
+        roomRewardEnabled: settingJSON?.roomRewardEnabled !== false,
+        currentLevelCoins: currentThreshold?.coins || 0,
+        nextLevelCoins: nextThreshold?.coins || null,
+        maxMembers: currentThreshold?.maxMembers || 15,
+        maxAdmin: currentThreshold?.maxAdmin || 5,
+        roomLevelThresholds: thresholds,
+        members: liveUser.members || [],
+        adminPermissions: liveUser.adminPermissions || [],
+        ownerName: liveUser.name,
+        ownerImage: liveUser.image,
+        ownerUniqueId: liveUser.uniqueId,
+      };
+
+      if (typeof ack === "function") ack(response);
+    } catch (error) {
+      console.error("getRoomInfo error:", error);
+      if (typeof ack === "function") ack({ status: false, message: "Server error" });
+    }
+  });
+
+  /**
+   * claimRoomReward - Room owner claims percentage-based reward
+   * Client sends: { liveStreamingId, userId }
+   * Server calculates: claimable = (roomTotalCoins * rewardPercentage / 100) - roomRewardClaimedCoins
+   */
+  socket.on("claimRoomReward", async (data, ack) => {
+    try {
+      const { liveStreamingId, userId } = data;
+
+      if (settingJSON?.roomRewardEnabled === false) {
+        if (typeof ack === "function") ack({ status: false, message: "Room rewards are disabled" });
+        return;
+      }
+
+      const liveUser = await LiveUser.findOne({ liveStreamingId });
+      if (!liveUser) {
+        if (typeof ack === "function") ack({ status: false, message: "Room not found" });
+        return;
+      }
+
+      // Verify the user is the room owner
+      if (liveUser.liveUserId.toString() !== userId) {
+        if (typeof ack === "function") ack({ status: false, message: "Only room owner can claim rewards" });
+        return;
+      }
+
+      // Calculate claimable amount using percentage
+      const rewardPercentage = settingJSON?.roomRewardPercentage || 20;
+      const totalRewardEarned = Math.floor((liveUser.roomTotalCoins || 0) * rewardPercentage / 100);
+      const alreadyClaimed = liveUser.roomRewardClaimedCoins || 0;
+      const claimable = Math.max(0, totalRewardEarned - alreadyClaimed);
+
+      if (claimable <= 0) {
+        if (typeof ack === "function") ack({ status: false, message: "No rewards available to claim" });
+        return;
+      }
+
+      // Update claimed amount
+      liveUser.roomRewardClaimedCoins = alreadyClaimed + claimable;
+      liveUser.roomRewardTotal = (liveUser.roomRewardTotal || 0) + claimable;
+      liveUser.roomRewardThisWeek = (liveUser.roomRewardThisWeek || 0) + claimable;
+
+      await liveUser.save();
+
+      // Add reward diamonds to the user account
+      const user = await User.findById(userId);
+      if (user) {
+        user.diamond += claimable;
+        await user.save();
+
+        // Create wallet entry for the reward
+        await new Wallet({
+          userId: user._id,
+          diamond: claimable,
+          type: 23, // Room Reward type
+          isIncome: true,
+          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+        }).save();
+      }
+
+      if (typeof ack === "function") {
+        ack({
+          status: true,
+          message: "Reward claimed successfully!",
+          claimedAmount: claimable,
+          totalRewardEarned,
+          alreadyClaimed: liveUser.roomRewardClaimedCoins,
+          newClaimable: 0,
+        });
+      }
+    } catch (error) {
+      console.error("claimRoomReward error:", error);
+      if (typeof ack === "function") ack({ status: false, message: "Server error" });
+    }
+  });
+
+  /**
+   * joinRoomMember - User joins as a room member
+   * Client sends: { liveStreamingId, userId }
+   * Server responds via ack with status
+   */
+  socket.on("joinRoomMember", async (data, ack) => {
+    try {
+      const { liveStreamingId, userId } = data || {};
+      const memberId = toObjectId(userId);
+
+      if (!liveStreamingId || !memberId) {
+        if (typeof ack === "function") ack({ status: false, message: "Invalid room or user id" });
+        return;
+      }
+
+      const liveUser = await LiveUser.findOne({ liveStreamingId });
+      if (!liveUser) {
+        if (typeof ack === "function") ack({ status: false, message: "Room not found" });
+        return;
+      }
+
+      const members = Array.isArray(liveUser.members) ? liveUser.members : [];
+      const memberIds = members.map((m) => m.toString());
+      if (memberIds.includes(memberId.toString())) {
+        if (typeof ack === "function") ack({ status: true, message: "Already a member", isMember: true });
+        return;
+      }
+
+      const currentThreshold = getRoomLevelThreshold(liveUser.roomLevel || 0, settingJSON);
+      const maxMembers = currentThreshold?.maxMembers || 15;
+      const ownerId = liveUser.liveUserId ? liveUser.liveUserId.toString() : "";
+      const isOwner = ownerId === memberId.toString();
+
+      if (!isOwner && members.length >= maxMembers) {
+        if (typeof ack === "function") ack({ status: false, message: `Member limit reached (${maxMembers}). Room needs higher level!` });
+        return;
+      }
+
+      // Fix legacy docs where members was missing or not an array
+      if (!Array.isArray(liveUser.members)) {
+        await LiveUser.updateOne({ liveStreamingId }, { $set: { members: [] } });
+      }
+
+      const updatedLiveUser = await LiveUser.findOneAndUpdate(
+        { liveStreamingId },
+        { $addToSet: { members: memberId } },
+        { new: true }
+      );
+
+      const memberPayload = { userId: memberId.toString(), liveStreamingId };
+      io.in(liveStreamingId).emit("newRoomMember", memberPayload);
+      io.in(liveStreamingId).emit("memberJoined", memberPayload);
+      emitRoomSeatState(io, liveStreamingId, updatedLiveUser);
+
+      if (typeof ack === "function") {
+        ack({
+          status: true,
+          message: "Joined as member!",
+          isMember: true,
+          memberCount: updatedLiveUser?.members?.length || 0,
+        });
+      }
+    } catch (error) {
+      console.error("joinRoomMember error:", error);
+      if (typeof ack === "function") ack({ status: false, message: error.message || "Server error" });
+    }
+  });
+
+  /**
+   * leaveRoomMember - User voluntarily leaves room membership
+   * Client sends: { liveStreamingId, userId }
+   */
+  socket.on("leaveRoomMember", async (data, ack) => {
+    try {
+      const { liveStreamingId, userId } = data || {};
+      const memberId = toObjectId(userId);
+
+      if (!liveStreamingId || !memberId) {
+        if (typeof ack === "function") ack({ status: false, message: "Invalid room or user id" });
+        return;
+      }
+
+      const liveUser = await LiveUser.findOne({ liveStreamingId });
+      if (!liveUser) {
+        if (typeof ack === "function") ack({ status: false, message: "Room not found" });
+        return;
+      }
+
+      if (liveUser.liveUserId && liveUser.liveUserId.toString() === memberId.toString()) {
+        if (typeof ack === "function") {
+          ack({ status: false, message: "Room owner cannot leave membership" });
+        }
+        return;
+      }
+
+      if (!Array.isArray(liveUser.members)) {
+        await LiveUser.updateOne({ liveStreamingId }, { $set: { members: [] } });
+      }
+
+      const updatedLiveUser = await LiveUser.findOneAndUpdate(
+        { liveStreamingId },
+        {
+          $pull: {
+            members: memberId,
+            adminPermissions: { userId: memberId },
+          },
+        },
+        { new: true }
+      );
+
+      const memberPayload = { userId: memberId.toString(), liveStreamingId };
+      io.in(liveStreamingId).emit("roomMemberLeft", memberPayload);
+      io.in(liveStreamingId).emit("memberLeft", memberPayload);
+      emitRoomSeatState(io, liveStreamingId, updatedLiveUser);
+
+      if (typeof ack === "function") {
+        ack({
+          status: true,
+          message: "Left room membership",
+          isMember: false,
+          memberCount: updatedLiveUser?.members?.length || 0,
+        });
+      }
+    } catch (error) {
+      console.error("leaveRoomMember error:", error);
+      if (typeof ack === "function") ack({ status: false, message: error.message || "Server error" });
     }
   });
 });

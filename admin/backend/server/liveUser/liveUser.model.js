@@ -160,6 +160,17 @@ const liveUserSchema = new mongoose.Schema(
 
     requested: { type: Array, default: [] },
 
+    // Room Level & Reward System
+    roomTotalCoins: { type: Number, default: 0 },  // Total coins spent in this room
+    roomLevel: { type: Number, default: 0 },
+    roomExp: { type: Number, default: 0 },
+    roomRewardTotal: { type: Number, default: 0 },  // Total rewards earned by owner
+    roomRewardThisWeek: { type: Number, default: 0 },
+    roomRewardClaimedCoins: { type: Number, default: 0 },  // Total coins already claimed by owner (percentage-based)
+
+    // Room Members
+    members: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+
     expiration_date: { type: Date, expires: 0 }, //for liveUsers deleted after 30 min of when user is live (except audio live)
   },
   {

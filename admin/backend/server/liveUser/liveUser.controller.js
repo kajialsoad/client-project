@@ -396,6 +396,11 @@ exports.userIsLive = async (req, res) => {
         existsLiveUser.isPublic = req?.body?.isPublic || existsLiveUser.isPublic;
         existsLiveUser.isHostExists = true;
         existsLiveUser.isActive = true;
+        if (!existsLiveUser.members) existsLiveUser.members = [];
+        const ownerAlreadyMember = existsLiveUser.members.some((m) => m.toString() === userId.toString());
+        if (!ownerAlreadyMember) {
+          existsLiveUser.members.push(userId);
+        }
         await existsLiveUser.save();
 
         if (global.io) {
@@ -439,6 +444,7 @@ exports.userIsLive = async (req, res) => {
       console.log("Audio Live");
 
       createLiveUser.expiration_date = null;
+      createLiveUser.members = [userId];
     } else {
       console.log("Any Other Live");
 

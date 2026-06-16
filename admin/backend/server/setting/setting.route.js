@@ -39,4 +39,8 @@ router.patch("/updateGameStatus/:gameId", adminMiddleware, adminOnly, SettingCon
 
 router.delete("/deleteGame/:settingId", adminMiddleware, adminOnly, SettingController.deleteGame);
 
+// Room Settings — accessible by both Admin and Staff (staff permission check is UI-level + RBAC)
+router.get("/roomSettings", adminMiddleware, SettingController.getRoomSettings);
+router.patch("/roomSettings/:settingId", adminMiddleware, SettingController.updateRoomSettings);
+
 module.exports = router;

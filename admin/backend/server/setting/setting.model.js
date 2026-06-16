@@ -102,6 +102,32 @@ const settingSchema = new mongoose.Schema(
       currencyCode: { type: String, default: "" },
       isDefault: { type: Boolean, default: false },
     },
+
+    // Room Level & Reward System
+    roomLevelEnabled: { type: Boolean, default: true },
+    roomRewardEnabled: { type: Boolean, default: true },
+    roomRewardPercentage: { type: Number, default: 20 }, // 10% – 50%
+    roomLevelThresholds: {
+      type: [
+        {
+          level: { type: Number, required: true },
+          coins: { type: Number, required: true },
+          maxMembers: { type: Number, default: 15 },
+          maxAdmin: { type: Number, default: 5 },
+        },
+      ],
+      default: [
+        { level: 1, coins: 100000, maxMembers: 15, maxAdmin: 5 },
+        { level: 2, coins: 500000, maxMembers: 25, maxAdmin: 10 },
+        { level: 3, coins: 1000000, maxMembers: 30, maxAdmin: 15 },
+        { level: 4, coins: 2500000, maxMembers: 40, maxAdmin: 20 },
+        { level: 5, coins: 5000000, maxMembers: 50, maxAdmin: 25 },
+        { level: 6, coins: 10000000, maxMembers: 60, maxAdmin: 30 },
+        { level: 7, coins: 25000000, maxMembers: 70, maxAdmin: 35 },
+        { level: 8, coins: 50000000, maxMembers: 80, maxAdmin: 40 },
+        { level: 9, coins: 100000000, maxMembers: 90, maxAdmin: 45 },
+      ],
+    },
   },
   {
     timestamps: false,

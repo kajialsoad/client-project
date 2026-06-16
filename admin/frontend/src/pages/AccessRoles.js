@@ -48,6 +48,7 @@ const moduleGroups = [
   { group: "Staff", modules: [{ name: "Staff", path: "admin/staff" }] },
   { group: "Audit History", modules: [{ name: "Audit History", path: "admin/auditHistory" }] },
   { group: "Setting", modules: [{ name: "Setting", path: "admin/setting" }] },
+  { group: "Room Config", modules: [{ name: "Room Config", path: "admin/roomSettings" }] },
   { group: "Profile", modules: [{ name: "Profile", path: "admin/adminProfile" }] },
 ];
 
