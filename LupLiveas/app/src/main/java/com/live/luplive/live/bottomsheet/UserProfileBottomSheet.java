@@ -92,7 +92,7 @@ public class UserProfileBottomSheet {
      * Original show() without admin info – defaults to no admin features.
      */
     public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId, boolean isWatchAudioActivity) {
-        show(isHost, user, liveStreamingId, isWatchAudioActivity, false, false, false, false, false, false, false);
+        show(isHost, user, liveStreamingId, isWatchAudioActivity, false, false, false, false, false, false, false, false);
     }
 
     /**
@@ -108,7 +108,7 @@ public class UserProfileBottomSheet {
      */
     public void show(boolean isHost, GuestProfileRoot.User user, String liveStreamingId,
                      boolean isWatchAudioActivity, boolean isCurrentUserHost, boolean isTargetAdmin, boolean isTargetHost,
-                     boolean canMute, boolean canKick, boolean isCurrentUserAdmin, boolean canSeatAction) {
+                     boolean canMute, boolean canKick, boolean isCurrentUserAdmin, boolean canSeatAction, boolean isTargetMember) {
         if (user == null || sessionManager == null || context == null) {
             Log.e(TAG, "User or sessionManager or context is null. Aborting show().");
             return;
@@ -150,7 +150,7 @@ public class UserProfileBottomSheet {
             getUserSquareBadges(user.getUniqueId());
             // ─── Admin Role Tag ───
             if (isTargetHost) {
-                sheetDialogBinding.tvAdminTag.setText("Audio Room Host");
+                sheetDialogBinding.tvAdminTag.setText("Room Owner");
                 sheetDialogBinding.tvAdminTag.setVisibility(View.VISIBLE);
             } else if (isTargetAdmin) {
                 sheetDialogBinding.tvAdminTag.setText("Audio Room Admin");
@@ -162,14 +162,19 @@ public class UserProfileBottomSheet {
             boolean showAdminSeatAction = isCurrentUserAdmin && canSeatAction && !isSelf && !isTargetHost;
 
             // ─── Primary / Secondary Buttons ───
-            if (isCurrentUserHost && !isSelf) {
-                // Host viewing another user's profile
-                sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
-                if (isTargetAdmin) {
-                    sheetDialogBinding.btnSetAdmin.setText("✎ Edit Admin");
-                    sheetDialogBinding.btnRemoveAdmin.setVisibility(View.VISIBLE);
+            if (isCurrentUserHost && !isSelf && !isTargetHost) {
+                // Host viewing another user's profile (not the room owner)
+                if (isTargetMember) {
+                    sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
+                    if (isTargetAdmin) {
+                        sheetDialogBinding.btnSetAdmin.setText("✎ Edit Admin");
+                        sheetDialogBinding.btnRemoveAdmin.setVisibility(View.VISIBLE);
+                    } else {
+                        sheetDialogBinding.btnSetAdmin.setText("@ Set as Admin");
+                        sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
+                    }
                 } else {
-                    sheetDialogBinding.btnSetAdmin.setText("@ Set as Admin");
+                    sheetDialogBinding.btnSetAdmin.setVisibility(View.GONE);
                     sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
                 }
             } else if (showAdminSeatAction) {

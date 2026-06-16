@@ -90,6 +90,7 @@ import com.live.luplive.live.adapter.GiftReceiveAdapter;
 import com.live.luplive.live.adapter.MusicAdapter;
 import com.live.luplive.live.adapter.SeatAdapter;
 import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomPasscode;
+import com.live.luplive.live.bottomsheet.BottomSheetRoomInfo;
 import com.live.luplive.live.bottomsheet.BottomSheetGameCasino;
 import com.live.luplive.live.bottomsheet.BottomSheetGameList;
 import com.live.luplive.live.bottomsheet.BottomSheetGameTeenPatti;
@@ -1420,6 +1421,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         try {
                             jsonObject = new JSONObject(data);
                             syncAdminPermissionsFromRoomState(jsonObject);
+                            syncMembersFromRoomState(jsonObject);
                             hostExists = jsonObject.getBoolean("isHostExists");
 
                             JSONObject audioConfig = jsonObject.optJSONObject("audioConfig");
@@ -1638,7 +1640,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             return;
                         }
 
-                        boolean isTargetHost = userData.getUserId().equals(host.getLiveUserId());
+                        boolean isTargetHost = isRoomOwner(userData, host.getLiveUserId());
                         boolean isTargetAdmin = adminPermissionManager != null && adminPermissionManager.isAdmin(host.getLiveStreamingId(), userData.getUserId());
                         boolean isCurrentUserHost = sessionManager.getUser().getId().equals(host.getLiveUserId());
                         
@@ -1650,10 +1652,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 adminPermissionManager.hasPermission(host.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_SEAT_SHARE)
                         ));
 
+                        boolean isTargetMember = isUserInMembersList(host.getMembers(), userData);
+
                         if (isTargetHost) {
-                            userProfileBottomSheet.show(false, userData, host.getLiveStreamingId(), true, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, isCurrentUserAdmin, canSeatAction);
+                            userProfileBottomSheet.show(false, userData, host.getLiveStreamingId(), true, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, isCurrentUserAdmin, canSeatAction, isTargetMember);
                         } else {
-                            userProfileBottomSheet.show(false, userData, "", true, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, isCurrentUserAdmin, canSeatAction);
+                            userProfileBottomSheet.show(false, userData, "", true, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, isCurrentUserAdmin, canSeatAction, isTargetMember);
                         }
                     }
                     customDialogClass.dismiss();
@@ -2147,6 +2151,100 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         return false;
     }
 
+    /**
+     * Opens the Room Info BottomSheet when the room icon (lytHost/mainHostProfileImage) is clicked.
+     * Shows Room Level, Room Rewards, and Member list (Owner, Admin, Member sections).
+     */
+    private void bindRoomOwnerStrip() {
+        if (host == null) return;
+
+        binding.layoutRoomOwnerStrip.setVisibility(View.VISIBLE);
+        binding.tvRoomOwnerName.setText(host.getName() != null ? host.getName() : "Host");
+
+        if (host.getImage() != null && !host.getImage().isEmpty()) {
+            Glide.with(this)
+                    .load(host.getImage())
+                    .apply(MainApplication.requestOptions)
+                    .circleCrop()
+                    .into(binding.ivRoomOwnerAvatar);
+        }
+
+        binding.layoutRoomOwnerStrip.setOnClickListener(v -> {
+            if (host.getLiveUserId() != null) {
+                getUser(host.getLiveUserId(), -1, null);
+            }
+        });
+    }
+
+    private void openRoomInfoBottomSheet() {
+        if (host == null) return;
+        boolean isOwner = host.getLiveUserId() != null
+                && host.getLiveUserId().equals(sessionManager.getUser().getId());
+        new BottomSheetRoomInfo(
+                this,
+                host,
+                isOwner,
+                adminPermissionManager,
+                sessionManager,
+                () -> {
+                    if (binding.ivSetting.getVisibility() == View.VISIBLE) {
+                        binding.ivSetting.performClick();
+                    } else {
+                        Toast.makeText(this, "You don't have room settings permission.", Toast.LENGTH_SHORT).show();
+                    }
+                },
+                userId -> getUser(userId, -1, null)
+        );
+    }
+
+    private void syncMembersFromRoomState(JSONObject roomState) {
+        if (roomState == null || host == null) return;
+
+        JSONArray membersArray = roomState.optJSONArray("members");
+        if (membersArray == null) return;
+
+        List<String> memberIds = new ArrayList<>();
+        for (int i = 0; i < membersArray.length(); i++) {
+            Object item = membersArray.opt(i);
+            if (item instanceof JSONObject) {
+                JSONObject memberObj = (JSONObject) item;
+                String memberId = memberObj.optString("_id", memberObj.optString("userId", ""));
+                if (!memberId.isEmpty()) {
+                    memberIds.add(memberId);
+                }
+            } else if (item != null) {
+                String memberId = item.toString();
+                if (!memberId.isEmpty() && !"null".equalsIgnoreCase(memberId)) {
+                    memberIds.add(memberId);
+                }
+            }
+        }
+        host.setMembers(memberIds);
+        updateJoinButtonVisibility();
+    }
+
+    private boolean isUserInMembersList(List<String> members, GuestProfileRoot.User user) {
+        if (members == null || user == null) return false;
+        if (isUserInMembersList(members, user.getUserId())) return true;
+        return isUserInMembersList(members, user.getId());
+    }
+
+    private boolean isRoomOwner(GuestProfileRoot.User user, String ownerId) {
+        if (user == null || ownerId == null) return false;
+        if (user.getUserId() != null && user.getUserId().equals(ownerId)) return true;
+        return user.getId() != null && user.getId().equals(ownerId);
+    }
+
+    private boolean isUserInMembersList(List<String> members, String userId) {
+        if (members == null || userId == null) return false;
+        for (String memberId : members) {
+            if (memberId != null && memberId.equalsIgnoreCase(userId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void launchRoomPhotoPicker() {
         roomImagePickerLauncher.launch("image/*");
     }
@@ -2238,6 +2336,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             
             MySocketManager.getInstance().getSocket().emit("liveRoomConnect", joinData);
             Log.d(TAG, "✅ Joined socket room: " + host.getLiveStreamingId());
+            requestRoomInfo();
             new Handler(Looper.getMainLooper()).postDelayed(this::fetchActiveLuckyBagIfAny, 500);
             new Handler(Looper.getMainLooper()).postDelayed(() -> fetchActiveLuckyBagIfAny(true), 1500);
             
@@ -2535,6 +2634,28 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 }
             });
         });
+
+        MySocketManager.getInstance().getSocket().off("newRoomMember");
+        MySocketManager.getInstance().getSocket().on("newRoomMember", args -> handleRoomMemberJoined(args));
+        MySocketManager.getInstance().getSocket().off("memberJoined");
+        MySocketManager.getInstance().getSocket().on("memberJoined", args -> handleRoomMemberJoined(args));
+        MySocketManager.getInstance().getSocket().off("roomMemberLeft");
+        MySocketManager.getInstance().getSocket().on("roomMemberLeft", args -> handleRoomMemberLeft(args));
+        MySocketManager.getInstance().getSocket().off("memberLeft");
+        MySocketManager.getInstance().getSocket().on("memberLeft", args -> handleRoomMemberLeft(args));
+
+        MySocketManager.getInstance().getSocket().off("adminPermissionError");
+        MySocketManager.getInstance().getSocket().on("adminPermissionError", args -> {
+            runOnUiThread(() -> {
+                try {
+                    JSONObject data = (JSONObject) args[0];
+                    String message = data.optString("message", "An error occurred");
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Log.e(TAG, "Error in adminPermissionError listener", e);
+                }
+            });
+        });
         
         android.util.Log.d(TAG, "SETUP setupAdminPermissionListener finished - listener registered");
     }
@@ -2619,6 +2740,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             
             binding.rvSeat.setAdapter(seatAdapter);
             binding.mainHostnameCount.setText(host.getName());
+            bindRoomOwnerStrip();
             
             // Assume host exists initially if they created the room
             hostExists = true;
@@ -3697,13 +3819,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             }
         });
 
-        binding.lytHost.setOnClickListener(v -> getUser(host.getLiveUserId(), -1, null));
+        binding.lytHost.setOnClickListener(v -> openRoomInfoBottomSheet());
         
-        binding.mainHostProfileImage.setOnClickListener(v -> {
-            if (host != null) {
-                getUser(host.getLiveUserId(), -1, null);
-            }
-        });
+        binding.mainHostProfileImage.setOnClickListener(v -> openRoomInfoBottomSheet());
 
         // ivShare listener removed - using onclickShare method from XML instead
 
@@ -3793,6 +3911,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
             }
         });
+
+        View btnJoinMember = findViewById(R.id.btnJoinMember);
+        if (btnJoinMember != null) {
+            updateMemberButtonState();
+        }
 
         seatAdapter.setOnSeatClick(new SeatAdapter.onSeatClick() {
             @Override
@@ -5407,4 +5530,224 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         );
     }
 
+    private void requestRoomInfo() {
+        if (host == null || host.getLiveStreamingId() == null) return;
+        try {
+            org.json.JSONObject data = new org.json.JSONObject();
+            data.put("liveStreamingId", host.getLiveStreamingId());
+            MySocketManager.getInstance().getSocket().emit("getRoomInfo", data, (io.socket.client.Ack) args -> {
+                if (args.length > 0 && args[0] instanceof org.json.JSONObject) {
+                    org.json.JSONObject response = (org.json.JSONObject) args[0];
+                    runOnUiThread(() -> handleRoomInfoResponse(response));
+                }
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Error requesting room info", e);
+        }
+    }
+
+    private void handleRoomInfoResponse(org.json.JSONObject response) {
+        try {
+            if (response.has("members") && host != null) {
+                org.json.JSONArray membersArray = response.optJSONArray("members");
+                java.util.List<String> memberIds = new java.util.ArrayList<>();
+                if (membersArray != null) {
+                    for (int i = 0; i < membersArray.length(); i++) {
+                        org.json.JSONObject memberObj = membersArray.optJSONObject(i);
+                        if (memberObj != null) {
+                            String memberId = memberObj.optString("_id", memberObj.optString("userId", ""));
+                            if (!memberId.isEmpty()) {
+                                memberIds.add(memberId);
+                            }
+                        }
+                    }
+                }
+                host.setMembers(memberIds);
+                
+                // Update Join button visibility
+                updateJoinButtonVisibility();
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error handling room info response", e);
+        }
+    }
+
+    private void updateMemberButtonState() {
+        if (host == null || sessionManager == null) return;
+
+        TextView btnJoinMember = findViewById(R.id.btnJoinMember);
+        if (btnJoinMember == null) return;
+
+        String currentUserId = sessionManager.getUser().getId();
+        boolean isOwner = host.getLiveUserId().equals(currentUserId);
+
+        if (isOwner) {
+            btnJoinMember.setVisibility(View.GONE);
+            return;
+        }
+
+        boolean isMember = isUserInMembersList(host.getMembers(), currentUserId);
+        btnJoinMember.setVisibility(View.VISIBLE);
+        btnJoinMember.setEnabled(true);
+        btnJoinMember.setAlpha(1.0f);
+
+        if (isMember) {
+            btnJoinMember.setText("Leave");
+            btnJoinMember.setOnClickListener(v -> leaveAsRoomMember());
+        } else {
+            btnJoinMember.setText("Join Now");
+            btnJoinMember.setOnClickListener(v -> joinAsRoomMember());
+        }
+    }
+
+    private void updateJoinButtonVisibility() {
+        updateMemberButtonState();
+    }
+
+    private void handleRoomMemberJoined(Object[] args) {
+        runOnUiThread(() -> {
+            try {
+                JSONObject data = (JSONObject) args[0];
+                String userId = data.getString("userId");
+                String roomId = data.getString("liveStreamingId");
+
+                if (host != null && roomId.equals(host.getLiveStreamingId())) {
+                    if (host.getMembers() == null) {
+                        host.setMembers(new ArrayList<>());
+                    }
+                    if (!isUserInMembersList(host.getMembers(), userId)) {
+                        host.getMembers().add(userId);
+                    }
+                    updateJoinButtonVisibility();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error in room member joined listener", e);
+            }
+        });
+    }
+
+    private void handleRoomMemberLeft(Object[] args) {
+        runOnUiThread(() -> {
+            try {
+                JSONObject data = (JSONObject) args[0];
+                String userId = data.getString("userId");
+                String roomId = data.getString("liveStreamingId");
+
+                if (host != null && roomId.equals(host.getLiveStreamingId()) && host.getMembers() != null) {
+                    List<String> updatedMembers = new ArrayList<>();
+                    for (String memberId : host.getMembers()) {
+                        if (!userId.equalsIgnoreCase(memberId)) {
+                            updatedMembers.add(memberId);
+                        }
+                    }
+                    host.setMembers(updatedMembers);
+                    updateJoinButtonVisibility();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error in room member left listener", e);
+            }
+        });
+    }
+
+    private void joinAsRoomMember() {
+        if (host == null || sessionManager == null) return;
+        TextView btnJoinMember = findViewById(R.id.btnJoinMember);
+        if (btnJoinMember != null) {
+            btnJoinMember.setEnabled(false);
+            btnJoinMember.setAlpha(0.5f);
+        }
+        
+        try {
+            org.json.JSONObject data = new org.json.JSONObject();
+            data.put("liveStreamingId", host.getLiveStreamingId());
+            data.put("userId", sessionManager.getUser().getId());
+            
+            MySocketManager.getInstance().getSocket().emit("joinRoomMember", data, (io.socket.client.Ack) args -> {
+                runOnUiThread(() -> {
+                    if (args.length > 0 && args[0] instanceof org.json.JSONObject) {
+                        org.json.JSONObject response = (org.json.JSONObject) args[0];
+                        boolean success = response.optBoolean("status", false);
+                        if (success) {
+                            Toast.makeText(WatchAudioLiveActivity.this, "Joined as member!", Toast.LENGTH_SHORT).show();
+                            requestRoomInfo();
+                        } else {
+                            String message = response.optString("message", "Failed to join room member list");
+                            Log.e(TAG, "joinRoomMember failed: " + message);
+                            Toast.makeText(WatchAudioLiveActivity.this, message, Toast.LENGTH_SHORT).show();
+                            if (btnJoinMember != null) {
+                                btnJoinMember.setEnabled(true);
+                                btnJoinMember.setAlpha(1.0f);
+                            }
+                        }
+                    } else {
+                        if (btnJoinMember != null) {
+                            btnJoinMember.setEnabled(true);
+                            btnJoinMember.setAlpha(1.0f);
+                        }
+                    }
+                });
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Error emitting joinRoomMember", e);
+            if (btnJoinMember != null) {
+                btnJoinMember.setEnabled(true);
+                btnJoinMember.setAlpha(1.0f);
+            }
+        }
+    }
+
+    private void leaveAsRoomMember() {
+        if (host == null || sessionManager == null) return;
+        TextView btnJoinMember = findViewById(R.id.btnJoinMember);
+        if (btnJoinMember != null) {
+            btnJoinMember.setEnabled(false);
+            btnJoinMember.setAlpha(0.5f);
+        }
+
+        try {
+            org.json.JSONObject data = new org.json.JSONObject();
+            data.put("liveStreamingId", host.getLiveStreamingId());
+            data.put("userId", sessionManager.getUser().getId());
+
+            MySocketManager.getInstance().getSocket().emit("leaveRoomMember", data, (io.socket.client.Ack) args -> {
+                runOnUiThread(() -> {
+                    if (args.length > 0 && args[0] instanceof org.json.JSONObject) {
+                        org.json.JSONObject response = (org.json.JSONObject) args[0];
+                        boolean success = response.optBoolean("status", false);
+                        String message = response.optString("message", success ? "Left room membership" : "Failed to leave membership");
+                        if (!success) {
+                            Log.e(TAG, "leaveRoomMember failed: " + message);
+                        }
+                        Toast.makeText(WatchAudioLiveActivity.this, message, Toast.LENGTH_SHORT).show();
+                        if (success) {
+                            if (host.getMembers() != null) {
+                                List<String> updatedMembers = new ArrayList<>();
+                                String myUserId = sessionManager.getUser().getId();
+                                for (String memberId : host.getMembers()) {
+                                    if (!myUserId.equalsIgnoreCase(memberId)) {
+                                        updatedMembers.add(memberId);
+                                    }
+                                }
+                                host.setMembers(updatedMembers);
+                            }
+                            updateMemberButtonState();
+                            requestRoomInfo();
+                        } else if (btnJoinMember != null) {
+                            btnJoinMember.setEnabled(true);
+                            btnJoinMember.setAlpha(1.0f);
+                        }
+                    } else if (btnJoinMember != null) {
+                        btnJoinMember.setEnabled(true);
+                        btnJoinMember.setAlpha(1.0f);
+                    }
+                });
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Error emitting leaveRoomMember", e);
+            if (btnJoinMember != null) {
+                btnJoinMember.setEnabled(true);
+                btnJoinMember.setAlpha(1.0f);
+            }
+        }
+    }
 }

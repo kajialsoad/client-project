@@ -109,6 +109,7 @@ import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomWelcomeMsg;
 import com.live.luplive.live.bottomsheet.BottomSheetAudioRoomWheatMode;
 import com.live.luplive.live.bottomsheet.BottomSheetBannedList;
 import com.live.luplive.live.bottomsheet.BottomSheetGameCasino;
+import com.live.luplive.live.bottomsheet.BottomSheetRoomInfo;
 import com.live.luplive.live.bottomsheet.BottomSheetGameList;
 import com.live.luplive.live.bottomsheet.BottomSheetGameTeenPatti;
 import com.live.luplive.live.bottomsheet.BottomSheetHostMic;
@@ -239,6 +240,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private ObjectAnimator comboProgressAnimator;
     
     com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
+    private String pendingAdminRollbackUserId;
+    private boolean pendingAdminRollbackWasAdmin;
+    private java.util.Set<String> pendingAdminRollbackPermissions;
 
     // Lucky Bag variables
     private String activeLuckyBagId;
@@ -1356,6 +1360,12 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         Log.d(TAG, "run: ====" + data);
                         Gson gson = new Gson();
                         liveUser = gson.fromJson(mJson, PkAudioLiveUserRoot.UsersItem.class);
+                        try {
+                            JSONObject jsonObject = new JSONObject(data);
+                            syncMembersFromRoomState(jsonObject);
+                        } catch (JSONException e) {
+                            Log.e(TAG, "Error syncing members from seat payload", e);
+                        }
                         bookedSeatItemList = liveUser.getSeat();
                         binding.tvRcoins.setText(RayziUtils.formatCoin(liveUser.getRCoin()));
 
@@ -1542,17 +1552,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             return;
                         }
                         if (!isFinishing()) {
-                            boolean isTargetHost = userData.getUserId().equals(liveUser.getLiveUserId());
+                            boolean isTargetHost = isRoomOwner(userData, liveUser.getLiveUserId());
                             boolean isTargetAdmin = adminPermissionManager != null && adminPermissionManager.isAdmin(liveUser.getLiveStreamingId(), userData.getUserId());
                             boolean isCurrentUserHost = sessionManager.getUser().getId().equals(liveUser.getLiveUserId());
                             
                             boolean canMute = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_USER_MUTE));
                             boolean canKick = isCurrentUserHost || (adminPermissionManager != null && adminPermissionManager.hasPermission(liveUser.getLiveStreamingId(), sessionManager.getUser().getId(), com.live.luplive.live.model.AdminPermissionManager.PERM_USER_KICK));
 
+                            boolean isTargetMember = isUserInMembersList(liveUser.getMembers(), userData);
+
                             if (isTargetHost) {
-                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, false, false);
+                                userProfileBottomSheet.show(false, userData, liveUser.getLiveStreamingId(), false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, false, false, isTargetMember);
                             } else {
-                                userProfileBottomSheet.show(false, userData, "", false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, false, false);
+                                userProfileBottomSheet.show(false, userData, "", false, isCurrentUserHost, isTargetAdmin, isTargetHost, canMute, canKick, false, false, isTargetMember);
                             }
                         }
                     }
@@ -1599,6 +1611,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                 if (adminPermissionManager != null) {
                                     adminPermissionManager.removeAdminRole(liveStreamingId, targetUserId);
                                 }
+                            }
+                            if (targetUserId.equals(pendingAdminRollbackUserId)) {
+                                clearPendingAdminPermissionRollback();
                             }
                             updateMusicControlVisibility();
                             if (seatAdapter != null) {
@@ -1996,6 +2011,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             public void onSetAdminClick(GuestProfileRoot.User user) {
                 // Show Admin Settings Bottom Sheet
                 if (liveUser != null && adminPermissionManager != null) {
+                    captureAdminPermissionRollback(user.getUserId());
                     new com.live.luplive.live.bottomsheet.BottomSheetAdminSetting(HostLiveAudioActivity.this, liveUser.getLiveStreamingId(), user.getUserId(), user.getName(), adminPermissionManager, new com.live.luplive.live.bottomsheet.BottomSheetAdminSetting.OnAdminSettingsSavedListener() {
                         @Override
                         public void onSaved(java.util.List<String> permissions) {
@@ -2012,6 +2028,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             public void onRemoveAdminClick(GuestProfileRoot.User user) {
                 Log.d(TAG, "🔥 onRemoveAdminClick called - userId: " + user.getUserId());
                 if (liveUser != null && adminPermissionManager != null) {
+                    captureAdminPermissionRollback(user.getUserId());
                     adminPermissionManager.removeAdminRole(liveUser.getLiveStreamingId(), user.getUserId());
                     Toast.makeText(HostLiveAudioActivity.this, user.getName() + " is no longer an Admin.", Toast.LENGTH_SHORT).show();
                     
@@ -2263,6 +2280,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 }
                 
                 binding.mainHostnameCount.setText(liveUser.getName());
+                bindRoomOwnerStrip();
                 bookedSeatItemList = liveUser.getSeat();
                 if (audioRoomCoupleController != null) {
                     audioRoomCoupleController.setMainHostAnchor(binding.imgUser1, sessionManager.getUser().getId(), true);
@@ -2565,16 +2583,103 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
     }
 
+    /**
+     * Opens the Room Info BottomSheet when the room icon is clicked (Host side).
+     * Host is always the owner, so isOwner = true.
+     */
+    private void bindRoomOwnerStrip() {
+        if (liveUser == null) return;
+
+        binding.layoutRoomOwnerStrip.setVisibility(View.VISIBLE);
+        String ownerName = liveUser.getName();
+        if (ownerName == null || ownerName.isEmpty()) {
+            ownerName = sessionManager.getUser().getName();
+        }
+        binding.tvRoomOwnerName.setText(ownerName);
+
+        String ownerImage = liveUser.getImage();
+        if (ownerImage == null || ownerImage.isEmpty()) {
+            ownerImage = sessionManager.getUser().getImage();
+        }
+        if (ownerImage != null && !ownerImage.isEmpty()) {
+            Glide.with(this)
+                    .load(ownerImage)
+                    .apply(MainApplication.requestOptions)
+                    .circleCrop()
+                    .into(binding.ivRoomOwnerAvatar);
+        }
+
+        binding.layoutRoomOwnerStrip.setOnClickListener(v -> openRoomInfoBottomSheet());
+    }
+
+    private void openRoomInfoBottomSheet() {
+        if (liveUser == null) return;
+        new BottomSheetRoomInfo(
+                this,
+                liveUser,
+                true, // Host is always the owner
+                adminPermissionManager,
+                sessionManager,
+                () -> binding.btnSetting.performClick(),
+                userId -> getUser2(userId, -1, null)
+        );
+    }
+
+    private void syncMembersFromRoomState(JSONObject roomState) {
+        if (roomState == null || liveUser == null) return;
+
+        org.json.JSONArray membersArray = roomState.optJSONArray("members");
+        if (membersArray == null) return;
+
+        java.util.List<String> memberIds = new java.util.ArrayList<>();
+        for (int i = 0; i < membersArray.length(); i++) {
+            Object item = membersArray.opt(i);
+            if (item instanceof JSONObject) {
+                JSONObject memberObj = (JSONObject) item;
+                String memberId = memberObj.optString("_id", memberObj.optString("userId", ""));
+                if (!memberId.isEmpty()) {
+                    memberIds.add(memberId);
+                }
+            } else if (item != null) {
+                String memberId = item.toString();
+                if (!memberId.isEmpty() && !"null".equalsIgnoreCase(memberId)) {
+                    memberIds.add(memberId);
+                }
+            }
+        }
+        liveUser.setMembers(memberIds);
+    }
+
+    private boolean isUserInMembersList(java.util.List<String> members, GuestProfileRoot.User user) {
+        if (members == null || user == null) return false;
+        if (isUserInMembersList(members, user.getUserId())) return true;
+        return isUserInMembersList(members, user.getId());
+    }
+
+    private boolean isRoomOwner(GuestProfileRoot.User user, String ownerId) {
+        if (user == null || ownerId == null) return false;
+        if (user.getUserId() != null && user.getUserId().equals(ownerId)) return true;
+        return user.getId() != null && user.getId().equals(ownerId);
+    }
+
+    private boolean isUserInMembersList(java.util.List<String> members, String userId) {
+        if (members == null || userId == null) return false;
+        for (String memberId : members) {
+            if (memberId != null && memberId.equalsIgnoreCase(userId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void initLister() {
         setupMusicSocketListener();
+        setupHostAdminSocketListeners();
+        requestRoomInfo();
         
-        binding.mainHostProfileImage.setOnClickListener(v -> {
-            getUser2(sessionManager.getUser().getId(), -1, null);
-        });
+        binding.mainHostProfileImage.setOnClickListener(v -> openRoomInfoBottomSheet());
         
-        binding.mainHostAvatarFrame.setOnClickListener(v -> {
-            getUser2(sessionManager.getUser().getId(), -1, null);
-        });
+        binding.mainHostAvatarFrame.setOnClickListener(v -> openRoomInfoBottomSheet());
         
         // Add click listener for main host seat icon (visible when host is on seat 1-8)
         // This allows host to return to main seat from any position
@@ -5307,6 +5412,144 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 liveUser.getLiveStreamingId(),
                 liveUser.getId()
         );
+    }
+
+    private void setupHostAdminSocketListeners() {
+        MySocketManager.getInstance().getSocket().off("newRoomMember");
+        MySocketManager.getInstance().getSocket().on("newRoomMember", args -> handleRoomMemberJoined(args));
+        MySocketManager.getInstance().getSocket().off("memberJoined");
+        MySocketManager.getInstance().getSocket().on("memberJoined", args -> handleRoomMemberJoined(args));
+        MySocketManager.getInstance().getSocket().off("roomMemberLeft");
+        MySocketManager.getInstance().getSocket().on("roomMemberLeft", args -> handleRoomMemberLeft(args));
+        MySocketManager.getInstance().getSocket().off("memberLeft");
+        MySocketManager.getInstance().getSocket().on("memberLeft", args -> handleRoomMemberLeft(args));
+
+        MySocketManager.getInstance().getSocket().off("adminPermissionError");
+        MySocketManager.getInstance().getSocket().on("adminPermissionError", args -> {
+            runOnUiThread(() -> {
+                try {
+                    JSONObject data = (JSONObject) args[0];
+                    String message = data.optString("message", "An error occurred");
+                    rollbackPendingAdminPermissionUpdate();
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Log.e(TAG, "Error in adminPermissionError listener", e);
+                }
+            });
+        });
+    }
+
+    private void captureAdminPermissionRollback(String userId) {
+        if (liveUser == null || adminPermissionManager == null || userId == null) {
+            return;
+        }
+        pendingAdminRollbackUserId = userId;
+        pendingAdminRollbackWasAdmin = adminPermissionManager.isAdmin(liveUser.getLiveStreamingId(), userId);
+        pendingAdminRollbackPermissions = adminPermissionManager.getPermissions(liveUser.getLiveStreamingId(), userId);
+    }
+
+    private void clearPendingAdminPermissionRollback() {
+        pendingAdminRollbackUserId = null;
+        pendingAdminRollbackPermissions = null;
+    }
+
+    private void rollbackPendingAdminPermissionUpdate() {
+        if (pendingAdminRollbackUserId == null || liveUser == null || adminPermissionManager == null) {
+            return;
+        }
+        String roomId = liveUser.getLiveStreamingId();
+        if (pendingAdminRollbackWasAdmin) {
+            adminPermissionManager.updatePermissions(roomId, pendingAdminRollbackUserId, new java.util.ArrayList<>(pendingAdminRollbackPermissions));
+        } else {
+            adminPermissionManager.removeAdminRole(roomId, pendingAdminRollbackUserId);
+        }
+        clearPendingAdminPermissionRollback();
+        updateMusicControlVisibility();
+        if (seatAdapter != null) {
+            seatAdapter.notifyDataSetChanged();
+        }
+    }
+
+    private void handleRoomMemberJoined(Object[] args) {
+        runOnUiThread(() -> {
+            try {
+                JSONObject data = (JSONObject) args[0];
+                String userId = data.getString("userId");
+                String roomId = data.getString("liveStreamingId");
+
+                if (liveUser != null && roomId.equals(liveUser.getLiveStreamingId())) {
+                    if (liveUser.getMembers() == null) {
+                        liveUser.setMembers(new java.util.ArrayList<>());
+                    }
+                    if (!isUserInMembersList(liveUser.getMembers(), userId)) {
+                        liveUser.getMembers().add(userId);
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error in room member joined listener", e);
+            }
+        });
+    }
+
+    private void handleRoomMemberLeft(Object[] args) {
+        runOnUiThread(() -> {
+            try {
+                JSONObject data = (JSONObject) args[0];
+                String userId = data.getString("userId");
+                String roomId = data.getString("liveStreamingId");
+
+                if (liveUser != null && roomId.equals(liveUser.getLiveStreamingId()) && liveUser.getMembers() != null) {
+                    java.util.List<String> updatedMembers = new java.util.ArrayList<>();
+                    for (String memberId : liveUser.getMembers()) {
+                        if (!userId.equalsIgnoreCase(memberId)) {
+                            updatedMembers.add(memberId);
+                        }
+                    }
+                    liveUser.setMembers(updatedMembers);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error in room member left listener", e);
+            }
+        });
+    }
+
+    private void requestRoomInfo() {
+        if (liveUser == null || liveUser.getLiveStreamingId() == null) return;
+        try {
+            org.json.JSONObject data = new org.json.JSONObject();
+            data.put("liveStreamingId", liveUser.getLiveStreamingId());
+            MySocketManager.getInstance().getSocket().emit("getRoomInfo", data, (io.socket.client.Ack) args -> {
+                if (args.length > 0 && args[0] instanceof org.json.JSONObject) {
+                    org.json.JSONObject response = (org.json.JSONObject) args[0];
+                    runOnUiThread(() -> handleRoomInfoResponse(response));
+                }
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Error requesting room info", e);
+        }
+    }
+
+    private void handleRoomInfoResponse(org.json.JSONObject response) {
+        try {
+            if (response.has("members") && liveUser != null) {
+                org.json.JSONArray membersArray = response.optJSONArray("members");
+                java.util.List<String> memberIds = new java.util.ArrayList<>();
+                if (membersArray != null) {
+                    for (int i = 0; i < membersArray.length(); i++) {
+                        org.json.JSONObject memberObj = membersArray.optJSONObject(i);
+                        if (memberObj != null) {
+                            String memberId = memberObj.optString("_id", memberObj.optString("userId", ""));
+                            if (!memberId.isEmpty()) {
+                                memberIds.add(memberId);
+                            }
+                        }
+                    }
+                }
+                liveUser.setMembers(memberIds);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error handling room info response", e);
+        }
     }
 
 }

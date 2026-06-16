@@ -50,7 +50,7 @@ android {
 
     buildTypes {
         def PROD_URL = "\"https://admin.luplive.com/\""
-        def LOCAL_URL = "\"http://192.168.0.100:5000/\""
+        def LOCAL_URL = "\"http://192.168.0.102:5000/\""
         def IS_PRODUCTION = project.hasProperty("PRODUCTION") ? project.PRODUCTION.toString().toBoolean() : true
         def DEBUG_URL = IS_PRODUCTION ? PROD_URL : LOCAL_URL
 

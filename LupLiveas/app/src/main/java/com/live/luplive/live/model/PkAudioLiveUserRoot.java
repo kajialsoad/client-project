@@ -167,8 +167,70 @@ public class PkAudioLiveUserRoot {
         @SerializedName("roomOwnerUniqueId")
         private String roomOwnerUniqueId;
 
+        // Room Level & Reward System fields
+        @SerializedName("roomTotalCoins")
+        private long roomTotalCoins;
+
+        @SerializedName("roomLevel")
+        private int roomLevel;
+
+        @SerializedName("roomExp")
+        private long roomExp;
+
+        @SerializedName("roomRewardTotal")
+        private long roomRewardTotal;
+
+        @SerializedName("roomRewardThisWeek")
+        private long roomRewardThisWeek;
+
+        @SerializedName("roomRewardClaimed")
+        private List<Long> roomRewardClaimed;
+
+        @SerializedName("members")
+        private List<String> members;
+
         public String getRoomOwnerUniqueId() {
             return roomOwnerUniqueId;
+        }
+
+        public long getRoomTotalCoins() {
+            return roomTotalCoins;
+        }
+
+        public void setRoomTotalCoins(long roomTotalCoins) {
+            this.roomTotalCoins = roomTotalCoins;
+        }
+
+        public int getRoomLevel() {
+            return roomLevel;
+        }
+
+        public void setRoomLevel(int roomLevel) {
+            this.roomLevel = roomLevel;
+        }
+
+        public long getRoomExp() {
+            return roomExp;
+        }
+
+        public long getRoomRewardTotal() {
+            return roomRewardTotal;
+        }
+
+        public long getRoomRewardThisWeek() {
+            return roomRewardThisWeek;
+        }
+
+        public List<Long> getRoomRewardClaimed() {
+            return roomRewardClaimed;
+        }
+
+        public List<String> getMembers() {
+            return members;
+        }
+
+        public void setMembers(List<String> members) {
+            this.members = members;
         }
 
         public int getPrivateCode() {

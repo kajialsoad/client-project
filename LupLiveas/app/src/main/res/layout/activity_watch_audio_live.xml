@@ -117,6 +117,22 @@
                         </LinearLayout>
                     </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/btnJoinMember"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_claim_button"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="Join Now"
+                        android:textColor="#1A1A2E"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvViewUsers"
                         android:layout_width="0dp"
@@ -162,6 +178,66 @@
                         android:layout_marginEnd="@dimen/_5sdp"
                         android:onClick="onClickBack"
                         android:src="@drawable/a_close" />
+                </LinearLayout>
+
+                <!-- Room Owner — visible immediately on join -->
+                <LinearLayout
+                    android:id="@+id/layoutRoomOwnerStrip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_room_member_section"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="5dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivRoomOwnerAvatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/girl" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvRoomOwnerName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:maxLines="1"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            tools:text="Owner Name" />
+
+                        <TextView
+                            android:id="@+id/tvRoomOwnerBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:background="@drawable/bg_host_badge"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="1dp"
+                            android:text="Room Owner"
+                            android:textColor="@color/white"
+                            android:textSize="9sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <androidx.appcompat.widget.LinearLayoutCompat

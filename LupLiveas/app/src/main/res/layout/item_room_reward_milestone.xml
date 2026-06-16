@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="10dp">
+
+    <!-- Milestone amount (e.g. 10K) -->
+    <TextView
+        android:id="@+id/tvMilestoneAmount"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="@font/airbnb_cereal_bold"
+        android:text="10K"
+        android:textColor="#1A1A2E"
+        android:textSize="15sp" />
+
+    <!-- Coin icon -->
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:src="@drawable/icon_coin" />
+
+    <!-- Divider space -->
+    <View
+        android:layout_width="16dp"
+        android:layout_height="0dp" />
+
+    <!-- Reward amount (e.g. 200) -->
+    <TextView
+        android:id="@+id/tvMilestoneReward"
+        android:layout_width="60dp"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/airbnb_cereal_bold"
+        android:gravity="end"
+        android:text="200"
+        android:textColor="#1A1A2E"
+        android:textSize="15sp" />
+
+    <!-- Claim/Download icon -->
+    <ImageView
+        android:id="@+id/ivMilestoneClaim"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginStart="12dp"
+        android:padding="4dp"
+        android:src="@drawable/icon_coin" />
+
+    <!-- Divider line at bottom -->
+
+</LinearLayout>
