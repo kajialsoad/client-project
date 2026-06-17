@@ -28,7 +28,7 @@ const moment = require("moment");
 const mongoose = require("mongoose");
 const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
 
-const { offlineUser } = require("./server/user/user.controller");
+const { offlineUser, recalculateUserLevel } = require("./server/user/user.controller");
 
 //defaultSeats
 const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
@@ -70,6 +70,22 @@ const getRoomLevelThreshold = (roomLevel, settingJSON) => {
   const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.level - b.level);
   const effectiveLevel = roomLevel > 0 ? roomLevel : 1;
   return thresholds.find((t) => t.level === effectiveLevel) || thresholds.find((t) => t.level === 1) || null;
+};
+
+const recalculateRoomLevel = (liveUser, settingJSON) => {
+  if (!liveUser) return false;
+
+  const previousLevel = liveUser.roomLevel || 0;
+  const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.coins - b.coins);
+  let newLevel = 0;
+  for (let i = thresholds.length - 1; i >= 0; i--) {
+    if ((liveUser.roomTotalCoins || 0) >= thresholds[i].coins) {
+      newLevel = thresholds[i].level;
+      break;
+    }
+  }
+  liveUser.roomLevel = newLevel;
+  return previousLevel !== newLevel;
 };
 
 const toObjectId = (id) => {
@@ -947,6 +963,7 @@ io.on("connect", async (socket) => {
         userId: claimant._id.toString(),
         claimedCount: bag.claimedCount,
         recipientsCount: bag.recipientsCount,
+        bagMessage: bag.message || "",
       });
 
     } catch (error) {
@@ -1017,22 +1034,17 @@ io.on("connect", async (socket) => {
       await Promise.all([outgoing.save(), income.save()]);
       if (liveUser) {
         liveUser.rCoin += coin;
-        
-        // Track total coins for Room Level system
-        liveUser.roomTotalCoins = (liveUser.roomTotalCoins || 0) + coin;
-        
-        // Recalculate room level from dynamic thresholds
-        const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.coins - b.coins);
-        let newLevel = 0;
-        for (let i = thresholds.length - 1; i >= 0; i--) {
-          if (liveUser.roomTotalCoins >= thresholds[i].coins) {
-            newLevel = thresholds[i].level;
-            break;
+
+        if (settingJSON?.roomLevelEnabled !== false) {
+          liveUser.roomTotalCoins = (liveUser.roomTotalCoins || 0) + coin;
+          const roomLevelChanged = recalculateRoomLevel(liveUser, settingJSON);
+          await liveUser.save();
+          if (roomLevelChanged && data.liveStreamingId) {
+            emitRoomSeatState(io, data.liveStreamingId, liveUser);
           }
+        } else {
+          await liveUser.save();
         }
-        liveUser.roomLevel = newLevel;
-        
-        await liveUser.save();
       }
     }
   });
@@ -1225,6 +1237,25 @@ io.on("connect", async (socket) => {
           senderUser.spentCoin += perReceiverCoin;
         }
 
+        if (!isSelfGift) {
+          await Wallet.create({
+            userId: senderUser._id,
+            diamond: perReceiverCoin,
+            type: 0,
+            isIncome: false,
+            otherUserId: receiverUser._id,
+            giftId: giftExist._id,
+            giftCount: giftCount,
+            date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+          });
+        }
+
+        if (!isLuckyGift) {
+          recalculateUserLevel(senderUser._id).catch((levelError) => {
+            console.error("recalculateUserLevel error", levelError);
+          });
+        }
+
         let agencySavePromise = Promise.resolve();
         if (receiverUser.isHost) {
           receiverUser.rCoin += receiverUserDiamond;
@@ -1261,23 +1292,15 @@ io.on("connect", async (socket) => {
           receiverUser.rCoin += receiverUserDiamond;
         }
 
-        // Ensure room rCoin increases only if receiverUser matches liveUser
+        // Ensure room rCoin increases only if receiverUser matches liveUser host
         if (liveUser && liveUser !== null && receiverUser._id.toString() === liveUser.liveUserId.toString()) {
           liveUser.rCoin += receiverUserDiamond;
+        }
 
-          // Track total coins for Room Level system
+        let roomLevelChanged = false;
+        if (liveType === "audio" && liveUser && settingJSON?.roomLevelEnabled !== false) {
           liveUser.roomTotalCoins = (liveUser.roomTotalCoins || 0) + perReceiverCoin;
-          
-          // Recalculate room level from dynamic thresholds
-          const thresholds = (settingJSON?.roomLevelThresholds || []).sort((a, b) => a.coins - b.coins);
-          let newLevel = 0;
-          for (let i = thresholds.length - 1; i >= 0; i--) {
-            if (liveUser.roomTotalCoins >= thresholds[i].coins) {
-              newLevel = thresholds[i].level;
-              break;
-            }
-          }
-          liveUser.roomLevel = newLevel;
+          roomLevelChanged = recalculateRoomLevel(liveUser, settingJSON);
         }
 
         try {
@@ -1302,6 +1325,10 @@ io.on("connect", async (socket) => {
 
         io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
         io.in(data.liveStreamingId).emit("totalRoomCoins", totalReceivedCoins);
+
+        if (roomLevelChanged && liveUser && data.liveStreamingId) {
+          emitRoomSeatState(io, data.liveStreamingId, liveUser);
+        }
 
         if (senderWonLuckyGift) {
           io.in("globalRoom:" + data?.senderUserId).emit("luckyGift", senderLuckyBonus);
@@ -1497,8 +1524,10 @@ io.on("connect", async (socket) => {
         // if (senderUser._id.toString() !== receiverUser._id.toString()) {
         const liveUserExist = await LiveUser.findOne({ liveStreamingId: new mongoose.Types.ObjectId(data?.liveStreamingId) });
 
-        const historyData = [
-          {
+        const historyData = [];
+
+        if (isSelfGift) {
+          historyData.push({
             userId: senderUser._id,
             diamond: perReceiverCoin,
             type: 0,
@@ -1509,20 +1538,21 @@ io.on("connect", async (socket) => {
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             isAudio: liveUserExist?.audio || false,
             isPkMode: liveUserExist?.isPkMode || false,
-          },
-          {
-            userId: receiverUser._id,
-            rCoin: perReceiverCoin,
-            type: 0,
-            isIncome: true,
-            otherUserId: senderUser._id,
-            giftId: giftExist?._id || null,
-            giftCount: giftCount || null,
-            date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-            isAudio: liveUserExist?.audio || false,
-            isPkMode: liveUserExist?.isPkMode || false,
-          },
-        ];
+          });
+        }
+
+        historyData.push({
+          userId: receiverUser._id,
+          rCoin: perReceiverCoin,
+          type: 0,
+          isIncome: true,
+          otherUserId: senderUser._id,
+          giftId: giftExist?._id || null,
+          giftCount: giftCount || null,
+          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+          isAudio: liveUserExist?.audio || false,
+          isPkMode: liveUserExist?.isPkMode || false,
+        });
 
         await Wallet.insertMany(historyData);
         // }

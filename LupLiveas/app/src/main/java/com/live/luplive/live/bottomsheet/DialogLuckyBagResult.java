@@ -2,7 +2,9 @@ package com.live.luplive.live.bottomsheet;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.Window;
 import androidx.databinding.DataBindingUtil;
 import com.live.luplive.R;
@@ -15,12 +17,18 @@ public class DialogLuckyBagResult {
     private final String luckyBagId;
     private final String creatorName;
     private final int rewardAmount;
+    private final String bagMessage;
 
     public DialogLuckyBagResult(Context context, String luckyBagId, String creatorName, int rewardAmount) {
+        this(context, luckyBagId, creatorName, rewardAmount, "");
+    }
+
+    public DialogLuckyBagResult(Context context, String luckyBagId, String creatorName, int rewardAmount, String bagMessage) {
         this.context = context;
         this.luckyBagId = luckyBagId;
         this.creatorName = creatorName;
         this.rewardAmount = rewardAmount;
+        this.bagMessage = bagMessage != null ? bagMessage : "";
 
         dialog = new Dialog(context, R.style.customStyle);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -41,6 +49,13 @@ public class DialogLuckyBagResult {
     private void setupUI(DialogLuckyBagResultBinding binding) {
         binding.tvRewardMessage.setText("আপনি " + rewardAmount + " কয়েন পেয়েছেন!");
         binding.tvRewardAmount.setText(String.valueOf(rewardAmount));
+
+        if (!TextUtils.isEmpty(bagMessage)) {
+            binding.tvBagMessage.setText(bagMessage);
+            binding.tvBagMessage.setVisibility(View.VISIBLE);
+        } else {
+            binding.tvBagMessage.setVisibility(View.GONE);
+        }
 
         // Check details text link click
         binding.btnCheckDetails.setOnClickListener(v -> {

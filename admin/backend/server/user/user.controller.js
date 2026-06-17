@@ -99,33 +99,47 @@ const checkSvga = async (userId, res) => {
   }
 };
 
-const updateLevel = async (userId, res) => {
+const recalculateUserLevel = async (userId) => {
   try {
-    const [user, level] = await Promise.all([User.findById(userId).lean(), Level.find().sort({ coin: -1 })]);
-
+    const [user, levels] = await Promise.all([
+      User.findById(userId).lean(),
+      Level.find().sort({ coin: 1 }).lean(),
+    ]);
     if (!user) return user;
 
-    user.level = level[0]._id;
-    await level.map(async (data) => {
-      if (user.spentCoin <= data.coin) {
-        return (user.level = data._id);
+    let matchedLevel = levels[0]?._id || null;
+    for (const data of levels) {
+      if ((user.spentCoin || 0) >= data.coin) {
+        matchedLevel = data._id;
       }
-    });
+    }
 
-    const user_ = await User.findByIdAndUpdate(
+    return await User.findByIdAndUpdate(
       userId,
-      {
-        $set: { level: user.level },
-      },
+      { $set: { level: matchedLevel } },
       { new: true }
     ).populate("level liveJoinSvga avatarFrame");
+  } catch (error) {
+    console.log(error);
+    return null;
+  }
+};
 
+const updateLevel = async (userId, res) => {
+  try {
+    const user_ = await recalculateUserLevel(userId);
+    if (!user_) return user_;
     return user_;
   } catch (error) {
     console.log(error);
-    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+    if (res) {
+      return res.status(500).json({ status: false, error: error.message || "Server Error" });
+    }
+    return null;
   }
 };
+
+exports.recalculateUserLevel = recalculateUserLevel;
 
 //get users list
 exports.index = async (req, res) => {

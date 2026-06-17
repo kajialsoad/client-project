@@ -33,13 +33,14 @@
             android:layout_marginEnd="20dp"
             android:background="@drawable/bg_skip_button"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
+            android:minHeight="48dp"
+            android:gravity="center"
             android:text="Skip 5s"
             android:textColor="@color/white"
             android:textSize="13sp"
             android:textStyle="bold"
             android:clickable="true"
-            android:focusable="true"
+            android:focusable="false"
             android:visibility="visible" />
 
         <!-- Hidden components to maintain existing variable layout references safely -->

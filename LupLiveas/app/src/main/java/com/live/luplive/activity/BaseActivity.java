@@ -430,7 +430,8 @@ public abstract class BaseActivity extends AppCompatActivity {
                             BaseActivity.this,
                             json.optString("luckyBagId"),
                             json.optString("creatorName", ""),
-                            wonCoins);
+                            wonCoins,
+                            json.optString("bagMessage", ""));
                 }
             }, 1500);
             break;

@@ -236,9 +236,10 @@ public class DialogLuckyBagOpen {
                             JsonObject res = response.body();
                             if (res.has("status") && res.get("status").getAsBoolean()) {
                                 int coins = res.has("coins") ? res.get("coins").getAsInt() : 0;
+                                String bagMessage = res.has("bagMessage") ? res.get("bagMessage").getAsString() : "";
                                 notifyClaimSuccess();
                                 dismiss();
-                                showClaimResult(coins);
+                                showClaimResult(coins, bagMessage);
                                 return;
                             }
                             if (res.has("duplicate") && res.get("duplicate").getAsBoolean()) {
@@ -287,7 +288,7 @@ public class DialogLuckyBagOpen {
         }
     }
 
-    private void showClaimResult(int coins) {
+    private void showClaimResult(int coins, String bagMessage) {
         if (coins <= 0) {
             Toast.makeText(context, "অংশগ্রহণ সফল!", Toast.LENGTH_SHORT).show();
             return;
@@ -301,7 +302,7 @@ public class DialogLuckyBagOpen {
             activity.markLuckyBagResultShown(luckyBagId);
             activity.creditWalletForLuckyBagOnce(luckyBagId, coins);
         }
-        new DialogLuckyBagResult(context, luckyBagId, creatorName, coins);
+        new DialogLuckyBagResult(context, luckyBagId, creatorName, coins, bagMessage);
     }
 
     public void dismiss() {

@@ -781,10 +781,16 @@ exports.claim = async (req, res) => {
         userId: claimant._id.toString(),
         claimedCount: newClaimedCount,
         recipientsCount: bag.recipientsCount,
+        bagMessage: bag.message || "",
       });
     }
 
-    return res.status(200).json({ status: true, coins: coinsWon, message: "Lucky Bag claimed successfully!" });
+    return res.status(200).json({
+      status: true,
+      coins: coinsWon,
+      message: "Lucky Bag claimed successfully!",
+      bagMessage: bag.message || "",
+    });
 
   } catch (error) {
     console.error("claimLuckyBag error:", error);

@@ -133,7 +133,9 @@ public class SplashActivity extends BaseActivity {
                 R.drawable.weekly_star_banner_6
         };
         int randomBanner = banners[new java.util.Random().nextInt(banners.length)];
-        binding.ivBanner.setImageResource(randomBanner);
+        Glide.with(this)
+                .load(randomBanner)
+                .into(binding.ivBanner);
 
         ((TextView) findViewById(R.id.tvVersion)).setText("version " + BuildConfig.VERSION_CODE);
 
@@ -236,8 +238,13 @@ public class SplashActivity extends BaseActivity {
     }
 
     private void checkAndNavigate() {
-        if (isCountDownFinished && isSettingsLoaded && isUserLoaded) {
-            gotoMainPage();
+        if (isCountDownFinished) {
+            boolean settingsAvailable = isSettingsLoaded || (sessionManager.getSetting() != null);
+            boolean userAvailable = !sessionManager.getBooleanValue(Const.IS_LOGIN) || isUserLoaded || (sessionManager.getUser() != null);
+
+            if (settingsAvailable && userAvailable) {
+                gotoMainPage();
+            }
         }
     }
 
@@ -358,7 +365,10 @@ public class SplashActivity extends BaseActivity {
 
                 if (userLoadErrorMessage.contains("User does not Exist")) {
                     Toast.makeText(SplashActivity.this, userLoadErrorMessage, Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                    Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                    startActivity(intent);
+                    overridePendingTransition(0, 0);
                     finish();
                 } else {
                     new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
@@ -372,13 +382,27 @@ public class SplashActivity extends BaseActivity {
                 } else {
                     checkUser(loadedUser);
                 }
+            } else if (sessionManager.getUser() != null) {
+                // If loadedUser is not fetched yet, fallback to cached user status
+                UserRoot.User cachedUser = sessionManager.getUser();
+                if (cachedUser.isIsBlock()) {
+                    new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
+                } else {
+                    checkUser(cachedUser);
+                }
             } else {
-                // Fallback if somehow both are null
-                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                // Fallback if somehow both are null and no cached user exists
+                Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                startActivity(intent);
+                overridePendingTransition(0, 0);
                 finish();
             }
         } else {
-            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+            Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            startActivity(intent);
+            overridePendingTransition(0, 0);
             finish();
         }
     }
@@ -393,10 +417,11 @@ public class SplashActivity extends BaseActivity {
             checkHostLiveOrNot();
 
             Log.d(TAG, "Navigating to MainActivity after " + (navigationStart - startTimeMillis) + " ms from splash start");
-            startActivity(new Intent(SplashActivity.this, MainActivity.class)
-                    .putExtra(Const.DATA, branchData).putExtra(Const.TYPE, type));
-
-//            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            Intent intent = new Intent(SplashActivity.this, MainActivity.class)
+                    .putExtra(Const.DATA, branchData).putExtra(Const.TYPE, type);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            startActivity(intent);
+            overridePendingTransition(0, 0);
 
         } else {
             Log.d(TAG, "User logged in on other device, navigating to LoginActivity after " + (navigationStart - startTimeMillis) + " ms");
@@ -413,7 +438,10 @@ public class SplashActivity extends BaseActivity {
 
                 sessionManager.saveUser(null);
                 sessionManager.saveBooleanValue(Const.IS_LOGIN, false);
-                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                startActivity(intent);
+                overridePendingTransition(0, 0);
                 finish();
 
             });

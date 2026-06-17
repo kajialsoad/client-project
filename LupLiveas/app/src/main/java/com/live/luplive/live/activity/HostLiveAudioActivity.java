@@ -249,6 +249,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private String activeLuckyBagCreatorId;
     private String activeLuckyBagCreatorName;
     private String activeLuckyBagCreatorAvatar;
+    private String activeLuckyBagMessage;
     private int activeLuckyBagClaimedCount = 0;
     private int activeLuckyBagRecipientsCount = 0;
     private int activeLuckyBagDuration = 30;
@@ -5153,6 +5154,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         activeLuckyBagCreatorId = json.optString("creatorId", "");
         activeLuckyBagCreatorName = json.optString("creatorName", "");
         activeLuckyBagCreatorAvatar = json.optString("creatorAvatar", "");
+        activeLuckyBagMessage = json.optString("message", "");
         activeLuckyBagClaimedCount = json.optInt("claimedCount", 0);
         activeLuckyBagRecipientsCount = json.optInt("recipientsCount", 0);
         activeLuckyBagDuration = remainingSeconds;
@@ -5263,6 +5265,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         activeLuckyBagCreatorId = null;
         activeLuckyBagCreatorName = null;
         activeLuckyBagCreatorAvatar = null;
+        activeLuckyBagMessage = null;
         activeLuckyBagClaimedCount = 0;
         activeLuckyBagRecipientsCount = 0;
         activeLuckyBagDuration = 0;
@@ -5317,12 +5320,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 lastLuckyBagResultShownId = luckyBagId;
                 String creatorName = !TextUtils.isEmpty(activeLuckyBagCreatorName)
                         ? activeLuckyBagCreatorName : json.optString("creatorName", "");
+                String bagMessage = json.optString("bagMessage",
+                        !TextUtils.isEmpty(activeLuckyBagMessage) ? activeLuckyBagMessage : "");
                 new Handler(Looper.getMainLooper()).postDelayed(() ->
                         new com.live.luplive.live.bottomsheet.DialogLuckyBagResult(
                                 HostLiveAudioActivity.this,
                                 luckyBagId,
                                 creatorName,
-                                wonCoins
+                                wonCoins,
+                                bagMessage
                         ), 1500);
                 break;
             }
