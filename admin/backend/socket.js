@@ -1237,19 +1237,6 @@ io.on("connect", async (socket) => {
           senderUser.spentCoin += perReceiverCoin;
         }
 
-        if (!isSelfGift) {
-          await Wallet.create({
-            userId: senderUser._id,
-            diamond: perReceiverCoin,
-            type: 0,
-            isIncome: false,
-            otherUserId: receiverUser._id,
-            giftId: giftExist._id,
-            giftCount: giftCount,
-            date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-          });
-        }
-
         if (!isLuckyGift) {
           recalculateUserLevel(senderUser._id).catch((levelError) => {
             console.error("recalculateUserLevel error", levelError);

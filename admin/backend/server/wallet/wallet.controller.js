@@ -1825,7 +1825,7 @@ exports.allAgencyHistory = async (req, res) => {
   }
 };
 
-// get user gifts (sent/played) with win/loss stats
+// get user gifts received (profile gift wall) with win/loss stats for lucky gifts
 exports.getUserGifts = async (req, res) => {
   try {
     const userId = req.query.userId;
@@ -1836,41 +1836,27 @@ exports.getUserGifts = async (req, res) => {
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
     const gifts = await Wallet.aggregate([
-      // Match gift-related transactions for this user
+      // Match gifts this user received (live, chat, call)
       {
         $match: {
           userId: userObjectId,
           giftId: { $ne: null },
-          $or: [
-            { isIncome: false },           // all sent/played gifts (outgoing: live, chat, call)
-            { type: 22, isIncome: true },  // lucky gift jackpot wins
-          ],
+          isIncome: true,
+          type: 0,
         },
       },
-      // Group by giftId to aggregate counts
+      // Group by giftId to aggregate receive counts
       {
         $group: {
           _id: "$giftId",
           playCount: {
-            $sum: {
-              $cond: [{ $eq: ["$isIncome", false] }, { $ifNull: ["$giftCount", 1] }, 0],
-            },
+            $sum: { $ifNull: ["$giftCount", 1] },
           },
           spentDiamond: {
-            $sum: {
-              $cond: [{ $eq: ["$isIncome", false] }, { $ifNull: ["$diamond", 0] }, 0],
-            },
+            $sum: { $ifNull: ["$rCoin", 0] },
           },
-          winCount: {
-            $sum: {
-              $cond: [{ $eq: ["$type", 22] }, 1, 0],
-            },
-          },
-          winCoins: {
-            $sum: {
-              $cond: [{ $eq: ["$type", 22] }, { $ifNull: ["$diamond", 0] }, 0],
-            },
-          },
+          winCount: { $sum: 0 },
+          winCoins: { $sum: 0 },
         },
       },
       // Join with gifts collection to get image, coin, category
