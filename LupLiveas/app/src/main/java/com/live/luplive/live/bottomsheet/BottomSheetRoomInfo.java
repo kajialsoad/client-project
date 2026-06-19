@@ -124,6 +124,7 @@ public class BottomSheetRoomInfo {
         setupTabs();
         setupRoomDetails();
         setupMemberList();
+        switchTab(false); // Default to Member tab initially
         requestRoomInfo();
         registerMemberSocketListeners();
 
@@ -366,6 +367,9 @@ public class BottomSheetRoomInfo {
     }
 
     private void handleRoomInfoResponse(JSONObject response) {
+        if (response != null) {
+            Log.d(TAG, "handleRoomInfoResponse raw response: " + response.toString());
+        }
         try {
             if (response.has("roomTotalCoins")) {
                 roomTotalCoins = response.optLong("roomTotalCoins", 0);
@@ -421,7 +425,7 @@ public class BottomSheetRoomInfo {
         if (adminIds != null) {
             for (String adminId : adminIds) {
                 admins.add(new RoomMemberAdapter.MemberItem(
-                        adminId, "Admin", null, "", "admin", 0
+                        adminId, "Admin", null, "", "admin", 0, false, false, false
                 ));
             }
         }

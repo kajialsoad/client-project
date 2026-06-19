@@ -3,6 +3,7 @@ package com.live.luplive.live.adapter;
 import android.content.Context;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -10,6 +11,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.live.luplive.R;
 import com.live.luplive.databinding.ItemAudioUsersBinding;
 
 import org.json.JSONException;
@@ -65,6 +67,47 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                 binding.userName.setText(userDummy.getString("name"));
                 binding.gender.setText(userDummy.getString("gender"));
                 binding.location.setText(userDummy.getString("country"));
+
+                // VIP Badge
+                boolean isVip = userDummy.optBoolean("isVIP", false);
+                binding.tvVIPType.setVisibility(isVip ? View.VISIBLE : View.GONE);
+
+                // Coin Seller Badge
+                boolean isCoinSeller = userDummy.optBoolean("isCoinSeller", false);
+                binding.tvCoinType.setVisibility(isCoinSeller ? View.VISIBLE : View.GONE);
+
+                // Agency / Creator Badge
+                boolean isHost = userDummy.optBoolean("isHost", false);
+                boolean isAgency = userDummy.optBoolean("isAgency", false);
+                if (isHost) {
+                    binding.tvType.setVisibility(View.VISIBLE);
+                    binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_user_place, 0, 0, 0);
+                    binding.tvType.setText(context.getString(R.string.creator));
+                    binding.tvType.setBackgroundResource(R.drawable.bg_audio_profile_chip);
+                } else if (isAgency) {
+                    binding.tvType.setVisibility(View.VISIBLE);
+                    binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
+                    binding.tvType.setText(context.getString(R.string.agency));
+                    binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
+                } else {
+                    binding.tvType.setVisibility(View.GONE);
+                }
+
+                // Level Badge
+                JSONObject levelObj = userDummy.optJSONObject("level");
+                if (levelObj != null) {
+                    String levelName = levelObj.optString("name", "Level 1");
+                    binding.tvLevel.setText(levelName);
+                    binding.tvLevel.setVisibility(View.VISIBLE);
+                } else {
+                    String levelStr = userDummy.optString("level", "");
+                    if (!levelStr.isEmpty()) {
+                        binding.tvLevel.setText(levelStr.toLowerCase().contains("level") ? levelStr : "Level " + levelStr);
+                        binding.tvLevel.setVisibility(View.VISIBLE);
+                    } else {
+                        binding.tvLevel.setVisibility(View.GONE);
+                    }
+                }
 
                 binding.getRoot().setOnClickListener(v -> {
                     if (onLiveUserAdapterClickListener != null) {

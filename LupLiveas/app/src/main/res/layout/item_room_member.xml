@@ -62,6 +62,79 @@
                 android:visibility="gone" />
         </LinearLayout>
 
+        <!-- Badges LinearLayout -->
+        <LinearLayout
+            android:id="@+id/lytBadges"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvLevel"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_level_chip"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:text="Level 1"
+                android:textColor="@android:color/white"
+                android:textSize="10sp"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_level_badge" />
+
+            <TextView
+                android:id="@+id/tvVIPType"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_audio_profile_chip"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:text="@string/vip"
+                android:textColor="@android:color/white"
+                android:textSize="10sp"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_crown" />
+
+            <TextView
+                android:id="@+id/tvCoinType"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_d_seller_hd"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:text="@string/coin_seller"
+                android:textColor="@android:color/white"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_d_seller_badge" />
+
+            <TextView
+                android:id="@+id/tvType"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_agency_hd"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:text="@string/agency"
+                android:textColor="@android:color/white"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_agency_badge" />
+
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tvMemberId"
             android:layout_width="wrap_content"
@@ -72,7 +145,7 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- Level badge -->
+    <!-- Level badge (hidden) -->
     <LinearLayout
         android:id="@+id/layoutMemberLevel"
         android:layout_width="wrap_content"
@@ -81,7 +154,8 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp">
+        android:paddingVertical="2dp"
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/tvMemberLevel"

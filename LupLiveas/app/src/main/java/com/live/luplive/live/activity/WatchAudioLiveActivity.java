@@ -169,6 +169,7 @@ import retrofit2.Response;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 import com.live.luplive.live.bottomsheet.AudioMixerBottomSheet;
+import com.live.luplive.live.bottomsheet.BottomSheetViewersUsers;
 
 public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
@@ -200,6 +201,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     GridLayoutManager gridLayoutManager;
     boolean isHost = false;
     JSONArray blockedUsersList = new JSONArray();
+    JSONArray finalArray = new JSONArray();
+    JSONArray jsonArray;
     private final ActivityResultLauncher<String> roomImagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) {
@@ -1033,9 +1036,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     Log.d(TAG, "viewListener : " + args1.toString());
 
                     try {
-                        JSONArray jsonArray = new JSONArray(args1.toString());
-                        JSONArray finalArray = new JSONArray();
-                        String hostId = host.getId();
+                        jsonArray = new JSONArray(args1.toString());
+                        finalArray = new JSONArray();
+                        String hostId = host.getLiveUserId();
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
                             if (jsonObject.getBoolean("isAdd") && !jsonObject.optString("userId").equals(hostId)) {
@@ -1116,6 +1119,43 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
             int totalCount = uniqueUsers.size();
             binding.tvViewUserCount.setText(String.valueOf(totalCount));
+
+            // Update overlapping profiles
+            if (viewModel != null && viewModel.liveViewUserAdapter != null) {
+                java.util.List<JSONObject> audiences = viewModel.liveViewUserAdapter.getCurrentList();
+                if (audiences != null && !audiences.isEmpty()) {
+                    binding.lytOverlappingAvatars.setVisibility(View.VISIBLE);
+                    int size = audiences.size();
+                    
+                    if (size >= 1) {
+                        binding.ivViewer1.setVisibility(View.VISIBLE);
+                        JSONObject user1 = audiences.get(0);
+                        binding.ivViewer1.setUserImage(user1.optString("image", ""), user1.optString("avatarFrameImage", ""));
+                    } else {
+                        binding.ivViewer1.setVisibility(View.GONE);
+                    }
+                    
+                    if (size >= 2) {
+                        binding.ivViewer2.setVisibility(View.VISIBLE);
+                        JSONObject user2 = audiences.get(1);
+                        binding.ivViewer2.setUserImage(user2.optString("image", ""), user2.optString("avatarFrameImage", ""));
+                    } else {
+                        binding.ivViewer2.setVisibility(View.GONE);
+                    }
+                    
+                    if (size >= 3) {
+                        binding.ivViewer3.setVisibility(View.VISIBLE);
+                        JSONObject user3 = audiences.get(2);
+                        binding.ivViewer3.setUserImage(user3.optString("image", ""), user3.optString("avatarFrameImage", ""));
+                    } else {
+                        binding.ivViewer3.setVisibility(View.GONE);
+                    }
+                } else {
+                    binding.lytOverlappingAvatars.setVisibility(View.GONE);
+                }
+            } else {
+                binding.lytOverlappingAvatars.setVisibility(View.GONE);
+            }
         }
 
         private void triggerNextEntryEffect() {
@@ -2157,24 +2197,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
      * Shows Room Level, Room Rewards, and Member list (Owner, Admin, Member sections).
      */
     private void bindRoomOwnerStrip() {
-        if (host == null) return;
-
-        binding.layoutRoomOwnerStrip.setVisibility(View.VISIBLE);
-        binding.tvRoomOwnerName.setText(host.getName() != null ? host.getName() : "Host");
-
-        if (host.getImage() != null && !host.getImage().isEmpty()) {
-            Glide.with(this)
-                    .load(host.getImage())
-                    .apply(MainApplication.requestOptions)
-                    .circleCrop()
-                    .into(binding.ivRoomOwnerAvatar);
-        }
-
-        binding.layoutRoomOwnerStrip.setOnClickListener(v -> {
-            if (host.getLiveUserId() != null) {
-                getUser(host.getLiveUserId(), -1, null);
-            }
-        });
+        binding.layoutRoomOwnerStrip.setVisibility(View.GONE);
     }
 
     private void openRoomInfoBottomSheet() {
@@ -3822,6 +3845,67 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 getUser(user.get("userId").toString(), -1, null);
             } catch (JSONException e) {
                 e.printStackTrace();
+            }
+        });
+
+        binding.lytViewCount.setOnClickListener(v -> {
+            JSONArray allUsers = new JSONArray();
+            String hostId = (host != null) ? host.getLiveUserId() : null;
+            JSONObject hostJson = null;
+            if (hostId != null && jsonArray != null) {
+                for (int i = 0; i < jsonArray.length(); i++) {
+                    try {
+                        JSONObject obj = jsonArray.getJSONObject(i);
+                        if (obj.optString("userId").equals(hostId)) {
+                            hostJson = obj;
+                            break;
+                        }
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            if (hostJson == null && host != null) {
+                hostJson = new JSONObject();
+                try {
+                    hostJson.put("userId", host.getLiveUserId() != null ? host.getLiveUserId() : "");
+                    hostJson.put("name", host.getName() != null ? host.getName() : "");
+                    hostJson.put("image", host.getImage() != null ? host.getImage() : "");
+                    hostJson.put("gender", "Male");
+                    hostJson.put("country", host.getCountry() != null ? host.getCountry() : "");
+                    hostJson.put("avatarFrameImage", host.getAvatarFrameImage() != null ? host.getAvatarFrameImage() : "");
+                    hostJson.put("isAdd", true);
+                    hostJson.put("isHost", true);
+                    hostJson.put("isVIP", host.isIsVIP());
+                    hostJson.put("level", String.valueOf(host.getRoomLevel()));
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+            if (hostJson != null) {
+                allUsers.put(hostJson);
+            }
+            if (finalArray != null) {
+                for (int i = 0; i < finalArray.length(); i++) {
+                    try {
+                        JSONObject obj = finalArray.getJSONObject(i);
+                        if (hostId != null && obj.optString("userId").equals(hostId)) {
+                            continue;
+                        }
+                        allUsers.put(obj);
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            if (allUsers.length() > 0) {
+                new BottomSheetViewersUsers(WatchAudioLiveActivity.this, allUsers, userDummy -> {
+                    try {
+                        getUser(userDummy.getString("userId"), -1, null);
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                });
             }
         });
 

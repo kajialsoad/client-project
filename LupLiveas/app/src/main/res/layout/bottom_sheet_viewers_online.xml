@@ -10,10 +10,17 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+        android:background="@drawable/bg_room_info_sheet"
         android:orientation="vertical">
 
-      <include layout="@layout/bottom_sheet_view"/>
+        <!-- Drag handle -->
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_drag_handle" />
 
         <RelativeLayout
             android:layout_width="match_parent"

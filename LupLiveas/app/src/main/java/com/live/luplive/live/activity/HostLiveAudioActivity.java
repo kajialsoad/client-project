@@ -1175,6 +1175,43 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             int totalCount = uniqueUsers.size();
             binding.tvViewUserCount.setText(String.valueOf(totalCount));
             binding.tvNoOneJoined.setVisibility(totalCount >= 1 ? View.GONE : View.VISIBLE);
+
+            // Update overlapping profiles
+            if (viewModel != null && viewModel.liveViewUserAdapter != null) {
+                java.util.List<JSONObject> audiences = viewModel.liveViewUserAdapter.getCurrentList();
+                if (audiences != null && !audiences.isEmpty()) {
+                    binding.lytOverlappingAvatars.setVisibility(View.VISIBLE);
+                    int size = audiences.size();
+                    
+                    if (size >= 1) {
+                        binding.ivViewer1.setVisibility(View.VISIBLE);
+                        JSONObject user1 = audiences.get(0);
+                        binding.ivViewer1.setUserImage(user1.optString("image", ""), user1.optString("avatarFrameImage", ""));
+                    } else {
+                        binding.ivViewer1.setVisibility(View.GONE);
+                    }
+                    
+                    if (size >= 2) {
+                        binding.ivViewer2.setVisibility(View.VISIBLE);
+                        JSONObject user2 = audiences.get(1);
+                        binding.ivViewer2.setUserImage(user2.optString("image", ""), user2.optString("avatarFrameImage", ""));
+                    } else {
+                        binding.ivViewer2.setVisibility(View.GONE);
+                    }
+                    
+                    if (size >= 3) {
+                        binding.ivViewer3.setVisibility(View.VISIBLE);
+                        JSONObject user3 = audiences.get(2);
+                        binding.ivViewer3.setUserImage(user3.optString("image", ""), user3.optString("avatarFrameImage", ""));
+                    } else {
+                        binding.ivViewer3.setVisibility(View.GONE);
+                    }
+                } else {
+                    binding.lytOverlappingAvatars.setVisibility(View.GONE);
+                }
+            } else {
+                binding.lytOverlappingAvatars.setVisibility(View.GONE);
+            }
         }
 
         private void triggerNextEntryEffect() {
@@ -2589,28 +2626,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
      * Host is always the owner, so isOwner = true.
      */
     private void bindRoomOwnerStrip() {
-        if (liveUser == null) return;
-
-        binding.layoutRoomOwnerStrip.setVisibility(View.VISIBLE);
-        String ownerName = liveUser.getName();
-        if (ownerName == null || ownerName.isEmpty()) {
-            ownerName = sessionManager.getUser().getName();
-        }
-        binding.tvRoomOwnerName.setText(ownerName);
-
-        String ownerImage = liveUser.getImage();
-        if (ownerImage == null || ownerImage.isEmpty()) {
-            ownerImage = sessionManager.getUser().getImage();
-        }
-        if (ownerImage != null && !ownerImage.isEmpty()) {
-            Glide.with(this)
-                    .load(ownerImage)
-                    .apply(MainApplication.requestOptions)
-                    .circleCrop()
-                    .into(binding.ivRoomOwnerAvatar);
-        }
-
-        binding.layoutRoomOwnerStrip.setOnClickListener(v -> openRoomInfoBottomSheet());
+        binding.layoutRoomOwnerStrip.setVisibility(View.GONE);
     }
 
     private void openRoomInfoBottomSheet() {
@@ -2678,6 +2694,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         setupHostAdminSocketListeners();
         requestRoomInfo();
         
+        binding.lytHost.setOnClickListener(v -> openRoomInfoBottomSheet());
         binding.mainHostProfileImage.setOnClickListener(v -> openRoomInfoBottomSheet());
         
         binding.mainHostAvatarFrame.setOnClickListener(v -> openRoomInfoBottomSheet());
@@ -2827,6 +2844,75 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 getUser2(user.get("userId").toString(), -1, null);
             } catch (JSONException e) {
                 e.printStackTrace();
+            }
+        });
+
+        binding.lytViewCount.setOnClickListener(v -> {
+            JSONArray allUsers = new JSONArray();
+            String hostId = (sessionManager.getUser() != null) ? sessionManager.getUser().getId() : null;
+            JSONObject hostJson = null;
+            if (hostId != null && jsonArray != null) {
+                for (int i = 0; i < jsonArray.length(); i++) {
+                    try {
+                        JSONObject obj = jsonArray.getJSONObject(i);
+                        if (obj.optString("userId").equals(hostId)) {
+                            hostJson = obj;
+                            break;
+                        }
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            if (hostJson == null && sessionManager.getUser() != null) {
+                com.live.luplive.modelclass.UserRoot.User currentUser = sessionManager.getUser();
+                hostJson = new JSONObject();
+                try {
+                    hostJson.put("userId", currentUser.getId() != null ? currentUser.getId() : "");
+                    hostJson.put("name", currentUser.getName() != null ? currentUser.getName() : "");
+                    hostJson.put("image", currentUser.getImage() != null ? currentUser.getImage() : "");
+                    hostJson.put("gender", currentUser.getGender() != null ? currentUser.getGender() : "Male");
+                    hostJson.put("country", currentUser.getCountry() != null ? currentUser.getCountry() : "");
+                    hostJson.put("avatarFrameImage", currentUser.getAvatarFrameImage() != null ? currentUser.getAvatarFrameImage() : "");
+                    hostJson.put("isAdd", true);
+                    hostJson.put("isHost", true);
+                    hostJson.put("isVIP", currentUser.isIsVIP());
+                    hostJson.put("isCoinSeller", currentUser.isCoinSeller());
+                    hostJson.put("isAgency", currentUser.isAgency());
+                    if (currentUser.getLevel() != null) {
+                        JSONObject lvl = new JSONObject();
+                        lvl.put("name", currentUser.getLevel().getName());
+                        lvl.put("image", currentUser.getLevel().getImage());
+                        hostJson.put("level", lvl);
+                    }
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+            if (hostJson != null) {
+                allUsers.put(hostJson);
+            }
+            if (finalArray != null) {
+                for (int i = 0; i < finalArray.length(); i++) {
+                    try {
+                        JSONObject obj = finalArray.getJSONObject(i);
+                        if (hostId != null && obj.optString("userId").equals(hostId)) {
+                            continue;
+                        }
+                        allUsers.put(obj);
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            if (allUsers.length() > 0) {
+                new BottomSheetViewersUsers(HostLiveAudioActivity.this, allUsers, userDummy -> {
+                    try {
+                        getUser2(userDummy.getString("userId"), -1, null);
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                });
             }
         });
 
