@@ -19,7 +19,7 @@ public class BottomSheetMore {
         void onThemeClick();
     }
 
-    public BottomSheetMore(Context context, boolean showMusic, boolean showSeatMode, OnClickListener onClickListener) {
+    public BottomSheetMore(Context context, boolean showMusic, boolean showSeatMode, boolean showTheme, OnClickListener onClickListener) {
         bottomSheetDialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         bottomSheetDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
@@ -71,10 +71,16 @@ public class BottomSheetMore {
         }
 
         // Theme click
-        view.findViewById(R.id.btnThemeItem).setOnClickListener(v -> {
-            onClickListener.onThemeClick();
-            bottomSheetDialog.dismiss();
-        });
+        View themeBtn = view.findViewById(R.id.btnThemeItem);
+        if (showTheme) {
+            themeBtn.setVisibility(View.VISIBLE);
+            themeBtn.setOnClickListener(v -> {
+                onClickListener.onThemeClick();
+                bottomSheetDialog.dismiss();
+            });
+        } else {
+            themeBtn.setVisibility(View.GONE);
+        }
 
         bottomSheetDialog.show();
     }

@@ -32,7 +32,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
-import android.speech.tts.TextToSpeech;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -165,12 +164,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import io.agora.rtc2.Constants;
@@ -190,6 +191,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     public static final String TAG = "HostLiveAudioActivity";
     private static final int REQUEST_CODE_PICK_IMAGE = 1001;
+    private static final int REQUEST_CODE_RECORD_AUDIO = 102;
     ActivityHostLiveAudioBinding binding;
     SessionManager sessionManager;
     JSONArray jsonArray;
@@ -197,7 +199,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     SeatAdapter seatAdapter;
     private AudioRoomCoupleController audioRoomCoupleController;
     private AudioRouteManager audioRouteManager;
-    private TextToSpeech textToSpeech;
+    private final Handler audioRouteHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingAudioRouteApply;
+    private static final long AUDIO_ROUTE_DEBOUNCE_MS = 500L;
     GridLayoutManager gridLayoutManager;
     JSONArray blockedUsersList = new JSONArray();
     UserProfileBottomSheet userProfileBottomSheet;
@@ -1969,8 +1973,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                 am.setSpeakerphoneOn(false);
                             }
                         } else if (audioRouteManager.isBluetoothConnected()) {
-                            // Bluetooth routing handled by AudioRouteManager
-                            Log.d(TAG, "joinChannel: Using Bluetooth routing");
+                            Log.d(TAG, "joinChannel: Routing to Bluetooth");
+                            setAudioToBluetooth();
                         } else {
                             // Default to speaker
                             Log.d(TAG, "joinChannel: Routing to speaker");
@@ -2176,7 +2180,6 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         initializeAudioRouteManager();
         setAudioOutputRoute();
-        setAudioToSpeaker();
 
         gridLayoutManager = new GridLayoutManager(this, 4);
         binding.rvSeat.setLayoutManager(gridLayoutManager);
@@ -2426,95 +2429,81 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
         }
 
-        // Initialize Text-to-Speech for voice announcements
-        textToSpeech = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                int result = textToSpeech.setLanguage(Locale.US);
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.e(TAG, "TTS language not supported");
-                }
-            }
-        });
-
-        // Initialize Audio Route Manager
+        // Initialize Audio Route Manager (silent background routing — no toast/TTS)
         audioRouteManager = new AudioRouteManager(this, new AudioRouteManager.AudioRouteListener() {
 
             @Override
             public void onBluetoothConnected(String deviceName) {
                 runOnUiThread(() -> {
-                    String message = "Bluetooth connected: " + deviceName;
-                    Toast.makeText(HostLiveAudioActivity.this, message, Toast.LENGTH_SHORT).show();
-                    speakMessage("Bluetooth device " + deviceName + " connected");
-                    setAudioOutputRoute();
+                    if (isFinishing() || isDestroyed()) return;
+                    Log.d(TAG, "Bluetooth connected silently: " + deviceName);
+                    scheduleDebouncedAudioRoute(HostLiveAudioActivity.this::setAudioOutputRoute);
                 });
             }
 
             @Override
             public void onBluetoothDisconnected() {
                 runOnUiThread(() -> {
-                    Toast.makeText(HostLiveAudioActivity.this,
-                            "Bluetooth disconnected, switching to speaker",
-                            Toast.LENGTH_SHORT).show();
-                    speakMessage("Bluetooth disconnected");
-
-                    // Only switch to speaker if no headphones
-                    if (!audioRouteManager.isHeadphonesConnected() && rtcEngine() != null) {
-                        new Handler().postDelayed(() -> {
-                            rtcEngine().setEnableSpeakerphone(true);
-                        }, 500); // Small delay for stability
-                    }
+                    if (isFinishing() || isDestroyed()) return;
+                    Log.d(TAG, "Bluetooth disconnected, scheduling speaker route");
+                    scheduleDebouncedAudioRoute(HostLiveAudioActivity.this::setAudioToSpeaker);
                 });
             }
 
             @Override
             public void onHeadphonesConnected() {
                 runOnUiThread(() -> {
-                    Toast.makeText(HostLiveAudioActivity.this, "Headphones connected", Toast.LENGTH_SHORT).show();
-                    speakMessage("Headphones connected");
-
-                    if (rtcEngine() != null) {
-                        rtcEngine().setEnableSpeakerphone(false);   // FIX
-                    }
-
-                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                    am.stopBluetoothSco();
-                    am.setBluetoothScoOn(false);
+                    if (isFinishing() || isDestroyed()) return;
+                    Log.d(TAG, "Headphones connected, routing silently");
+                    scheduleDebouncedAudioRoute(HostLiveAudioActivity.this::setAudioToHeadphones);
                 });
             }
-
 
             @Override
             public void onHeadphonesDisconnected() {
                 runOnUiThread(() -> {
-                    Toast.makeText(HostLiveAudioActivity.this,
-                            "Headphones disconnected, switching to speaker",
-                            Toast.LENGTH_SHORT).show();
-                    speakMessage("Headphones disconnected");
-
-                    // Switch back to speaker only if no Bluetooth
-                    if (!audioRouteManager.isBluetoothConnected() && rtcEngine() != null) {
-                        new Handler().postDelayed(() -> {
-                            rtcEngine().setEnableSpeakerphone(true);
-                        }, 500); // Small delay for stability
-                    }
+                    if (isFinishing() || isDestroyed()) return;
+                    Log.d(TAG, "Headphones disconnected, scheduling fallback route");
+                    scheduleDebouncedAudioRoute(HostLiveAudioActivity.this::applyPostHeadphoneDisconnectRoute);
                 });
             }
 
             @Override
             public void onSpeakerMode() {
                 runOnUiThread(() -> {
-                    Toast.makeText(HostLiveAudioActivity.this,
-                            "Switched to speaker mode",
-                            Toast.LENGTH_SHORT).show();
-
-                    if (rtcEngine() != null) {
-                        rtcEngine().setEnableSpeakerphone(true);
-                    }
+                    if (isFinishing() || isDestroyed()) return;
+                    scheduleDebouncedAudioRoute(HostLiveAudioActivity.this::setAudioToSpeaker);
                 });
             }
         });
 
         audioRouteManager.registerReceivers();
+    }
+
+    private void scheduleDebouncedAudioRoute(Runnable routeTask) {
+        if (pendingAudioRouteApply != null) {
+            audioRouteHandler.removeCallbacks(pendingAudioRouteApply);
+        }
+        pendingAudioRouteApply = () -> {
+            if (isFinishing() || isDestroyed()) return;
+            routeTask.run();
+        };
+        audioRouteHandler.postDelayed(pendingAudioRouteApply, AUDIO_ROUTE_DEBOUNCE_MS);
+    }
+
+    private void cancelPendingAudioRoute() {
+        if (pendingAudioRouteApply != null) {
+            audioRouteHandler.removeCallbacks(pendingAudioRouteApply);
+            pendingAudioRouteApply = null;
+        }
+    }
+
+    private void applyPostHeadphoneDisconnectRoute() {
+        if (audioRouteManager != null && audioRouteManager.isBluetoothConnected()) {
+            setAudioToBluetooth();
+        } else {
+            setAudioToSpeaker();
+        }
     }
 
     private void setAudioOutputRoute() {
@@ -2559,6 +2548,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     }
                 }
             }
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (audioRouteManager != null && audioRouteManager.isBluetoothConnected()) {
+                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    audioManager.setBluetoothScoOn(true);
+                    audioManager.setSpeakerphoneOn(false);
+                    if (rtcEngine() != null) {
+                        rtcEngine().setEnableSpeakerphone(false);
+                    }
+                }
+            }, 500);
         }
     }
 
@@ -2573,7 +2573,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 audioManager.clearCommunicationDevice();
             }
-            audioManager.setSpeakerphoneOn(false);  // This routes to headphones
+            audioManager.setSpeakerphoneOn(false);
             audioManager.stopBluetoothSco();
             audioManager.setBluetoothScoOn(false);
         }
@@ -2593,12 +2593,6 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             audioManager.setSpeakerphoneOn(true);
             audioManager.stopBluetoothSco();
             audioManager.setBluetoothScoOn(false);
-        }
-    }
-
-    private void speakMessage(String message) {
-        if (textToSpeech != null) {
-            textToSpeech.speak(message, TextToSpeech.QUEUE_FLUSH, null, null);
         }
     }
 
@@ -2638,8 +2632,55 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 adminPermissionManager,
                 sessionManager,
                 () -> binding.btnSetting.performClick(),
-                userId -> getUser2(userId, -1, null)
+                userId -> getUser2(userId, -1, null),
+                this::collectActiveLiveUserIds
         );
+    }
+
+    private Set<String> collectActiveLiveUserIds() {
+        Set<String> activeUsers = new HashSet<>();
+        if (liveUser != null && liveUser.getLiveUserId() != null) {
+            activeUsers.add(liveUser.getLiveUserId());
+        }
+        if (bookedSeatItemList != null) {
+            for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : bookedSeatItemList) {
+                if (seat.isReserved() && seat.getUserId() != null && !seat.getUserId().isEmpty()) {
+                    activeUsers.add(seat.getUserId());
+                }
+            }
+        }
+        if (viewModel != null && viewModel.liveViewUserAdapter != null) {
+            List<JSONObject> audiences = viewModel.liveViewUserAdapter.getCurrentList();
+            if (audiences != null) {
+                for (JSONObject user : audiences) {
+                    String userId = user.optString("userId");
+                    if (userId != null && !userId.isEmpty()) {
+                        activeUsers.add(userId);
+                    }
+                }
+            }
+        }
+        return activeUsers;
+    }
+
+    private void openBackgroundSettings() {
+        new BottomSheetOptions(HostLiveAudioActivity.this, image -> {
+            Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).into(binding.mainImg);
+            JSONObject jsonObject = new JSONObject();
+            try {
+                jsonObject.put("liveUserMongoId", liveUser.getId());
+                jsonObject.put("background", image);
+                jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.put("isDefault", true);
+
+                Log.d(TAG, "onRoomBackgroundChanged:  ====> " + image);
+
+                liveUser.setBackground(image);
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+            MySocketManager.getInstance().getSocket().emit(Const.EVENT_CHANGE_THEME, jsonObject);
+        });
     }
 
     private void syncMembersFromRoomState(JSONObject roomState) {
@@ -2786,7 +2827,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         binding.btnMore.setOnClickListener(v -> {
             boolean showSeatMode = true; // Host always can change seat mode
             boolean showMusic = true; // Host always can play music
-            new BottomSheetMore(this, showMusic, showSeatMode, new BottomSheetMore.OnClickListener() {
+            boolean showTheme = true; // Host always can change background theme
+            new BottomSheetMore(this, showMusic, showSeatMode, showTheme, new BottomSheetMore.OnClickListener() {
                 @Override
                 public void onGameClick() {
                     binding.imgGame.performClick();
@@ -2828,7 +2870,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
                 @Override
                 public void onThemeClick() {
-                    startActivity(new Intent(HostLiveAudioActivity.this, StoreActivity.class));
+                    openBackgroundSettings();
                 }
             });
         });
@@ -3020,24 +3062,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
                 @Override
                 public void onRoomBackgroundChanged() {
-                    new BottomSheetOptions(HostLiveAudioActivity.this, image -> {
-
-                        Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).into(binding.mainImg);
-                        JSONObject jsonObject = new JSONObject();
-                        try {
-                            jsonObject.put("liveUserMongoId", liveUser.getId());
-                            jsonObject.put("background", image);
-                            jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
-                            jsonObject.put("isDefault", true);
-
-                            Log.d(TAG, "onRoomBackgroundChanged:  ====> " + image);
-
-                            liveUser.setBackground(image);
-                        } catch (JSONException e) {
-                            e.printStackTrace();
-                        }
-                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_CHANGE_THEME, jsonObject);
-                    });
+                    openBackgroundSettings();
                 }
 
                 @Override
@@ -4737,6 +4762,23 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
             return;
         }
+
+        if (requestCode == 9999 && audioRouteManager != null) {
+            audioRouteManager.refresh();
+            setAudioOutputRoute();
+            return;
+        }
+
+        if (requestCode == REQUEST_CODE_RECORD_AUDIO) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                Log.d(TAG, "onRequestPermissionsResult: Microphone permission granted");
+            } else {
+                Toast.makeText(this,
+                        "Microphone access is required for audio live. Please allow \"While using the app\".",
+                        Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             return;
@@ -5035,7 +5077,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             Log.d(TAG, "Using phone speaker");
         }
 
-        // Avoid forcing route changes manually – it causes conflicts
+        // Re-apply physical route when Agora SDK changes routing
+        scheduleDebouncedAudioRoute(() -> {
+            if (audioRouteManager == null) return;
+            if (!audioRouteManager.isBluetoothConnected() && !audioRouteManager.isHeadphonesConnected()) {
+                setAudioToSpeaker();
+            } else {
+                setAudioOutputRoute();
+            }
+        });
     }
 
 
@@ -5185,12 +5235,26 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        ensureLiveAudioPermission();
         if (sessionManager.getUser().isHost()) {
             hostAPICall.startApiCallLoop();
         }
         if (audioRoomCoupleController != null) {
             audioRoomCoupleController.start();
         }
+    }
+
+    private void ensureLiveAudioPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        Toast.makeText(this,
+                "Microphone permission required. Please select \"Allow while using the app\".",
+                Toast.LENGTH_LONG).show();
+        ActivityCompat.requestPermissions(this,
+                new String[]{Manifest.permission.RECORD_AUDIO},
+                REQUEST_CODE_RECORD_AUDIO);
     }
 
     @Override
@@ -5490,6 +5554,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             clearLuckyBagState();
         }
 
+        cancelPendingAudioRoute();
         super.onDestroy();
     }
 

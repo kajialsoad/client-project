@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -36,9 +38,11 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * BottomSheet that shows Room Info when the room icon is clicked.
@@ -70,15 +74,18 @@ public class BottomSheetRoomInfo {
     private JSONArray latestAdminPermissions;
     private final Runnable onRoomSettingsClick;
     private final Consumer<String> onMemberProfileClick;
+    private final Supplier<Set<String>> activeLiveUserIdsProvider;
     private final Emitter.Listener memberJoinedListener = this::handleMemberJoinedEvent;
     private final Emitter.Listener memberLeftListener = this::handleMemberLeftEvent;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshRoomInfoRunnable = this::requestRoomInfo;
 
     public BottomSheetRoomInfo(Activity activity,
                                 PkAudioLiveUserRoot.UsersItem host,
                                 boolean isOwner,
                                 AdminPermissionManager adminPermissionManager,
                                 SessionManager sessionManager) {
-        this(activity, host, isOwner, adminPermissionManager, sessionManager, null, null);
+        this(activity, host, isOwner, adminPermissionManager, sessionManager, null, null, null);
     }
 
     public BottomSheetRoomInfo(Activity activity,
@@ -87,7 +94,7 @@ public class BottomSheetRoomInfo {
                                 AdminPermissionManager adminPermissionManager,
                                 SessionManager sessionManager,
                                 Runnable onRoomSettingsClick) {
-        this(activity, host, isOwner, adminPermissionManager, sessionManager, onRoomSettingsClick, null);
+        this(activity, host, isOwner, adminPermissionManager, sessionManager, onRoomSettingsClick, null, null);
     }
 
     public BottomSheetRoomInfo(Activity activity,
@@ -97,6 +104,17 @@ public class BottomSheetRoomInfo {
                                 SessionManager sessionManager,
                                 Runnable onRoomSettingsClick,
                                 Consumer<String> onMemberProfileClick) {
+        this(activity, host, isOwner, adminPermissionManager, sessionManager, onRoomSettingsClick, onMemberProfileClick, null);
+    }
+
+    public BottomSheetRoomInfo(Activity activity,
+                                PkAudioLiveUserRoot.UsersItem host,
+                                boolean isOwner,
+                                AdminPermissionManager adminPermissionManager,
+                                SessionManager sessionManager,
+                                Runnable onRoomSettingsClick,
+                                Consumer<String> onMemberProfileClick,
+                                Supplier<Set<String>> activeLiveUserIdsProvider) {
         this.context = activity;
         this.host = host;
         this.isOwner = isOwner;
@@ -104,6 +122,7 @@ public class BottomSheetRoomInfo {
         this.sessionManager = sessionManager;
         this.onRoomSettingsClick = onRoomSettingsClick;
         this.onMemberProfileClick = onMemberProfileClick;
+        this.activeLiveUserIdsProvider = activeLiveUserIdsProvider;
 
         bottomSheetDialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         bottomSheetDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -159,7 +178,7 @@ public class BottomSheetRoomInfo {
             String roomId = data.optString("liveStreamingId", "");
             if (!roomId.equals(host.getLiveStreamingId())) return;
             if (context instanceof Activity) {
-                ((Activity) context).runOnUiThread(this::requestRoomInfo);
+                ((Activity) context).runOnUiThread(this::scheduleRoomInfoRefresh);
             }
         } catch (Exception e) {
             Log.e(TAG, "Error in member joined listener", e);
@@ -300,6 +319,8 @@ public class BottomSheetRoomInfo {
         adminAdapter.setOnMemberClickListener(clickListener);
         memberAdapter.setOnMemberClickListener(clickListener);
 
+        applyActiveLiveUsersToAdapters();
+
         // Setup Owner section
         setupOwnerSection();
     }
@@ -341,6 +362,19 @@ public class BottomSheetRoomInfo {
         onMemberProfileClick.accept(userId);
     }
 
+    private void applyActiveLiveUsersToAdapters() {
+        Set<String> activeIds = activeLiveUserIdsProvider != null
+                ? activeLiveUserIdsProvider.get()
+                : Collections.emptySet();
+        adminAdapter.setActiveLiveUserIds(activeIds);
+        memberAdapter.setActiveLiveUserIds(activeIds);
+    }
+
+    private void scheduleRoomInfoRefresh() {
+        refreshHandler.removeCallbacks(refreshRoomInfoRunnable);
+        refreshHandler.postDelayed(refreshRoomInfoRunnable, 600);
+    }
+
     /**
      * Request room info from the server via socket
      */
@@ -368,7 +402,9 @@ public class BottomSheetRoomInfo {
 
     private void handleRoomInfoResponse(JSONObject response) {
         if (response != null) {
-            Log.d(TAG, "handleRoomInfoResponse raw response: " + response.toString());
+            Log.d(TAG, "handleRoomInfoResponse: members="
+                    + response.optJSONArray("members") + ", admins="
+                    + response.optJSONArray("adminPermissions"));
         }
         try {
             if (response.has("roomTotalCoins")) {
@@ -432,6 +468,7 @@ public class BottomSheetRoomInfo {
 
         tvAdminCount.setText("(" + admins.size() + ")");
         adminAdapter.setData(admins);
+        applyActiveLiveUsersToAdapters();
     }
 
     private void updateMemberList(JSONArray membersArray, JSONArray adminPermsArray) {
@@ -443,7 +480,13 @@ public class BottomSheetRoomInfo {
             for (int i = 0; i < adminPermsArray.length(); i++) {
                 JSONObject adminPerm = adminPermsArray.optJSONObject(i);
                 if (adminPerm != null) {
-                    adminIds.add(adminPerm.optString("userId", ""));
+                    String adminId = adminPerm.optString("userId", "");
+                    if (adminId.isEmpty()) {
+                        adminId = String.valueOf(adminPerm.opt("userId"));
+                    }
+                    if (!adminId.isEmpty() && !"null".equals(adminId)) {
+                        adminIds.add(adminId);
+                    }
                 }
             }
         }
@@ -455,7 +498,10 @@ public class BottomSheetRoomInfo {
             JSONObject memberObj = membersArray.optJSONObject(i);
             if (memberObj == null) continue;
 
-            String memberId = memberObj.optString("_id", memberObj.optString("userId", ""));
+            String memberId = memberObj.optString("_id", "");
+            if (memberId.isEmpty()) {
+                memberId = String.valueOf(memberObj.opt("userId"));
+            }
 
             // Skip the owner
             if (memberId.equals(host.getLiveUserId())) continue;
@@ -471,6 +517,7 @@ public class BottomSheetRoomInfo {
         tvMemberCount.setText("(" + members.size() + ")");
         adminAdapter.setData(admins);
         memberAdapter.setData(members);
+        applyActiveLiveUsersToAdapters();
     }
 
     private String formatCoin(long amount) {
@@ -484,6 +531,7 @@ public class BottomSheetRoomInfo {
 
     public void dismiss() {
         unregisterMemberSocketListeners();
+        refreshHandler.removeCallbacks(refreshRoomInfoRunnable);
         if (bottomSheetDialog != null && bottomSheetDialog.isShowing()) {
             bottomSheetDialog.dismiss();
         }

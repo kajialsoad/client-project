@@ -1,5 +1,6 @@
 package com.live.luplive.utils;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
@@ -75,18 +76,29 @@ public class UserProfileImageView extends RelativeLayout {
      * @param padding Custom padding value (use standard method for consistency)
      * @deprecated Use setUserImage(String, String) for consistent frame sizing
      */
+    private boolean canLoadImages() {
+        Context ctx = getContext();
+        if (ctx instanceof Activity) {
+            Activity activity = (Activity) ctx;
+            return !activity.isDestroyed() && !activity.isFinishing();
+        }
+        return ctx != null;
+    }
+
     @Deprecated
     public void setUserImage(String profileImage, String avatarFrame, int padding) {
-        if (binding != null) {
-            if (profileImage != null && !profileImage.isEmpty()) {
-                Glide.with(this).load(profileImage).placeholder(R.drawable.profile_placeholder).circleCrop().into(binding.imguser);
-            }
-            if (avatarFrame != null && !avatarFrame.isEmpty()) {
-                binding.imgvip.setVisibility(VISIBLE);
-                binding.imguser.setPadding(padding, padding, padding, padding);
-                binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.color.transparent));
+        if (binding == null || !canLoadImages()) {
+            return;
+        }
+        if (profileImage != null && !profileImage.isEmpty()) {
+            Glide.with(this).load(profileImage).placeholder(R.drawable.profile_placeholder).circleCrop().into(binding.imguser);
+        }
+        if (avatarFrame != null && !avatarFrame.isEmpty()) {
+            binding.imgvip.setVisibility(VISIBLE);
+            binding.imguser.setPadding(padding, padding, padding, padding);
+            binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.color.transparent));
 
-                Glide.with(this)
+            Glide.with(this)
                         .load(BuildConfig.BASE_URL + avatarFrame)
                         .listener(new RequestListener<Drawable>() {
                             @Override
@@ -104,12 +116,10 @@ public class UserProfileImageView extends RelativeLayout {
                         })
                         .into(binding.imgvip);
 
-
-            } else {
-                binding.imgvip.setVisibility(GONE);
-                binding.imguser.setPadding(1, 1, 1, 1);
-                binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
-            }
+        } else {
+            binding.imgvip.setVisibility(GONE);
+            binding.imguser.setPadding(1, 1, 1, 1);
+            binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
         }
     }
 }

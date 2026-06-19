@@ -9,11 +9,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
@@ -23,6 +25,7 @@ public class AudioRouteManager {
 
     private static final String TAG = "AudioRouteManager";
     private static final int STABILIZATION_DELAY_MS = 300;
+    private static final int ROUTE_EVENT_DEBOUNCE_MS = 600;
     private static final String ACTION_BLUETOOTH_ACTIVE_DEVICE_CHANGED =
             "android.bluetooth.headset.profile.action.ACTIVE_DEVICE_CHANGED";
 
@@ -32,11 +35,14 @@ public class AudioRouteManager {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private BroadcastReceiver audioDeviceReceiver;
+    private AudioDeviceCallback audioDeviceCallback;
     private BluetoothHeadset bluetoothHeadset;
 
     private boolean isBluetoothConnected = false;
     private boolean isHeadphonesConnected = false;
     private Runnable pendingRouteChange;
+    private long lastBtDisconnectMs = 0;
+    private long lastHeadphoneDisconnectMs = 0;
 
     public interface AudioRouteListener {
         void onBluetoothConnected(String name);
@@ -53,6 +59,62 @@ public class AudioRouteManager {
 
         initBluetoothProfile();
         initReceiver();
+        initAudioDeviceCallback();
+    }
+
+    private void initAudioDeviceCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return;
+        }
+
+        audioDeviceCallback = new AudioDeviceCallback() {
+            @Override
+            public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+                scheduleRouteChange(AudioRouteManager.this::checkInitialRoute);
+            }
+
+            @Override
+            public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                boolean bluetoothRemoved = false;
+                boolean wiredRemoved = false;
+                for (AudioDeviceInfo device : removedDevices) {
+                    int type = device.getType();
+                    if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                            || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                            || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                            || type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                        bluetoothRemoved = true;
+                    }
+                    if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+                            || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                            || type == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                        wiredRemoved = true;
+                    }
+                }
+
+                if (bluetoothRemoved) {
+                    scheduleRouteChange(() -> {
+                        if (!hasBluetoothAudioOutput()) {
+                            Log.d(TAG, "Bluetooth audio device removed");
+                            handleBluetoothDisconnected();
+                        } else {
+                            checkInitialRoute();
+                        }
+                    });
+                } else if (wiredRemoved) {
+                    scheduleRouteChange(() -> {
+                        if (!isWiredHeadsetPresent()) {
+                            Log.d(TAG, "Wired headphone device removed");
+                            handleWiredHeadset(false);
+                        } else {
+                            checkInitialRoute();
+                        }
+                    });
+                } else {
+                    scheduleRouteChange(AudioRouteManager.this::checkInitialRoute);
+                }
+            }
+        };
     }
 
     // ----------------------------
@@ -86,6 +148,16 @@ public class AudioRouteManager {
                         scheduleRouteChange(AudioRouteManager.this::handleBluetoothDisconnected);
                     }
                 }
+
+                else if (AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED.equals(action)) {
+                    int state = intent.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, -1);
+                    if (state == AudioManager.SCO_AUDIO_STATE_CONNECTED) {
+                        isBluetoothConnected = true;
+                        Log.d(TAG, "Bluetooth SCO connected");
+                    } else if (state == AudioManager.SCO_AUDIO_STATE_DISCONNECTED && !hasBluetoothAudioOutput()) {
+                        scheduleRouteChange(AudioRouteManager.this::handleBluetoothDisconnected);
+                    }
+                }
             }
         };
     }
@@ -96,11 +168,17 @@ public class AudioRouteManager {
         filter.addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
         filter.addAction(ACTION_BLUETOOTH_ACTIVE_DEVICE_CHANGED);
         filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+        filter.addAction(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(audioDeviceReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            // System Bluetooth broadcasts require RECEIVER_EXPORTED on Android 13+
+            context.registerReceiver(audioDeviceReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
             context.registerReceiver(audioDeviceReceiver, filter);
+        }
+
+        if (audioDeviceCallback != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler);
         }
 
         handler.postDelayed(this::checkInitialRoute, 400);
@@ -109,6 +187,9 @@ public class AudioRouteManager {
     public void unregisterReceivers() {
         try {
             handler.removeCallbacksAndMessages(null);
+            if (audioDeviceCallback != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                audioManager.unregisterAudioDeviceCallback(audioDeviceCallback);
+            }
             context.unregisterReceiver(audioDeviceReceiver);
         } catch (Exception ignore) {}
     }
@@ -137,7 +218,27 @@ public class AudioRouteManager {
             return;
         }
 
+        if (hasBluetoothAudioOutput()) {
+            handleBluetoothConnected(getConnectedBluetoothName());
+            return;
+        }
+
         checkBluetoothConnection();
+    }
+
+    private boolean hasBluetoothAudioOutput() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int type = device.getType();
+                if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                        || type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                    return true;
+                }
+            }
+        }
+        return audioManager.isBluetoothA2dpOn() || audioManager.isBluetoothScoOn();
     }
 
     private boolean isWiredHeadsetPresent() {
@@ -183,7 +284,14 @@ public class AudioRouteManager {
             if (listener != null) listener.onHeadphonesConnected();
         } else {
             isHeadphonesConnected = false;
-            if (!isBluetoothConnected && listener != null) {
+            clearCommunicationDevice();
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastHeadphoneDisconnectMs < ROUTE_EVENT_DEBOUNCE_MS) {
+                return;
+            }
+            lastHeadphoneDisconnectMs = now;
+            Log.d(TAG, "Wired headphones disconnected");
+            if (listener != null) {
                 listener.onHeadphonesDisconnected();
             }
         }
@@ -260,14 +368,25 @@ public class AudioRouteManager {
     }
 
     private void handleBluetoothDisconnected() {
-        isBluetoothConnected = false;
+        if (!hasBluetoothAudioOutput() && !isBluetoothConnected) {
+            return;
+        }
 
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastBtDisconnectMs < ROUTE_EVENT_DEBOUNCE_MS) {
+            return;
+        }
+        lastBtDisconnectMs = now;
+
+        isBluetoothConnected = false;
         audioManager.stopBluetoothSco();
         audioManager.setBluetoothScoOn(false);
         clearCommunicationDevice();
+        Log.d(TAG, "Bluetooth disconnected");
 
-        if (!isHeadphonesConnected && listener != null)
+        if (!isHeadphonesConnected() && listener != null) {
             listener.onBluetoothDisconnected();
+        }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -284,11 +403,17 @@ public class AudioRouteManager {
     // ----------------------------
 
     public boolean isBluetoothConnected() {
-        return isBluetoothConnected;
+        boolean hardwareBt = hasBluetoothAudioOutput();
+        if (!hardwareBt) {
+            isBluetoothConnected = false;
+        }
+        return hardwareBt;
     }
 
     public boolean isHeadphonesConnected() {
-        return isHeadphonesConnected;
+        boolean hardwareWired = isWiredHeadsetPresent();
+        isHeadphonesConnected = hardwareWired;
+        return hardwareWired;
     }
 
     private void selectBluetoothCommunicationDevice() {

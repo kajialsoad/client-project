@@ -62,6 +62,15 @@
                 android:visibility="gone" />
         </LinearLayout>
 
+        <!-- Assigned tags (Agency Leader, etc.) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvMemberTags"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:layout_marginTop="2dp"
+            android:overScrollMode="never"
+            android:visibility="gone" />
+
         <!-- Badges LinearLayout -->
         <LinearLayout
             android:id="@+id/lytBadges"
