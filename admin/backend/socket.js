@@ -4495,11 +4495,17 @@ io.on("connect", async (socket) => {
       const liveUser = await LiveUser.findOne({ liveStreamingId: data.liveStreamingId })
         .populate({
           path: "members",
-          select: "_id name image uniqueId level",
+          select: "_id name image uniqueId isVIP isCoinSeller isAgency isHost",
+          populate: [
+            { path: "level", select: "name level" },
+            { path: "tags.tag", select: "name image" },
+            { path: "badges.badge", select: "name image" },
+          ],
         })
         .populate({
           path: "liveUserId",
-          select: "_id name image uniqueId level",
+          select: "_id name image uniqueId level isVIP isCoinSeller isAgency isHost",
+          populate: { path: "level", select: "name level" },
         });
 
       if (!liveUser) {
