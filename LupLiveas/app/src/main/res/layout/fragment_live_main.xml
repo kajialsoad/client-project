@@ -13,12 +13,29 @@
 
     </data>
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/settings"
-        android:orientation="vertical"
         tools:context=".fragments.LiveFragmentMain">
+
+        <VideoView
+            android:id="@+id/videoViewBg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/imgBg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:src="@drawable/settings" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:orientation="vertical">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -275,5 +292,6 @@
                     android:layout_height="match_parent" />
             </RelativeLayout>
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
-    </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 </layout>

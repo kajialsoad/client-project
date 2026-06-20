@@ -370,3 +370,25 @@ exports.updateRoomSettings = async (req, res) => {
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
   }
 };
+
+// upload background video
+exports.uploadBackgroundVideo = async (req, res) => {
+  try {
+    const setting = await Setting.findById(req.params.settingId);
+    if (!setting) return res.status(200).json({ status: false, message: "Setting data does not Exist!" });
+
+    if (!req.file) {
+      return res.status(200).json({ status: false, message: "No video file uploaded!" });
+    }
+
+    setting.homeBackgroundVideo = Config.baseURL + req.file.path;
+    await setting.save();
+
+    updateSettingFile(setting);
+
+    return res.status(200).json({ status: true, message: "Background video uploaded successfully!", setting });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};

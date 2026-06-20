@@ -20,8 +20,8 @@ import { Tooltip } from '@mui/material';
 import RedeemOptions from '../component/table/RedeemOptions';
 import Currency from '../component/table/Currency';
 import { getRedeemOptionsDropdown } from '../store/redeemOptions/action';
-import { baseURL } from '../util/Config';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import { baseURL, key } from '../util/Config';
+import { Toast } from '../util/Toast';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -96,6 +96,101 @@ const Setting = (props) => {
   const [friendInviteCoin, setFriendInviteCoin] = useState(0);
   const [friendInviteDiamond, setFriendInviteDiamond] = useState(0);
   const [payPerInvite, setPayPerInvite] = useState(false);
+
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
+
+  const handleVideoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.type !== "video/mp4") {
+      Toast("error", "Only MP4 video files are allowed!");
+      e.target.value = "";
+      return;
+    }
+
+    const videoElement = document.createElement('video');
+    videoElement.preload = 'metadata';
+    videoElement.src = URL.createObjectURL(file);
+
+    videoElement.onloadedmetadata = () => {
+      URL.revokeObjectURL(videoElement.src);
+      const duration = videoElement.duration;
+      const width = videoElement.videoWidth;
+      const height = videoElement.videoHeight;
+
+      console.log(`Video metadata: duration=${duration}s, width=${width}, height=${height}`);
+
+      // 1. Duration check: 4 to 6.5 seconds
+      if (duration < 4 || duration > 6.5) {
+        Toast("error", "Video duration must be between 4 and 6 seconds!");
+        e.target.value = "";
+        setVideoFile(null);
+        setVideoPreviewUrl("");
+        return;
+      }
+
+      // 2. Aspect ratio check: Portrait mode (width < height)
+      if (width >= height) {
+        Toast("error", "Video must be in mobile aspect ratio (Portrait/Vertical)!");
+        e.target.value = "";
+        setVideoFile(null);
+        setVideoPreviewUrl("");
+        return;
+      }
+
+      setVideoFile(file);
+      setVideoPreviewUrl(URL.createObjectURL(file));
+      Toast("success", "Video is valid and ready to upload!");
+    };
+
+    videoElement.onerror = () => {
+      Toast("error", "Failed to load video metadata!");
+      e.target.value = "";
+    };
+  };
+
+  const handleVideoUpload = async () => {
+    if (!videoFile) {
+      Toast("error", "Please select a valid video first!");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('homeBackgroundVideo', videoFile);
+
+    try {
+      const response = await fetch(`${baseURL}setting/uploadBackgroundVideo/${mongoId}`, {
+        method: "PATCH",
+        headers: {
+          key: key,
+          Authorization: sessionStorage.getItem("TOKEN") || "",
+        },
+        body: formData
+      });
+
+      if (!response.ok) {
+        throw new Error("HTTP error " + response.status);
+      }
+
+      const res = await response.json();
+      if (res.status) {
+        Toast("success", "Background video updated successfully!");
+        dispatch(getSetting());
+        setVideoFile(null);
+        setVideoPreviewUrl("");
+        // Reset file input element
+        const fileInput = document.getElementById("homeBackgroundVideoInput");
+        if (fileInput) fileInput.value = "";
+      } else {
+        Toast("error", res.message || "Failed to upload video!");
+      }
+    } catch (error) {
+      console.error(error);
+      Toast("error", error.message || "Failed to upload video!");
+    }
+  };
 
   const [errors, setError] = useState({
     referralBonus: '',
@@ -922,6 +1017,78 @@ const Setting = (props) => {
 )}
                     </div>
                   </form>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="col-md-12 col-12 mt-4">
+            <div className="card">
+              <div className="card-body">
+                <div className="row">
+                  <h5 className="card-title mb-3">Home Background Video (MP4)</h5>
+                  <div className="col-md-6 col-12">
+                    <div className="mb-3">
+                      <label className="form-label">
+                        Upload Video (Portrait, 4-6 seconds duration)
+                      </label>
+                      <input
+                        type="file"
+                        className="form-control"
+                        id="homeBackgroundVideoInput"
+                        accept="video/mp4"
+                        onChange={handleVideoChange}
+                      />
+                      <small className="text-muted d-block mt-1">
+                        ভিডিওটি অবশ্যই Portrait (মোবাইল রেশিও) এবং ৪ থেকে ৬ সেকেন্ডের মধ্যে হতে হবে।
+                      </small>
+                    </div>
+
+                    {videoPreviewUrl && (
+                      <div className="mb-3">
+                        <h6>Preview (Selected File):</h6>
+                        <video
+                          src={videoPreviewUrl}
+                          controls
+                          style={{ maxWidth: '200px', borderRadius: '8px' }}
+                        />
+                      </div>
+                    )}
+
+                    {videoFile && (
+                      <button
+                        type="button"
+                        className="btn btn-success mt-2"
+                        onClick={handleVideoUpload}
+                      >
+                        Upload Video
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="col-md-6 col-12 d-flex flex-column align-items-center justify-content-center border-start">
+                    <h6>Active Background Video:</h6>
+                    {setting?.homeBackgroundVideo ? (
+                      <div className="text-center">
+                        <video
+                          src={setting.homeBackgroundVideo}
+                          controls
+                          loop
+                          muted
+                          style={{ maxWidth: '180px', borderRadius: '8px', border: '2px solid #ddd' }}
+                        />
+                        <a
+                          href={setting.homeBackgroundVideo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="d-block mt-2 text-danger"
+                        >
+                          Open in New Tab
+                        </a>
+                      </div>
+                    ) : (
+                      <span className="text-muted">No background video uploaded. Default local video is active.</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

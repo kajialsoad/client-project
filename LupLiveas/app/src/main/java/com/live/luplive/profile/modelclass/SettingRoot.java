@@ -82,6 +82,13 @@ public class SettingRoot {
         @SerializedName("privacyPolicyText")
         private String privacyPolicyText;
 
+        @SerializedName("homeBackgroundVideo")
+        private String homeBackgroundVideo;
+
+        public String getHomeBackgroundVideo() {
+            return homeBackgroundVideo;
+        }
+
    /*     @SerializedName("currency")
         private Currency currency;*/
 

@@ -1,8 +1,13 @@
 package com.live.luplive.fragments;
 
+import android.content.Context;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.media.MediaPlayer;
 import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -290,6 +295,9 @@ public class LiveFragmentMain extends BaseFragment {
             binding.ivProfile.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage(), 15);
         }
         
+        // Setup background VideoView
+        setupBackgroundVideo();
+
         // ✅ FIX: Show video icon if room data exists (Keep OR Exit button)
         boolean hasAudioRoomData = sessionManager.getLiveUserForBackground() != null;
         
@@ -321,5 +329,73 @@ public class LiveFragmentMain extends BaseFragment {
         super.onPause();
         isFragmentVisible = false;
         autoSlideHandler.removeCallbacks(autoSlideRunnable);
+        if (binding != null && binding.videoViewBg != null) {
+            binding.videoViewBg.pause();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (binding != null && binding.videoViewBg != null) {
+            binding.videoViewBg.stopPlayback();
+        }
+        super.onDestroyView();
+    }
+
+    private void setupBackgroundVideo() {
+        if (binding == null) return;
+
+        if (isNetworkAvailable()) {
+            // Keep static background image visible until first frame is rendered to prevent black flash
+            binding.imgBg.setVisibility(View.VISIBLE);
+            binding.videoViewBg.setVisibility(View.VISIBLE);
+
+            String videoUrl = null;
+            if (sessionManager != null && sessionManager.getSetting() != null) {
+                videoUrl = sessionManager.getSetting().getHomeBackgroundVideo();
+            }
+
+            Uri uri;
+            if (videoUrl != null && !videoUrl.isEmpty()) {
+                uri = Uri.parse(videoUrl);
+            } else {
+                uri = Uri.parse("android.resource://" + requireContext().getPackageName() + "/" + R.raw.home_background_video);
+            }
+            binding.videoViewBg.setVideoURI(uri);
+            
+            binding.videoViewBg.setOnPreparedListener(mp -> {
+                mp.setLooping(true);
+                mp.setVolume(0f, 0f); // Mute background audio
+                binding.videoViewBg.start();
+            });
+
+            binding.videoViewBg.setOnInfoListener((mp, what, extra) -> {
+                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                    // Hide static background image only when the first frame is rendered
+                    binding.imgBg.setVisibility(View.GONE);
+                    return true;
+                }
+                return false;
+            });
+
+            binding.videoViewBg.setOnErrorListener((mp, what, extra) -> {
+                Log.e(TAG, "Error playing background video: " + what + ", " + extra);
+                binding.videoViewBg.setVisibility(View.GONE);
+                binding.imgBg.setVisibility(View.VISIBLE);
+                return true;
+            });
+        } else {
+            binding.videoViewBg.stopPlayback();
+            binding.videoViewBg.setVisibility(View.GONE);
+            binding.imgBg.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private boolean isNetworkAvailable() {
+        if (getContext() == null) return false;
+        ConnectivityManager connectivityManager = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return false;
+        NetworkInfo activeNetInfo = connectivityManager.getActiveNetworkInfo();
+        return activeNetInfo != null && activeNetInfo.isConnected();
     }
 }
