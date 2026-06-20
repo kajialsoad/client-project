@@ -47,6 +47,9 @@ public class MyFrameAdapter extends RecyclerView.Adapter<MyFrameAdapter.Holder> 
                 if (rawImage != null) {
                     String normalized = rawImage.replace("\\", "/");
                     String imageUrl = com.live.luplive.utils.Urls.toAbsolute(normalized);
+                    if (imageUrl.toLowerCase().endsWith(".svga")) {
+                        imageUrl = imageUrl.substring(0, imageUrl.length() - 5) + ".png";
+                    }
                     Glide.with(context).load(imageUrl).into(holder.binding.imageviewData);
                 }
 

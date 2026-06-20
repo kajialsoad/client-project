@@ -890,6 +890,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             SvgaCacheManager.decodeSvgaFromCache(WatchAudioLiveActivity.this, giftLink, new SVGAParser.ParseCompletion() {
                 @Override
                 public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + giftLink);
 
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
@@ -905,6 +908,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     long duration = svgaVideoEntity.getFrames() * 1000L / svgaVideoEntity.getFPS();
 
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         binding.lytSvgagift.setVisibility(View.GONE);
                         imageView.clear();
                         imageView.setVisibility(View.GONE);
@@ -914,6 +920,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                 @Override
                 public void onError() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     Log.w(TAG, "⚠️ SVGA not found in cache, falling back to URL: " + giftLink);
                     SvgaCacheManager.downloadAndCacheSvga(giftLink, WatchAudioLiveActivity.this);
                     try {
@@ -922,6 +931,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         parser.decodeFromURL(new URL(giftLink), new SVGAParser.ParseCompletion() {
                             @Override
                             public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
                                 Log.d(TAG, "⏱️ loadToStart=" + (SystemClock.elapsedRealtime() - tUrlStart) + "ms (URL) giftId=" + giftData.getId());
                                 SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                                 imageView.setImageDrawable(drawable);
@@ -936,6 +948,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 long duration = svgaVideoEntity.getFrames() * 1000L / svgaVideoEntity.getFPS();
 
                                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                    if (isFinishing() || isDestroyed()) {
+                                        return;
+                                    }
                                     binding.lytSvgagift.setVisibility(View.GONE);
                                     imageView.clear();
                                     imageView.setVisibility(View.GONE);
@@ -945,6 +960,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                             @Override
                             public void onError() {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
                                 Log.e(TAG, "❌ SVGA failed to load from URL: " + giftLink);
                                 finishGiftDisplay();
                             }
@@ -1215,7 +1233,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             SvgaCacheManager.decodeSvgaFromCache(WatchAudioLiveActivity.this, BuildConfig.BASE_URL + entryLink, new SVGAParser.ParseCompletion() {
                 @Override
                 public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
-
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + entryLink);
 
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
@@ -1229,6 +1249,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     long duration = svgaVideoEntity.getFrames() * 1000L / svgaVideoEntity.getFPS();
 
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         binding.layEntry.setVisibility(View.GONE);
                         binding.svgImage.setVisibility(View.GONE);
                         imageView.clear();
@@ -1239,12 +1262,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                 @Override
                 public void onError() {
-
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     SVGAParser parser = new SVGAParser(WatchAudioLiveActivity.this);
                     try {
                         parser.decodeFromURL(new URL(entryLink != null && !entryLink.isEmpty() ? BuildConfig.BASE_URL + entryLink : ""), new SVGAParser.ParseCompletion() {
                             @Override
                             public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
                                 SVGADynamicEntity dynamicEntity = new SVGADynamicEntity();
                                 dynamicEntity.setDynamicImage(BuildConfig.BASE_URL + entryLink, "99");
                                 SVGADrawable drawable = new SVGADrawable(svgaVideoEntity, dynamicEntity);
@@ -1255,6 +1283,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 animationDurationMillis = svgaVideoEntity.getFrames() / svgaVideoEntity.getFPS() * 1000L;
 
                                 new Handler(Objects.requireNonNull(Looper.myLooper())).postDelayed(() -> {
+                                    if (isFinishing() || isDestroyed()) {
+                                        return;
+                                    }
                                     binding.svgImage.setVisibility(View.GONE);
                                     binding.layEntry.setVisibility(View.GONE);
                                     binding.svgImage.clear();
@@ -3937,8 +3968,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (!emojiBottomsheetFragment.isAdded()) {
                 giftViewModel.users.clear();
                 giftViewModel.users.add(new UserSelectableClass(new PkAudioLiveUserRoot.UsersItem.SeatItem(host.getImage(), host.getCountry(), true,
-                        "Host", false, host.getAgoraUID(), 0, true, host.getId(), -1, false, host.getId())));
-                host.getSeat().stream().filter(PkAudioLiveUserRoot.UsersItem.SeatItem::isReserved).map(UserSelectableClass::new).forEach(giftViewModel.users::add);
+                        "Host", false, host.getAgoraUID(), 0, true, host.getId(), -1, false, host.getLiveUserId())));
+                host.getSeat().stream()
+                        .filter(seat -> seat.isReserved() && (seat.getUserId() == null || !seat.getUserId().equalsIgnoreCase(host.getLiveUserId())))
+                        .map(UserSelectableClass::new)
+                        .forEach(giftViewModel.users::add);
                 emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
             }
         });

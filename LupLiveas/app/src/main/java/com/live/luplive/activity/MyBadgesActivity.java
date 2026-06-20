@@ -271,7 +271,12 @@ public class MyBadgesActivity extends BaseActivity {
     }
 
     private String resolveGiftImage(String image) {
-        return TextUtils.isEmpty(image) ? null : Urls.toAbsolute(image);
+        if (TextUtils.isEmpty(image)) return null;
+        String resolved = image;
+        if (image.toLowerCase().endsWith(".svga")) {
+            resolved = image.substring(0, image.length() - 5) + ".png";
+        }
+        return Urls.toAbsolute(resolved);
     }
 
     private void fetchGuestProfile(String guestId) {

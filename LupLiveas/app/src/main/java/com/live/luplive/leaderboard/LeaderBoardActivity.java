@@ -94,18 +94,21 @@ public class LeaderBoardActivity extends AppCompatActivity {
         }
 
         adapter.setOnItemClickListener((item, position) -> {
+            if (category == LeaderboardCategory.AGENCY) return;
+
+            String targetId = (item.getUserId() != null && !item.getUserId().isEmpty()) ? item.getUserId() : item.getId();
+            boolean isSelf = sessionManager.getUser().getId().equalsIgnoreCase(targetId);
 
             Intent intent = new Intent(LeaderBoardActivity.this, MyBadgesActivity.class);
-            intent.putExtra("image", sessionManager.getUser().getImage());
-            intent.putExtra("username", sessionManager.getUser().getUsername());
-            intent.putExtra("name", sessionManager.getUser().getName());
-            intent.putExtra("age", sessionManager.getUser().getAge());
-            intent.putExtra("level", sessionManager.getUser().getLevel().getName());
-            intent.putExtra("uniqueId", sessionManager.getUser().getUniqueId());
-            intent.putExtra("userId", sessionManager.getUser().getId());
-            intent.putExtra("status", "1");
+            intent.putExtra("image", item.getImage() != null ? item.getImage() : "");
+            intent.putExtra("username", item.getName() != null ? item.getName() : "");
+            intent.putExtra("name", item.getName() != null ? item.getName() : "");
+            intent.putExtra("age", "0");
+            intent.putExtra("level", item.getLevel() != null ? item.getLevel() : "");
+            intent.putExtra("uniqueId", String.valueOf(item.getUniqueId()));
+            intent.putExtra("userId", targetId);
+            intent.putExtra("status", isSelf ? "0" : "1");
             startActivity(intent);
-
         });
 
         readIntentCategory();
@@ -356,18 +359,21 @@ public class LeaderBoardActivity extends AppCompatActivity {
                 : formatNumber(item.getTotalEarnrCoin()));
 
         container.setOnClickListener(v -> {
+            if (category == LeaderboardCategory.AGENCY) return;
+
+            String targetId = (item.getUserId() != null && !item.getUserId().isEmpty()) ? item.getUserId() : item.getId();
+            boolean isSelf = sessionManager.getUser().getId().equalsIgnoreCase(targetId);
 
             Intent intent = new Intent(LeaderBoardActivity.this, MyBadgesActivity.class);
-            intent.putExtra("image", sessionManager.getUser().getImage());
-            intent.putExtra("username", sessionManager.getUser().getUsername());
-            intent.putExtra("name", sessionManager.getUser().getName());
-            intent.putExtra("age", sessionManager.getUser().getAge());
-            intent.putExtra("level", sessionManager.getUser().getLevel().getName());
-            intent.putExtra("uniqueId", sessionManager.getUser().getUniqueId());
-            intent.putExtra("userId", sessionManager.getUser().getId());
-            intent.putExtra("status", "1");
+            intent.putExtra("image", item.getImage() != null ? item.getImage() : "");
+            intent.putExtra("username", item.getName() != null ? item.getName() : "");
+            intent.putExtra("name", item.getName() != null ? item.getName() : "");
+            intent.putExtra("age", "0");
+            intent.putExtra("level", item.getLevel() != null ? item.getLevel() : "");
+            intent.putExtra("uniqueId", String.valueOf(item.getUniqueId()));
+            intent.putExtra("userId", targetId);
+            intent.putExtra("status", isSelf ? "0" : "1");
             startActivity(intent);
-
         });
     }
 
