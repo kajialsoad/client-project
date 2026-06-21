@@ -1568,12 +1568,22 @@ io.on("connect", async (socket) => {
 
   socket.on("addView", async (data) => {
     console.log("data in addView: ", data);
-    const [liveStreamingHistory, liveUser] = await Promise.all([LiveStreamingHistory.findById(data.liveStreamingId), LiveUser.findById(data.liveUserMongoId)]);
+    const [liveStreamingHistory, liveUser, user] = await Promise.all([
+      LiveStreamingHistory.findById(data.liveStreamingId),
+      LiveUser.findById(data.liveUserMongoId),
+      User.findById(data.userId).populate("level").lean()
+    ]);
 
     const socket1 = await io.in("globalRoom:" + data.userId).fetchSockets();
     socket1?.length ? socket1[0].join(data.liveStreamingId) : console.log("socket1 not able to join in addView");
 
     if (liveUser) {
+      const isVIPVal = user ? !!user.isVIP : (data.isVIP === true || data.isVIP === "true" || data.isVIP === 1 || data.isVIP === "1");
+      const isCoinSellerVal = user ? !!user.isCoinSeller : (data.isCoinSeller === true || data.isCoinSeller === "true" || data.isCoinSeller === 1 || data.isCoinSeller === "1");
+      const isAgencyVal = user ? !!user.isAgency : (data.isAgency === true || data.isAgency === "true" || data.isAgency === 1 || data.isAgency === "1");
+      const isHostVal = user ? !!user.isHost : (data.isHost === true || data.isHost === "true" || data.isHost === 1 || data.isHost === "1");
+      const levelVal = user ? user.level : data.level;
+
       const joinedUserExist = await LiveUser.findOne({
         _id: liveUser._id,
         "view.userId": data.userId,
@@ -1590,7 +1600,11 @@ io.on("connect", async (socket) => {
               "view.$.gender": data.gender,
               "view.$.avatarFrameImage": data.avatarFrame ? data.avatarFrame : "",
               "view.$.country": data.country,
-              "view.$.isVIP": data.isVIP,
+              "view.$.isVIP": isVIPVal,
+              "view.$.isCoinSeller": isCoinSellerVal,
+              "view.$.isAgency": isAgencyVal,
+              "view.$.isHost": isHostVal,
+              "view.$.level": levelVal,
               "view.$.fcmToken": data.fcmToken,
               "view.$.notification": data.notification,
               "view.$.isAdd": true,
@@ -1605,7 +1619,11 @@ io.on("connect", async (socket) => {
           gender: data.gender,
           avatarFrameImage: data.avatarFrame ? data.avatarFrame : "",
           name: data.name,
-          isVIP: data.isVIP,
+          isVIP: isVIPVal,
+          isCoinSeller: isCoinSellerVal,
+          isAgency: isAgencyVal,
+          isHost: isHostVal,
+          level: levelVal,
           fcmToken: data.fcmToken,
           notification: data.notification,
           isAdd: true,
