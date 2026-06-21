@@ -1,5 +1,5 @@
 const Banner = require("./brodcastbanner.model");
-const config = require("../../config");
+const { toPublicAssetUrl, withCacheBuster } = require("../../util/assetUrl");
 
 //deletefile
 const { deleteFile } = require("../../util/deleteFile");
@@ -198,10 +198,7 @@ exports.fetchBanners = async (req, res) => {
 
     const data = banners.map((banner) => {
       const rawImageUrl = banner?.imageUrl || "";
-      const imageUrl =
-        rawImageUrl && !/^https?:\/\//i.test(rawImageUrl)
-          ? `${config.baseURL}${rawImageUrl.replace(/^\/+/, "")}`
-          : rawImageUrl;
+      const imageUrl = withCacheBuster(toPublicAssetUrl(rawImageUrl), banner.updatedAt);
       return {
         ...banner,
         imageUrl,

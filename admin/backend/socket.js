@@ -24,7 +24,7 @@ const {
   grantFriendRewardsForProgressChange,
 } = require("./server/relationship/relationshipReward.helper");
 
-const moment = require("moment");
+const { toPublicAssetUrl, withCacheBuster, publicAssetWithCacheBuster } = require("./util/assetUrl");
 const mongoose = require("mongoose");
 const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
 
@@ -855,6 +855,7 @@ io.on("connect", async (socket) => {
         let msg = setting.textTemplate || "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >";
         msg = msg.replace("{senderName}", creator.name || "").replace("{totalCoins}", String(totalValue));
 
+        const bannerVersion = setting.updatedAt || setting.createdAt || Date.now();
         const bannerPayload = {
           luckyBagId: bag._id.toString(),
           liveStreamingId,
@@ -865,8 +866,8 @@ io.on("connect", async (socket) => {
           roomId: liveUser.username || liveUser.liveStreamingId || "",
           totalValue,
           message: msg,
-          bannerUrl: setting.bannerUrl,
-          audioUrl: setting.audioUrl,
+          bannerUrl: publicAssetWithCacheBuster(setting.bannerUrl, bannerVersion),
+          audioUrl: publicAssetWithCacheBuster(setting.audioUrl, bannerVersion),
           bannerDuration: setting.bannerDuration,
           duration: bag.duration
         };
@@ -1110,10 +1111,10 @@ io.on("connect", async (socket) => {
       const receiverUserNames = receiverUserFind.map((user) => user.name).join(", ");
       const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
       const rawBannerImage = activeBroadcastBanner?.imageUrl || "";
-      const bannerImage =
-        rawBannerImage && !/^https?:\/\//i.test(rawBannerImage)
-          ? `${config.baseURL}${rawBannerImage.replace(/^\/+/, "")}`
-          : rawBannerImage;
+      const bannerImage = withCacheBuster(
+        toPublicAssetUrl(rawBannerImage),
+        activeBroadcastBanner?.updatedAt || activeBroadcastBanner?.createdAt
+      );
 
       const sendData = {
         ...data,

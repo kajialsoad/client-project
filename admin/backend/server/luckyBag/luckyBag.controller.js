@@ -7,6 +7,7 @@ const LiveUser = require("../liveUser/liveUser.model");
 const fs = require("fs");
 const { compressImage } = require("../../util/compressImage");
 const { deleteFile } = require("../../util/deleteFile");
+const { publicAssetWithCacheBuster } = require("../../util/assetUrl");
 
 // Helper to get or create the single settings document
 const getSettingsDoc = async () => {
@@ -94,6 +95,19 @@ const buildLuckyBagCreatedPayload = (bag, creator) => {
 
 exports.getRemainingSeconds = getRemainingSeconds;
 exports.buildLuckyBagCreatedPayload = buildLuckyBagCreatedPayload;
+
+const formatLuckyBagSettingForClient = (setting) => {
+  if (!setting) return setting;
+  const version = setting.updatedAt || setting.createdAt || Date.now();
+  const plain = typeof setting.toObject === "function" ? setting.toObject() : { ...setting };
+  return {
+    ...plain,
+    bannerUrl: publicAssetWithCacheBuster(plain.bannerUrl, version),
+    audioUrl: publicAssetWithCacheBuster(plain.audioUrl, version),
+  };
+};
+
+exports.formatLuckyBagSettingForClient = formatLuckyBagSettingForClient;
 
 exports.syncActiveLuckyBagToSocket = async (socket, liveStreamingId, userId) => {
   if (!socket || !liveStreamingId) return;
@@ -235,7 +249,7 @@ exports.bannerUpdate = async (req, res) => {
     }
 
     await setting.save();
-    return res.status(200).json({ status: true, message: "Banner configuration updated successfully!", data: setting });
+    return res.status(200).json({ status: true, message: "Banner configuration updated successfully!", data: formatLuckyBagSettingForClient(setting) });
   } catch (error) {
     console.error("bannerUpdate error:", error);
     // Cleanup uploaded files on error
@@ -251,7 +265,7 @@ exports.bannerUpdate = async (req, res) => {
 exports.bannerGet = async (req, res) => {
   try {
     const setting = await getSettingsDoc();
-    return res.status(200).json({ status: true, message: "Success!!", data: setting });
+    return res.status(200).json({ status: true, message: "Success!!", data: formatLuckyBagSettingForClient(setting) });
   } catch (error) {
     console.error("bannerGet error:", error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
@@ -656,6 +670,7 @@ exports.create = async (req, res) => {
                  .replace(/{roomName}/g, liveUser.roomName || "")
                  .replace(/{roomId}/g, liveUser.username || liveUser.liveStreamingId || "");
 
+        const bannerVersion = setting.updatedAt || setting.createdAt || Date.now();
         const bannerPayload = {
           luckyBagId: bag._id.toString(),
           liveStreamingId,
@@ -666,8 +681,8 @@ exports.create = async (req, res) => {
           roomId: liveUser.username || liveUser.liveStreamingId || "",
           totalValue,
           message: msg,
-          bannerUrl: setting.bannerUrl,
-          audioUrl: setting.audioUrl,
+          bannerUrl: publicAssetWithCacheBuster(setting.bannerUrl, bannerVersion),
+          audioUrl: publicAssetWithCacheBuster(setting.audioUrl, bannerVersion),
           bannerDuration: setting.bannerDuration,
           duration: bag.duration
         };
