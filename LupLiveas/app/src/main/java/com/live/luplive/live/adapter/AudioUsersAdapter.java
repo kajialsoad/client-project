@@ -8,14 +8,25 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 import com.live.luplive.R;
+import com.live.luplive.TagsAdapter;
+import com.live.luplive.TagsResponse;
+import com.live.luplive.adapter.BadgesAdapter;
 import com.live.luplive.databinding.ItemAudioUsersBinding;
+import com.live.luplive.modelclass.BadgeResponse;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter.ChatUserViewHolder> {
 
@@ -69,16 +80,16 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                 binding.location.setText(userDummy.getString("country"));
 
                 // VIP Badge
-                boolean isVip = userDummy.optBoolean("isVIP", false);
+                boolean isVip = parseBoolean(userDummy, "isVIP");
                 binding.tvVIPType.setVisibility(isVip ? View.VISIBLE : View.GONE);
 
                 // Coin Seller Badge
-                boolean isCoinSeller = userDummy.optBoolean("isCoinSeller", false);
+                boolean isCoinSeller = parseBoolean(userDummy, "isCoinSeller");
                 binding.tvCoinType.setVisibility(isCoinSeller ? View.VISIBLE : View.GONE);
 
                 // Agency / Creator Badge
-                boolean isHost = userDummy.optBoolean("isHost", false);
-                boolean isAgency = userDummy.optBoolean("isAgency", false);
+                boolean isHost = parseBoolean(userDummy, "isHost");
+                boolean isAgency = parseBoolean(userDummy, "isAgency");
                 if (isHost) {
                     binding.tvType.setVisibility(View.VISIBLE);
                     binding.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_user_place, 0, 0, 0);
@@ -109,6 +120,38 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                     }
                 }
 
+                // Bind custom user tags ("best tags")
+                List<TagsResponse.TagItem> tags = parseTags(userDummy);
+                if (tags != null && !tags.isEmpty()) {
+                    binding.rvMemberTags.setVisibility(View.VISIBLE);
+                    binding.rvMemberTags.setNestedScrollingEnabled(false);
+                    if (binding.rvMemberTags.getLayoutManager() == null) {
+                        binding.rvMemberTags.setLayoutManager(
+                                new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
+                    }
+                    binding.rvMemberTags.setAdapter(new TagsAdapter(context, tags));
+                } else {
+                    binding.rvMemberTags.setVisibility(View.GONE);
+                    binding.rvMemberTags.setAdapter(null);
+                }
+
+                // Bind custom user badges (medals/trophies/gems)
+                List<BadgeResponse.BadgeData> badgesList = parseBadges(userDummy);
+                if (badgesList != null && !badgesList.isEmpty()) {
+                    binding.rvSquareBadges.setVisibility(View.VISIBLE);
+                    binding.rvSquareBadges.setNestedScrollingEnabled(false);
+                    if (binding.rvSquareBadges.getLayoutManager() == null) {
+                        binding.rvSquareBadges.setLayoutManager(
+                                new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
+                    }
+                    binding.rvSquareBadges.setAdapter(new BadgesAdapter(badgesList, context, detail -> {
+                        // Handle click if needed
+                    }));
+                } else {
+                    binding.rvSquareBadges.setVisibility(View.GONE);
+                    binding.rvSquareBadges.setAdapter(null);
+                }
+
                 binding.getRoot().setOnClickListener(v -> {
                     if (onLiveUserAdapterClickListener != null) {
                         onLiveUserAdapterClickListener.onUserClick(userDummy);
@@ -118,6 +161,71 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                 Log.e(TAG, "bind: JSON error", e);
             }
         }
+    }
+
+    private static boolean parseBoolean(JSONObject json, String key) {
+        if (json == null || !json.has(key)) return false;
+        Object val = json.opt(key);
+        if (val instanceof Boolean) {
+            return (Boolean) val;
+        } else if (val instanceof Number) {
+            return ((Number) val).intValue() == 1;
+        } else if (val instanceof String) {
+            String s = (String) val;
+            return s.equalsIgnoreCase("true") || s.equals("1");
+        }
+        return false;
+    }
+
+    private static List<TagsResponse.TagItem> parseTags(JSONObject json) {
+        List<TagsResponse.TagItem> tags = new ArrayList<>();
+        if (json == null) return tags;
+
+        JSONArray tagsArray = json.optJSONArray("tags");
+        if (tagsArray == null || tagsArray.length() == 0) return tags;
+
+        try {
+            String raw = tagsArray.toString();
+            List<TagsResponse.TagItem> parsed = new Gson().fromJson(
+                    raw,
+                    new TypeToken<List<TagsResponse.TagItem>>() {}.getType()
+                );
+            if (parsed != null) {
+                for (TagsResponse.TagItem item : parsed) {
+                    if (item != null && item.getTag() != null && item.getTag().getName() != null) {
+                        tags.add(item);
+                    }
+                    if (tags.size() >= 3) break;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return tags;
+    }
+
+    private static List<BadgeResponse.BadgeData> parseBadges(JSONObject json) {
+        List<BadgeResponse.BadgeData> badges = new ArrayList<>();
+        if (json == null) return badges;
+
+        JSONArray badgesArray = json.optJSONArray("badges");
+        if (badgesArray == null || badgesArray.length() == 0) return badges;
+
+        try {
+            String raw = badgesArray.toString();
+            List<BadgeResponse.BadgeData> parsed = new Gson().fromJson(
+                    raw,
+                    new TypeToken<List<BadgeResponse.BadgeData>>() {}.getType()
+            );
+            if (parsed != null) {
+                for (BadgeResponse.BadgeData item : parsed) {
+                    if (item != null && item.getBadge() != null && item.getBadge().getImage() != null) {
+                        badges.add(item);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return badges;
     }
 
     public static final DiffUtil.ItemCallback<JSONObject> DIFF_CALLBACK = new DiffUtil.ItemCallback<>() {

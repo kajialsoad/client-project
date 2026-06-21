@@ -2595,6 +2595,14 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             jsonObject.put("liveUserMongoId", localLiveUser.getId());
             jsonObject.put("userId", sessionManager.getUser().getId());
             jsonObject.put("isVIP", sessionManager.getUser().isIsVIP());
+            jsonObject.put("isCoinSeller", sessionManager.getUser().isCoinSeller());
+            jsonObject.put("isAgency", sessionManager.getUser().isAgency());
+            if (sessionManager.getUser().getLevel() != null) {
+                JSONObject lvl = new JSONObject();
+                lvl.put("name", sessionManager.getUser().getLevel().getName());
+                lvl.put("image", sessionManager.getUser().getLevel().getImage());
+                jsonObject.put("level", lvl);
+            }
             jsonObject.put("image", sessionManager.getUser().getImage());
             jsonObject.put("userName", sessionManager.getUser().getName());
             jsonObject.put("avatarFrame", sessionManager.getUser().getAvatarFrameImage());

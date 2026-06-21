@@ -91,64 +91,32 @@ public class RoomMemberAdapter extends RecyclerView.Adapter<RoomMemberAdapter.Vi
                     .into(holder.ivMemberImage);
         }
 
-        boolean showBadges = isUserCurrentlyLive(item.userId);
-
-        if (showBadges) {
-            if (hostUserId != null && hostUserId.equalsIgnoreCase(item.userId)) {
-                holder.tvMemberBadge.setVisibility(View.VISIBLE);
+        if (hostUserId != null && hostUserId.equalsIgnoreCase(item.userId)) {
+            holder.tvMemberBadge.setVisibility(View.VISIBLE);
+            holder.tvMemberBadge.setText("Room Owner");
+            holder.tvMemberBadge.setBackgroundResource(R.drawable.bg_host_badge);
+        } else if (item.role != null && !item.role.isEmpty()) {
+            holder.tvMemberBadge.setVisibility(View.VISIBLE);
+            if ("admin".equalsIgnoreCase(item.role)) {
+                holder.tvMemberBadge.setText("Audio Room Admin");
+                holder.tvMemberBadge.setBackgroundResource(R.drawable.bg_set_admin_btn);
+            } else if ("owner".equalsIgnoreCase(item.role)) {
                 holder.tvMemberBadge.setText("Room Owner");
                 holder.tvMemberBadge.setBackgroundResource(R.drawable.bg_host_badge);
-            } else if (item.role != null && !item.role.isEmpty()) {
-                holder.tvMemberBadge.setVisibility(View.VISIBLE);
-                if ("admin".equalsIgnoreCase(item.role)) {
-                    holder.tvMemberBadge.setText("Audio Room Admin");
-                    holder.tvMemberBadge.setBackgroundResource(R.drawable.bg_set_admin_btn);
-                } else if ("owner".equalsIgnoreCase(item.role)) {
-                    holder.tvMemberBadge.setText("Room Owner");
-                    holder.tvMemberBadge.setBackgroundResource(R.drawable.bg_host_badge);
-                } else {
-                    holder.tvMemberBadge.setText(item.role);
-                }
             } else {
-                holder.tvMemberBadge.setVisibility(View.GONE);
-            }
-
-            holder.tvVIPType.setVisibility(item.isVIP ? View.VISIBLE : View.GONE);
-            holder.tvCoinType.setVisibility(item.isCoinSeller ? View.VISIBLE : View.GONE);
-
-            boolean isHost = (hostUserId != null && hostUserId.equalsIgnoreCase(item.userId))
-                    || "owner".equalsIgnoreCase(item.role);
-            if (isHost) {
-                holder.tvType.setVisibility(View.VISIBLE);
-                holder.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_user_place, 0, 0, 0);
-                holder.tvType.setText(context.getString(R.string.creator));
-                holder.tvType.setBackgroundResource(R.drawable.bg_audio_profile_chip);
-            } else if (item.isAgency) {
-                holder.tvType.setVisibility(View.VISIBLE);
-                holder.tvType.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
-                holder.tvType.setText(context.getString(R.string.agency));
-                holder.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
-            } else {
-                holder.tvType.setVisibility(View.GONE);
-            }
-
-            bindMemberTags(holder, item);
-
-            if (item.level > 0) {
-                holder.tvLevel.setText("Level " + item.level);
-                holder.tvLevel.setVisibility(View.VISIBLE);
-            } else {
-                holder.tvLevel.setVisibility(View.GONE);
+                holder.tvMemberBadge.setText(item.role);
             }
         } else {
             holder.tvMemberBadge.setVisibility(View.GONE);
-            holder.tvVIPType.setVisibility(View.GONE);
-            holder.tvCoinType.setVisibility(View.GONE);
-            holder.tvType.setVisibility(View.GONE);
-            holder.tvLevel.setVisibility(View.GONE);
-            holder.rvMemberTags.setVisibility(View.GONE);
-            holder.rvMemberTags.setAdapter(null);
         }
+
+        // Hide all other badges/tags on member list to keep it simple
+        holder.tvVIPType.setVisibility(View.GONE);
+        holder.tvCoinType.setVisibility(View.GONE);
+        holder.tvType.setVisibility(View.GONE);
+        holder.tvLevel.setVisibility(View.GONE);
+        holder.rvMemberTags.setVisibility(View.GONE);
+        holder.rvMemberTags.setAdapter(null);
 
         // Keep old level badge logic hidden (since layoutMemberLevel visibility is gone in XML)
         holder.layoutMemberLevel.setVisibility(View.GONE);

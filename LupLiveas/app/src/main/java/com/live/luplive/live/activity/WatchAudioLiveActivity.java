@@ -3463,6 +3463,14 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             jsonObject.put("liveUserMongoId", host.getId());
             jsonObject.put("userId", sessionManager.getUser().getId());
             jsonObject.put("isVIP", sessionManager.getUser().isIsVIP());
+            jsonObject.put("isCoinSeller", sessionManager.getUser().isCoinSeller());
+            jsonObject.put("isAgency", sessionManager.getUser().isAgency());
+            if (sessionManager.getUser().getLevel() != null) {
+                JSONObject lvl = new JSONObject();
+                lvl.put("name", sessionManager.getUser().getLevel().getName());
+                lvl.put("image", sessionManager.getUser().getLevel().getImage());
+                jsonObject.put("level", lvl);
+            }
             jsonObject.put("image", sessionManager.getUser().getImage());
             jsonObject.put("name", sessionManager.getUser().getName());
             jsonObject.put("gender", sessionManager.getUser().getGender());

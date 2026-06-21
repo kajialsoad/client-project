@@ -25,7 +25,7 @@
                 android:adjustViewBounds="true" />
 
             <RelativeLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_marginTop="10dp"
@@ -139,6 +139,24 @@
                         android:text="@string/male"
                         app:drawableStartCompat="@drawable/gender_audio" />
                 </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvMemberTags"
+                    android:layout_width="match_parent"
+                    android:layout_height="22dp"
+                    android:layout_marginTop="2dp"
+                    android:layout_below="@id/lytLocationGender"
+                    android:overScrollMode="never"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvSquareBadges"
+                    android:layout_width="match_parent"
+                    android:layout_height="45dp"
+                    android:layout_marginTop="2dp"
+                    android:layout_below="@id/rvMemberTags"
+                    android:overScrollMode="never"
+                    android:visibility="gone" />
             </RelativeLayout>
         </RelativeLayout>
 
