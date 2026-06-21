@@ -1571,7 +1571,7 @@ io.on("connect", async (socket) => {
     const [liveStreamingHistory, liveUser, user] = await Promise.all([
       LiveStreamingHistory.findById(data.liveStreamingId),
       LiveUser.findById(data.liveUserMongoId),
-      User.findById(data.userId).populate("level").lean()
+      User.findById(data.userId).populate("level").populate("tags.tag").populate("badges.badge").lean()
     ]);
 
     const socket1 = await io.in("globalRoom:" + data.userId).fetchSockets();
@@ -1583,6 +1583,8 @@ io.on("connect", async (socket) => {
       const isAgencyVal = user ? !!user.isAgency : (data.isAgency === true || data.isAgency === "true" || data.isAgency === 1 || data.isAgency === "1");
       const isHostVal = user ? !!user.isHost : (data.isHost === true || data.isHost === "true" || data.isHost === 1 || data.isHost === "1");
       const levelVal = user ? user.level : data.level;
+      const tagsVal = user ? user.tags : data.tags;
+      const badgesVal = user ? user.badges : data.badges;
 
       const joinedUserExist = await LiveUser.findOne({
         _id: liveUser._id,
@@ -1605,6 +1607,8 @@ io.on("connect", async (socket) => {
               "view.$.isAgency": isAgencyVal,
               "view.$.isHost": isHostVal,
               "view.$.level": levelVal,
+              "view.$.tags": tagsVal,
+              "view.$.badges": badgesVal,
               "view.$.fcmToken": data.fcmToken,
               "view.$.notification": data.notification,
               "view.$.isAdd": true,
@@ -1624,6 +1628,8 @@ io.on("connect", async (socket) => {
           isAgency: isAgencyVal,
           isHost: isHostVal,
           level: levelVal,
+          tags: tagsVal,
+          badges: badgesVal,
           fcmToken: data.fcmToken,
           notification: data.notification,
           isAdd: true,
