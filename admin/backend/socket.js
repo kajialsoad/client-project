@@ -4709,7 +4709,28 @@ io.on("connect", async (socket) => {
         { new: true }
       );
 
-      const memberPayload = { userId: memberId.toString(), liveStreamingId };
+      const joinedUser = await User.findById(memberId).populate("level avatarFrame");
+      const memberPayload = {
+        userId: memberId.toString(),
+        liveStreamingId,
+        user: joinedUser
+          ? {
+              _id: joinedUser._id?.toString?.() ?? joinedUser.id,
+              name: joinedUser.name,
+              image: joinedUser.image,
+              country: joinedUser.country,
+              gender: joinedUser.gender,
+              uniqueId: joinedUser.uniqueId,
+              avatarFrameImage: joinedUser.avatarFrame?.image,
+              isVIP: joinedUser.isVIP,
+              isCoinSeller: joinedUser.isCoinSeller,
+              isAgency: joinedUser.isAgency,
+              level: joinedUser.level
+                ? { name: joinedUser.level.name, image: joinedUser.level.image }
+                : null,
+            }
+          : null,
+      };
       io.in(liveStreamingId).emit("newRoomMember", memberPayload);
       io.in(liveStreamingId).emit("memberJoined", memberPayload);
       emitRoomSeatState(io, liveStreamingId, updatedLiveUser);
