@@ -1,4 +1,5 @@
 const Banner = require("./brodcastbanner.model");
+const Setting = require("../setting/setting.model");
 const { toPublicAssetUrl, withCacheBuster } = require("../../util/assetUrl");
 
 //deletefile
@@ -209,6 +210,55 @@ exports.fetchBanners = async (req, res) => {
       status: true,
       message: "Banners retrieved successfully",
       data,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ status: false, error: error.message || "Internal Server Error" });
+  }
+};
+
+// Gift global broadcast threshold (admin Broadcast Gift page)
+exports.getGiftBroadcastSettings = async (req, res) => {
+  try {
+    const setting = await Setting.findOne().select("coinForAllRoomAnnouncement").lean();
+    return res.status(200).json({
+      status: true,
+      message: "Success!!",
+      data: {
+        minGiftCoinsForBroadcast: setting?.coinForAllRoomAnnouncement ?? 0,
+      },
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ status: false, error: error.message || "Internal Server Error" });
+  }
+};
+
+exports.updateGiftBroadcastSettings = async (req, res) => {
+  try {
+    const raw = req.body?.minGiftCoinsForBroadcast;
+    if (raw === undefined || raw === null || raw === "") {
+      return res.status(200).json({ status: false, message: "minGiftCoinsForBroadcast is required." });
+    }
+    const minGiftCoinsForBroadcast = Number(raw);
+    if (Number.isNaN(minGiftCoinsForBroadcast) || minGiftCoinsForBroadcast < 0) {
+      return res.status(200).json({ status: false, message: "Valid minimum gift coins is required (0 = disabled)." });
+    }
+
+    let setting = await Setting.findOne();
+    if (!setting) {
+      setting = new Setting();
+    }
+    setting.coinForAllRoomAnnouncement = minGiftCoinsForBroadcast;
+    await setting.save();
+    if (typeof global.updateSettingFile === "function") {
+      global.updateSettingFile(setting.toObject());
+    }
+
+    return res.status(200).json({
+      status: true,
+      message: "Gift broadcast settings updated successfully!",
+      data: { minGiftCoinsForBroadcast: setting.coinForAllRoomAnnouncement },
     });
   } catch (error) {
     console.error(error);

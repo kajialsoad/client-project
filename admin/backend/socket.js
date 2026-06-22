@@ -849,8 +849,8 @@ io.on("connect", async (socket) => {
       // Emit room notification
       io.in(liveStreamingId).emit("luckyBagCreated", luckyBagController.buildLuckyBagCreatedPayload(bag, creator));
 
-      // Global broadcast banner if value exceeds minimum
-      if (totalValue >= setting.minCoinsForBroadcast) {
+      // Global broadcast banner if value meets admin threshold
+      if (setting.minCoinsForBroadcast > 0 && totalValue >= setting.minCoinsForBroadcast) {
         const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
         let msg = setting.textTemplate || "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >";
         msg = msg.replace("{senderName}", creator.name || "").replace("{totalCoins}", String(totalValue));
@@ -1104,7 +1104,8 @@ io.on("connect", async (socket) => {
 
     console.log("Receiver Users normalUserGift:   ", receiverUsers);
 
-    if (Number(perReceiverCoin) > settingJSON?.coinForAllRoomAnnouncement) {
+    const minGiftAnnouncementCoins = Number(settingJSON?.coinForAllRoomAnnouncement ?? 0);
+    if (minGiftAnnouncementCoins > 0 && Number(perReceiverCoin) >= minGiftAnnouncementCoins) {
       const [receiverUserFind, activeBroadcastBanner] = await Promise.all([
         User.find({ _id: { $in: receiverUsers } }),
         BroadcastBanner.findOne({ bannerType: 1, isActive: true }).select("imageUrl").sort({ createdAt: -1 }).lean(),

@@ -6,6 +6,9 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 import { getBroadcastGift, deleteBroadcastGift, handleVIPSwitchBroadcastGift } from '../../store/BroadcastGift/action';
 
 import { baseURL } from '../../util/Config';
+import { apiInstanceFetch } from '../../util/api';
+import axios from 'axios';
+import { Toast } from '../../util/Toast';
 
 import { Link } from 'react-router-dom';
 
@@ -24,9 +27,24 @@ const BroadcastGiftTable = (props) => {
   const dispatch = useDispatch();
   const [data, setData] = useState([]);
   const { canCreate, canEdit, canDelete } = usePermission('admin/broadcastgift');
+  const [minGiftCoinsForBroadcast, setMinGiftCoinsForBroadcast] = useState(100000);
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
+
+  const fetchGiftBroadcastSettings = async () => {
+    try {
+      const res = await apiInstanceFetch.get('brodcastbanner/giftBroadcastSettings');
+      if (res.status && res.data) {
+        setMinGiftCoinsForBroadcast(res.data.minGiftCoinsForBroadcast ?? 0);
+      }
+    } catch (error) {
+      console.warn('Failed to fetch gift broadcast settings', error);
+    }
+  };
 
   useEffect(() => {
     dispatch(getBroadcastGift());
+    fetchGiftBroadcastSettings();
   }, [dispatch]);
 
   const broadcastgift = useSelector((state) => state.broadcastgift.broadcastgift);
@@ -65,6 +83,32 @@ const BroadcastGiftTable = (props) => {
     dispatch({ type: OPEN_BROADCASTGIFT_DIALOG, payload: row });
   };
 
+  const handleSaveGiftBroadcastSettings = async (e) => {
+    e.preventDefault();
+    const value = Number(minGiftCoinsForBroadcast);
+    if (minGiftCoinsForBroadcast === '' || Number.isNaN(value) || value < 0) {
+      setSettingsError('Valid minimum gift coins is required (0 = disabled).');
+      return;
+    }
+    setSettingsError('');
+    setSettingsLoading(true);
+    try {
+      const res = await axios.patch('brodcastbanner/giftBroadcastSettings', {
+        minGiftCoinsForBroadcast: value,
+      });
+      if (res.data.status) {
+        Toast('success', 'Gift broadcast settings updated successfully!');
+        setMinGiftCoinsForBroadcast(res.data.data?.minGiftCoinsForBroadcast ?? value);
+      } else {
+        Toast('error', res.data.message || 'Failed to update gift broadcast settings.');
+      }
+    } catch (error) {
+      Toast('error', error.response?.data?.message || error.message);
+    } finally {
+      setSettingsLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="page-title">
@@ -88,6 +132,49 @@ const BroadcastGiftTable = (props) => {
                 </li>
               </ol>
             </nav>
+          </div>
+        </div>
+      </div>
+
+      <div className="row mb-3">
+        <div className="col-12">
+          <div className="card">
+            <div className="card-header pb-0">
+              <h5 className="card-title text-white">Global Gift Broadcast Settings</h5>
+            </div>
+            <div className="card-body">
+              <form onSubmit={handleSaveGiftBroadcastSettings}>
+                <div className="row align-items-end">
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white">Min Coins for Gift Global Banner</label>
+                    <input
+                      type="number"
+                      className="form-control"
+                      value={minGiftCoinsForBroadcast}
+                      onChange={(e) => {
+                        setMinGiftCoinsForBroadcast(e.target.value);
+                        setSettingsError('');
+                      }}
+                      disabled={!canEdit || settingsLoading}
+                      min="0"
+                      placeholder="e.g. 100000"
+                    />
+                    <small className="text-muted d-block mt-1">
+                      Per-receiver gift coin must be at or above this amount to show global gift banner.
+                      Example: 100000 = 1 lakh+. Set 0 to disable.
+                    </small>
+                    {settingsError && <span className="text-red">{settingsError}</span>}
+                  </div>
+                  {canEdit && (
+                    <div className="col-md-6 mb-3">
+                      <button type="submit" className="btn btn-danger btn-round px-4" disabled={settingsLoading}>
+                        Save Broadcast Settings
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       </div>

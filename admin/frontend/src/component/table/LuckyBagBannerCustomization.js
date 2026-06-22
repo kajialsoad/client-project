@@ -11,7 +11,7 @@ import noImage from "../../assets/images/noImage.png";
 
 const initialForm = {
   bannerDuration: 20, // seconds the banner is shown
-  minCoinsForBroadcast: 1000, // min coins to show globally
+  minCoinsForBroadcast: 1000, // min lucky bag coins for global banner
   textTemplate: "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >",
 };
 
@@ -119,8 +119,8 @@ const LuckyBagBannerCustomization = () => {
       nextErrors.bannerDuration = "Duration must be between 5 and 120 seconds.";
     }
 
-    if (form.minCoinsForBroadcast === "" || Number.isNaN(minCoins) || minCoins < 1) {
-      nextErrors.minCoinsForBroadcast = "Valid minimum coins is required.";
+    if (form.minCoinsForBroadcast === "" || Number.isNaN(minCoins) || minCoins < 0) {
+      nextErrors.minCoinsForBroadcast = "Valid minimum coins is required (0 = disabled).";
     }
 
     if (!form.textTemplate.trim()) {
@@ -229,10 +229,10 @@ const LuckyBagBannerCustomization = () => {
                       value={form.minCoinsForBroadcast}
                       onChange={handleChange}
                       disabled={!canEdit}
-                      min="1"
+                      min="0"
                     />
                     <small className="text-muted d-block mt-1">
-                      Minimum coins required to trigger banner to all rooms. Below this will only show inside the sender's room.
+                      Lucky Bag total must be at or above this amount to show global banner. Set 0 to disable.
                     </small>
                     {errors.minCoinsForBroadcast && (
                       <span className="text-red">{errors.minCoinsForBroadcast}</span>

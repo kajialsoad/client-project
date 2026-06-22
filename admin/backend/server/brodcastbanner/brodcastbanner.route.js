@@ -18,6 +18,9 @@ router.patch("/updateBannerStatus", checkAccessWithKey(), BannerController.updat
 
 router.get("/retrieveBanners", checkAccessWithKey(), BannerController.retrieveBanners);
 
+router.get("/giftBroadcastSettings", checkAccessWithKey(), BannerController.getGiftBroadcastSettings);
+router.patch("/giftBroadcastSettings", checkAccessWithKey(), BannerController.updateGiftBroadcastSettings);
+
 router.delete("/discardBanner", checkAccessWithKey(), BannerController.discardBanner);
 
 module.exports = router;

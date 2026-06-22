@@ -249,7 +249,11 @@ exports.bannerUpdate = async (req, res) => {
     }
 
     await setting.save();
-    return res.status(200).json({ status: true, message: "Banner configuration updated successfully!", data: formatLuckyBagSettingForClient(setting) });
+    return res.status(200).json({
+      status: true,
+      message: "Banner configuration updated successfully!",
+      data: formatLuckyBagSettingForClient(setting),
+    });
   } catch (error) {
     console.error("bannerUpdate error:", error);
     // Cleanup uploaded files on error
@@ -265,7 +269,11 @@ exports.bannerUpdate = async (req, res) => {
 exports.bannerGet = async (req, res) => {
   try {
     const setting = await getSettingsDoc();
-    return res.status(200).json({ status: true, message: "Success!!", data: formatLuckyBagSettingForClient(setting) });
+    return res.status(200).json({
+      status: true,
+      message: "Success!!",
+      data: formatLuckyBagSettingForClient(setting),
+    });
   } catch (error) {
     console.error("bannerGet error:", error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
@@ -661,8 +669,8 @@ exports.create = async (req, res) => {
     if (global.io) {
       global.io.in(liveStreamingId).emit("luckyBagCreated", buildLuckyBagCreatedPayload(bag, creator));
 
-      // Global broadcast banner if value exceeds minimum
-      if (totalValue >= setting.minCoinsForBroadcast) {
+      // Global broadcast banner if value meets admin threshold
+      if (setting.minCoinsForBroadcast > 0 && totalValue >= setting.minCoinsForBroadcast) {
         const globalRooms = Array.from(global.io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
         let msg = setting.textTemplate || "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >";
         msg = msg.replace(/{senderName}/g, creator.name || "")
