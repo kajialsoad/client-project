@@ -681,6 +681,7 @@ exports.create = async (req, res) => {
           roomId: liveUser.username || liveUser.liveStreamingId || "",
           totalValue,
           message: msg,
+          blessingMessage: bag.message || message || "",
           bannerUrl: publicAssetWithCacheBuster(setting.bannerUrl, bannerVersion),
           audioUrl: publicAssetWithCacheBuster(setting.audioUrl, bannerVersion),
           bannerDuration: setting.bannerDuration,
