@@ -49,6 +49,8 @@ import org.json.JSONObject;
 
 import io.socket.client.Socket;
 
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -191,6 +193,18 @@ public final class LuckyBagUiHelper {
         return BuildConfig.BASE_URL + trimmed.replaceFirst("^/+", "");
     }
 
+    /** User-entered blessing text from Lucky Bag create form. */
+    public static String resolveBlessingMessage(JSONObject raw) {
+        if (raw == null) {
+            return "";
+        }
+        String blessing = raw.optString("blessingMessage", "").trim();
+        if (TextUtils.isEmpty(blessing)) {
+            blessing = raw.optString("bagMessage", "").trim();
+        }
+        return blessing;
+    }
+
     /** Latest active gift broadcast banner from cached admin config (newest first). */
     public static String resolveActiveBroadcastGiftBannerUrl(SessionManager sessionManager) {
         if (sessionManager == null) {
@@ -267,6 +281,7 @@ public final class LuckyBagUiHelper {
                         ViewGroup.LayoutParams.MATCH_PARENT));
                 container.addView(svgaView, 0);
             }
+            svgaView.setScaleType(ImageView.ScaleType.FIT_XY);
             svgaView.setVisibility(View.VISIBLE);
             loadSvgaBanner(context, svgaView, absoluteUrl);
             return;
@@ -292,13 +307,11 @@ public final class LuckyBagUiHelper {
     }
 
     private static void loadSvgaBanner(Context context, SVGAImageView imageView, String absoluteUrl) {
-        if (!SvgaCacheManager.isCached(absoluteUrl, context)) {
-            SvgaCacheManager.downloadAndCacheSvga(absoluteUrl, context);
-        }
-        SvgaCacheManager.decodeSvgaFromCache(context, absoluteUrl, new SVGAParser.ParseCompletion() {
+        SVGAParser.ParseCompletion completion = new SVGAParser.ParseCompletion() {
             @Override
             public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
                 imageView.post(() -> {
+                    imageView.clear();
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                     imageView.setImageDrawable(drawable);
                     imageView.startAnimation();
@@ -307,9 +320,49 @@ public final class LuckyBagUiHelper {
 
             @Override
             public void onError() {
-                imageView.post(() -> imageView.setVisibility(View.GONE));
+                decodeSvgaBannerFromUrl(context, imageView, absoluteUrl);
             }
-        });
+        };
+
+        Runnable decodeCached = () -> imageView.post(() ->
+                SvgaCacheManager.decodeSvgaFromCache(context, absoluteUrl, completion));
+
+        if (SvgaCacheManager.isCached(absoluteUrl, context)) {
+            decodeCached.run();
+            return;
+        }
+
+        SvgaCacheManager.ensureCached(
+                absoluteUrl,
+                context,
+                decodeCached,
+                () -> imageView.post(() -> decodeSvgaBannerFromUrl(context, imageView, absoluteUrl)));
+    }
+
+    private static void decodeSvgaBannerFromUrl(Context context, SVGAImageView imageView, String absoluteUrl) {
+        try {
+            SVGAParser parser = new SVGAParser(context);
+            parser.decodeFromURL(new URL(absoluteUrl), new SVGAParser.ParseCompletion() {
+                @Override
+                public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
+                    imageView.post(() -> {
+                        imageView.clear();
+                        SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
+                        imageView.setImageDrawable(drawable);
+                        imageView.startAnimation();
+                    });
+                    SvgaCacheManager.downloadAndCacheSvga(absoluteUrl, context);
+                }
+
+                @Override
+                public void onError() {
+                    imageView.post(() -> imageView.setVisibility(View.GONE));
+                }
+            }, null);
+        } catch (MalformedURLException e) {
+            Log.e(TAG, "decodeSvgaBannerFromUrl failed", e);
+            imageView.post(() -> imageView.setVisibility(View.GONE));
+        }
     }
 
     public static void navigateToAudioRoom(AppCompatActivity activity, SessionManager sessionManager,

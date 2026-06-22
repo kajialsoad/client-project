@@ -73,6 +73,7 @@ import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.socket.SocketConnectHandler;
+import com.live.luplive.utils.BroadcastBannerSwipeHelper;
 import com.live.luplive.utils.SvgaCacheManager;
 import com.live.luplive.viewModel.ViewModelFactory;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -258,6 +259,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
 
     JSONArray finalArray;
     private BottomSheetDialog pkInvitationPopup;
+
     LiveHandler liveHandler = new LiveHandler() {
 
         private final Queue<JSONObject> giftQueue = new LinkedList<>();
@@ -397,6 +399,18 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
 
                 @Override
                 public void onAnimationRepeat(Animation animation) {}
+            });
+        }
+
+        @Override
+        public void dismissBroadcastBannerImmediate() {
+            runOnUiThread(() -> {
+                if (binding.lytLuckyGift.getVisibility() != View.VISIBLE) {
+                    return;
+                }
+                binding.lytLuckyGift.setVisibility(GONE);
+                isLuckyAnimating = false;
+                showNextLuckyGift();
             });
         }
 
@@ -1532,6 +1546,8 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_pklive);
+        BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift,
+                () -> liveHandler.dismissBroadcastBannerImmediate());
 
         MySocketManager.getInstance().addLiveHandler(liveHandler);
         MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);

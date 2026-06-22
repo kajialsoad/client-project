@@ -1,6 +1,7 @@
 package com.live.luplive.utils;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -46,6 +47,95 @@ public class SvgaCacheManager {
     public static boolean isCached(String url, Context context) {
         File cachedFile = new File(getSvgaCacheDir(context), String.valueOf(url.hashCode()));
         return cachedFile.exists() && cachedFile.length() > 0;
+    }
+
+    public static void invalidateCache(String url, Context context) {
+        if (context == null || TextUtils.isEmpty(url)) {
+            return;
+        }
+        File cachedFile = new File(getSvgaCacheDir(context), String.valueOf(url.hashCode()));
+        if (cachedFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            cachedFile.delete();
+        }
+    }
+
+    public static void clearAllCache(Context context) {
+        if (context == null) {
+            return;
+        }
+        File dir = getSvgaCacheDir(context);
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
+    /**
+     * Downloads the SVGA if missing, then invokes onReady on a background thread.
+     */
+    public static void ensureCached(String url, Context context, Runnable onReady, Runnable onError) {
+        if (TextUtils.isEmpty(url) || context == null) {
+            if (onError != null) {
+                onError.run();
+            }
+            return;
+        }
+        if (isCached(url, context)) {
+            if (onReady != null) {
+                onReady.run();
+            }
+            return;
+        }
+        executor.execute(() -> {
+            File svgaCacheDir = getSvgaCacheDir(context);
+            File cachedFile = new File(svgaCacheDir, String.valueOf(url.hashCode()));
+            InputStream inputStream = null;
+            FileOutputStream outputStream = null;
+            try {
+                URL urlObj = new URL(url);
+                URLConnection connection = urlObj.openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(10000);
+                connection.connect();
+
+                inputStream = connection.getInputStream();
+                outputStream = new FileOutputStream(cachedFile);
+
+                byte[] buffer = new byte[4096];
+                int bytesRead;
+                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                }
+                outputStream.flush();
+
+                if (onReady != null) {
+                    onReady.run();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "ensureCached failed for: " + url, e);
+                try {
+                    if (cachedFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        cachedFile.delete();
+                    }
+                } catch (Exception ignore) {
+                }
+                if (onError != null) {
+                    onError.run();
+                }
+            } finally {
+                try {
+                    if (inputStream != null) inputStream.close();
+                    if (outputStream != null) outputStream.close();
+                } catch (Exception ignore) {
+                }
+            }
+        });
     }
 
     /**

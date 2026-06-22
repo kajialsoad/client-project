@@ -516,6 +516,22 @@
                     app:stackFromEnd="true"
                     tools:listitem="@layout/item_livestream_comment_1" />
 
+                <!-- Floating Speaker Mute button -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/btnFloatingSpeaker"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginBottom="12dp"
+                    android:padding="8dp"
+                    android:elevation="4dp"
+                    android:background="@drawable/bg_floating_speaker"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_speaker_unmute"
+                    android:visibility="gone"
+                    app:layout_constraintBottom_toTopOf="@id/lytBottomBar"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
                 <!-- Bottom bar pinned to bottom -->
                 <RelativeLayout
                     android:id="@+id/lytBottomBar"
@@ -528,12 +544,26 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent">
 
+                    <!-- Left-side Speaker Mute toggle -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnSpeakerMute"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="5dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="5dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_speaker_unmute" />
+
                     <!-- Left-side Microphone Mute toggle -->
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/btnMute"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
-                        android:layout_alignParentStart="true"
+                        android:layout_toEndOf="@id/btnSpeakerMute"
                         android:layout_centerVertical="true"
                         android:layout_marginStart="5dp"
                         android:clickable="true"

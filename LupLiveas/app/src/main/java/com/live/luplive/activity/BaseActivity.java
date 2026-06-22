@@ -46,6 +46,7 @@ import com.live.luplive.live.activity.WatchAudioLiveActivity;
 import com.live.luplive.live.bottomsheet.DialogLuckyBagResult;
 import com.live.luplive.live.utils.FloatingButtonService;
 import com.live.luplive.live.utils.LiveHandler;
+import com.live.luplive.utils.BroadcastBannerSwipeHelper;
 import com.live.luplive.utils.LuckyBagUiHelper;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.profile.modelclass.AdsRoot;
@@ -292,7 +293,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         // explicit height; WRAP_CONTENT collapses it to ~0 (banner looks tiny/missing).
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                (int) (90 * density));
+                (int) (120 * density));
         cardParams.bottomMargin = (int) (6 * density);
         card.setLayoutParams(cardParams);
 
@@ -318,7 +319,11 @@ public abstract class BaseActivity extends AppCompatActivity {
                 .into(profileImage);
 
         senderName.setText(raw.optString("creatorName", ""));
-        coinsText.setText(totalValue + " coins Lucky Bag");
+        String blessingMessage = LuckyBagUiHelper.resolveBlessingMessage(raw);
+        if (TextUtils.isEmpty(blessingMessage)) {
+            blessingMessage = "Good luck and best wishes!";
+        }
+        coinsText.setText(blessingMessage);
         countdown.setText(String.valueOf(bannerDuration));
 
         LuckyBagBannerSlot slot = new LuckyBagBannerSlot(card);
@@ -355,6 +360,23 @@ public abstract class BaseActivity extends AppCompatActivity {
             }
         };
         slot.timer.start();
+
+        BroadcastBannerSwipeHelper.attach(card, () -> removeGlobalLuckyBagSlotImmediate(slot));
+    }
+
+    private void removeGlobalLuckyBagSlotImmediate(LuckyBagBannerSlot slot) {
+        if (slot == null || !globalLuckyBagSlots.contains(slot)) {
+            return;
+        }
+        if (slot.timer != null) {
+            slot.timer.cancel();
+            slot.timer = null;
+        }
+        if (globalLuckyBagContainer != null) {
+            globalLuckyBagContainer.removeView(slot.view);
+        }
+        globalLuckyBagSlots.remove(slot);
+        fillGlobalLuckyBagSlots();
     }
 
     private void removeGlobalLuckyBagSlot(LuckyBagBannerSlot slot) {
@@ -435,6 +457,14 @@ public abstract class BaseActivity extends AppCompatActivity {
                 }
             }, 1500);
             break;
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionManager != null && sessionManager.getBooleanValue(Const.IS_LOGIN)) {
+            LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         }
     }
 

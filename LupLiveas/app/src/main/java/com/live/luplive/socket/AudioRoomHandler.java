@@ -68,4 +68,7 @@ public interface AudioRoomHandler {
     default void onLuckyBagClaimed(Object[] args) {}
     default void onLuckyBagResult(Object[] args) {}
     default void onGlobalBroadcastBanner(Object[] args) {}
+
+    /** Swipe-to-dismiss for in-room gift/broadcast banners. */
+    default void dismissBroadcastBannerImmediate() {}
 }

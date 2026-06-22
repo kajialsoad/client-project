@@ -105,6 +105,7 @@ import com.live.luplive.live.model.MusicModel;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
 import com.live.luplive.live.utils.FloatingButtonService;
+import com.live.luplive.utils.BroadcastBannerSwipeHelper;
 import com.live.luplive.utils.LuckyBagUiHelper;
 import com.live.luplive.live.utils.AudioRoomCoupleController;
 import com.live.luplive.live.utils.UserSelectableClass;
@@ -201,9 +202,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     UserProfileBottomSheet userProfileBottomSheet;
     GridLayoutManager gridLayoutManager;
     boolean isHost = false;
+    private boolean isRemoteAudioMuted = false;
     JSONArray blockedUsersList = new JSONArray();
     JSONArray finalArray = new JSONArray();
     JSONArray jsonArray;
+    private JSONArray hostTags = null;
+    private JSONArray hostBadges = null;
     private final ActivityResultLauncher<String> roomImagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) {
@@ -576,6 +580,22 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         public void onAnimationRepeat(Animation animation) {}
                     });
                 }
+            });
+        }
+
+        @Override
+        public void dismissBroadcastBannerImmediate() {
+            runOnUiThread(() -> {
+                if (binding.lytLuckyGift.getVisibility() != View.VISIBLE) {
+                    return;
+                }
+                if (bannerCountdownTimer != null) {
+                    bannerCountdownTimer.cancel();
+                    bannerCountdownTimer = null;
+                }
+                binding.lytLuckyGift.setVisibility(GONE);
+                isLuckyAnimating = false;
+                showNextLuckyGift();
             });
         }
 
@@ -2163,6 +2183,56 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         binding.layoutRoomOwnerStrip.setVisibility(View.GONE);
     }
 
+    private void fetchHostBadgesAndTags(String hostUserId) {
+        if (hostUserId == null || hostUserId.isEmpty()) return;
+        
+        com.live.luplive.retrofit.RetrofitBuilder.create().getBadges(hostUserId)
+                .enqueue(new retrofit2.Callback<com.live.luplive.TagsResponse>() {
+                    @Override
+                    public void onResponse(@NonNull retrofit2.Call<com.live.luplive.TagsResponse> call,
+                                           @NonNull retrofit2.Response<com.live.luplive.TagsResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            com.live.luplive.TagsResponse res = response.body();
+                            if (res.isStatus() && res.getTags() != null) {
+                                try {
+                                    hostTags = new JSONArray(new com.google.gson.Gson().toJson(res.getTags()));
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull retrofit2.Call<com.live.luplive.TagsResponse> call,
+                                          @NonNull Throwable throwable) {
+                    }
+                });
+
+        com.live.luplive.retrofit.RetrofitBuilder.create().getUserBadges(hostUserId)
+                .enqueue(new retrofit2.Callback<com.live.luplive.modelclass.BadgeResponse>() {
+                    @Override
+                    public void onResponse(@NonNull retrofit2.Call<com.live.luplive.modelclass.BadgeResponse> call,
+                                           @NonNull retrofit2.Response<com.live.luplive.modelclass.BadgeResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            com.live.luplive.modelclass.BadgeResponse res = response.body();
+                            if (res.isStatus() && res.getBadges() != null) {
+                                try {
+                                    hostBadges = new JSONArray(new com.google.gson.Gson().toJson(res.getBadges()));
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull retrofit2.Call<com.live.luplive.modelclass.BadgeResponse> call,
+                                          @NonNull Throwable t) {
+                    }
+                });
+    }
+
     private void openRoomInfoBottomSheet() {
         if (host == null) return;
         boolean isOwner = host.getLiveUserId() != null
@@ -2718,6 +2788,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         sessionManager = new SessionManager(this);
         LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
+        BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift,
+                () -> audioRoomHandler.dismissBroadcastBannerImmediate());
         adminPermissionManager = new com.live.luplive.live.model.AdminPermissionManager(this);
         adminPermissionManager.setOnAdminChangeListener(new com.live.luplive.live.model.AdminPermissionManager.OnAdminChangeListener() {
             @Override
@@ -2756,6 +2828,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         if (userStr != null && !userStr.isEmpty()) {
             host = new Gson().fromJson(userStr, PkAudioLiveUserRoot.UsersItem.class);
+            if (host != null && host.getUniqueId() != null) {
+                fetchHostBadgesAndTags(host.getUniqueId());
+            }
             token = host.getToken();
 
             binding.tvRcoins.setText(RayziUtils.formatCoin(host.getRCoin()));
@@ -3521,6 +3596,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                 rtcEngine().adjustPlaybackSignalVolume(250);
                 rtcEngine().joinChannel(tkn, host.getChannel() + "audio", "", MY_UID);
+                rtcEngine().muteAllRemoteAudioStreams(isRemoteAudioMuted);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -3528,6 +3604,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     }
 
     private void initView() {
+        updateSpeakerMuteUi();
         emojiBottomsheetFragment = new EmojiBottomSheetFragment(true);
         userProfileBottomSheet = new UserProfileBottomSheet(this);
         userProfileBottomSheet.setOnUserTapListener(new UserProfileBottomSheet.OnUserTapListener() {
@@ -3687,6 +3764,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         // Remove existing listeners first to prevent duplicates
         binding.imgGame.setOnClickListener(null);
+        binding.btnSpeakerMute.setOnClickListener(null);
+        binding.btnFloatingSpeaker.setOnClickListener(null);
         binding.btnMute.setOnClickListener(null);
         binding.lytHost.setOnClickListener(null);
         binding.ivShare.setOnClickListener(null);
@@ -3787,6 +3866,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             });
         });
         
+        binding.btnSpeakerMute.setOnClickListener(v -> toggleRemoteAudioMute());
+        binding.btnFloatingSpeaker.setOnClickListener(v -> toggleRemoteAudioMute());
+
         binding.btnMute.setOnClickListener(v -> {
 
             PkAudioLiveUserRoot.UsersItem.SeatItem selfItem = getSelfPositionFromSeat();
@@ -3863,6 +3945,16 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 }
             }
             if (hostJson != null) {
+                try {
+                    if (hostTags != null && !hostJson.has("tags")) {
+                        hostJson.put("tags", hostTags);
+                    }
+                    if (hostBadges != null && !hostJson.has("badges")) {
+                        hostJson.put("badges", hostBadges);
+                    }
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
                 allUsers.put(hostJson);
             }
             if (finalArray != null) {
@@ -3891,7 +3983,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         binding.lytHost.setOnClickListener(v -> openRoomInfoBottomSheet());
         
-        binding.mainHostProfileImage.setOnClickListener(v -> openRoomInfoBottomSheet());
+        binding.mainHostProfileImage.setOnClickListener(v -> {
+            if (host != null && host.getLiveUserId() != null) {
+                getUser(host.getLiveUserId(), -1, null);
+            }
+        });
 
         // ivShare listener removed - using onclickShare method from XML instead
 
@@ -4006,6 +4102,24 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             }
 
         });
+    }
+
+    private void toggleRemoteAudioMute() {
+        isRemoteAudioMuted = !isRemoteAudioMuted;
+        if (rtcEngine() != null) {
+            rtcEngine().muteAllRemoteAudioStreams(isRemoteAudioMuted);
+        }
+        updateSpeakerMuteUi();
+    }
+
+    private void updateSpeakerMuteUi() {
+        int drawableRes = isRemoteAudioMuted ? R.drawable.ic_speaker_mute : R.drawable.ic_speaker_unmute;
+        if (binding.btnSpeakerMute != null) {
+            binding.btnSpeakerMute.setImageResource(drawableRes);
+        }
+        if (binding.btnFloatingSpeaker != null) {
+            binding.btnFloatingSpeaker.setImageResource(drawableRes);
+        }
     }
 
     private void showOptimisticGiftSend(GiftRoot.GiftItem giftItem, List<String> receiverNames, double totalGiftCoin) {

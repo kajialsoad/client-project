@@ -66,6 +66,7 @@ import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.live.utils.LiveHandler;
 import com.live.luplive.utils.NetWorkChangeReceiver;
 import com.live.luplive.utils.SvgaCacheManager;
+import com.live.luplive.utils.BroadcastBannerSwipeHelper;
 import com.live.luplive.utils.LuckyBagUiHelper;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -234,6 +235,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
         initMain();
         LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
+        BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift, this::dismissBroadcastBannerImmediate);
         FcmTokenSyncHelper.syncCurrentToken(this);
         getAdsKeys();
         getStickers();
@@ -410,6 +412,18 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
             @Override
             public void onAnimationRepeat(Animation animation) {}
+        });
+    }
+
+    private void dismissBroadcastBannerImmediate() {
+        runOnUiThread(() -> {
+            if (bannerCountdownTimer != null) {
+                bannerCountdownTimer.cancel();
+                bannerCountdownTimer = null;
+            }
+            binding.lytLuckyGift.setVisibility(View.GONE);
+            isLuckyAnimating = false;
+            showNextLuckyGift();
         });
     }
 
