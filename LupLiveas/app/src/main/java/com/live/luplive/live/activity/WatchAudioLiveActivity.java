@@ -193,6 +193,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     List<PkAudioLiveUserRoot.UsersItem.SeatItem> bookedSeatItemList = new ArrayList<>();
     WatchLiveViewModel viewModel;
     PkAudioLiveUserRoot.UsersItem host;
+
+    public String getActiveLiveStreamingId() {
+        return host != null && !TextUtils.isEmpty(host.getLiveStreamingId())
+                ? host.getLiveStreamingId()
+                : "";
+    }
     EmojiSheetViewModel giftViewModel;
     int uuid;
     ArrayList<PkAudioLiveUserRoot.UsersItem.SeatItem> coHostList = new ArrayList<>();
@@ -700,6 +706,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 runOnUiThread(() -> {
                     String data = args[0].toString();
                     if (!data.isEmpty()) {
+                        try {
+                            JSONObject rawComment = new JSONObject(data);
+                            if (rawComment.optBoolean("isJoined") && rawComment.has("user") && !rawComment.isNull("user")) {
+                                Object rawUser = rawComment.opt("user");
+                                JSONObject joinedUser = rawUser instanceof JSONObject
+                                        ? (JSONObject) rawUser
+                                        : new JSONObject(String.valueOf(rawUser));
+                                addRealtimeUserToActiveList(joinedUser);
+                            }
+                        } catch (JSONException e) {
+                            Log.e(TAG, "onComment realtime user parse error", e);
+                        }
                         LiveStramComment liveStramComment = new Gson().fromJson(data.toString(), LiveStramComment.class);
                         if (liveStramComment != null) {
                             viewModel.liveStramCommentAdapter.addSingleComment(liveStramComment);
@@ -1094,6 +1112,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 e.printStackTrace();
                             }
                         }
+                        // #region debug-point A:onView-submit
+                        Log.d(TAG, "[DEBUG] onView submitList hostId=" + hostId
+                                + " rawJson=" + jsonArray.length()
+                                + " filtered=" + finalArray.length()
+                                + " userList=" + userList.size()
+                                + " currentListBeforeSubmit=" + viewModel.liveViewUserAdapter.getCurrentList().size());
+                        // #endregion
                         viewModel.liveViewUserAdapter.submitList(userList);
                         updateRealTimeViewCount();
                         Log.d(TAG, "views2 : " + jsonArray);
@@ -1133,71 +1158,87 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (isFinishing() || isDestroyed() || binding == null) {
                 return;
             }
-            java.util.Set<String> uniqueUsers = new java.util.HashSet<>();
-
-            // 1. Add host
-            if (hostExists && host != null && host.getLiveUserId() != null) {
-                uniqueUsers.add(host.getLiveUserId());
+            JSONArray sourceUsers = buildActiveUserBottomSheetData();
+            java.util.LinkedHashMap<String, JSONObject> uniqueUserMap = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < sourceUsers.length(); i++) {
+                JSONObject user = sourceUsers.optJSONObject(i);
+                if (user == null) {
+                    continue;
+                }
+                String userId = user.optString("userId");
+                if (!TextUtils.isEmpty(userId)) {
+                    uniqueUserMap.put(userId, user);
+                }
             }
+            String currentUserId = sessionManager != null && sessionManager.getUser() != null
+                    ? sessionManager.getUser().getId() : "";
+            String hostId = hostExists && host != null ? host.getLiveUserId() : "";
 
-            // 2. Add people on seats
-            if (bookedSeatItemList != null) {
-                for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : bookedSeatItemList) {
-                    if (seat.isReserved() && seat.getUserId() != null && !seat.getUserId().isEmpty()) {
-                        uniqueUsers.add(seat.getUserId());
-                    }
+            if (!TextUtils.isEmpty(currentUserId) && !uniqueUserMap.containsKey(currentUserId) && sessionManager != null && sessionManager.getUser() != null) {
+                JSONObject selfUser = new JSONObject();
+                try {
+                    selfUser.put("userId", currentUserId);
+                    selfUser.put("name", sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "");
+                    selfUser.put("image", sessionManager.getUser().getImage() != null ? sessionManager.getUser().getImage() : "");
+                    selfUser.put("country", sessionManager.getUser().getCountry() != null ? sessionManager.getUser().getCountry() : "");
+                    selfUser.put("gender", sessionManager.getUser().getGender() != null ? sessionManager.getUser().getGender() : "");
+                    selfUser.put("avatarFrameImage", sessionManager.getUser().getAvatarFrameImage() != null ? sessionManager.getUser().getAvatarFrameImage() : "");
+                    uniqueUserMap.put(currentUserId, selfUser);
+                } catch (JSONException e) {
+                    Log.e(TAG, "Error building self user for count", e);
                 }
             }
 
-            // 3. Add audiences
-            if (viewModel != null && viewModel.liveViewUserAdapter != null) {
-                java.util.List<JSONObject> audiences = viewModel.liveViewUserAdapter.getCurrentList();
-                for (JSONObject user : audiences) {
-                    String uId = user.optString("userId");
-                    if (uId != null && !uId.isEmpty()) {
-                        uniqueUsers.add(uId);
-                    }
+            java.util.List<JSONObject> audiences = new java.util.ArrayList<>();
+            for (JSONObject user : uniqueUserMap.values()) {
+                if (user != null && !hostId.equals(user.optString("userId"))) {
+                    audiences.add(user);
                 }
             }
 
-            int totalCount = uniqueUsers.size();
+            int totalCount = uniqueUserMap.size();
+            // #region debug-point B:count-source
+            Log.d(TAG, "[DEBUG] updateRealTimeViewCount hostExists=" + hostExists
+                    + " seatCount=" + (bookedSeatItemList != null ? bookedSeatItemList.size() : -1)
+                    + " adapterAudienceCount=" + (viewModel != null && viewModel.liveViewUserAdapter != null ? viewModel.liveViewUserAdapter.getCurrentList().size() : -1)
+                    + " finalArrayCount=" + (finalArray != null ? finalArray.length() : -1)
+                    + " realtimeAudienceCount=" + audiences.size()
+                    + " totalCount=" + totalCount);
+            // #endregion
             binding.tvViewUserCount.setText(String.valueOf(totalCount));
 
-            // Update overlapping profiles
-            if (viewModel != null && viewModel.liveViewUserAdapter != null) {
-                java.util.List<JSONObject> audiences = viewModel.liveViewUserAdapter.getCurrentList();
-                if (audiences != null && !audiences.isEmpty()) {
-                    binding.lytOverlappingAvatars.setVisibility(View.VISIBLE);
-                    int size = audiences.size();
-                    
-                    if (size >= 1) {
-                        binding.ivViewer1.setVisibility(View.VISIBLE);
-                        JSONObject user1 = audiences.get(0);
-                        binding.ivViewer1.setUserImage(user1.optString("image", ""), user1.optString("avatarFrameImage", ""));
-                    } else {
-                        binding.ivViewer1.setVisibility(View.GONE);
-                    }
-                    
-                    if (size >= 2) {
-                        binding.ivViewer2.setVisibility(View.VISIBLE);
-                        JSONObject user2 = audiences.get(1);
-                        binding.ivViewer2.setUserImage(user2.optString("image", ""), user2.optString("avatarFrameImage", ""));
-                    } else {
-                        binding.ivViewer2.setVisibility(View.GONE);
-                    }
-                    
-                    if (size >= 3) {
-                        binding.ivViewer3.setVisibility(View.VISIBLE);
-                        JSONObject user3 = audiences.get(2);
-                        binding.ivViewer3.setUserImage(user3.optString("image", ""), user3.optString("avatarFrameImage", ""));
-                    } else {
-                        binding.ivViewer3.setVisibility(View.GONE);
-                    }
+            if (!audiences.isEmpty()) {
+                binding.lytOverlappingAvatars.setVisibility(View.VISIBLE);
+                int size = audiences.size();
+
+                if (size >= 1) {
+                    binding.ivViewer1.setVisibility(View.VISIBLE);
+                    JSONObject user1 = audiences.get(0);
+                    binding.ivViewer1.setUserImage(user1.optString("image", ""), user1.optString("avatarFrameImage", ""));
                 } else {
-                    binding.lytOverlappingAvatars.setVisibility(View.GONE);
+                    binding.ivViewer1.setVisibility(View.GONE);
+                }
+
+                if (size >= 2) {
+                    binding.ivViewer2.setVisibility(View.VISIBLE);
+                    JSONObject user2 = audiences.get(1);
+                    binding.ivViewer2.setUserImage(user2.optString("image", ""), user2.optString("avatarFrameImage", ""));
+                } else {
+                    binding.ivViewer2.setVisibility(View.GONE);
+                }
+
+                if (size >= 3) {
+                    binding.ivViewer3.setVisibility(View.VISIBLE);
+                    JSONObject user3 = audiences.get(2);
+                    binding.ivViewer3.setUserImage(user3.optString("image", ""), user3.optString("avatarFrameImage", ""));
+                } else {
+                    binding.ivViewer3.setVisibility(View.GONE);
                 }
             } else {
                 binding.lytOverlappingAvatars.setVisibility(View.GONE);
+                binding.ivViewer1.setVisibility(View.GONE);
+                binding.ivViewer2.setVisibility(View.GONE);
+                binding.ivViewer3.setVisibility(View.GONE);
             }
         }
 
@@ -2278,7 +2319,147 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 }
             }
         }
+        // Add current user (watcher themselves)
+        if (sessionManager != null && sessionManager.getUser() != null) {
+            String currentUserId = sessionManager.getUser().getId();
+            if (currentUserId != null) {
+                activeUsers.add(currentUserId);
+            }
+        }
         return activeUsers;
+    }
+
+    private JSONArray buildActiveUserBottomSheetData() {
+        java.util.LinkedHashMap<String, JSONObject> orderedUsers = new java.util.LinkedHashMap<>();
+        String hostId = (host != null) ? host.getLiveUserId() : null;
+        JSONObject hostJson = findUserJsonById(jsonArray, hostId);
+
+        if (hostJson == null && host != null) {
+            hostJson = new JSONObject();
+            try {
+                hostJson.put("userId", host.getLiveUserId() != null ? host.getLiveUserId() : "");
+                hostJson.put("name", host.getName() != null ? host.getName() : "");
+                hostJson.put("image", host.getImage() != null ? host.getImage() : "");
+                hostJson.put("gender", "Male");
+                hostJson.put("country", host.getCountry() != null ? host.getCountry() : "");
+                hostJson.put("avatarFrameImage", host.getAvatarFrameImage() != null ? host.getAvatarFrameImage() : "");
+                hostJson.put("isAdd", true);
+                hostJson.put("isHost", true);
+                hostJson.put("isVIP", host.isIsVIP());
+                hostJson.put("level", String.valueOf(host.getRoomLevel()));
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+        }
+
+        if (hostJson != null) {
+            try {
+                if (hostTags != null && !hostJson.has("tags")) {
+                    hostJson.put("tags", hostTags);
+                }
+                if (hostBadges != null && !hostJson.has("badges")) {
+                    hostJson.put("badges", hostBadges);
+                }
+            } catch (JSONException e) {
+                e.printStackTrace();
+            }
+            putUserForBottomSheet(orderedUsers, hostJson, false);
+        }
+
+        if (bookedSeatItemList != null) {
+            for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : bookedSeatItemList) {
+                if (seat == null || !seat.isReserved() || TextUtils.isEmpty(seat.getUserId())) {
+                    continue;
+                }
+                if (hostId != null && hostId.equals(seat.getUserId())) {
+                    continue;
+                }
+
+                JSONObject seatUserJson = findUserJsonById(finalArray, seat.getUserId());
+                if (seatUserJson == null) {
+                    seatUserJson = findUserJsonById(jsonArray, seat.getUserId());
+                }
+                if (seatUserJson == null) {
+                    seatUserJson = new JSONObject();
+                    try {
+                        seatUserJson.put("userId", seat.getUserId());
+                        seatUserJson.put("name", seat.getName() != null ? seat.getName() : "");
+                        seatUserJson.put("image", seat.getImage() != null ? seat.getImage() : "");
+                        seatUserJson.put("country", seat.getCountry() != null ? seat.getCountry() : "");
+                        seatUserJson.put("avatarFrameImage", seat.getAvatarFrame() != null ? seat.getAvatarFrame() : "");
+                        seatUserJson.put("isAdd", true);
+                    } catch (JSONException e) {
+                        e.printStackTrace();
+                    }
+                }
+                putUserForBottomSheet(orderedUsers, seatUserJson, false);
+            }
+        }
+
+        if (finalArray != null) {
+            for (int i = 0; i < finalArray.length(); i++) {
+                try {
+                    putUserForBottomSheet(orderedUsers, finalArray.getJSONObject(i), true);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+
+        // Add the watcher themselves if they are not already in the list
+        if (sessionManager != null && sessionManager.getUser() != null) {
+            String currentUserId = sessionManager.getUser().getId();
+            if (currentUserId != null && !currentUserId.equals(hostId) && !orderedUsers.containsKey(currentUserId)) {
+                JSONObject watcherJson = new JSONObject();
+                try {
+                    watcherJson.put("userId", currentUserId);
+                    watcherJson.put("name", sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "");
+                    watcherJson.put("image", sessionManager.getUser().getImage() != null ? sessionManager.getUser().getImage() : "");
+                    watcherJson.put("gender", sessionManager.getUser().getGender() != null ? sessionManager.getUser().getGender() : "Male");
+                    watcherJson.put("country", sessionManager.getUser().getCountry() != null ? sessionManager.getUser().getCountry() : "");
+                    watcherJson.put("avatarFrameImage", sessionManager.getUser().getAvatarFrameImage() != null ? sessionManager.getUser().getAvatarFrameImage() : "");
+                    watcherJson.put("isAdd", true);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+                putUserForBottomSheet(orderedUsers, watcherJson, false);
+            }
+        }
+
+        JSONArray allUsers = new JSONArray();
+        for (JSONObject user : orderedUsers.values()) {
+            allUsers.put(user);
+        }
+        return allUsers;
+    }
+
+    private JSONObject findUserJsonById(JSONArray source, String userId) {
+        if (source == null || TextUtils.isEmpty(userId)) {
+            return null;
+        }
+
+        for (int i = 0; i < source.length(); i++) {
+            JSONObject item = source.optJSONObject(i);
+            if (item != null && userId.equals(item.optString("userId"))) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private void putUserForBottomSheet(java.util.LinkedHashMap<String, JSONObject> orderedUsers, JSONObject userJson, boolean overwrite) {
+        if (orderedUsers == null || userJson == null) {
+            return;
+        }
+
+        String userId = userJson.optString("userId");
+        if (TextUtils.isEmpty(userId)) {
+            return;
+        }
+
+        if (overwrite || !orderedUsers.containsKey(userId)) {
+            orderedUsers.put(userId, userJson);
+        }
     }
 
     private void openBackgroundSettings() {
@@ -3911,65 +4092,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         });
 
         binding.lytViewCount.setOnClickListener(v -> {
-            JSONArray allUsers = new JSONArray();
-            String hostId = (host != null) ? host.getLiveUserId() : null;
-            JSONObject hostJson = null;
-            if (hostId != null && jsonArray != null) {
-                for (int i = 0; i < jsonArray.length(); i++) {
-                    try {
-                        JSONObject obj = jsonArray.getJSONObject(i);
-                        if (obj.optString("userId").equals(hostId)) {
-                            hostJson = obj;
-                            break;
-                        }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            if (hostJson == null && host != null) {
-                hostJson = new JSONObject();
-                try {
-                    hostJson.put("userId", host.getLiveUserId() != null ? host.getLiveUserId() : "");
-                    hostJson.put("name", host.getName() != null ? host.getName() : "");
-                    hostJson.put("image", host.getImage() != null ? host.getImage() : "");
-                    hostJson.put("gender", "Male");
-                    hostJson.put("country", host.getCountry() != null ? host.getCountry() : "");
-                    hostJson.put("avatarFrameImage", host.getAvatarFrameImage() != null ? host.getAvatarFrameImage() : "");
-                    hostJson.put("isAdd", true);
-                    hostJson.put("isHost", true);
-                    hostJson.put("isVIP", host.isIsVIP());
-                    hostJson.put("level", String.valueOf(host.getRoomLevel()));
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-            if (hostJson != null) {
-                try {
-                    if (hostTags != null && !hostJson.has("tags")) {
-                        hostJson.put("tags", hostTags);
-                    }
-                    if (hostBadges != null && !hostJson.has("badges")) {
-                        hostJson.put("badges", hostBadges);
-                    }
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-                allUsers.put(hostJson);
-            }
-            if (finalArray != null) {
-                for (int i = 0; i < finalArray.length(); i++) {
-                    try {
-                        JSONObject obj = finalArray.getJSONObject(i);
-                        if (hostId != null && obj.optString("userId").equals(hostId)) {
-                            continue;
-                        }
-                        allUsers.put(obj);
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
+            JSONArray allUsers = buildActiveUserBottomSheetData();
             if (allUsers.length() > 0) {
                 new BottomSheetViewersUsers(WatchAudioLiveActivity.this, allUsers, userDummy -> {
                     try {
@@ -5825,6 +5948,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         host.getMembers().add(userId);
                     }
                     updateJoinButtonVisibility();
+
+                    // Realtime active-user list update (so newly joined user
+                    // appears immediately in the "active user" bottom sheet).
+                    JSONObject userObj = data.optJSONObject("user");
+                    if (userObj != null) {
+                        addRealtimeUserToActiveList(userObj);
+                    }
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Error in room member joined listener", e);
@@ -5848,11 +5978,209 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     }
                     host.setMembers(updatedMembers);
                     updateJoinButtonVisibility();
+
+                    removeRealtimeUserFromActiveList(userId);
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Error in room member left listener", e);
             }
         });
+    }
+
+    private void addRealtimeUserToActiveList(JSONObject userObj) {
+        try {
+            String userId = userObj.optString("_id", userObj.optString("userId"));
+            if (userId.isEmpty()) return;
+
+            // Build / refresh the realtime list with the fields the bottom sheet
+            // adapter consumes, ensuring the new user is marked as "joined" so
+            // it survives the host filter.
+            String avatarFrameImage = userObj.optString("avatarFrameImage");
+            if (TextUtils.isEmpty(avatarFrameImage)) {
+                JSONObject avatarFrameObj = userObj.optJSONObject("avatarFrame");
+                if (avatarFrameObj != null) {
+                    avatarFrameImage = avatarFrameObj.optString("image", "");
+                }
+            }
+
+            JSONObject entry = new JSONObject();
+            entry.put("userId", userId);
+            entry.put("name", userObj.optString("name"));
+            entry.put("image", userObj.optString("image"));
+            entry.put("country", userObj.optString("country"));
+            entry.put("gender", userObj.optString("gender"));
+            entry.put("uniqueId", userObj.optString("uniqueId"));
+            entry.put("avatarFrameImage", avatarFrameImage);
+            entry.put("isAdd", true);
+            entry.put("isVIP", userObj.optBoolean("isVIP"));
+            entry.put("isCoinSeller", userObj.optBoolean("isCoinSeller"));
+            entry.put("isAgency", userObj.optBoolean("isAgency"));
+            String hostId = host != null ? host.getLiveUserId() : "";
+            entry.put("isHost", userObj.optBoolean("isHost") || userId.equals(hostId));
+            if (userObj.has("level") && !userObj.isNull("level")) {
+                Object levelObj = userObj.opt("level");
+                if (levelObj instanceof JSONObject) {
+                    entry.put("level", levelObj);
+                } else if (levelObj != null) {
+                    entry.put("level", String.valueOf(levelObj));
+                }
+            }
+            if (userObj.has("tags") && !userObj.isNull("tags")) {
+                Object tagsObj = userObj.opt("tags");
+                if (tagsObj instanceof JSONArray) {
+                    entry.put("tags", tagsObj);
+                } else if (tagsObj != null) {
+                    entry.put("tags", new JSONArray(String.valueOf(tagsObj)));
+                }
+            }
+            if (userObj.has("badges") && !userObj.isNull("badges")) {
+                Object badgesObj = userObj.opt("badges");
+                if (badgesObj instanceof JSONArray) {
+                    entry.put("badges", badgesObj);
+                } else if (badgesObj != null) {
+                    entry.put("badges", new JSONArray(String.valueOf(badgesObj)));
+                }
+            }
+
+            if (jsonArray == null) {
+                jsonArray = new JSONArray();
+            }
+            // Replace if user already exists (avoid duplicates from
+            // initial viewer payload + realtime event).
+            boolean replaced = false;
+            for (int i = 0; i < jsonArray.length(); i++) {
+                if (userId.equals(jsonArray.optJSONObject(i).optString("userId"))) {
+                    jsonArray.put(i, entry);
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced) {
+                jsonArray.put(entry);
+            }
+            rebuildActiveUserListFromJsonArray();
+        } catch (Exception e) {
+            Log.e(TAG, "Error adding realtime user to active list", e);
+        }
+    }
+
+    private void removeRealtimeUserFromActiveList(String userId) {
+        try {
+            if (jsonArray == null || userId == null) return;
+            JSONArray updated = new JSONArray();
+            for (int i = 0; i < jsonArray.length(); i++) {
+                JSONObject obj = jsonArray.optJSONObject(i);
+                if (obj != null && !userId.equals(obj.optString("userId"))) {
+                    updated.put(obj);
+                }
+            }
+            jsonArray = updated;
+            rebuildActiveUserListFromJsonArray();
+        } catch (Exception e) {
+            Log.e(TAG, "Error removing realtime user from active list", e);
+        }
+    }
+
+    private void rebuildActiveUserListFromJsonArray() {
+        try {
+            if (jsonArray == null || host == null) return;
+            finalArray = new JSONArray();
+            String hostId = host.getLiveUserId();
+            List<JSONObject> userList = new ArrayList<>();
+            for (int i = 0; i < jsonArray.length(); i++) {
+                JSONObject jsonObject = jsonArray.getJSONObject(i);
+                if (jsonObject.optBoolean("isAdd") && !jsonObject.optString("userId").equals(hostId)) {
+                    finalArray.put(jsonObject);
+                    userList.add(jsonObject);
+                }
+            }
+            if (viewModel != null && viewModel.liveViewUserAdapter != null) {
+                viewModel.liveViewUserAdapter.submitList(userList);
+            }
+            refreshActiveUserCountUi();
+        } catch (Exception e) {
+            Log.e(TAG, "Error rebuilding active user list", e);
+        }
+    }
+
+    private void refreshActiveUserCountUi() {
+        if (isFinishing() || isDestroyed() || binding == null || host == null) {
+            return;
+        }
+        JSONArray sourceUsers = buildActiveUserBottomSheetData();
+        java.util.LinkedHashMap<String, JSONObject> uniqueUserMap = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < sourceUsers.length(); i++) {
+            JSONObject user = sourceUsers.optJSONObject(i);
+            if (user == null) {
+                continue;
+            }
+            String userId = user.optString("userId");
+            if (!TextUtils.isEmpty(userId)) {
+                uniqueUserMap.put(userId, user);
+            }
+        }
+        String currentUserId = sessionManager != null && sessionManager.getUser() != null
+                ? sessionManager.getUser().getId() : "";
+        String hostId = host.getLiveUserId();
+
+        if (!TextUtils.isEmpty(currentUserId) && !uniqueUserMap.containsKey(currentUserId) && sessionManager != null && sessionManager.getUser() != null) {
+            JSONObject selfUser = new JSONObject();
+            try {
+                selfUser.put("userId", currentUserId);
+                selfUser.put("name", sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "");
+                selfUser.put("image", sessionManager.getUser().getImage() != null ? sessionManager.getUser().getImage() : "");
+                selfUser.put("country", sessionManager.getUser().getCountry() != null ? sessionManager.getUser().getCountry() : "");
+                selfUser.put("gender", sessionManager.getUser().getGender() != null ? sessionManager.getUser().getGender() : "");
+                selfUser.put("avatarFrameImage", sessionManager.getUser().getAvatarFrameImage() != null ? sessionManager.getUser().getAvatarFrameImage() : "");
+                uniqueUserMap.put(currentUserId, selfUser);
+            } catch (JSONException e) {
+                Log.e(TAG, "Error building self user for count", e);
+            }
+        }
+
+        java.util.List<JSONObject> audiences = new java.util.ArrayList<>();
+        for (JSONObject user : uniqueUserMap.values()) {
+            if (user != null && !hostId.equals(user.optString("userId"))) {
+                audiences.add(user);
+            }
+        }
+
+        int totalCount = uniqueUserMap.size();
+        binding.tvViewUserCount.setText(String.valueOf(totalCount));
+
+        if (!audiences.isEmpty()) {
+            binding.lytOverlappingAvatars.setVisibility(View.VISIBLE);
+            int size = audiences.size();
+
+            if (size >= 1) {
+                binding.ivViewer1.setVisibility(View.VISIBLE);
+                JSONObject user1 = audiences.get(0);
+                binding.ivViewer1.setUserImage(user1.optString("image", ""), user1.optString("avatarFrameImage", ""));
+            } else {
+                binding.ivViewer1.setVisibility(View.GONE);
+            }
+
+            if (size >= 2) {
+                binding.ivViewer2.setVisibility(View.VISIBLE);
+                JSONObject user2 = audiences.get(1);
+                binding.ivViewer2.setUserImage(user2.optString("image", ""), user2.optString("avatarFrameImage", ""));
+            } else {
+                binding.ivViewer2.setVisibility(View.GONE);
+            }
+
+            if (size >= 3) {
+                binding.ivViewer3.setVisibility(View.VISIBLE);
+                JSONObject user3 = audiences.get(2);
+                binding.ivViewer3.setUserImage(user3.optString("image", ""), user3.optString("avatarFrameImage", ""));
+            } else {
+                binding.ivViewer3.setVisibility(View.GONE);
+            }
+        } else {
+            binding.lytOverlappingAvatars.setVisibility(View.GONE);
+            binding.ivViewer1.setVisibility(View.GONE);
+            binding.ivViewer2.setVisibility(View.GONE);
+            binding.ivViewer3.setVisibility(View.GONE);
+        }
     }
 
     private void joinAsRoomMember() {

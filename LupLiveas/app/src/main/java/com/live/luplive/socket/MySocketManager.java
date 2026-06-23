@@ -54,12 +54,16 @@ public class MySocketManager {
     }
 
     public void createGlobal(Context applicationContext) {
-
-        if (MySocketManager.getInstance().getSocket() != null) {
-            if (MySocketManager.getInstance().getSocket().connected()) {
-                return;
-            }
+        if (globalConnecting) {
+            Log.d(TAG, "createGlobal: already connecting");
+            return;
         }
+
+        if (socket != null && socket.connected()) {
+            return;
+        }
+
+        globalConnecting = true;
 
         Log.d(TAG, "createGlobal: ");
 
@@ -67,6 +71,7 @@ public class MySocketManager {
 
         if (sessionManager.getUser() == null) {
             Log.d(TAG, "createGlobal: not Logged yet");
+            globalConnecting = false;
             return;
         }
 
@@ -123,6 +128,7 @@ public class MySocketManager {
         socket.once(Socket.EVENT_CONNECT, args -> {
             Log.d(TAG, "connected: globalSocket");
             globalConnected = true;
+            globalConnecting = false;
             lastCallCancelled = false;
 
             for (SocketConnectHandler connectHandler : socketConnectHandlerList) {

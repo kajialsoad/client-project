@@ -60,6 +60,15 @@
                 android:textColor="@color/white"
                 android:textSize="8sp"
                 android:visibility="gone" />
+
+            <!-- Member ID -->
+            <TextView
+                android:id="@+id/tvMemberId"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:textColor="#888888"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- Assigned tags (Agency Leader, etc.) -->
@@ -144,14 +153,6 @@
 
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvMemberId"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:fontFamily="@font/airbnb_cereal_medium"
-            android:textColor="#888888"
-            android:textSize="11sp" />
     </LinearLayout>
 
     <!-- Level badge (hidden) -->

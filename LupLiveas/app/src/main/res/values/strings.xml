@@ -646,6 +646,7 @@
     <string name="delete_confirmation_text">Are you sure you want to delete? This action cannot be undone</string>
     <string name="confirm_deletion">Confirm Deletion</string>
     <string name="confirm_stand_up">Confirm Stand-Up</string>
+    <string name="confirm_exit_room">Confirm Exit Room</string>
     <string name="view_your_profile">View Your Profile</string>
     <string name="delete_post_confirmation">Are you sure you want to delete this post?</string>
     <string name="delete_relite_confirmation">Are you sure you want to delete this Relite?</string>

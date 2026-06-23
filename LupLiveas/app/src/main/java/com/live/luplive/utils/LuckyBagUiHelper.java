@@ -365,6 +365,46 @@ public final class LuckyBagUiHelper {
         }
     }
 
+    public static String resolveCurrentLiveStreamingId(AppCompatActivity activity, SessionManager sessionManager) {
+        if (activity instanceof WatchAudioLiveActivity) {
+            String id = ((WatchAudioLiveActivity) activity).getActiveLiveStreamingId();
+            if (!TextUtils.isEmpty(id)) {
+                return id;
+            }
+        }
+        if (activity instanceof HostLiveAudioActivity) {
+            String id = ((HostLiveAudioActivity) activity).getActiveLiveStreamingId();
+            if (!TextUtils.isEmpty(id)) {
+                return id;
+            }
+        }
+        PkAudioLiveUserRoot.UsersItem backgroundRoom = resolveBackgroundRoom(sessionManager);
+        boolean isHostKeep = sessionManager != null && sessionManager.getBooleanValue("isHostKeep");
+        boolean isUserKeep = sessionManager != null && sessionManager.getBooleanValue("isUserKeep");
+        boolean inRoom = backgroundRoom != null
+                && sessionManager != null
+                && (isHostKeep || isUserKeep || !sessionManager.getIsAudioRoomExit());
+        if (inRoom && backgroundRoom != null && !TextUtils.isEmpty(backgroundRoom.getLiveStreamingId())) {
+            return backgroundRoom.getLiveStreamingId();
+        }
+        return "";
+    }
+
+    public static boolean shouldSuppressGlobalBannerForRoom(AppCompatActivity activity,
+                                                            SessionManager sessionManager,
+                                                            JSONObject raw) {
+        if (raw == null) {
+            return false;
+        }
+        String targetLiveStreamingId = raw.optString("liveStreamingId", "");
+        if (TextUtils.isEmpty(targetLiveStreamingId)) {
+            return false;
+        }
+        String currentLiveStreamingId = resolveCurrentLiveStreamingId(activity, sessionManager);
+        return !TextUtils.isEmpty(currentLiveStreamingId)
+                && targetLiveStreamingId.equals(currentLiveStreamingId);
+    }
+
     public static void navigateToAudioRoom(AppCompatActivity activity, SessionManager sessionManager,
                                            String liveUserId, String liveStreamingId, Runnable onBeforeNavigate) {
         if (activity == null || sessionManager == null || sessionManager.getUser() == null) {
@@ -372,6 +412,31 @@ public final class LuckyBagUiHelper {
         }
         if (TextUtils.isEmpty(liveStreamingId)) {
             Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Log.d(TAG, "navigateToAudioRoom liveStreamingId=" + liveStreamingId
+                + " activity=" + activity.getClass().getSimpleName());
+
+        if (matchesTargetLiveRoom(activity, liveStreamingId)) {
+            if (onBeforeNavigate != null) {
+                onBeforeNavigate.run();
+            }
+            return;
+        }
+
+        // Foreground host in their own live room: confirm, keep host live minimized,
+        // then join the Lucky Bag room as a watcher.
+        if (activity instanceof HostLiveAudioActivity) {
+            confirmLeaveForegroundHostRoom((HostLiveAudioActivity) activity, sessionManager,
+                    liveUserId, liveStreamingId, onBeforeNavigate);
+            return;
+        }
+
+        // Foreground watcher already inside a room: confirm, tear down RTC/session,
+        // then join the target room and finish so SINGLE_TOP does not reuse stale state.
+        if (activity instanceof WatchAudioLiveActivity) {
+            confirmLeaveForegroundWatchRoom(activity, sessionManager, liveUserId, liveStreamingId, onBeforeNavigate);
             return;
         }
 
@@ -390,51 +455,76 @@ public final class LuckyBagUiHelper {
                 resumeBackgroundRoom(activity, WatchAudioLiveActivity.class, backgroundRoom, null, onBeforeNavigate);
                 return;
             }
-            // User is in a different room: confirm before leaving it.
+            // User is in a different minimized/kept room: confirm before leaving it.
             confirmLeaveAndNavigate(activity, sessionManager, liveUserId, liveStreamingId, onBeforeNavigate, isHostKeep);
-            return;
-        }
-
-        // Foreground host broadcasting their own live cannot leave via a banner.
-        if (activity instanceof HostLiveAudioActivity) {
-            if (onBeforeNavigate != null) {
-                onBeforeNavigate.run();
-            }
-            return;
-        }
-
-        // Foreground watcher already inside a room: confirm, then finish the
-        // current room before joining the target so it is not reused via SINGLE_TOP.
-        if (activity instanceof WatchAudioLiveActivity) {
-            new PopupBuilder(activity).deletePopup(
-                    activity.getString(R.string.lucky_bag_leave_room_confirm),
-                    new PopupBuilder.OnMultiButtonPopupLister() {
-                        @Override
-                        public void onClickContinue() {
-                            joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, () -> {
-                                if (onBeforeNavigate != null) {
-                                    onBeforeNavigate.run();
-                                }
-                                activity.finish();
-                            });
-                        }
-
-                        @Override
-                        public void onClickCancel() {
-                            // Stay in the current room.
-                        }
-                    });
             return;
         }
 
         joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, onBeforeNavigate);
     }
 
+    private static void confirmLeaveForegroundHostRoom(HostLiveAudioActivity activity, SessionManager sessionManager,
+                                                     String liveUserId, String liveStreamingId,
+                                                     Runnable onBeforeNavigate) {
+        new PopupBuilder(activity).deletePopup(
+                activity.getString(R.string.confirm_exit_room),
+                activity.getString(R.string.lucky_bag_leave_room_confirm),
+                activity.getString(R.string.exit_text),
+                activity.getString(R.string.cancel),
+                new PopupBuilder.OnMultiButtonPopupLister() {
+                    @Override
+                    public void onClickContinue() {
+                        activity.exitHostRoomForNavigation();
+                        joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, () -> {
+                            if (onBeforeNavigate != null) {
+                                onBeforeNavigate.run();
+                            }
+                            activity.finish();
+                        });
+                    }
+
+                    @Override
+                    public void onClickCancel() {
+                        // Stay in the current room.
+                    }
+                });
+    }
+
+    private static void confirmLeaveForegroundWatchRoom(AppCompatActivity activity, SessionManager sessionManager,
+                                                        String liveUserId, String liveStreamingId,
+                                                        Runnable onBeforeNavigate) {
+        new PopupBuilder(activity).deletePopup(
+                activity.getString(R.string.confirm_exit_room),
+                activity.getString(R.string.lucky_bag_leave_room_confirm),
+                activity.getString(R.string.exit_text),
+                activity.getString(R.string.cancel),
+                new PopupBuilder.OnMultiButtonPopupLister() {
+                    @Override
+                    public void onClickContinue() {
+                        leaveKeptBackgroundRoom(activity, sessionManager, false);
+                        joinTargetRoom(activity, sessionManager, liveUserId, liveStreamingId, () -> {
+                            if (onBeforeNavigate != null) {
+                                onBeforeNavigate.run();
+                            }
+                            activity.finish();
+                        });
+                    }
+
+                    @Override
+                    public void onClickCancel() {
+                        // Stay in the current room.
+                    }
+                });
+    }
+
     private static void confirmLeaveAndNavigate(AppCompatActivity activity, SessionManager sessionManager,
                                                 String liveUserId, String liveStreamingId,
                                                 Runnable onBeforeNavigate, boolean isHostKeep) {
         new PopupBuilder(activity).deletePopup(
+                activity.getString(R.string.confirm_exit_room),
                 activity.getString(R.string.lucky_bag_leave_room_confirm),
+                activity.getString(R.string.exit_text),
+                activity.getString(R.string.cancel),
                 new PopupBuilder.OnMultiButtonPopupLister() {
                     @Override
                     public void onClickContinue() {
@@ -483,7 +573,12 @@ public final class LuckyBagUiHelper {
     private static void joinTargetRoom(AppCompatActivity activity, SessionManager sessionManager,
                                        String liveUserId, String liveStreamingId, Runnable onBeforeNavigate) {
         Socket socket = MySocketManager.getInstance().getSocket();
-        if (socket == null || !MySocketManager.getInstance().globalConnected) {
+        boolean socketReady = socket != null
+                && (socket.connected() || MySocketManager.getInstance().globalConnected);
+        if (!socketReady) {
+            Log.w(TAG, "joinTargetRoom: socket not ready connected="
+                    + (socket != null && socket.connected())
+                    + " globalConnected=" + MySocketManager.getInstance().globalConnected);
             Toast.makeText(activity, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -548,6 +643,19 @@ public final class LuckyBagUiHelper {
             intent.putExtra(Const.PRIVACY, privacy);
         }
         activity.startActivity(intent);
+    }
+
+    private static boolean matchesTargetLiveRoom(AppCompatActivity activity, String liveStreamingId) {
+        if (TextUtils.isEmpty(liveStreamingId)) {
+            return false;
+        }
+        if (activity instanceof WatchAudioLiveActivity) {
+            return liveStreamingId.equals(((WatchAudioLiveActivity) activity).getActiveLiveStreamingId());
+        }
+        if (activity instanceof HostLiveAudioActivity) {
+            return liveStreamingId.equals(((HostLiveAudioActivity) activity).getActiveLiveStreamingId());
+        }
+        return false;
     }
 
     private static boolean matchesTargetRoom(PkAudioLiveUserRoot.UsersItem backgroundRoom,

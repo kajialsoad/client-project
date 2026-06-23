@@ -1,8 +1,10 @@
 package com.live.luplive.utils;
 
+import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 
 /**
  * Lets users swipe broadcast banners away (left, right, or up) for better UX.
@@ -22,6 +24,7 @@ public final class BroadcastBannerSwipeHelper {
 
         final float[] downRaw = new float[2];
         final boolean[] dragging = {false};
+        final boolean[] ignoreSwipe = {false};
 
         target.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
@@ -29,9 +32,16 @@ public final class BroadcastBannerSwipeHelper {
                     downRaw[0] = event.getRawX();
                     downRaw[1] = event.getRawY();
                     dragging[0] = false;
-                    return false;
+                    ignoreSwipe[0] = isClickableTarget(v, v, event.getRawX(), event.getRawY());
+                    if (ignoreSwipe[0]) {
+                        return false;
+                    }
+                    return true;
 
                 case MotionEvent.ACTION_MOVE:
+                    if (ignoreSwipe[0]) {
+                        return false;
+                    }
                     float dx = event.getRawX() - downRaw[0];
                     float dy = event.getRawY() - downRaw[1];
                     if (!dragging[0]) {
@@ -51,8 +61,15 @@ public final class BroadcastBannerSwipeHelper {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    if (!dragging[0]) {
+                    if (ignoreSwipe[0]) {
+                        ignoreSwipe[0] = false;
                         return false;
+                    }
+                    if (!dragging[0]) {
+                        if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                            v.performClick();
+                        }
+                        return true;
                     }
                     dx = event.getRawX() - downRaw[0];
                     dy = event.getRawY() - downRaw[1];
@@ -94,5 +111,29 @@ public final class BroadcastBannerSwipeHelper {
         view.setTranslationX(0f);
         view.setTranslationY(0f);
         view.setAlpha(1f);
+    }
+
+    private static boolean isClickableTarget(View root, View view, float rawX, float rawY) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        if (view != root && view.isClickable() && isRawTouchInsideView(view, rawX, rawY)) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                if (isClickableTarget(root, group.getChildAt(i), rawX, rawY)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRawTouchInsideView(View view, float rawX, float rawY) {
+        Rect rect = new Rect();
+        view.getGlobalVisibleRect(rect);
+        return rect.contains((int) rawX, (int) rawY);
     }
 }
