@@ -65,6 +65,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -77,6 +80,9 @@ import retrofit2.Response;
 public abstract class BaseActivity extends AppCompatActivity {
 
     public static final String TAG = "BaseActivity";
+    protected static final String LUCKY_BAG_DEBUG_URL = "http://127.0.0.1:7777/event";
+    protected static final String LUCKY_BAG_DEBUG_SESSION_ID = "luckybag-claim-popup";
+    protected static final String LUCKY_BAG_DEBUG_RUN_ID = "post-fix";
 
     protected SessionManager sessionManager;
     public static boolean STATUS_VIDEO_CALL = false;
@@ -88,6 +94,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     public CustomDialogClass customDialogClass;
     private static final String SAMPLE_CROPPED_IMAGE_NAME = "cropimage";
     public boolean isDemoVersion = false; // True if running in Demo mode
+    private boolean isBaseLiveHandlerRegistered = false;
 
     /**
      * Handles socket events for calls (incoming call, confirm, cancel, etc.)
@@ -152,6 +159,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     private LinearLayout globalLuckyBagContainer;
     private static final int MAX_GLOBAL_LUCKY_BAG_BANNERS = 2;
     private static final String GLOBAL_LUCKY_BAG_CONTAINER_TAG = "global_lucky_bag_container";
+    private static final Set<String> consumedGlobalLuckyBagResultIds = new HashSet<>();
     private final java.util.Queue<JSONObject> globalLuckyBagQueue = new java.util.LinkedList<>();
     private final List<LuckyBagBannerSlot> globalLuckyBagSlots = new ArrayList<>();
     private final Set<String> activeGlobalLuckyBagIds = new HashSet<>();
@@ -215,7 +223,25 @@ public abstract class BaseActivity extends AppCompatActivity {
 
         @Override
         public void onLuckyBagResult(Object[] args) {
-            if (shouldSuppressLuckyBagResult() || args == null || args.length == 0 || args[0] == null) {
+            boolean shouldSuppress = shouldSuppressLuckyBagResult();
+            // #region debug-point A:base-result-entry
+            JSONObject debugData = new JSONObject();
+            try {
+                debugData.put("activity", BaseActivity.this.getClass().getSimpleName());
+                debugData.put("shouldSuppress", shouldSuppress);
+                debugData.put("argsCount", args != null ? args.length : 0);
+                debugData.put("isFinishing", isFinishing());
+                debugData.put("isDestroyed", isDestroyed());
+                if (args != null && args.length > 0 && args[0] != null) {
+                    JSONObject payload = new JSONObject(args[0].toString());
+                    debugData.put("luckyBagId", payload.optString("luckyBagId", ""));
+                }
+            } catch (Exception ignored) {
+            }
+            reportLuckyBagDebug("A", "BaseActivity.onLuckyBagResult",
+                    "[DEBUG] Base lucky bag result received", debugData);
+            // #endregion
+            if (shouldSuppress || args == null || args.length == 0 || args[0] == null) {
                 return;
             }
             runOnUiThread(() -> {
@@ -461,6 +487,19 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     private void handleGlobalLuckyBagResult(JSONObject json) {
         JSONArray winners = json.optJSONArray("winners");
+        // #region debug-point B:base-result-handle
+        JSONObject debugData = new JSONObject();
+        try {
+            debugData.put("activity", BaseActivity.this.getClass().getSimpleName());
+            debugData.put("luckyBagId", json.optString("luckyBagId", ""));
+            debugData.put("winnerCount", winners != null ? winners.length() : 0);
+            debugData.put("currentUserId", sessionManager != null && sessionManager.getUser() != null
+                    ? sessionManager.getUser().getId() : "");
+        } catch (Exception ignored) {
+        }
+        reportLuckyBagDebug("B", "BaseActivity.handleGlobalLuckyBagResult",
+                "[DEBUG] Base handling lucky bag result", debugData);
+        // #endregion
         if (winners == null || sessionManager.getUser() == null) {
             return;
         }
@@ -479,9 +518,37 @@ public abstract class BaseActivity extends AppCompatActivity {
                 continue;
             }
             int wonCoins = winner.optInt("coins", 0);
+            String luckyBagId = json.optString("luckyBagId", "");
+            if (TextUtils.isEmpty(luckyBagId) || !consumeLuckyBagResultOnce(luckyBagId)) {
+                // #region debug-point B:base-result-skip
+                JSONObject skipData = new JSONObject();
+                try {
+                    skipData.put("activity", BaseActivity.this.getClass().getSimpleName());
+                    skipData.put("luckyBagId", luckyBagId);
+                    skipData.put("reason", TextUtils.isEmpty(luckyBagId) ? "empty_id" : "already_consumed");
+                } catch (Exception ignored) {
+                }
+                reportLuckyBagDebug("B", "BaseActivity.handleGlobalLuckyBagResult.skip",
+                        "[DEBUG] Base skipped duplicate lucky bag result", skipData);
+                // #endregion
+                return;
+            }
             com.live.luplive.modelclass.UserRoot.User user = sessionManager.getUser();
             user.setDiamond(user.getDiamond() + wonCoins);
             sessionManager.saveUser(user);
+            // #region debug-point B:base-result-match
+            JSONObject matchedData = new JSONObject();
+            try {
+                matchedData.put("activity", BaseActivity.this.getClass().getSimpleName());
+                matchedData.put("luckyBagId", json.optString("luckyBagId", ""));
+                matchedData.put("winnerUserId", winnerUserId);
+                matchedData.put("winnerUid", winnerUid);
+                matchedData.put("wonCoins", wonCoins);
+            } catch (Exception ignored) {
+            }
+            reportLuckyBagDebug("B", "BaseActivity.handleGlobalLuckyBagResult.match",
+                    "[DEBUG] Base matched lucky bag winner", matchedData);
+            // #endregion
 
             FrameLayout content = getContentRoot();
             if (content != null) {
@@ -489,9 +556,20 @@ public abstract class BaseActivity extends AppCompatActivity {
             }
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (!isFinishing() && !isDestroyed()) {
+                    // #region debug-point B:base-result-show
+                    JSONObject showData = new JSONObject();
+                    try {
+                        showData.put("activity", BaseActivity.this.getClass().getSimpleName());
+                        showData.put("luckyBagId", luckyBagId);
+                        showData.put("wonCoins", wonCoins);
+                    } catch (Exception ignored) {
+                    }
+                    reportLuckyBagDebug("B", "BaseActivity.handleGlobalLuckyBagResult.show",
+                            "[DEBUG] Base showing lucky bag result dialog", showData);
+                    // #endregion
                     new DialogLuckyBagResult(
                             BaseActivity.this,
-                            json.optString("luckyBagId"),
+                            luckyBagId,
                             json.optString("creatorName", ""),
                             wonCoins,
                             json.optString("bagMessage", ""));
@@ -499,6 +577,14 @@ public abstract class BaseActivity extends AppCompatActivity {
             }, 1500);
             break;
         }
+    }
+
+    public static synchronized boolean consumeLuckyBagResultOnce(String luckyBagId) {
+        if (TextUtils.isEmpty(luckyBagId) || consumedGlobalLuckyBagResultIds.contains(luckyBagId)) {
+            return false;
+        }
+        consumedGlobalLuckyBagResultIds.add(luckyBagId);
+        return true;
     }
 
     @Override
@@ -513,6 +599,18 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         dismissGlobalLuckyBagBanner();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        ensureBaseLiveHandlerRegistration();
+    }
+
+    @Override
+    protected void onStop() {
+        unregisterBaseLiveHandlerIfNeeded();
+        super.onStop();
     }
 
     @Override
@@ -548,13 +646,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
         // Register socket listener for calls
         MySocketManager.getInstance().addCallHandler(callHandler);
-
-        if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
-            if (!MySocketManager.getInstance().globalConnected && !MySocketManager.getInstance().globalConnecting) {
-                getApp().initGlobalSocket();
-            }
-            MySocketManager.getInstance().addLiveHandler(baseLiveHandler);
-        }
+        ensureBaseLiveHandlerRegistration();
     }
 
     public MainApplication getApp() {
@@ -711,6 +803,32 @@ public abstract class BaseActivity extends AppCompatActivity {
         return (MainApplication) getApplication();
     }
 
+    private void ensureBaseLiveHandlerRegistration() {
+        if (!sessionManager.getBooleanValue(Const.IS_LOGIN)) {
+            return;
+        }
+        if (!MySocketManager.getInstance().globalConnected && !MySocketManager.getInstance().globalConnecting) {
+            getApp().initGlobalSocket();
+        }
+        registerBaseLiveHandlerIfNeeded();
+    }
+
+    protected void registerBaseLiveHandlerIfNeeded() {
+        if (isBaseLiveHandlerRegistered) {
+            return;
+        }
+        MySocketManager.getInstance().addLiveHandler(baseLiveHandler);
+        isBaseLiveHandlerRegistered = true;
+    }
+
+    protected void unregisterBaseLiveHandlerIfNeeded() {
+        if (!isBaseLiveHandlerRegistered) {
+            return;
+        }
+        MySocketManager.getInstance().removeLiveHandler(baseLiveHandler);
+        isBaseLiveHandlerRegistered = false;
+    }
+
     // Helper: register/unregister Agora RTC event handlers
     protected void registerRtcEventHandler(EventHandler handler) {
         application().registerEventHandler(handler);
@@ -803,11 +921,50 @@ public abstract class BaseActivity extends AppCompatActivity {
         return false;
     }
 
+    protected void reportLuckyBagDebug(String hypothesisId, String location, String msg, JSONObject data) {
+        JSONObject payload = new JSONObject();
+        try {
+            payload.put("sessionId", LUCKY_BAG_DEBUG_SESSION_ID);
+            payload.put("runId", LUCKY_BAG_DEBUG_RUN_ID);
+            payload.put("hypothesisId", hypothesisId);
+            payload.put("location", location);
+            payload.put("msg", msg);
+            payload.put("ts", System.currentTimeMillis());
+            payload.put("data", data != null ? data : new JSONObject());
+        } catch (JSONException e) {
+            Log.e(TAG, "reportLuckyBagDebug payload failed", e);
+            return;
+        }
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(LUCKY_BAG_DEBUG_URL).openConnection();
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setConnectTimeout(1500);
+                connection.setReadTimeout(1500);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                try (OutputStream outputStream = connection.getOutputStream()) {
+                    outputStream.write(payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    outputStream.flush();
+                }
+                connection.getResponseCode();
+            } catch (Exception e) {
+                Log.d(TAG, "reportLuckyBagDebug failed: " + e.getMessage());
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        }, "luckybag-debug").start();
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
         teardownGlobalLuckyBagContainer();
-        MySocketManager.getInstance().removeLiveHandler(baseLiveHandler);
+        unregisterBaseLiveHandlerIfNeeded();
         // Clean up socket listener
         MySocketManager.getInstance().removeCallHandler(callHandler);
     }

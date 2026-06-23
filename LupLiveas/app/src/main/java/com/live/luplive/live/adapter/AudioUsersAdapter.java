@@ -76,6 +76,16 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                 String avatarFrame = userDummy.optString("avatarFrameImage", "");
                 binding.imgUser1.setUserImage(userDummy.getString("image"), avatarFrame, 13);
                 binding.userName.setText(userDummy.getString("name"));
+                String uniqueId = userDummy.optString("uniqueId");
+                if (uniqueId.isEmpty()) {
+                    uniqueId = userDummy.optString("userId");
+                }
+                if (!uniqueId.isEmpty()) {
+                    binding.tvUniqueId.setVisibility(View.VISIBLE);
+                    binding.tvUniqueId.setText(context.getString(R.string.id) + uniqueId);
+                } else {
+                    binding.tvUniqueId.setVisibility(View.GONE);
+                }
                 binding.gender.setText(userDummy.getString("gender"));
                 binding.location.setText(userDummy.getString("country"));
 

@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
+import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.databinding.DialogLuckyBagOpenBinding;
 import com.live.luplive.live.activity.HostLiveAudioActivity;
 import com.live.luplive.live.activity.WatchAudioLiveActivity;
@@ -293,6 +294,7 @@ public class DialogLuckyBagOpen {
             Toast.makeText(context, "অংশগ্রহণ সফল!", Toast.LENGTH_SHORT).show();
             return;
         }
+        BaseActivity.consumeLuckyBagResultOnce(luckyBagId);
         if (context instanceof HostLiveAudioActivity) {
             HostLiveAudioActivity activity = (HostLiveAudioActivity) context;
             activity.markLuckyBagResultShown(luckyBagId);

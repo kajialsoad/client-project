@@ -680,6 +680,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 if (args == null || args.length == 0 || args[0] == null) return;
                 try {
                     JSONObject json = new JSONObject(args[0].toString());
+                    // #region debug-point C:watch-result-entry
+                    JSONObject debugData = new JSONObject();
+                    debugData.put("activity", WatchAudioLiveActivity.this.getClass().getSimpleName());
+                    debugData.put("luckyBagId", json.optString("luckyBagId", ""));
+                    debugData.put("lastShownId", lastLuckyBagResultShownId);
+                    debugData.put("activeLuckyBagId", activeLuckyBagId);
+                    debugData.put("isFinishing", isFinishing());
+                    debugData.put("isDestroyed", isDestroyed());
+                    reportLuckyBagDebug("C", "WatchAudioLiveActivity.onLuckyBagResult",
+                            "[DEBUG] Watch received lucky bag result", debugData);
+                    // #endregion
                     handleLuckyBagResultPayload(json);
                 } catch (Exception e) {
                     Log.e(TAG, "onLuckyBagResult parse failed", e);
@@ -2342,6 +2353,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 hostJson.put("image", host.getImage() != null ? host.getImage() : "");
                 hostJson.put("gender", "Male");
                 hostJson.put("country", host.getCountry() != null ? host.getCountry() : "");
+                hostJson.put("uniqueId", host.getUniqueId() != null ? host.getUniqueId() : "");
                 hostJson.put("avatarFrameImage", host.getAvatarFrameImage() != null ? host.getAvatarFrameImage() : "");
                 hostJson.put("isAdd", true);
                 hostJson.put("isHost", true);
@@ -2354,10 +2366,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         if (hostJson != null) {
             try {
-                if (hostTags != null && !hostJson.has("tags")) {
+                if (hostTags != null && !hasNonEmptyJsonArray(hostJson, "tags")) {
                     hostJson.put("tags", hostTags);
                 }
-                if (hostBadges != null && !hostJson.has("badges")) {
+                if (hostBadges != null && !hasNonEmptyJsonArray(hostJson, "badges")) {
                     hostJson.put("badges", hostBadges);
                 }
             } catch (JSONException e) {
@@ -2386,6 +2398,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         seatUserJson.put("name", seat.getName() != null ? seat.getName() : "");
                         seatUserJson.put("image", seat.getImage() != null ? seat.getImage() : "");
                         seatUserJson.put("country", seat.getCountry() != null ? seat.getCountry() : "");
+                        seatUserJson.put("uniqueId", "");
                         seatUserJson.put("avatarFrameImage", seat.getAvatarFrame() != null ? seat.getAvatarFrame() : "");
                         seatUserJson.put("isAdd", true);
                     } catch (JSONException e) {
@@ -2417,6 +2430,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                     watcherJson.put("image", sessionManager.getUser().getImage() != null ? sessionManager.getUser().getImage() : "");
                     watcherJson.put("gender", sessionManager.getUser().getGender() != null ? sessionManager.getUser().getGender() : "Male");
                     watcherJson.put("country", sessionManager.getUser().getCountry() != null ? sessionManager.getUser().getCountry() : "");
+                    watcherJson.put("uniqueId", sessionManager.getUser().getUniqueId() != null ? sessionManager.getUser().getUniqueId() : "");
                     watcherJson.put("avatarFrameImage", sessionManager.getUser().getAvatarFrameImage() != null ? sessionManager.getUser().getAvatarFrameImage() : "");
                     watcherJson.put("isAdd", true);
                 } catch (JSONException e) {
@@ -2457,8 +2471,89 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             return;
         }
 
-        if (overwrite || !orderedUsers.containsKey(userId)) {
-            orderedUsers.put(userId, userJson);
+        JSONObject existingUser = orderedUsers.get(userId);
+        if (existingUser == null) {
+            orderedUsers.put(userId, cloneJsonObject(userJson));
+            return;
+        }
+        orderedUsers.put(userId, mergeUserJson(existingUser, userJson, overwrite));
+    }
+
+    private JSONObject mergeUserJson(JSONObject baseUser, JSONObject incomingUser, boolean preferIncoming) {
+        JSONObject merged = cloneJsonObject(baseUser);
+        if (incomingUser == null) {
+            return merged;
+        }
+
+        java.util.Iterator<String> keys = incomingUser.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object incomingValue = incomingUser.opt(key);
+            if (incomingValue == null || JSONObject.NULL.equals(incomingValue)) {
+                continue;
+            }
+
+            boolean shouldReplace = preferIncoming
+                    ? shouldPreferIncomingValue(incomingValue)
+                    : !shouldPreferExistingValue(merged, key);
+            if (!shouldReplace) {
+                continue;
+            }
+
+            try {
+                if (incomingValue instanceof JSONObject || incomingValue instanceof JSONArray) {
+                    merged.put(key, new org.json.JSONTokener(String.valueOf(incomingValue)).nextValue());
+                } else {
+                    merged.put(key, incomingValue);
+                }
+            } catch (JSONException e) {
+                Log.e(TAG, "mergeUserJson: failed to merge key=" + key, e);
+            }
+        }
+        return merged;
+    }
+
+    private boolean shouldPreferExistingValue(JSONObject jsonObject, String key) {
+        if (jsonObject == null || !jsonObject.has(key) || jsonObject.isNull(key)) {
+            return false;
+        }
+        Object value = jsonObject.opt(key);
+        return shouldPreferIncomingValue(value);
+    }
+
+    private boolean shouldPreferIncomingValue(Object value) {
+        if (value == null || JSONObject.NULL.equals(value)) {
+            return false;
+        }
+        if (value instanceof String) {
+            return !TextUtils.isEmpty(((String) value).trim());
+        }
+        if (value instanceof JSONArray) {
+            return ((JSONArray) value).length() > 0;
+        }
+        if (value instanceof JSONObject) {
+            return ((JSONObject) value).length() > 0;
+        }
+        return true;
+    }
+
+    private boolean hasNonEmptyJsonArray(JSONObject jsonObject, String key) {
+        if (jsonObject == null) {
+            return false;
+        }
+        JSONArray jsonArray = jsonObject.optJSONArray(key);
+        return jsonArray != null && jsonArray.length() > 0;
+    }
+
+    private JSONObject cloneJsonObject(JSONObject source) {
+        if (source == null) {
+            return new JSONObject();
+        }
+        try {
+            return new JSONObject(source.toString());
+        } catch (JSONException e) {
+            Log.e(TAG, "cloneJsonObject: clone failed", e);
+            return source;
         }
     }
 
@@ -2756,6 +2851,19 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     }
 
     private void clearLuckyBagState() {
+        // #region debug-point E:watch-clear-state
+        JSONObject debugData = new JSONObject();
+        try {
+            debugData.put("activity", WatchAudioLiveActivity.this.getClass().getSimpleName());
+            debugData.put("activeLuckyBagId", activeLuckyBagId);
+            debugData.put("lastShownId", lastLuckyBagResultShownId);
+            debugData.put("isFinishing", isFinishing());
+            debugData.put("isDestroyed", isDestroyed());
+        } catch (Exception ignored) {
+        }
+        reportLuckyBagDebug("E", "WatchAudioLiveActivity.clearLuckyBagState",
+                "[DEBUG] Watch clearing lucky bag state", debugData);
+        // #endregion
         dismissActiveLuckyBagDialog();
         hideLuckyBagFloatingIcon();
         activeLuckyBagId = null;
@@ -2809,7 +2917,26 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             String wUid = winner.optString("uid");
             if (currentUserId.equals(wUserId) || (!TextUtils.isEmpty(currentUid) && currentUid.equals(wUid))) {
                 int wonCoins = winner.optInt("coins", 0);
+                // #region debug-point D:watch-result-match
+                JSONObject matchData = new JSONObject();
+                matchData.put("activity", WatchAudioLiveActivity.this.getClass().getSimpleName());
+                matchData.put("luckyBagId", luckyBagId);
+                matchData.put("winnerUserId", wUserId);
+                matchData.put("winnerUid", wUid);
+                matchData.put("wonCoins", wonCoins);
+                matchData.put("lastShownId", lastLuckyBagResultShownId);
+                reportLuckyBagDebug("D", "WatchAudioLiveActivity.handleLuckyBagResultPayload.match",
+                        "[DEBUG] Watch matched lucky bag winner", matchData);
+                // #endregion
                 if (TextUtils.isEmpty(luckyBagId) || luckyBagId.equals(lastLuckyBagResultShownId)) {
+                    // #region debug-point D:watch-result-skip
+                    JSONObject skipData = new JSONObject();
+                    skipData.put("activity", WatchAudioLiveActivity.this.getClass().getSimpleName());
+                    skipData.put("luckyBagId", luckyBagId);
+                    skipData.put("lastShownId", lastLuckyBagResultShownId);
+                    reportLuckyBagDebug("D", "WatchAudioLiveActivity.handleLuckyBagResultPayload.skip",
+                            "[DEBUG] Watch skipped lucky bag result dialog", skipData);
+                    // #endregion
                     return;
                 }
                 creditWalletForLuckyBagOnce(luckyBagId, wonCoins);
@@ -2819,14 +2946,27 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         ? activeLuckyBagCreatorName : json.optString("creatorName", "");
                 String bagMessage = json.optString("bagMessage",
                         !TextUtils.isEmpty(activeLuckyBagMessage) ? activeLuckyBagMessage : "");
-                new Handler(Looper.getMainLooper()).postDelayed(() ->
-                        new com.live.luplive.live.bottomsheet.DialogLuckyBagResult(
-                                WatchAudioLiveActivity.this,
-                                luckyBagId,
-                                creatorName,
-                                wonCoins,
-                                bagMessage
-                        ), 1500);
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    // #region debug-point D:watch-result-show
+                    JSONObject showData = new JSONObject();
+                    try {
+                        showData.put("activity", WatchAudioLiveActivity.this.getClass().getSimpleName());
+                        showData.put("luckyBagId", luckyBagId);
+                        showData.put("wonCoins", wonCoins);
+                        showData.put("lastShownId", lastLuckyBagResultShownId);
+                    } catch (Exception ignored) {
+                    }
+                    reportLuckyBagDebug("D", "WatchAudioLiveActivity.handleLuckyBagResultPayload.show",
+                            "[DEBUG] Watch showing lucky bag result dialog", showData);
+                    // #endregion
+                    new com.live.luplive.live.bottomsheet.DialogLuckyBagResult(
+                            WatchAudioLiveActivity.this,
+                            luckyBagId,
+                            creatorName,
+                            wonCoins,
+                            bagMessage
+                    );
+                }, 1500);
                 break;
             }
         }
@@ -4968,6 +5108,19 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     @Override
     protected void onDestroy() {
+        // #region debug-point E:watch-destroy
+        JSONObject debugData = new JSONObject();
+        try {
+            debugData.put("activity", WatchAudioLiveActivity.this.getClass().getSimpleName());
+            debugData.put("activeLuckyBagId", activeLuckyBagId);
+            debugData.put("lastShownId", lastLuckyBagResultShownId);
+            debugData.put("isFinishing", isFinishing());
+            debugData.put("isDestroyed", isDestroyed());
+        } catch (Exception ignored) {
+        }
+        reportLuckyBagDebug("E", "WatchAudioLiveActivity.onDestroy",
+                "[DEBUG] Watch onDestroy cleanup start", debugData);
+        // #endregion
         super.onDestroy();
         MySocketManager.getInstance().removeAudioRoomHandler(audioRoomHandler);
         MySocketManager.getInstance().removeSocketConnectHandler(socketConnectHandler);
@@ -6050,13 +6203,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             boolean replaced = false;
             for (int i = 0; i < jsonArray.length(); i++) {
                 if (userId.equals(jsonArray.optJSONObject(i).optString("userId"))) {
-                    jsonArray.put(i, entry);
+                    jsonArray.put(i, mergeUserJson(jsonArray.optJSONObject(i), entry, true));
                     replaced = true;
                     break;
                 }
             }
             if (!replaced) {
-                jsonArray.put(entry);
+                jsonArray.put(cloneJsonObject(entry));
             }
             rebuildActiveUserListFromJsonArray();
         } catch (Exception e) {
@@ -6090,8 +6243,9 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             for (int i = 0; i < jsonArray.length(); i++) {
                 JSONObject jsonObject = jsonArray.getJSONObject(i);
                 if (jsonObject.optBoolean("isAdd") && !jsonObject.optString("userId").equals(hostId)) {
-                    finalArray.put(jsonObject);
-                    userList.add(jsonObject);
+                    JSONObject snapshot = cloneJsonObject(jsonObject);
+                    finalArray.put(snapshot);
+                    userList.add(snapshot);
                 }
             }
             if (viewModel != null && viewModel.liveViewUserAdapter != null) {
