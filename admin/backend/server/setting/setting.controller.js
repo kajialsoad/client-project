@@ -353,6 +353,7 @@ exports.updateRoomSettings = async (req, res) => {
           coins: Number(t.coins),
           maxMembers: Number(t.maxMembers) || 15,
           maxAdmin: Number(t.maxAdmin) || 5,
+          frame: t.frame || "",
         }))
         .sort((a, b) => a.level - b.level);
       setting.roomLevelThresholds = validated;
@@ -393,6 +394,24 @@ exports.uploadBackgroundVideo = async (req, res) => {
     updateSettingFile(setting);
 
     return res.status(200).json({ status: true, message: "Background video uploaded successfully!", setting });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
+  }
+};
+
+// upload room level frame
+exports.uploadRoomFrame = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(200).json({ status: false, message: "No frame image file uploaded!" });
+    }
+    const frameUrl = Config.baseURL + req.file.path;
+    return res.status(200).json({
+      status: true,
+      message: "Frame image uploaded successfully!",
+      frameUrl,
+    });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });

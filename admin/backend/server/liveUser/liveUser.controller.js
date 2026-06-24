@@ -577,6 +577,65 @@ exports.fakeLiveUser = async (req, res) => {
   }
 };
 
+// ── Cluster-safe room-level thresholds cache ─────────────────────────────────
+// In PM2 cluster mode each worker has its own global.settingJSON, so an admin
+// frame change only updates the worker that handled the request. To keep every
+// worker in sync without a restart, each worker keeps a short-lived cache and
+// refreshes it from the DB (the single source of truth) in the background.
+let _roomThresholdsCache = (global.settingJSON && global.settingJSON.roomLevelThresholds) || [];
+let _roomThresholdsAt = 0;
+let _roomThresholdsRefreshing = false;
+const ROOM_THRESHOLDS_TTL_MS = 30 * 1000;
+
+const refreshRoomThresholds = async () => {
+  if (_roomThresholdsRefreshing) return;
+  _roomThresholdsRefreshing = true;
+  try {
+    const setting = await Setting.findOne({}, { roomLevelThresholds: 1 }).lean();
+    if (setting && Array.isArray(setting.roomLevelThresholds)) {
+      _roomThresholdsCache = setting.roomLevelThresholds;
+      // keep this worker's global copy in sync as well
+      if (global.settingJSON) global.settingJSON.roomLevelThresholds = setting.roomLevelThresholds;
+    }
+    _roomThresholdsAt = Date.now();
+  } catch (err) {
+    console.log("refreshRoomThresholds error:", err.message);
+  } finally {
+    _roomThresholdsRefreshing = false;
+  }
+};
+
+// Returns the cached thresholds immediately and triggers a non-blocking refresh
+// when the cache is stale, so feed requests never wait on the DB.
+const getRoomThresholds = () => {
+  if (Date.now() - _roomThresholdsAt > ROOM_THRESHOLDS_TTL_MS) {
+    refreshRoomThresholds();
+  }
+  return _roomThresholdsCache;
+};
+
+const attachRoomFrames = (list) => {
+  if (!list || !Array.isArray(list)) return [];
+  const thresholds = getRoomThresholds();
+  return list.map((item) => {
+    const data = item._doc || item;
+    const isAudio = data.audio === true;
+    const levelFrame = isAudio && data.roomLevel ? (thresholds.find(t => t.level === data.roomLevel)?.frame || "") : "";
+    
+    if (item._doc) {
+      return {
+        ...item._doc,
+        roomLevelFrame: levelFrame,
+      };
+    } else {
+      return {
+        ...item,
+        roomLevelFrame: levelFrame,
+      };
+    }
+  });
+};
+
 exports.getLiveUser = async (req, res) => {
   try {
     if (!req.query.userId || !req.query.type) {
@@ -627,7 +686,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: usersList,
+        users: attachRoomFrames(usersList),
       });
     } else if (req.query.type === "NormalLive") {
       const [user, users] = await Promise.all([
@@ -695,7 +754,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: users,
+        users: attachRoomFrames(users),
       });
     } else if (req.query.type === "AudioLive") {
       const [user, users] = await Promise.all([
@@ -766,7 +825,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: users,
+        users: attachRoomFrames(users),
       });
     } else if (req.query.type === "PkLive") {
       const [user, users] = await Promise.all([
@@ -833,7 +892,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: users,
+        users: attachRoomFrames(users),
       });
     } else if (req.query.type === "PkRequest") {
       const [user, users] = await Promise.all([
@@ -907,7 +966,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: users,
+        users: attachRoomFrames(users),
       });
     } else {
       return res.status(200).json({ status: false, message: "type must be passed valid." });
@@ -977,7 +1036,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: users,
+        users: attachRoomFrames(users),
       });
     }
 
@@ -1049,7 +1108,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: users,
+        users: attachRoomFrames(users),
       });
     }
   } catch (error) {
@@ -1076,12 +1135,17 @@ exports.checkLive = async (req, res) => {
       return res.status(200).json({ status: false, message: "liveUser does not found." });
     }
 
+    const thresholds = getRoomThresholds();
+    const isAudio = liveUser.audio === true;
+    const levelFrame = isAudio && liveUser.roomLevel ? (thresholds.find(t => t.level === liveUser.roomLevel)?.frame || "") : "";
+
     return res.status(200).json({
       status: true,
       message: "Success",
       liveUser: {
         ...liveUser._doc,
         view: getParticipantCount(liveUser),
+        roomLevelFrame: levelFrame,
       },
     });
   } catch (error) {

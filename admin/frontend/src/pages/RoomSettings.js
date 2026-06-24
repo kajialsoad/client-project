@@ -26,13 +26,51 @@ const RoomSettings = () => {
   const [newCoins, setNewCoins] = useState("");
   const [newMaxMembers, setNewMaxMembers] = useState("15");
   const [newMaxAdmin, setNewMaxAdmin] = useState("5");
+  const [newFrame, setNewFrame] = useState("");
 
   // For editing inline
   const [editingIndex, setEditingIndex] = useState(null);
   const [editCoins, setEditCoins] = useState("");
   const [editMaxMembers, setEditMaxMembers] = useState("");
   const [editMaxAdmin, setEditMaxAdmin] = useState("");
+  const [editFrame, setEditFrame] = useState("");
+  const [uploadingFrame, setUploadingFrame] = useState(false);
   const [addFormError, setAddFormError] = useState("");
+
+  const handleUploadFrame = async (file, onUploadSuccess) => {
+    if (!file) return;
+    try {
+      setUploadingFrame(true);
+      const token = sessionStorage.getItem("TOKEN");
+      const key = sessionStorage.getItem("KEY") || "";
+      const baseURL = getApiBaseUrl();
+
+      const formData = new FormData();
+      formData.append("frame", file);
+
+      const res = await fetch(`${baseURL}setting/uploadRoomFrame`, {
+        method: "POST",
+        headers: {
+          Authorization: token,
+          key,
+        },
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (data.status && data.frameUrl) {
+        Toast("success", "Frame image uploaded successfully!");
+        onUploadSuccess(data.frameUrl);
+      } else {
+        Toast("error", data.message || "Upload failed");
+      }
+    } catch (err) {
+      console.error("Frame upload error:", err);
+      Toast("error", "Failed to upload frame image.");
+    } finally {
+      setUploadingFrame(false);
+    }
+  };
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -141,7 +179,7 @@ const RoomSettings = () => {
 
     setAddFormError("");
     setThresholds(
-      [...thresholds, { level: lvl, coins, maxMembers: maxMem, maxAdmin: maxAdm }].sort(
+      [...thresholds, { level: lvl, coins, maxMembers: maxMem, maxAdmin: maxAdm, frame: newFrame }].sort(
         (a, b) => a.level - b.level
       )
     );
@@ -149,6 +187,7 @@ const RoomSettings = () => {
     setNewCoins("");
     setNewMaxMembers("15");
     setNewMaxAdmin("5");
+    setNewFrame("");
     Toast("success", `Level ${lvl} added. Save Changes চাপুন DB-তে save করতে।`);
   };
 
@@ -163,6 +202,7 @@ const RoomSettings = () => {
     setEditCoins(String(thresholds[index].coins));
     setEditMaxMembers(String(thresholds[index].maxMembers));
     setEditMaxAdmin(String(thresholds[index].maxAdmin ?? 5));
+    setEditFrame(thresholds[index].frame || "");
   };
 
   const saveEdit = (index) => {
@@ -172,6 +212,7 @@ const RoomSettings = () => {
       coins: Number(editCoins) || updated[index].coins,
       maxMembers: Number(editMaxMembers) || updated[index].maxMembers,
       maxAdmin: Number(editMaxAdmin) || updated[index].maxAdmin || 5,
+      frame: editFrame,
     };
     setThresholds(updated);
     setEditingIndex(null);
@@ -339,11 +380,12 @@ const RoomSettings = () => {
           <table style={styles.table}>
             <thead>
               <tr>
-                <th style={styles.th}>Level</th>
-                <th style={styles.th}>Required Coins</th>
-                <th style={styles.th}>Max Members</th>
-                <th style={styles.th}>Max Admins</th>
-                <th style={{ ...styles.th, textAlign: "center" }}>Actions</th>
+                <th style={{ ...styles.th, width: "10%" }}>Level</th>
+                <th style={{ ...styles.th, width: "24%" }}>Required Coins</th>
+                <th style={{ ...styles.th, width: "15%" }}>Max Members</th>
+                <th style={{ ...styles.th, width: "15%" }}>Max Admins</th>
+                <th style={{ ...styles.th, width: "18%" }}>Room Frame</th>
+                <th style={{ ...styles.th, width: "18%", textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -393,7 +435,58 @@ const RoomSettings = () => {
                       <span>{Number(t.maxAdmin ?? 5).toLocaleString()}</span>
                     )}
                   </td>
-                  <td style={{ ...styles.td, textAlign: "center" }}>
+                  <td style={styles.td}>
+                    {editingIndex === index ? (
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+                        {editFrame ? (
+                          <div style={{ position: "relative", display: "inline-block" }}>
+                            <img src={editFrame} alt="Frame" style={{ width: 40, height: 40, objectFit: "contain", background: "#333", borderRadius: 6, border: "1px solid #4ade80" }} />
+                            <button
+                              onClick={() => setEditFrame("")}
+                              style={{
+                                position: "absolute",
+                                top: -6,
+                                right: -6,
+                                background: "#ef4444",
+                                color: "#fff",
+                                border: "none",
+                                borderRadius: "50%",
+                                width: 16,
+                                height: 16,
+                                fontSize: 10,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                boxShadow: "0 2px 4px rgba(0,0,0,0.5)"
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: 12, color: "#888" }}>No Frame</span>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                              handleUploadFrame(e.target.files[0], (url) => setEditFrame(url));
+                            }
+                          }}
+                          style={{ fontSize: 11, color: "#aaa", maxWidth: "100%", width: "100%" }}
+                        />
+                      </div>
+                    ) : (
+                      t.frame ? (
+                        <img src={t.frame} alt="Frame" style={{ width: 40, height: 40, objectFit: "contain", background: "#333", borderRadius: 6, border: "1px solid #333" }} />
+                      ) : (
+                        <span style={{ color: "#666", fontSize: 13 }}>No Frame</span>
+                      )
+                    )}
+                  </td>
+                  <td style={{ ...styles.td, textAlign: "center", whiteSpace: "nowrap" }}>
                     {editingIndex === index ? (
                       <>
                         <button
@@ -481,6 +574,45 @@ const RoomSettings = () => {
             onChange={(e) => setNewMaxAdmin(e.target.value)}
             style={{ ...styles.addInput, width: 120 }}
           />
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#272738", padding: "6px 14px", borderRadius: 8, border: "1px solid #3a3a4d", height: 42 }}>
+            <span style={{ color: "#aaa", fontSize: 13 }}>Frame:</span>
+            {newFrame ? (
+              <div style={{ position: "relative", display: "inline-block" }}>
+                <img src={newFrame} alt="New Frame" style={{ width: 30, height: 30, objectFit: "contain", background: "#333", borderRadius: 4 }} />
+                <button
+                  onClick={() => setNewFrame("")}
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -6,
+                    background: "#ef4444",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "50%",
+                    width: 14,
+                    height: 14,
+                    fontSize: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer"
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            ) : null}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) {
+                  handleUploadFrame(e.target.files[0], (url) => setNewFrame(url));
+                }
+              }}
+              style={{ fontSize: 12, color: "#aaa", width: 160 }}
+            />
+          </div>
           <button
             onClick={handleAddLevel}
             style={{
@@ -658,9 +790,11 @@ const styles = {
   },
 
   // Table
-  tableWrap: { overflowX: "auto" },
+  tableWrap: { overflowX: "auto", width: "100%" },
   table: {
     width: "100%",
+    minWidth: 820,
+    tableLayout: "fixed",
     borderCollapse: "collapse",
     fontSize: 14,
   },
@@ -680,6 +814,8 @@ const styles = {
   td: {
     padding: "14px 16px",
     color: "#ddd",
+    wordBreak: "break-word",
+    verticalAlign: "middle",
   },
   levelBadge: {
     background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
@@ -695,7 +831,9 @@ const styles = {
     borderRadius: 6,
     padding: "6px 10px",
     color: "#fff",
-    width: 120,
+    width: "100%",
+    maxWidth: 130,
+    boxSizing: "border-box",
     fontSize: 14,
     outline: "none",
   },

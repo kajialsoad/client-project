@@ -208,7 +208,7 @@ exports.login = async (req, res) => {
         image: admin.image,
       };
 
-      const token = jwt.sign(payload, config.JWT_SECRET, { expiresIn: "1h" });
+      const token = jwt.sign(payload, config.JWT_SECRET, { expiresIn: "30d" });
 
       return res.status(200).json({ status: true, message: "Success!!", token });
 

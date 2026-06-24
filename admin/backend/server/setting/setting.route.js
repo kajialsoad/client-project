@@ -30,6 +30,7 @@ router.get("/getGameSetting", adminMiddleware, adminOnly, SettingController.getG
 router.patch("/:settingId", adminMiddleware, adminOnly, SettingController.update);
 
 router.patch("/uploadBackgroundVideo/:settingId", adminMiddleware, adminOnly, upload.single("homeBackgroundVideo"), SettingController.uploadBackgroundVideo);
+router.post("/uploadRoomFrame", adminMiddleware, adminOnly, upload.single("frame"), SettingController.uploadRoomFrame);
 
 router.put("/:settingId", adminMiddleware, adminOnly, SettingController.handleSwitch);
 

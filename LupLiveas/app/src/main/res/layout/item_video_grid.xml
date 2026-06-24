@@ -38,6 +38,36 @@
                         android:scaleType="centerCrop"
                         android:src="@drawable/girl" />
 
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivRoomFrame"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY"
+                        android:visibility="gone" />
+
+                    <RelativeLayout
+                        android:id="@+id/layRoomLevel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_alignParentTop="true"
+                        android:layout_margin="@dimen/_5sdp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvRoomLevelBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_room_level_badge"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/_8sdp"
+                            android:textStyle="bold"
+                            android:paddingHorizontal="@dimen/_6sdp"
+                            android:paddingVertical="@dimen/_2sdp"
+                            android:gravity="center"
+                            android:text="1" />
+                    </RelativeLayout>
+
                 </RelativeLayout>
 
                 <!-- Double Image Layout for PK -->

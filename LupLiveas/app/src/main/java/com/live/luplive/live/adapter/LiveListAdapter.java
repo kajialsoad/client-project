@@ -189,9 +189,27 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
             if (userDummy.isAudio()) {
                 binding.tvName.setText(userDummy.getRoomName());
                 binding.imag1.setUserImage(userDummy.getRoomImage(), userDummy.getAvatarFrameImage(), 10);
+
+                if (userDummy.getRoomLevelFrame() != null && !userDummy.getRoomLevelFrame().isEmpty()) {
+                    binding.ivRoomFrame.setVisibility(View.VISIBLE);
+                    Glide.with(context)
+                            .load(userDummy.getRoomLevelFrame())
+                            .into(binding.ivRoomFrame);
+                } else {
+                    binding.ivRoomFrame.setVisibility(View.GONE);
+                }
+
+                if (userDummy.getRoomLevel() > 0) {
+                    binding.layRoomLevel.setVisibility(View.VISIBLE);
+                    binding.tvRoomLevelBadge.setText(String.valueOf(userDummy.getRoomLevel()));
+                } else {
+                    binding.layRoomLevel.setVisibility(View.GONE);
+                }
             } else {
                 binding.tvName.setText(userDummy.getName());
                 binding.imag1.setUserImage(userDummy.getImage(), userDummy.getAvatarFrameImage(), 10);
+                binding.ivRoomFrame.setVisibility(View.GONE);
+                binding.layRoomLevel.setVisibility(View.GONE);
             }
             binding.getRoot().setOnClickListener(v -> {
                 if (onHostClickLister != null) {

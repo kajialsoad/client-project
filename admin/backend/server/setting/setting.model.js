@@ -115,6 +115,7 @@ const settingSchema = new mongoose.Schema(
           coins: { type: Number, required: true },
           maxMembers: { type: Number, default: 15 },
           maxAdmin: { type: Number, default: 5 },
+          frame: { type: String, default: "" },
         },
       ],
       default: [
