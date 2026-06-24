@@ -54,6 +54,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.gson.Gson;
 
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +65,9 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class SplashActivity extends BaseActivity {
+
+    private static final long MIN_SPLASH_DISPLAY_MS = 1800L;
+    private static final long SPLASH_COUNTDOWN_MS = 5000L;
 
     ActivitySplashBinding binding;
 
@@ -78,6 +82,7 @@ public class SplashActivity extends BaseActivity {
     private boolean isCountDownFinished = false;
     private boolean isSettingsLoaded = false;
     private android.os.CountDownTimer countDownTimer;
+    private boolean isSkipRequested = false;
 
     private boolean isUserLoaded = false;
     private UserRoot.User loadedUser = null;
@@ -121,6 +126,16 @@ public class SplashActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // #region debug-point A:splash-create
+        JSONObject splashCreateData = new JSONObject();
+        try {
+            splashCreateData.put("activity", "SplashActivity");
+            splashCreateData.put("savedInstanceStateNull", savedInstanceState == null);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("A", "SplashActivity.onCreate",
+                "[DEBUG] Splash onCreate entered", splashCreateData);
+        // #endregion
         binding = DataBindingUtil.setContentView(this, R.layout.activity_splash);
 
         // Randomly select one of the 6 promotional banners
@@ -133,9 +148,7 @@ public class SplashActivity extends BaseActivity {
                 R.drawable.weekly_star_banner_6
         };
         int randomBanner = banners[new java.util.Random().nextInt(banners.length)];
-        Glide.with(this)
-                .load(randomBanner)
-                .into(binding.ivBanner);
+        binding.ivBanner.setImageResource(randomBanner);
 
         ((TextView) findViewById(R.id.tvVersion)).setText("version " + BuildConfig.VERSION_CODE);
 
@@ -151,16 +164,28 @@ public class SplashActivity extends BaseActivity {
         super.onResume();
 
         startTimeMillis = System.currentTimeMillis();
+        // #region debug-point A:splash-resume
+        JSONObject splashResumeData = new JSONObject();
+        try {
+            splashResumeData.put("activity", "SplashActivity");
+            splashResumeData.put("startTimeMillis", startTimeMillis);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("A", "SplashActivity.onResume",
+                "[DEBUG] Splash onResume started", splashResumeData);
+        // #endregion
 
         sessionManager = new SessionManager(this);
+        startCountDown();
 
-        MobileAds.initialize(this, initializationStatus -> {
-        });
-        FirebaseMessaging.getInstance().subscribeToTopic("CHAPI");
+        SettingRoot.Setting cached = sessionManager.getSetting();
+        if (cached != null && cached.isIsAppActive()) {
+            Const.setCurrency(cached.getCurrency().getSymbol());
+            isSettingsLoaded = true;
+            checkAndNavigate();
+        }
 
-        checkNetwork(false);
-
-        // Parallel prefetching user status concurrently with settings, banners, and IP calls
+        // Parallel prefetching user status concurrently with deferred splash warmups
         isUserLoaded = false;
         loadedUser = null;
         userLoadErrorMessage = null;
@@ -171,26 +196,24 @@ public class SplashActivity extends BaseActivity {
             isUserLoaded = true;
         }
 
-        // Parallel kick-off — no sequential chain
-        getBanner();
-        getBroadcastBanners();
-        getFakeLiveList();
-        getIp();              // refreshes country/city in bg
-        getSetting();         // run in parallel with getIp (no longer blocks on IP)
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
 
-        startCountDown();
+            checkNetwork(false);
+            getBanner();
+            getBroadcastBanners();
+            getFakeLiveList();
+            getIp();
 
-        // If we already have cached settings, navigate immediately
-        SettingRoot.Setting cached = sessionManager.getSetting();
-        if (cached != null && cached.isIsAppActive()) {
-            ((MainApplication) getApplication()).initAgora(SplashActivity.this);
-            Const.setCurrency(cached.getCurrency().getSymbol());
-            preloadGameImages();
-            isSettingsLoaded = true;
-            checkAndNavigate();
-        } else {
-            preloadGameImages();
-        }
+            if (!isSettingsLoaded) {
+                getSetting();
+            } else {
+                ((MainApplication) getApplication()).initAgora(SplashActivity.this);
+                preloadGameImages();
+            }
+        }, 250L);
     }
 
     private void fetchUserStatus() {
@@ -213,18 +236,37 @@ public class SplashActivity extends BaseActivity {
     }
 
     private void startCountDown() {
+        // #region debug-point A:splash-countdown-start
+        JSONObject countdownStartData = new JSONObject();
+        try {
+            countdownStartData.put("countdownMs", SPLASH_COUNTDOWN_MS);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("A", "SplashActivity.startCountDown",
+                "[DEBUG] Splash countdown started", countdownStartData);
+        // #endregion
+        binding.tvSkip.setVisibility(View.VISIBLE);
+        binding.tvSkip.setEnabled(true);
+        binding.tvSkip.setClickable(true);
+        binding.tvSkip.bringToFront();
+        binding.tvSkip.setText("Skip 5s");
+        new Handler(Looper.getMainLooper()).postDelayed(this::checkAndNavigate, MIN_SPLASH_DISPLAY_MS);
         binding.tvSkip.setOnClickListener(v -> {
             if (countDownTimer != null) {
                 countDownTimer.cancel();
             }
+            isSkipRequested = true;
             isCountDownFinished = true;
+            binding.tvSkip.setEnabled(false);
+            binding.tvSkip.setClickable(false);
+            binding.tvSkip.setText("Skipping...");
             checkAndNavigate();
         });
 
-        countDownTimer = new android.os.CountDownTimer(5000, 1000) {
+        countDownTimer = new android.os.CountDownTimer(SPLASH_COUNTDOWN_MS, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
-                int secondsRemaining = (int) (millisUntilFinished / 1000) + 1;
+                int secondsRemaining = (int) Math.ceil(millisUntilFinished / 1000.0);
                 binding.tvSkip.setText("Skip " + secondsRemaining + "s");
             }
 
@@ -232,19 +274,46 @@ public class SplashActivity extends BaseActivity {
             public void onFinish() {
                 binding.tvSkip.setText("Skip 0s");
                 isCountDownFinished = true;
+                // #region debug-point A:splash-countdown-finish
+                JSONObject countdownFinishData = new JSONObject();
+                try {
+                    countdownFinishData.put("elapsedSinceResume", System.currentTimeMillis() - startTimeMillis);
+                } catch (JSONException ignored) {
+                }
+                reportAudioRoomLagDebug("A", "SplashActivity.startCountDown.onFinish",
+                        "[DEBUG] Splash countdown finished", countdownFinishData);
+                // #endregion
                 checkAndNavigate();
             }
         }.start();
     }
 
     private void checkAndNavigate() {
-        if (isCountDownFinished) {
-            boolean settingsAvailable = isSettingsLoaded || (sessionManager.getSetting() != null);
-            boolean userAvailable = !sessionManager.getBooleanValue(Const.IS_LOGIN) || isUserLoaded || (sessionManager.getUser() != null);
+        // #region debug-point A:splash-check-navigate
+        JSONObject navigationGateData = new JSONObject();
+        long elapsedSinceResume = startTimeMillis > 0 ? System.currentTimeMillis() - startTimeMillis : -1;
+        boolean minSplashElapsed = elapsedSinceResume >= MIN_SPLASH_DISPLAY_MS;
+        boolean shouldBypassMinSplash = isSkipRequested || isCountDownFinished;
+        try {
+            navigationGateData.put("isCountDownFinished", isCountDownFinished);
+            navigationGateData.put("isSkipRequested", isSkipRequested);
+            navigationGateData.put("isSettingsLoaded", isSettingsLoaded);
+            navigationGateData.put("isUserLoaded", isUserLoaded);
+            navigationGateData.put("hasCachedSetting", sessionManager != null && sessionManager.getSetting() != null);
+            navigationGateData.put("hasCachedUser", sessionManager != null && sessionManager.getUser() != null);
+            navigationGateData.put("elapsedSinceResume", elapsedSinceResume);
+            navigationGateData.put("minSplashElapsed", minSplashElapsed);
+            navigationGateData.put("shouldBypassMinSplash", shouldBypassMinSplash);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("A", "SplashActivity.checkAndNavigate",
+                "[DEBUG] Splash navigation gate checked", navigationGateData);
+        // #endregion
+        boolean settingsAvailable = isSettingsLoaded || (sessionManager.getSetting() != null);
+        boolean userAvailable = !sessionManager.getBooleanValue(Const.IS_LOGIN) || isUserLoaded || (sessionManager.getUser() != null);
 
-            if (settingsAvailable && userAvailable) {
-                gotoMainPage();
-            }
+        if ((shouldBypassMinSplash || minSplashElapsed) && settingsAvailable && userAvailable) {
+            gotoMainPage();
         }
     }
 
@@ -354,8 +423,24 @@ public class SplashActivity extends BaseActivity {
     private void gotoMainPage() {
         if (hasNavigated) return;
         hasNavigated = true;
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+            countDownTimer = null;
+        }
 
         long elapsed = System.currentTimeMillis() - startTimeMillis;
+        // #region debug-point A:splash-goto-main
+        JSONObject gotoMainData = new JSONObject();
+        try {
+            gotoMainData.put("elapsedSinceResume", elapsed);
+            gotoMainData.put("isLogin", sessionManager.getBooleanValue(Const.IS_LOGIN));
+            gotoMainData.put("hasLoadedUser", loadedUser != null);
+            gotoMainData.put("hasCachedUser", sessionManager.getUser() != null);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("A", "SplashActivity.gotoMainPage",
+                "[DEBUG] Splash navigating away", gotoMainData);
+        // #endregion
         Log.d(TAG, "Time elapsed before navigating to main page: " + elapsed + " ms");
 
         if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {

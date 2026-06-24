@@ -62,6 +62,7 @@ public class LiveFragmentMain extends BaseFragment {
 
     private Runnable autoSlideRunnable;
     private boolean isFragmentVisible;
+    private boolean isOpeningSavedAudioRoom = false;
 
     private AppBarControlViewModel appBarBus;
 
@@ -142,22 +143,8 @@ public class LiveFragmentMain extends BaseFragment {
             binding.layBackgroundAudio.setVisibility(View.GONE);
         } else {
             binding.layBackgroundAudio.setVisibility(View.VISIBLE);
-            binding.layBackgroundAudio.setOnClickListener(view -> {
-                if (sessionManager.getIsUserBackgroundLive()) {
-                    new PopupBuilder(requireActivity()).showSimplePopup(getString(R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live), getString(R.string.dismiss), new PopupBuilder.OnPopupClickListener() {
-                        @Override
-                        public void onClickContinue() {
-
-                        }
-                    });
-                } else {
-                    Intent intent = new Intent(requireActivity(), HostLiveAudioActivity.class);
-                    intent.putExtra(Const.DATA, new Gson().toJson(sessionManager.getLiveUserForBackground()));
-                    Log.d(TAG, "onResponse: ------------- 11 " + new Gson().toJson(sessionManager.getLiveUserForBackground()));
-                    intent.putExtra(Const.PRIVACY, "Public");
-                    startActivity(intent);
-                }
-            });
+            binding.layBackgroundAudio.setOnClickListener(view -> openSavedAudioRoom());
+            binding.ivBackgroundAudio.setOnClickListener(view -> openSavedAudioRoom());
         }
     }
 
@@ -303,25 +290,47 @@ public class LiveFragmentMain extends BaseFragment {
         
         if (hasAudioRoomData) {
             binding.layBackgroundAudio.setVisibility(View.VISIBLE);
-            binding.layBackgroundAudio.setOnClickListener(view -> {
-                if (sessionManager.getIsUserBackgroundLive()) {
-                    new PopupBuilder(requireActivity()).showSimplePopup(getString(R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live), getString(R.string.dismiss), new PopupBuilder.OnPopupClickListener() {
-                        @Override
-                        public void onClickContinue() {
-
-                        }
-                    });
-                } else {
-                    Intent intent = new Intent(requireActivity(), HostLiveAudioActivity.class);
-                    intent.putExtra(Const.DATA, new Gson().toJson(sessionManager.getLiveUserForBackground()));
-                    Log.d(TAG, "onResponse: ------------- 22 " + new Gson().toJson(sessionManager.getLiveUserForBackground()));
-                    intent.putExtra(Const.PRIVACY, "Public");
-                    startActivity(intent);
-                }
-            });
+            binding.layBackgroundAudio.setEnabled(true);
+            binding.layBackgroundAudio.setClickable(true);
+            binding.ivBackgroundAudio.setEnabled(true);
+            binding.ivBackgroundAudio.setClickable(true);
+            isOpeningSavedAudioRoom = false;
+            binding.layBackgroundAudio.setOnClickListener(view -> openSavedAudioRoom());
+            binding.ivBackgroundAudio.setOnClickListener(view -> openSavedAudioRoom());
         } else {
             binding.layBackgroundAudio.setVisibility(View.GONE);
         }
+    }
+
+    private void openSavedAudioRoom() {
+        if (!isAdded() || getActivity() == null) {
+            return;
+        }
+        if (sessionManager.getIsUserBackgroundLive()) {
+            new PopupBuilder(requireActivity()).showSimplePopup(getString(R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live), getString(R.string.dismiss), new PopupBuilder.OnPopupClickListener() {
+                @Override
+                public void onClickContinue() {
+                }
+            });
+            return;
+        }
+        if (sessionManager.getLiveUserForBackground() == null || isOpeningSavedAudioRoom) {
+            return;
+        }
+
+        isOpeningSavedAudioRoom = true;
+        binding.layBackgroundAudio.setEnabled(false);
+        binding.layBackgroundAudio.setClickable(false);
+        binding.ivBackgroundAudio.setEnabled(false);
+        binding.ivBackgroundAudio.setClickable(false);
+        if (binding.videoViewBg != null) {
+            binding.videoViewBg.pause();
+        }
+
+        Intent intent = new Intent(requireActivity(), HostLiveAudioActivity.class);
+        intent.putExtra(Const.DATA, new Gson().toJson(sessionManager.getLiveUserForBackground()));
+        intent.putExtra(Const.PRIVACY, "Public");
+        startActivity(intent);
     }
 
     @Override

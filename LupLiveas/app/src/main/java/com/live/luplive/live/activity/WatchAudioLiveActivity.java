@@ -232,6 +232,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private static final float ZOOM_SETTLE = 0.95f;
     private final Handler comboHandler = new Handler(Looper.getMainLooper());
     private long comboExpiryUptime = 0L;
+    private long roomOpenStartMs = 0L;
     private int comboToken = 0;
     private ObjectAnimator comboProgressAnimator;
 
@@ -3091,6 +3092,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        roomOpenStartMs = System.currentTimeMillis();
+        // #region debug-point B:watch-create
+        JSONObject watchCreateData = new JSONObject();
+        try {
+            watchCreateData.put("activity", "WatchAudioLiveActivity");
+            watchCreateData.put("savedInstanceStateNull", savedInstanceState == null);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("B", "WatchAudioLiveActivity.onCreate",
+                "[DEBUG] Watch room onCreate entered", watchCreateData);
+        // #endregion
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_watch_audio_live);
         
@@ -3242,6 +3254,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
 
             initView();
+            // #region debug-point B:watch-init-view-done
+            JSONObject watchInitViewData = new JSONObject();
+            try {
+                watchInitViewData.put("elapsedSinceRoomOpenStart", System.currentTimeMillis() - roomOpenStartMs);
+                watchInitViewData.put("hasHost", host != null);
+                watchInitViewData.put("seatCount", host != null && host.getSeat() != null ? host.getSeat().size() : -1);
+            } catch (JSONException ignored) {
+            }
+            reportAudioRoomLagDebug("B", "WatchAudioLiveActivity.onCreate.afterInitView",
+                    "[DEBUG] Watch room initView completed", watchInitViewData);
+            // #endregion
             initLister();
 
             // Register listener BEFORE joining so initial sync is not missed.
@@ -3890,6 +3913,17 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     private void joinChannel() {
         try {
+            // #region debug-point B:watch-join-channel-start
+            JSONObject watchJoinStartData = new JSONObject();
+            try {
+                watchJoinStartData.put("elapsedSinceRoomOpenStart", System.currentTimeMillis() - roomOpenStartMs);
+                watchJoinStartData.put("hasRtcEngine", rtcEngine() != null);
+                watchJoinStartData.put("myUid", MY_UID);
+            } catch (JSONException ignored) {
+            }
+            reportAudioRoomLagDebug("B", "WatchAudioLiveActivity.joinChannel.start",
+                    "[DEBUG] Watch room joinChannel started", watchJoinStartData);
+            // #endregion
             if (TextUtils.isEmpty(token) || TextUtils.equals(token, "#YOUR ACCESS TOKEN#")) {
                 token = null;
             }
@@ -3918,6 +3952,16 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 rtcEngine().adjustPlaybackSignalVolume(250);
                 rtcEngine().joinChannel(tkn, host.getChannel() + "audio", "", MY_UID);
                 rtcEngine().muteAllRemoteAudioStreams(isRemoteAudioMuted);
+                // #region debug-point B:watch-join-channel-requested
+                JSONObject watchJoinRequestedData = new JSONObject();
+                try {
+                    watchJoinRequestedData.put("elapsedSinceRoomOpenStart", System.currentTimeMillis() - roomOpenStartMs);
+                    watchJoinRequestedData.put("channel", host.getChannel() + "audio");
+                } catch (JSONException ignored) {
+                }
+                reportAudioRoomLagDebug("B", "WatchAudioLiveActivity.joinChannel.requested",
+                        "[DEBUG] Watch room rtc join requested", watchJoinRequestedData);
+                // #endregion
             }
         } catch (Exception e) {
             e.printStackTrace();

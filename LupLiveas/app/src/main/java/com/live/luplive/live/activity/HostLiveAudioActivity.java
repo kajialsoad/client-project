@@ -299,6 +299,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     private static final float ZOOM_SETTLE = 0.95f;
     private final Handler comboHandler = new Handler(Looper.getMainLooper());
     private long comboExpiryUptime = 0L;
+    private long roomOpenStartMs = 0L;
     private int comboToken = 0;
     private ObjectAnimator comboProgressAnimator;
     
@@ -2067,6 +2068,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     private void joinChannel() {
         try {
+            // #region debug-point C:host-join-channel-start
+            JSONObject hostJoinStartData = new JSONObject();
+            try {
+                hostJoinStartData.put("elapsedSinceRoomOpenStart", System.currentTimeMillis() - roomOpenStartMs);
+                hostJoinStartData.put("hasRtcEngine", rtcEngine() != null);
+                hostJoinStartData.put("agoraUid", liveUser != null ? liveUser.getAgoraUID() : -1);
+            } catch (JSONException ignored) {
+            }
+            reportAudioRoomLagDebug("C", "HostLiveAudioActivity.joinChannel.start",
+                    "[DEBUG] Host room joinChannel started", hostJoinStartData);
+            // #endregion
             if (rtcEngine() != null) {
                 rtcEngine().setChannelProfile(Constants.CHANNEL_PROFILE_LIVE_BROADCASTING);
                 String tkn = RtcTokenBuilderSample.main(liveUser.getChannel() + "audio",
@@ -2074,6 +2086,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         sessionManager.getSetting().getAgoraCertificate());
                 rtcEngine().joinChannel(tkn, liveUser.getChannel() + "audio", "", liveUser.getAgoraUID());
                 rtcEngine().muteAllRemoteAudioStreams(isRemoteAudioMuted);
+                // #region debug-point C:host-join-channel-requested
+                JSONObject hostJoinRequestedData = new JSONObject();
+                try {
+                    hostJoinRequestedData.put("elapsedSinceRoomOpenStart", System.currentTimeMillis() - roomOpenStartMs);
+                    hostJoinRequestedData.put("channel", liveUser != null ? liveUser.getChannel() + "audio" : "");
+                } catch (JSONException ignored) {
+                }
+                reportAudioRoomLagDebug("C", "HostLiveAudioActivity.joinChannel.requested",
+                        "[DEBUG] Host room rtc join requested", hostJoinRequestedData);
+                // #endregion
                 Log.d("fatal", "onCreate: audio live" + liveUser.getChannel());
                 rtcEngine().enableAudioVolumeIndication(1000, 3, true);
 
@@ -2131,6 +2153,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        roomOpenStartMs = System.currentTimeMillis();
+        // #region debug-point C:host-create
+        JSONObject hostCreateData = new JSONObject();
+        try {
+            hostCreateData.put("activity", "HostLiveAudioActivity");
+            hostCreateData.put("savedInstanceStateNull", savedInstanceState == null);
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("C", "HostLiveAudioActivity.onCreate",
+                "[DEBUG] Host room onCreate entered", hostCreateData);
+        // #endregion
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
         updateSpeakerMuteUi();

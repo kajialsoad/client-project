@@ -83,6 +83,9 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected static final String LUCKY_BAG_DEBUG_URL = "http://127.0.0.1:7777/event";
     protected static final String LUCKY_BAG_DEBUG_SESSION_ID = "luckybag-claim-popup";
     protected static final String LUCKY_BAG_DEBUG_RUN_ID = "post-fix";
+    protected static final String AUDIO_ROOM_LAG_DEBUG_URL = "http://127.0.0.1:7777/event";
+    protected static final String AUDIO_ROOM_LAG_DEBUG_SESSION_ID = "audio-room-lag";
+    protected static final String AUDIO_ROOM_LAG_DEBUG_RUN_ID = "post-fix";
 
     protected SessionManager sessionManager;
     public static boolean STATUS_VIDEO_CALL = false;
@@ -958,6 +961,45 @@ public abstract class BaseActivity extends AppCompatActivity {
                 }
             }
         }, "luckybag-debug").start();
+    }
+
+    protected void reportAudioRoomLagDebug(String hypothesisId, String location, String msg, JSONObject data) {
+        JSONObject payload = new JSONObject();
+        try {
+            payload.put("sessionId", AUDIO_ROOM_LAG_DEBUG_SESSION_ID);
+            payload.put("runId", AUDIO_ROOM_LAG_DEBUG_RUN_ID);
+            payload.put("hypothesisId", hypothesisId);
+            payload.put("location", location);
+            payload.put("msg", msg);
+            payload.put("ts", System.currentTimeMillis());
+            payload.put("data", data != null ? data : new JSONObject());
+        } catch (JSONException e) {
+            Log.e(TAG, "reportAudioRoomLagDebug payload failed", e);
+            return;
+        }
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(AUDIO_ROOM_LAG_DEBUG_URL).openConnection();
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setConnectTimeout(1500);
+                connection.setReadTimeout(1500);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                try (OutputStream outputStream = connection.getOutputStream()) {
+                    outputStream.write(payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    outputStream.flush();
+                }
+                connection.getResponseCode();
+            } catch (Exception e) {
+                Log.d(TAG, "reportAudioRoomLagDebug failed: " + e.getMessage());
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        }, "audio-room-lag-debug").start();
     }
 
     @Override

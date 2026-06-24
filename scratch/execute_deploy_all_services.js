@@ -5,6 +5,10 @@ const conn = new Client();
 const PM2_BIN = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
 
 const commands = [
+  'cd /var/www/Lup',
+  'echo "=== Pulling Latest Code ==="',
+  'git stash',
+  'git pull origin lupliveas-source-only',
   'cd /var/www/Lup/admin/frontend',
   'echo "=== Building Admin Frontend ==="',
   'npm run build',

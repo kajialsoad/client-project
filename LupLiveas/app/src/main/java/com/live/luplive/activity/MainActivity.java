@@ -93,6 +93,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
     private static final String TAG = "MainActivity";
     private long lastLiveStatusMs = 0L;
+    private long mainOpenStartMs = 0L;
     private ActivityMainBinding binding;
     private NetWorkChangeReceiver netWorkChangeReceiver;
     private BroadcastReceiver uploadProgressReceiver;
@@ -101,6 +102,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     private ExecutorService executorService;
     private ScreenSlidePagerAdapter screenSlidePagerAdapter;
     private boolean result = false;
+    private boolean deferredStartupScheduled = false;
 
     public static int position;
 
@@ -215,6 +217,17 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        mainOpenStartMs = System.currentTimeMillis();
+        // #region debug-point D:main-create
+        JSONObject mainCreateData = new JSONObject();
+        try {
+            mainCreateData.put("activity", "MainActivity");
+            mainCreateData.put("savedInstanceStateNull", savedInstanceState == null);
+        } catch (Exception ignored) {
+        }
+        reportAudioRoomLagDebug("D", "MainActivity.onCreate",
+                "[DEBUG] MainActivity onCreate entered", mainCreateData);
+        // #endregion
         binding = DataBindingUtil.setContentView(this, R.layout.activity_main);
         getWindow().setStatusBarColor(Color.parseColor("#2F0A44"));
 
@@ -231,24 +244,30 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         binding.shimmer.setVisibility(View.VISIBLE);
         binding.shimmer.startShimmer();
 
-        myRewardAds = new MyRewardAds(this, this);
+        // #region debug-point D:main-after-core-init
+        JSONObject mainCoreInitData = new JSONObject();
+        try {
+            mainCoreInitData.put("elapsedSinceMainOpenStart", System.currentTimeMillis() - mainOpenStartMs);
+            mainCoreInitData.put("globalConnecting", MySocketManager.getInstance().globalConnecting);
+            mainCoreInitData.put("globalConnected", MySocketManager.getInstance().globalConnected);
+        } catch (Exception ignored) {
+        }
+        reportAudioRoomLagDebug("D", "MainActivity.onCreate.afterCoreInit",
+                "[DEBUG] MainActivity core init completed", mainCoreInitData);
+        // #endregion
 
         initMain();
+        // #region debug-point D:main-after-initmain
+        JSONObject mainAfterInitData = new JSONObject();
+        try {
+            mainAfterInitData.put("elapsedSinceMainOpenStart", System.currentTimeMillis() - mainOpenStartMs);
+        } catch (Exception ignored) {
+        }
+        reportAudioRoomLagDebug("D", "MainActivity.onCreate.afterInitMain",
+                "[DEBUG] MainActivity initMain completed", mainAfterInitData);
+        // #endregion
         LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift, this::dismissBroadcastBannerImmediate);
-        FcmTokenSyncHelper.syncCurrentToken(this);
-        getAdsKeys();
-        getStickers();
-        getVipPlan();
-        getBackgroundTheme();
-
-        // Defer heavy preloads (gift catalog SVGA, frames, entry SVGA) until UI is idle.
-        // Keeps first-frame fast while these still complete in the background.
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            getGiftCategory();
-            getFrame();
-            getEntry();
-        }, 1500);
     }
 
     private void enqueueLuckyGift(JSONObject jsonObject) {
@@ -538,14 +557,44 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         handleBranchData();
         setupViewPager();
         setupBottomNavigation();
-        makeOnlineUser();
-        checkUserPlan();
 
         applyLiveIconVisibility(sessionManager == null || sessionManager.isGlobalLiveEnabled());
-        refreshGlobalLiveStatus();
         // binding.ivLive removed
         
         revealMainContentWhenReady(); // Fade in main content after loading
+    }
+
+    private void scheduleDeferredStartupWork() {
+        if (deferredStartupScheduled) {
+            return;
+        }
+        deferredStartupScheduled = true;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            if (myRewardAds == null) {
+                myRewardAds = new MyRewardAds(this, this);
+            }
+            FcmTokenSyncHelper.syncCurrentToken(this);
+            getAdsKeys();
+            getStickers();
+            getVipPlan();
+            getBackgroundTheme();
+            makeOnlineUser();
+            checkUserPlan();
+            refreshGlobalLiveStatus();
+
+            // Run catalog/frame/entry preload after the shell UI is already visible.
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                getGiftCategory();
+                getFrame();
+                getEntry();
+            }, 1500);
+        });
     }
 
     private void applyLiveIconVisibility(boolean isLiveEnabled) {
@@ -642,6 +691,15 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         screenSlidePagerAdapter = new ScreenSlidePagerAdapter(this);
         binding.viewpagerMain.setAdapter(screenSlidePagerAdapter);
         binding.viewpagerMain.setUserInputEnabled(false);
+        // #region debug-point D:main-viewpager
+        JSONObject viewPagerData = new JSONObject();
+        try {
+            viewPagerData.put("elapsedSinceMainOpenStart", System.currentTimeMillis() - mainOpenStartMs);
+        } catch (Exception ignored) {
+        }
+        reportAudioRoomLagDebug("D", "MainActivity.setupViewPager",
+                "[DEBUG] MainActivity viewpager attached", viewPagerData);
+        // #endregion
     }
 
     private void setupBottomNavigation() {
@@ -983,6 +1041,15 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
             @Override
             public boolean onPreDraw() {
                 root.getViewTreeObserver().removeOnPreDrawListener(this);
+                // #region debug-point D:main-predraw
+                JSONObject preDrawData = new JSONObject();
+                try {
+                    preDrawData.put("elapsedSinceMainOpenStart", System.currentTimeMillis() - mainOpenStartMs);
+                } catch (Exception ignored) {
+                }
+                reportAudioRoomLagDebug("D", "MainActivity.revealMainContentWhenReady.onPreDraw",
+                        "[DEBUG] MainActivity first preDraw reached", preDrawData);
+                // #endregion
 
                 binding.mainLayout.setAlpha(0f);
                 binding.mainLayout.setVisibility(View.VISIBLE);
@@ -991,6 +1058,16 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                         binding.shimmer.stopShimmer();
                         binding.shimmer.setVisibility(View.GONE);
                         binding.shimmer.setAlpha(1f);
+                        // #region debug-point D:main-ui-visible
+                        JSONObject uiVisibleData = new JSONObject();
+                        try {
+                            uiVisibleData.put("elapsedSinceMainOpenStart", System.currentTimeMillis() - mainOpenStartMs);
+                        } catch (Exception ignored) {
+                        }
+                        reportAudioRoomLagDebug("D", "MainActivity.revealMainContentWhenReady.uiVisible",
+                                "[DEBUG] MainActivity UI visible after shimmer", uiVisibleData);
+                        // #endregion
+                        scheduleDeferredStartupWork();
                         // 👉 UI is fully visible now; show the privacy popup
                         maybeShowPrivacyPopupAfterUi();
                     }).start();
