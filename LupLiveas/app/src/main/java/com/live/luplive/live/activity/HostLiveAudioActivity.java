@@ -858,9 +858,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         String data = args[0].toString();
                         if (data.startsWith("{")) {
                             JSONObject jsonObject = new JSONObject(data);
+                            GiftRoot.GiftItem prefGiftData = null;
                             if (jsonObject.has("gift") && !jsonObject.isNull("gift")) {
                                 try {
-                                    GiftRoot.GiftItem prefGiftData = new Gson().fromJson(jsonObject.get("gift").toString(), GiftRoot.GiftItem.class);
+                                    prefGiftData = new Gson().fromJson(jsonObject.get("gift").toString(), GiftRoot.GiftItem.class);
                                     if (prefGiftData != null) {
                                         //region debug-point host-lucky-seat-onGift
                                         Log.d(TAG, "[debug-host-lucky-seat] onGift receiverUserId=" + jsonObject.optString("receiverUserId")
@@ -891,6 +892,21 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                 }
                                 enqueueRealtimeGiftFeed(jsonObject);
                                 giftQueue.add(jsonObject);
+                                // #region debug-point H:host-gift-enqueue
+                                JSONObject giftQueueData = new JSONObject();
+                                try {
+                                    giftQueueData.put("queueSizeAfterAdd", giftQueue.size());
+                                    giftQueueData.put("isGiftDisplaying", isGiftDisplaying);
+                                    giftQueueData.put("senderUserId", jsonObject.optString("senderUserId"));
+                                    giftQueueData.put("receiverUserId", jsonObject.optString("receiverUserId"));
+                                    giftQueueData.put("giftId", prefGiftData != null ? prefGiftData.getId() : "");
+                                    giftQueueData.put("giftType", prefGiftData != null ? prefGiftData.getType() : -1);
+                                    giftQueueData.put("timeStamp", jsonObject.optString("timeStamp"));
+                                } catch (JSONException ignored) {
+                                }
+                                reportAudioRoomLagDebug("H", "HostLiveAudioActivity.onGift.enqueue",
+                                        "[DEBUG] host gift enqueued", giftQueueData);
+                                // #endregion
                                 if (!isGiftDisplaying) {
                                     processNextGift();
                                 }
@@ -955,6 +971,20 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 giftData.setName(giftJson.optString("userName"));
                 giftData.setReceiverUserName(Collections.singletonList(resolveReceiverName(giftJson)));
                 giftData.setMessage(giftJson.optString("notificationText"));
+                // #region debug-point H:host-gift-dequeue
+                JSONObject giftProcessData = new JSONObject();
+                try {
+                    giftProcessData.put("queueSizeAfterPoll", giftQueue.size());
+                    giftProcessData.put("signature", giftEventSignature);
+                    giftProcessData.put("giftId", giftData.getId());
+                    giftProcessData.put("giftType", giftData.getType());
+                    giftProcessData.put("assetLink", finalGiftLink);
+                    giftProcessData.put("isSvga", !TextUtils.isEmpty(finalGiftLink) && finalGiftLink.toLowerCase().endsWith(".svga"));
+                } catch (JSONException ignored) {
+                }
+                reportAudioRoomLagDebug("H", "HostLiveAudioActivity.processNextGift",
+                        "[DEBUG] host gift dequeued for render", giftProcessData);
+                // #endregion
 
                 if (isLuckyGift(giftData)) {
                     if (!TextUtils.equals(giftJson.optString("senderUserId"), sessionManager.getUser().getId())) {
@@ -1036,6 +1066,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             binding.tvGiftUserName.setVisibility(GONE);
             binding.svgaImage.setVisibility(View.VISIBLE);
             SVGAImageView imageView = binding.svgaImage;
+            final long giftRenderStart = SystemClock.elapsedRealtime();
+            // #region debug-point H:host-gift-render-start
+            JSONObject giftRenderData = new JSONObject();
+            try {
+                giftRenderData.put("giftId", giftData.getId());
+                giftRenderData.put("giftLink", giftLink);
+                giftRenderData.put("cacheHitAtStart", SvgaCacheManager.isCached(giftLink, HostLiveAudioActivity.this));
+            } catch (JSONException ignored) {
+            }
+            reportAudioRoomLagDebug("H", "HostLiveAudioActivity.handleSVGAGift.start",
+                    "[DEBUG] host SVGA gift render start", giftRenderData);
+            // #endregion
 
             if (!SvgaCacheManager.isCached(giftLink, HostLiveAudioActivity.this)) {
                 SvgaCacheManager.downloadAndCacheSvga(giftLink, HostLiveAudioActivity.this);
@@ -1048,6 +1090,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         return;
                     }
                     Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + giftLink);
+                    // #region debug-point H:host-gift-cache-success
+                    JSONObject giftCacheSuccessData = new JSONObject();
+                    try {
+                        giftCacheSuccessData.put("giftId", giftData.getId());
+                        giftCacheSuccessData.put("giftLink", giftLink);
+                        giftCacheSuccessData.put("elapsedMs", SystemClock.elapsedRealtime() - giftRenderStart);
+                        giftCacheSuccessData.put("frames", svgaVideoEntity.getFrames());
+                        giftCacheSuccessData.put("fps", svgaVideoEntity.getFPS());
+                    } catch (JSONException ignored) {
+                    }
+                    reportAudioRoomLagDebug("H", "HostLiveAudioActivity.handleSVGAGift.cacheSuccess",
+                            "[DEBUG] host SVGA gift cache decode success", giftCacheSuccessData);
+                    // #endregion
 
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                     imageView.setImageDrawable(drawable);
@@ -1078,6 +1133,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         return;
                     }
                     Log.w(TAG, "⚠️ SVGA not found in cache, falling back to URL: " + giftLink);
+                    // #region debug-point H:host-gift-cache-miss
+                    JSONObject giftCacheMissData = new JSONObject();
+                    try {
+                        giftCacheMissData.put("giftId", giftData.getId());
+                        giftCacheMissData.put("giftLink", giftLink);
+                        giftCacheMissData.put("elapsedMs", SystemClock.elapsedRealtime() - giftRenderStart);
+                    } catch (JSONException ignored) {
+                    }
+                    reportAudioRoomLagDebug("H", "HostLiveAudioActivity.handleSVGAGift.cacheMiss",
+                            "[DEBUG] host SVGA gift cache miss", giftCacheMissData);
+                    // #endregion
                     SvgaCacheManager.downloadAndCacheSvga(giftLink, HostLiveAudioActivity.this);
                     try {
                         SVGAParser parser = new SVGAParser(HostLiveAudioActivity.this);
@@ -1089,6 +1155,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                     return;
                                 }
                                 Log.d(TAG, "⏱️ loadToStart=" + (SystemClock.elapsedRealtime() - tUrlStart) + "ms (URL) giftId=" + giftData.getId());
+                                // #region debug-point H:host-gift-url-success
+                                JSONObject giftUrlSuccessData = new JSONObject();
+                                try {
+                                    giftUrlSuccessData.put("giftId", giftData.getId());
+                                    giftUrlSuccessData.put("giftLink", giftLink);
+                                    giftUrlSuccessData.put("urlDecodeElapsedMs", SystemClock.elapsedRealtime() - tUrlStart);
+                                    giftUrlSuccessData.put("totalElapsedMs", SystemClock.elapsedRealtime() - giftRenderStart);
+                                } catch (JSONException ignored) {
+                                }
+                                reportAudioRoomLagDebug("H", "HostLiveAudioActivity.handleSVGAGift.urlSuccess",
+                                        "[DEBUG] host SVGA gift URL decode success", giftUrlSuccessData);
+                                // #endregion
                                 SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                                 imageView.setImageDrawable(drawable);
                                 imageView.startAnimation();
@@ -1118,6 +1196,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                     return;
                                 }
                                 Log.e(TAG, "❌ SVGA failed to load from URL: " + giftLink);
+                                // #region debug-point H:host-gift-url-fail
+                                JSONObject giftUrlFailData = new JSONObject();
+                                try {
+                                    giftUrlFailData.put("giftId", giftData.getId());
+                                    giftUrlFailData.put("giftLink", giftLink);
+                                    giftUrlFailData.put("urlDecodeElapsedMs", SystemClock.elapsedRealtime() - tUrlStart);
+                                } catch (JSONException ignored) {
+                                }
+                                reportAudioRoomLagDebug("H", "HostLiveAudioActivity.handleSVGAGift.urlFail",
+                                        "[DEBUG] host SVGA gift URL decode failed", giftUrlFailData);
+                                // #endregion
                                 finishGiftDisplay();
                             }
                         }, null);
@@ -1202,6 +1291,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         private Queue<JSONObject> entryQueue = new LinkedList<>();
         private boolean isEntryEffectRunning = false;
+        private String lastEntryEffectSignature = "";
+        private long lastEntryEffectQueuedAtMs = 0L;
 
 
         @Override
@@ -1252,8 +1343,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         JSONObject jsonObject = new JSONObject(args[1].toString());
                         if (jsonObject.has("entrySvga") && jsonObject.has("avatarFrame") && jsonObject.has("image")) {
                             Log.d(TAG, "onView: New Entry Detected: " + jsonObject.toString());
-                            entryQueue.add(jsonObject);
-                            triggerNextEntryEffect();  // Trigger the next effect
+                            enqueueEntryEffect(jsonObject, false);
                         }
                     } catch (JSONException e) {
                         e.printStackTrace();
@@ -1262,6 +1352,65 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
             });
 
+        }
+
+        private void enqueueEntryEffect(@NonNull JSONObject jsonObject, boolean prioritize) {
+            String entrySvga = jsonObject.optString("entrySvga", "");
+            String userId = jsonObject.optString("userId", jsonObject.optString("liveUserId", ""));
+            String signature = userId + "|" + entrySvga + "|" + jsonObject.optString("userName", "");
+            long now = SystemClock.elapsedRealtime();
+            if (!TextUtils.isEmpty(signature)
+                    && TextUtils.equals(lastEntryEffectSignature, signature)
+                    && now - lastEntryEffectQueuedAtMs < 2500L) {
+                Log.d(TAG, "enqueueEntryEffect skipped duplicate signature=" + signature);
+                return;
+            }
+            lastEntryEffectSignature = signature;
+            lastEntryEffectQueuedAtMs = now;
+            String absoluteEntryLink = resolveEntrySvgaUrl(entrySvga);
+            if (!TextUtils.isEmpty(absoluteEntryLink)) {
+                SvgaCacheManager.downloadAndCacheSvga(absoluteEntryLink, HostLiveAudioActivity.this);
+            }
+            if (prioritize) {
+                ((LinkedList<JSONObject>) entryQueue).addFirst(jsonObject);
+            } else {
+                entryQueue.add(jsonObject);
+            }
+            triggerNextEntryEffect();
+        }
+
+        private String resolveEntrySvgaUrl(String entryLink) {
+            if (TextUtils.isEmpty(entryLink)) {
+                return "";
+            }
+            if (entryLink.startsWith("http://") || entryLink.startsWith("https://")) {
+                return entryLink;
+            }
+            return BuildConfig.BASE_URL + entryLink;
+        }
+
+        private void enqueueLocalHostEntryEffect() {
+            if (sessionManager == null || sessionManager.getUser() == null) {
+                return;
+            }
+            String entrySvga = sessionManager.getUser().getSvgaImage();
+            String avatarFrame = sessionManager.getUser().getAvatarFrameImage();
+            String userImage = sessionManager.getUser().getImage();
+            if (TextUtils.isEmpty(entrySvga) && TextUtils.isEmpty(avatarFrame)) {
+                return;
+            }
+            JSONObject selfEntry = new JSONObject();
+            try {
+                selfEntry.put("userId", sessionManager.getUser().getId());
+                selfEntry.put("userName", sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "");
+                selfEntry.put("image", userImage != null ? userImage : "");
+                selfEntry.put("avatarFrame", avatarFrame != null ? avatarFrame : "");
+                selfEntry.put("entrySvga", entrySvga != null ? entrySvga : "");
+                selfEntry.put("isUserBackgroundLive", sessionManager.getIsUserBackgroundLive());
+                enqueueEntryEffect(selfEntry, true);
+            } catch (JSONException e) {
+                Log.e(TAG, "enqueueLocalHostEntryEffect failed", e);
+            }
         }
 
         private void updateRealTimeViewCount() {
@@ -1327,13 +1476,26 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
             isEntryEffectRunning = true;
             JSONObject jsonObject = entryQueue.poll();  // Get next user entry
+            final long entryRenderStart = SystemClock.elapsedRealtime();
 
             try {
-                String avatarFrame = jsonObject.getString("avatarFrame");
-                String entrySvga = jsonObject.getString("entrySvga");
+                String avatarFrame = jsonObject.optString("avatarFrame", "");
+                String entrySvga = jsonObject.optString("entrySvga", "");
                 String userImage = jsonObject.getString("image");
                 String userName = jsonObject.getString("userName");
-                boolean isUserBackgroundLive = jsonObject.getBoolean("isUserBackgroundLive");
+                boolean isUserBackgroundLive = jsonObject.optBoolean("isUserBackgroundLive", false);
+                // #region debug-point G:host-entry-dequeue
+                JSONObject entryData = new JSONObject();
+                try {
+                    entryData.put("queueSizeAfterPoll", entryQueue.size());
+                    entryData.put("entrySvga", entrySvga);
+                    entryData.put("userName", userName);
+                    entryData.put("isUserBackgroundLive", isUserBackgroundLive);
+                } catch (JSONException ignored) {
+                }
+                reportAudioRoomLagDebug("G", "HostLiveAudioActivity.triggerNextEntryEffect",
+                        "[DEBUG] host entry effect dequeued", entryData);
+                // #endregion
 
                 if (isUserBackgroundLive) {
                     isEntryEffectRunning = false;
@@ -1341,7 +1503,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     return;
                 }
 
-                displaySVGAEntry(entrySvga);
+                displaySVGAEntry(entrySvga, entryRenderStart);
 
                 // Update UI for user details
                 if (!entrySvga.isEmpty()) {
@@ -1365,19 +1527,40 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             }
         }
 
-        private void displaySVGAEntry(String entryLink) {
+        private void displaySVGAEntry(String entryLink, long entryRenderStart) {
 
             binding.svgImage.clear();
             binding.layEntry.setVisibility(View.VISIBLE);
             SVGAImageView imageView = binding.svgImage;
+            // #region debug-point G:host-entry-render-start
+            JSONObject entryStartData = new JSONObject();
+            try {
+                entryStartData.put("entryLink", entryLink);
+                entryStartData.put("cacheHitAtStart", SvgaCacheManager.isCached(BuildConfig.BASE_URL + entryLink, HostLiveAudioActivity.this));
+            } catch (JSONException ignored) {
+            }
+            reportAudioRoomLagDebug("G", "HostLiveAudioActivity.displaySVGAEntry.start",
+                    "[DEBUG] host entry render start", entryStartData);
+            // #endregion
 
-            SvgaCacheManager.decodeSvgaFromCache(HostLiveAudioActivity.this, BuildConfig.BASE_URL + entryLink, new SVGAParser.ParseCompletion() {
+            String entryUrl = resolveEntrySvgaUrl(entryLink);
+            SvgaCacheManager.decodeSvgaFromCache(HostLiveAudioActivity.this, entryUrl, new SVGAParser.ParseCompletion() {
                 @Override
                 public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
                     Log.d(TAG, "✅ Loaded SVGA from cache or fallback: " + entryLink);
+                    // #region debug-point G:host-entry-cache-success
+                    JSONObject entryCacheSuccessData = new JSONObject();
+                    try {
+                        entryCacheSuccessData.put("entryLink", entryLink);
+                        entryCacheSuccessData.put("elapsedMs", SystemClock.elapsedRealtime() - entryRenderStart);
+                    } catch (JSONException ignored) {
+                    }
+                    reportAudioRoomLagDebug("G", "HostLiveAudioActivity.displaySVGAEntry.cacheSuccess",
+                            "[DEBUG] host entry cache decode success", entryCacheSuccessData);
+                    // #endregion
 
                     SVGADrawable drawable = new SVGADrawable(svgaVideoEntity);
                     imageView.setImageDrawable(drawable);
@@ -1397,6 +1580,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         binding.svgImage.setVisibility(View.GONE);
                         imageView.clear();
                         imageView.setVisibility(View.GONE);
+                        isEntryEffectRunning = false;
+                        triggerNextEntryEffect();
                     }, duration);
 
                 }
@@ -1407,17 +1592,39 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         return;
                     }
                     SVGAParser parser = new SVGAParser(HostLiveAudioActivity.this);
+                    // #region debug-point G:host-entry-cache-miss
+                    JSONObject entryCacheMissData = new JSONObject();
                     try {
-                        parser.decodeFromURL(new URL(entryLink != null && !entryLink.isEmpty() ? BuildConfig.BASE_URL + entryLink : ""), new SVGAParser.ParseCompletion() {
+                        entryCacheMissData.put("entryLink", entryLink);
+                        entryCacheMissData.put("elapsedMs", SystemClock.elapsedRealtime() - entryRenderStart);
+                    } catch (JSONException ignored) {
+                    }
+                    reportAudioRoomLagDebug("G", "HostLiveAudioActivity.displaySVGAEntry.cacheMiss",
+                            "[DEBUG] host entry cache miss", entryCacheMissData);
+                    // #endregion
+                    try {
+                        final long entryUrlStart = SystemClock.elapsedRealtime();
+                        parser.decodeFromURL(new URL(entryUrl), new SVGAParser.ParseCompletion() {
                             @Override
                             public void onComplete(@NonNull SVGAVideoEntity svgaVideoEntity) {
                                 if (isFinishing() || isDestroyed()) {
                                     return;
                                 }
+                                // #region debug-point G:host-entry-url-success
+                                JSONObject entryUrlSuccessData = new JSONObject();
+                                try {
+                                    entryUrlSuccessData.put("entryLink", entryLink);
+                                    entryUrlSuccessData.put("urlDecodeElapsedMs", SystemClock.elapsedRealtime() - entryUrlStart);
+                                    entryUrlSuccessData.put("totalElapsedMs", SystemClock.elapsedRealtime() - entryRenderStart);
+                                } catch (JSONException ignored) {
+                                }
+                                reportAudioRoomLagDebug("G", "HostLiveAudioActivity.displaySVGAEntry.urlSuccess",
+                                        "[DEBUG] host entry URL decode success", entryUrlSuccessData);
+                                // #endregion
                                 SVGADynamicEntity dynamicEntity = new SVGADynamicEntity();
-                                dynamicEntity.setDynamicImage(BuildConfig.BASE_URL + entryLink, "99");
+                                dynamicEntity.setDynamicImage(entryUrl, "99");
                                 SVGADrawable drawable = new SVGADrawable(svgaVideoEntity, dynamicEntity);
-                                Log.d(TAG, "onComplete: from server==========" + BuildConfig.BASE_URL + entryLink);
+                                Log.d(TAG, "onComplete: from server==========" + entryUrl);
                                 imageView.setImageDrawable(drawable);
                                 imageView.startAnimation();
 
@@ -1430,16 +1637,35 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                                     binding.svgImage.setVisibility(View.GONE);
                                     binding.layEntry.setVisibility(View.GONE);
                                     binding.svgImage.clear();
+                                    isEntryEffectRunning = false;
+                                    triggerNextEntryEffect();
                                 }, animationDurationMillis);
                             }
 
                             @Override
                             public void onError() {
-
+                                // #region debug-point G:host-entry-url-fail
+                                JSONObject entryUrlFailData = new JSONObject();
+                                try {
+                                    entryUrlFailData.put("entryLink", entryLink);
+                                    entryUrlFailData.put("urlDecodeElapsedMs", SystemClock.elapsedRealtime() - entryUrlStart);
+                                } catch (JSONException ignored) {
+                                }
+                                reportAudioRoomLagDebug("G", "HostLiveAudioActivity.displaySVGAEntry.urlFail",
+                                        "[DEBUG] host entry URL decode failed", entryUrlFailData);
+                                // #endregion
+                                isEntryEffectRunning = false;
+                                binding.layEntry.setVisibility(View.GONE);
+                                binding.svgImage.clear();
+                                triggerNextEntryEffect();
                             }
                         }, null);
                     } catch (MalformedURLException e) {
                         e.printStackTrace();
+                        isEntryEffectRunning = false;
+                        binding.layEntry.setVisibility(View.GONE);
+                        binding.svgImage.clear();
+                        triggerNextEntryEffect();
                     }
                 }
             });
@@ -1599,6 +1825,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     Object data = args[0];
                     try {
                         JSONObject jsonObject = new JSONObject(data.toString());
+                        // #region debug-point F:host-onblock
+                        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onBlock",
+                                "[DEBUG] host onBlock received", jsonObject);
+                        // #endregion
                         JSONArray blockedList = jsonObject.getJSONArray("blocked");
                         for (int i = 0; i < blockedList.length(); i++) {
                             Log.d(TAG, "block user : " + blockedList.get(i).toString());
@@ -1625,6 +1855,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     Object data = args[0];
                     try {
                         JSONObject jsonObject = new JSONObject(data.toString());
+                        // #region debug-point F:host-onbanned
+                        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onBanned",
+                                "[DEBUG] host onBanned received", jsonObject);
+                        // #endregion
                         JSONArray blockedList = jsonObject.getJSONArray("blocked");
                         for (int i = 0; i < blockedList.length(); i++) {
                             String blockedId = blockedList.optString(i, "");
@@ -2149,10 +2383,140 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
     }
 
+    private String buildAbsoluteEntryUrl(String entryLink) {
+        if (TextUtils.isEmpty(entryLink)) {
+            return "";
+        }
+        if (entryLink.startsWith("http://") || entryLink.startsWith("https://")) {
+            return entryLink;
+        }
+        return BuildConfig.BASE_URL + entryLink;
+    }
+
+    private void triggerLocalHostEntryEffectWhenReady() {
+        if (sessionManager == null || sessionManager.getUser() == null || audioRoomHandler == null) {
+            return;
+        }
+        try {
+            String entrySvga = sessionManager.getUser().getSvgaImage();
+            String avatarFrame = sessionManager.getUser().getAvatarFrameImage();
+            if (TextUtils.isEmpty(entrySvga) && TextUtils.isEmpty(avatarFrame)) {
+                return;
+            }
+
+            JSONObject selfEntry = new JSONObject();
+            selfEntry.put("userId", sessionManager.getUser().getId());
+            selfEntry.put("userName", sessionManager.getUser().getName() != null ? sessionManager.getUser().getName() : "");
+            selfEntry.put("image", sessionManager.getUser().getImage() != null ? sessionManager.getUser().getImage() : "");
+            selfEntry.put("avatarFrame", avatarFrame != null ? avatarFrame : "");
+            selfEntry.put("entrySvga", entrySvga != null ? entrySvga : "");
+            selfEntry.put("isUserBackgroundLive", sessionManager.getIsUserBackgroundLive());
+            final String selfEntryPayload = selfEntry.toString();
+            final String absoluteEntryUrl = buildAbsoluteEntryUrl(entrySvga);
+
+            Runnable enqueueSelfEntry = new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (!hasWindowFocus()) {
+                        Log.d(TAG, "triggerLocalHostEntryEffectWhenReady waiting for window focus");
+                        new Handler(Looper.getMainLooper()).postDelayed(this, 350);
+                        return;
+                    }
+                    Log.d(TAG, "triggerLocalHostEntryEffectWhenReady enqueue self entry");
+                    audioRoomHandler.onView(new Object[]{null, selfEntryPayload});
+                }
+            };
+
+            if (!TextUtils.isEmpty(absoluteEntryUrl)) {
+                Log.d(TAG, "triggerLocalHostEntryEffectWhenReady prewarm " + absoluteEntryUrl);
+                SvgaCacheManager.ensureCached(
+                        absoluteEntryUrl,
+                        HostLiveAudioActivity.this,
+                        () -> runOnUiThread(enqueueSelfEntry),
+                        () -> runOnUiThread(enqueueSelfEntry)
+                );
+            } else {
+                runOnUiThread(enqueueSelfEntry);
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, "triggerLocalHostEntryEffectWhenReady failed", e);
+        }
+    }
+
+    private void scheduleDeferredHostRoomOpenWork(ReactionsViewModel reactionsViewModel) {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            try {
+                if (sessionManager != null && sessionManager.getUser() != null) {
+                    fetchHostBadgesAndTags(sessionManager.getUser().getUniqueId());
+                }
+                if (giftViewModel != null) {
+                    giftViewModel.initEmojiSheet(this);
+                    giftViewModel.getGiftCategory();
+                }
+                if (bottomSheetReactions != null && reactionsViewModel != null) {
+                    reactionsViewModel.loadReactions(bottomSheetReactions::loadData);
+                }
+                initializeAudioRouteManager();
+                setAudioOutputRoute();
+                restoreHostMusicState();
+            } catch (Exception e) {
+                Log.e(TAG, "scheduleDeferredHostRoomOpenWork failed", e);
+            }
+        }, 350);
+    }
+
+    private void restoreHostMusicState() {
+        try {
+            SharedPreferences pref = getSharedPreferences("lup_music", MODE_PRIVATE);
+            String savedJson = pref.getString("saved_playlist", null);
+            if (savedJson != null && !savedJson.isEmpty()) {
+                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MusicModel>>(){}.getType();
+                ArrayList<MusicModel> cachedList = new Gson().fromJson(savedJson, type);
+                if (cachedList != null) {
+                    addedMusicList.clear();
+                    addedMusicList.addAll(cachedList);
+                }
+            }
+
+            currentPlayingMusicId = pref.getString("current_playing_id", null);
+            isMusicPaused = pref.getBoolean("is_music_paused", true);
+
+            if (currentPlayingMusicId != null && !addedMusicList.isEmpty()) {
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
+                        MusicModel currentTrack = null;
+                        for (MusicModel m : addedMusicList) {
+                            if (m.getId().equals(currentPlayingMusicId)) {
+                                currentTrack = m;
+                                break;
+                            }
+                        }
+                        if (currentTrack != null) {
+                            activeMixerSheet.setCurrentTrack(currentTrack);
+                            activeMixerSheet.setPlaying(!isMusicPaused);
+                        }
+                    }
+                }, 200);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Playlist restore error: " + e.getMessage());
+        }
+    }
+
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        overridePendingTransition(0, 0);
+        if (getWindow() != null) {
+            getWindow().setWindowAnimations(0);
+        }
         roomOpenStartMs = System.currentTimeMillis();
         // #region debug-point C:host-create
         JSONObject hostCreateData = new JSONObject();
@@ -2182,21 +2546,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         giftViewModel = ViewModelProviders.of(this, new ViewModelFactory(new EmojiSheetViewModel()).createFor()).get(EmojiSheetViewModel.class);
         ReactionsViewModel reactionsViewModel = ViewModelProviders.of(this, new ViewModelFactory(new ReactionsViewModel()).createFor()).get(ReactionsViewModel.class);
         sessionManager = new SessionManager(this);
-        if (sessionManager.getUser() != null) {
-            fetchHostBadgesAndTags(sessionManager.getUser().getUniqueId());
-        }
         LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift,
                 () -> audioRoomHandler.dismissBroadcastBannerImmediate());
         hostAPICall = new HostAPICall(this, "audio");
-        giftViewModel.initEmojiSheet(this);
-        giftViewModel.getGiftCategory();
         binding.setViewModel(viewModel);
 
         emojiBottomsheetFragment = new EmojiBottomSheetFragment(true);
 
         bottomSheetReactions = new BottomSheetReactions(this);
-        reactionsViewModel.loadReactions(bottomSheetReactions::loadData);
 
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         layoutManager.setStackFromEnd(false);   // anchor at bottom
@@ -2334,9 +2692,6 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         );
         viewModel.initLister();
 
-        initializeAudioRouteManager();
-        setAudioOutputRoute();
-
         gridLayoutManager = new GridLayoutManager(this, 4);
         binding.rvSeat.setLayoutManager(gridLayoutManager);
         adminPermissionManager = new com.live.luplive.live.model.AdminPermissionManager(this);
@@ -2364,46 +2719,6 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 liveUser = new Gson().fromJson(data, PkAudioLiveUserRoot.UsersItem.class);
                 // Admin permission manager is already initialized
             }
-        }
-
-        // ✅ RESTORE PLAYLIST CACHE
-        try {
-            SharedPreferences pref = getSharedPreferences("lup_music", MODE_PRIVATE);
-            String savedJson = pref.getString("saved_playlist", null);
-            if (savedJson != null && !savedJson.isEmpty()) {
-                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<ArrayList<MusicModel>>(){}.getType();
-                ArrayList<MusicModel> cachedList = new Gson().fromJson(savedJson, type);
-                if (cachedList != null) {
-                    addedMusicList.clear();
-                    addedMusicList.addAll(cachedList);
-                }
-            }
-            
-            // ✅ RESTORE PLAYING STATE
-            currentPlayingMusicId = pref.getString("current_playing_id", null);
-            isMusicPaused = pref.getBoolean("is_music_paused", true);
-            
-            // If something was playing, we should show the UI
-            if (currentPlayingMusicId != null && !addedMusicList.isEmpty()) {
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    // Update UI to show "Now Playing" bar if music is indeed active
-                    if (activeMixerSheet != null && activeMixerSheet.isAdded()) {
-                        MusicModel currentTrack = null;
-                        for (MusicModel m : addedMusicList) {
-                            if (m.getId().equals(currentPlayingMusicId)) {
-                                currentTrack = m;
-                                break;
-                            }
-                        }
-                        if (currentTrack != null) {
-                            activeMixerSheet.setCurrentTrack(currentTrack);
-                            activeMixerSheet.setPlaying(!isMusicPaused);
-                        }
-                    }
-                }, 200); // ✅ Small delay ensures fragment is attached
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Playlist restore error: " + e.getMessage());
         }
 
         if (liveUser == null) {
@@ -2453,6 +2768,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                     MySocketManager.getInstance().getSocket().emit(Const.EVENT_HOST_JOIN_AUDIO_ROOM, jsonObject);
                     new Handler(Looper.getMainLooper()).postDelayed(this::fetchActiveLuckyBagIfAny, 500);
                     new Handler(Looper.getMainLooper()).postDelayed(() -> fetchActiveLuckyBagIfAny(true), 1200);
+                    new Handler(Looper.getMainLooper()).postDelayed(this::triggerLocalHostEntryEffectWhenReady, 900);
                     Log.d(TAG, "onCreate: liveRoomConnect emitted...");
                     Log.d(TAG, "onCreate: hostJoinAudioRoom emitted...");
                 } catch (JSONException e) {
@@ -2509,6 +2825,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         BaseActivity.STATUS_LIVE = true;
         startBroadcast();
         setRoomActiveStatus(true, true); // Activate room when host joins
+        scheduleDeferredHostRoomOpenWork(reactionsViewModel);
         if (liveUser.getBackground() != null && !liveUser.getBackground().isEmpty()) {
             Log.d(TAG, "onCreate:  ====> " + liveUser.getBackground());
             Glide.with(HostLiveAudioActivity.this).load(liveUser.getBackground()).thumbnail(Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + liveUser.getBackground())).placeholder(R.drawable.default_bg_audioroom).into(binding.mainImg);
@@ -5112,6 +5429,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     @Override
     public void onConnectionLost() {
         Log.d(TAG, "onConnectionLost: ");
+        // #region debug-point F:host-connection-lost
+        JSONObject connectionLostData = new JSONObject();
+        try {
+            connectionLostData.put("isFinishing", isFinishing());
+            connectionLostData.put("isDestroyed", isDestroyed());
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onConnectionLost",
+                "[DEBUG] host RTC connection lost", connectionLostData);
+        // #endregion
     }
 
     @Override
@@ -5129,6 +5456,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     @Override
     public void onLeaveChannel(IRtcEngineEventHandler.RtcStats stats) {
         Log.d(TAG, "onLeaveChannel: stts " + stats);
+        // #region debug-point F:host-rtc-leave
+        JSONObject leaveData = new JSONObject();
+        try {
+            leaveData.put("stats", String.valueOf(stats));
+            leaveData.put("isFinishing", isFinishing());
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onLeaveChannel",
+                "[DEBUG] host RTC leave channel", leaveData);
+        // #endregion
     }
 
     @Override
@@ -5540,6 +5877,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     @Override
     public void finish() {
+        // #region debug-point F:host-finish
+        JSONObject finishData = new JSONObject();
+        try {
+            finishData.put("isDestroyed", isDestroyed());
+            finishData.put("isGiftDisplaying", isGiftDisplaying);
+            finishData.put("giftQueueSize", giftQueue != null ? giftQueue.size() : -1);
+            finishData.put("isHostKeep", sessionManager != null && sessionManager.getBooleanValue("isHostKeep"));
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.finish",
+                "[DEBUG] host finish invoked", finishData);
+        // #endregion
         super.finish();
         statsManager().clearAllData();
 
@@ -5547,6 +5896,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     @Override
     protected void onStop() {
+        // #region debug-point F:host-stop
+        JSONObject stopData = new JSONObject();
+        try {
+            stopData.put("isFinishing", isFinishing());
+            stopData.put("isDestroyed", isDestroyed());
+            stopData.put("isHostKeep", sessionManager != null && sessionManager.getBooleanValue("isHostKeep"));
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onStop",
+                "[DEBUG] host onStop", stopData);
+        // #endregion
         super.onStop();
         Log.d(TAG, "onStop: isFinishing ===== " + isFinishing());
     }
@@ -5577,6 +5937,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     @Override
     protected void onPause() {
+        // #region debug-point F:host-pause
+        JSONObject pauseData = new JSONObject();
+        try {
+            pauseData.put("isFinishing", isFinishing());
+            pauseData.put("isDestroyed", isDestroyed());
+            pauseData.put("isGiftDisplaying", isGiftDisplaying);
+            pauseData.put("giftQueueSize", giftQueue != null ? giftQueue.size() : -1);
+            pauseData.put("isHostKeep", sessionManager != null && sessionManager.getBooleanValue("isHostKeep"));
+        } catch (JSONException ignored) {
+        }
+        reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onPause",
+                "[DEBUG] host onPause", pauseData);
+        // #endregion
         if (audioRoomCoupleController != null) {
             audioRoomCoupleController.stop();
         }
