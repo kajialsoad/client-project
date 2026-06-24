@@ -101,3 +101,28 @@ graphify-out/
 
 # Local deploy helpers (may contain sensitive access details)
 deploy/auto_stash_remote_repo.js
+
+# Developer debug folders, scratch files, and temp files
+.dbg/
+scratch/
+temp_logcat.txt
+nul
+
+# Local debug scripts in admin/backend
+admin/backend/check_access_roles.js
+admin/backend/check_duplicates.js
+admin/backend/check_inactive_rooms.js
+admin/backend/check_user_fields.js
+admin/backend/check_user_full.js
+admin/backend/check_users_roles.js
+admin/backend/delete_stuck_room.js
+admin/backend/delete_user_account.js
+admin/backend/query_user.js
+
+# Local debug markdown files
+debug-audio-room-lag.md
+debug-audioroom-random-exit.md
+debug-entry-self-effect.md
+debug-live-user-count.md
+debug-luckybag-claim-popup.md
+
