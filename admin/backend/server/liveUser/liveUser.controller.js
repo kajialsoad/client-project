@@ -614,13 +614,29 @@ const getRoomThresholds = () => {
   return _roomThresholdsCache;
 };
 
+// Resolve the frame to show for a given room level. Admins may only configure
+// a frame for some levels (e.g. Level 1) and leave higher levels as "No Frame".
+// In that case a higher-level room should keep showing the frame from the
+// highest configured level at or below its own level, instead of showing none.
+const resolveRoomFrame = (roomLevel, thresholds) => {
+  if (!roomLevel || !Array.isArray(thresholds) || thresholds.length === 0) return "";
+  // Exact level match first.
+  const exact = thresholds.find((t) => t.level === roomLevel);
+  if (exact && exact.frame) return exact.frame;
+  // Fall back to the highest configured level <= roomLevel that has a frame.
+  const lower = thresholds
+    .filter((t) => t.level <= roomLevel && t.frame)
+    .sort((a, b) => b.level - a.level);
+  return lower.length ? lower[0].frame : "";
+};
+
 const attachRoomFrames = (list) => {
   if (!list || !Array.isArray(list)) return [];
   const thresholds = getRoomThresholds();
   return list.map((item) => {
     const data = item._doc || item;
     const isAudio = data.audio === true;
-    const levelFrame = isAudio && data.roomLevel ? (thresholds.find(t => t.level === data.roomLevel)?.frame || "") : "";
+    const levelFrame = isAudio ? resolveRoomFrame(data.roomLevel, thresholds) : "";
     
     if (item._doc) {
       return {
@@ -1137,7 +1153,7 @@ exports.checkLive = async (req, res) => {
 
     const thresholds = getRoomThresholds();
     const isAudio = liveUser.audio === true;
-    const levelFrame = isAudio && liveUser.roomLevel ? (thresholds.find(t => t.level === liveUser.roomLevel)?.frame || "") : "";
+    const levelFrame = isAudio ? resolveRoomFrame(liveUser.roomLevel, thresholds) : "";
 
     return res.status(200).json({
       status: true,
