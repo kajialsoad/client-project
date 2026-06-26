@@ -78,13 +78,24 @@ const getRoomLevelThreshold = (roomLevel, settingJSON) => {
 // level keeps showing the most recent icon when its own tier has none set.
 const resolveRoomLevelIcon = (roomLevel, settingJSON) => {
   const thresholds = (settingJSON?.roomLevelThresholds || []);
-  if (!roomLevel || !thresholds.length) return "";
-  const exact = thresholds.find((t) => t.level === roomLevel);
+  if (!thresholds.length) return "";
+  // A level-0 room is still progressing toward level 1, so treat it as level 1
+  // for icon purposes (mirrors getRoomLevelThreshold's effectiveLevel logic).
+  const effectiveLevel = roomLevel > 0 ? roomLevel : 1;
+  const exact = thresholds.find((t) => t.level === effectiveLevel);
   if (exact && exact.levelIcon) return exact.levelIcon;
+  // Fall back to the highest configured tier at or below the effective level
+  // that has an icon, so higher levels keep showing the most recent icon.
   const lower = thresholds
-    .filter((t) => t.level <= roomLevel && t.levelIcon)
+    .filter((t) => t.level <= effectiveLevel && t.levelIcon)
     .sort((a, b) => b.level - a.level);
-  return lower.length ? lower[0].levelIcon : "";
+  if (lower.length) return lower[0].levelIcon;
+  // As a last resort (e.g. only higher tiers have icons), show the lowest
+  // configured icon so a fresh room still displays a custom badge.
+  const anyWithIcon = thresholds
+    .filter((t) => t.levelIcon)
+    .sort((a, b) => a.level - b.level);
+  return anyWithIcon.length ? anyWithIcon[0].levelIcon : "";
 };
 
 const recalculateRoomLevel = (liveUser, settingJSON) => {
