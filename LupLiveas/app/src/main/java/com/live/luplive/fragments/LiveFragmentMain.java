@@ -89,6 +89,12 @@ public class LiveFragmentMain extends BaseFragment {
             binding.appBar.setExpanded(expand, true);
         });
 
+        // Set dynamic welcome message with user name
+        String userName = sessionManager.getUser().getName();
+        if (userName != null && !userName.isEmpty()) {
+            binding.tvGreeting.setText("Hello " + userName);
+            binding.tvWelcome.setText("Welcome to Luplive");
+        }
 
         binding.ivLeaderboardTopUser.setOnClickListener(v ->
                 openLeaderboard("user")

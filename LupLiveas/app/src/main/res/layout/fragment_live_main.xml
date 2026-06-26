@@ -61,7 +61,7 @@
                     android:id="@+id/tvGreeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hello.! Ariful"
+                    android:text=""
                     android:textColor="@color/black"
                     android:textSize="@dimen/_12sdp"
                     android:textStyle="bold" />
@@ -70,7 +70,7 @@
                     android:id="@+id/tvWelcome"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Welcome to luplive"
+                    android:text=""
                     android:textColor="@color/darkGray"
                     android:textSize="@dimen/_10sdp"
                     android:layout_marginTop="@dimen/_1sdp" />
