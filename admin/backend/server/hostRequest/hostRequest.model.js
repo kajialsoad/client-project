@@ -4,6 +4,8 @@ const hostRequestSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     name: { type: String, default: "" },
+    uniqueId: { type: String, default: "" },
+    country: { type: String, default: "" },
     bankDetails: { type: String, default: "" },
     bio: { type: String, default: "" },
     profileImage: { type: String, default: "" },

@@ -10,7 +10,7 @@ const config = require("../../config");
 //create host request by particular user
 exports.createRequest = async (req, res) => {
   try {
-    if (!req.body.userId || !req.body.name || !req.body.bio || !req.body.mobileNumber || !req.body.bankDetails) {
+    if (!req.body.userId || !req.body.name || !req.body.mobileNumber) {
       return res.status(200).json({ status: false, message: "Oops ! Invalid details." });
     }
 
@@ -30,6 +30,9 @@ exports.createRequest = async (req, res) => {
     if (user.isBlock) {
       return res.status(200).json({ status: false, message: "you are blocked by admin!" });
     }
+
+    const uniqueId = req.body.uniqueId || user.uniqueId || "";
+    const country = req.body.country || user.country || "";
 
     if (req.body.agencyCode) {
       const agency = await Agency.findOne({ agencyCode: req.body.agencyCode?.trim() });
@@ -62,6 +65,8 @@ exports.createRequest = async (req, res) => {
         await HostRequest.create({
           user: user._id,
           name: req.body.name ? req.body.name : "",
+          uniqueId: uniqueId,
+          country: country,
           bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
           bio: req.body.bio ? req.body.bio : "",
           agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
@@ -80,6 +85,8 @@ exports.createRequest = async (req, res) => {
         await HostRequest.create({
           user: user._id,
           name: req.body.name ? req.body.name : "",
+          uniqueId: uniqueId,
+          country: country,
           bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
           bio: req.body.bio ? req.body.bio : "",
           agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
@@ -106,6 +113,8 @@ exports.createRequest = async (req, res) => {
         await HostRequest.create({
           user: user._id,
           name: req.body.name ? req.body.name : "",
+          uniqueId: uniqueId,
+          country: country,
           bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
           bio: req.body.bio ? req.body.bio : "",
           agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
@@ -127,6 +136,8 @@ exports.createRequest = async (req, res) => {
         await HostRequest.create({
           user: user._id,
           name: req.body.name ? req.body.name : "",
+          uniqueId: uniqueId,
+          country: country,
           bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
           bio: req.body.bio ? req.body.bio : "",
           agencyCode: req.body.agencyCode ? req.body.agencyCode : null,

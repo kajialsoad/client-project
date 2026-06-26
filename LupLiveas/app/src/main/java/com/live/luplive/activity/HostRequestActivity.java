@@ -45,9 +45,7 @@ public class HostRequestActivity extends BaseActivity {
     private ActivityHostRequestBinding binding;
     private SessionManager sessionManager;
     private static final int REQUEST_FRONT_IMAGE = 100;
-    private static final int REQUEST_BACK_IMAGE = 110;
-    private String frontImagePath = "", backImagePath = "";
-    private boolean isFrontPhoto;
+    private String frontImagePath = "";
 
     private final ActivityResultLauncher<PickVisualMediaRequest> imagePickerLauncher =
             registerForActivityResult(new PickVisualMedia(), uri -> {
@@ -56,17 +54,10 @@ public class HostRequestActivity extends BaseActivity {
                     RequestOptions requestOptions = new RequestOptions()
                             .transforms(new CenterCrop(), new RoundedCorners(25));
 
-                    if (isFrontPhoto) {
-                        frontImagePath = imagePath;
-                        binding.ivSelectedImage.setVisibility(View.VISIBLE);
-                        binding.layUploadFront.setVisibility(View.GONE);
-                        Glide.with(this).load(frontImagePath).apply(requestOptions).into(binding.ivSelectedImage);
-                    } else {
-                        backImagePath = imagePath;
-                        binding.ivSelectedImageBack.setVisibility(View.VISIBLE);
-                        binding.layUploadBack.setVisibility(View.GONE);
-                        Glide.with(this).load(backImagePath).apply(requestOptions).into(binding.ivSelectedImageBack);
-                    }
+                    frontImagePath = imagePath;
+                    binding.ivSelectedImage.setVisibility(View.VISIBLE);
+                    binding.layUploadFront.setVisibility(View.GONE);
+                    Glide.with(this).load(frontImagePath).apply(requestOptions).into(binding.ivSelectedImage);
                 }
             });
 
@@ -82,8 +73,11 @@ public class HostRequestActivity extends BaseActivity {
     }
 
     private void setupInitialViews() {
-        binding.etName.setText(Objects.requireNonNullElse(sessionManager.getUser().getName(), ""));
-        binding.etBio.setText(Objects.requireNonNullElse(sessionManager.getUser().getBio(), ""));
+        if (sessionManager.getUser() != null) {
+            binding.etName.setText(Objects.requireNonNullElse(sessionManager.getUser().getName(), ""));
+            binding.etUserId.setText(Objects.requireNonNullElse(sessionManager.getUser().getUniqueId(), ""));
+            binding.etCountry.setText(Objects.requireNonNullElse(sessionManager.getUser().getCountry(), ""));
+        }
 
         String agencyCode = getIntent() != null ? getIntent().getStringExtra(Const.DATA) : "";
         binding.etAgencyCode.setText(Objects.requireNonNullElse(agencyCode, ""));
@@ -92,15 +86,7 @@ public class HostRequestActivity extends BaseActivity {
     private void setupClickListeners() {
         binding.ivBack.setOnClickListener(v -> onBackPressed());
 
-        binding.layFrontPhoto.setOnClickListener(v -> {
-            isFrontPhoto = true;
-            launchImagePicker();
-        });
-
-        binding.layBackPhoto.setOnClickListener(v -> {
-            isFrontPhoto = false;
-            launchImagePicker();
-        });
+        binding.layFrontPhoto.setOnClickListener(v -> launchImagePicker());
 
         binding.txtNext.setOnClickListener(v -> validateAndSubmitForm());
     }
@@ -109,35 +95,34 @@ public class HostRequestActivity extends BaseActivity {
         imagePickerLauncher.launch(new PickVisualMediaRequest.Builder()
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                 .build());
-
     }
 
     private void validateAndSubmitForm() {
         String name = binding.etName.getText().toString().trim();
-        String bio = binding.etBio.getText().toString().trim();
+        String userId = binding.etUserId.getText().toString().trim();
+        String country = binding.etCountry.getText().toString().trim();
         String agency = binding.etAgencyCode.getText().toString().trim();
         String mobileNumber = binding.etMobileNumber.getText().toString().trim();
-        String bankDetails = binding.etBankDetails.getText().toString().trim();
 
         if (name.isEmpty()) {
             showToast(R.string.enter_name);
+        } else if (userId.isEmpty()) {
+            Toast.makeText(this, "User ID is required", Toast.LENGTH_SHORT).show();
+        } else if (country.isEmpty()) {
+            Toast.makeText(this, "Country is required", Toast.LENGTH_SHORT).show();
         } else if (mobileNumber.isEmpty()) {
             showToast(R.string.enter_mobile_number);
-        } else if (bio.isEmpty()) {
-            showToast(R.string.enter_bio_text);
-        } else if (bankDetails.isEmpty()) {
-            showToast(R.string.enter_your_bank_details);
         } else if (frontImagePath.isEmpty()) {
             showToast(R.string.select_personal_photo);
         } else {
-            submitHostRequest(name, mobileNumber, bio, bankDetails, agency);
+            submitHostRequest(name, userId, country, mobileNumber, agency);
         }
     }
 
-    private void submitHostRequest(String name, String mobile, String bio, String bank, String agency) {
+    private void submitHostRequest(String name, String uniqueId, String country, String mobile, String agency) {
         customDialogClass.show();
 
-        if (name == null || name.isEmpty() || mobile == null || mobile.isEmpty() || bio == null || bio.isEmpty()) {
+        if (name == null || name.isEmpty() || mobile == null || mobile.isEmpty()) {
             showToast(R.string.all_fields_required);
             customDialogClass.dismiss();
             return;
@@ -156,9 +141,9 @@ public class HostRequestActivity extends BaseActivity {
         HashMap<String, RequestBody> formFields = new HashMap<>();
         formFields.put("userId", toPlainText(sessionManager.getUser().getId()));
         formFields.put("name", toPlainText(name));
+        formFields.put("uniqueId", toPlainText(uniqueId));
+        formFields.put("country", toPlainText(country));
         formFields.put("mobileNumber", toPlainText(mobile));
-        formFields.put("bio", toPlainText(bio));
-        formFields.put("bankDetails", toPlainText(bank));
         formFields.put("agencyCode", toPlainText(agency));
 
         RetrofitBuilder.create().addHostRequest(formFields, imagePart)
@@ -177,7 +162,6 @@ public class HostRequestActivity extends BaseActivity {
                                 Log.w(TAG, "Host request failed: " + body.getMessage());
                             }
                         } else {
-                            // If the server sent an HTTP error, the details are often in errorBody()
                             String errorMsg = "Please try again later.";
                             try {
                                 if (response.errorBody() != null) {
@@ -219,11 +203,6 @@ public class HostRequestActivity extends BaseActivity {
             binding.ivSelectedImage.setVisibility(View.VISIBLE);
             binding.layUploadFront.setVisibility(View.GONE);
             Glide.with(this).load(frontImagePath).apply(requestOptions).into(binding.ivSelectedImage);
-        } else if (requestCode == REQUEST_BACK_IMAGE) {
-            backImagePath = imagePath;
-            binding.ivSelectedImageBack.setVisibility(View.VISIBLE);
-            binding.layUploadBack.setVisibility(View.GONE);
-            Glide.with(this).load(backImagePath).apply(requestOptions).into(binding.ivSelectedImageBack);
         }
     }
 

@@ -253,11 +253,11 @@ async function syncRemoteRepository(conn) {
 
 async function buildFrontends() {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('  STEP 1: BUILD LATEST LOCAL FRONTENDS');
+    console.log('  STEP 1: BUILD LATEST LOCAL FRONTENDS (SKIPPING NPM INSTALL)');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const frontend of FRONTENDS) {
-        runLocal(`${NPM_BIN} install --legacy-peer-deps`, frontend.localDir, `${frontend.name} frontend dependencies`);
+        // runLocal(`${NPM_BIN} install --legacy-peer-deps`, frontend.localDir, `${frontend.name} frontend dependencies`);
         runLocal(`${NPM_BIN} run build`, frontend.localDir, `${frontend.name} frontend build`);
     }
 }

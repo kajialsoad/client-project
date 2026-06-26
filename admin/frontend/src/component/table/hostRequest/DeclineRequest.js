@@ -108,8 +108,12 @@ const DeclineRequest = () => {
                 <thead className="text-white">
                   <tr>
                     <th>No.</th>
-                    <th>Image</th>
-                    <th>User Name</th>
+                    <th>Avatar</th>
+                    <th>Full Name</th>
+                    <th>User ID</th>
+                    <th>Country</th>
+                    <th>Mobile</th>
+                    <th>Screenshot</th>
                     <th>Agency Code</th>
                     <th>CreatedAt</th>
                   </tr>
@@ -133,11 +137,37 @@ const DeclineRequest = () => {
                                 borderRadius: 10,
                                 objectFit: "cover",
                                 display: "block",
+                                cursor: "pointer",
                               }}
                               className="mx-auto"
                             />
                           </td>
-                          <td>{data?.user?.name}</td>
+                          <td>{data?.name ? data?.name : (data?.user?.name || "-")}</td>
+                          <td>{data?.uniqueId ? data?.uniqueId : (data?.user?.uniqueId || "-")}</td>
+                          <td>{data?.country ? data?.country : (data?.user?.country || "-")}</td>
+                          <td>{data?.mobile ? data?.mobile : "-"}</td>
+                          <td>
+                            {data?.profileImage ? (
+                              <a href={data?.profileImage} target="_blank" rel="noopener noreferrer">
+                                <img
+                                  height="50px"
+                                  width="50px"
+                                  alt="Screenshot"
+                                  src={data?.profileImage}
+                                  style={{
+                                    boxShadow: "0 5px 15px 0 rgb(105 103 103 / 0%)",
+                                    border: "2px solid #fff",
+                                    borderRadius: 10,
+                                    objectFit: "cover",
+                                    display: "block",
+                                  }}
+                                  className="mx-auto"
+                                />
+                              </a>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
 
                           <td>{data?.agencyCode ? data?.agencyCode : "-"}</td>
 
@@ -149,7 +179,7 @@ const DeclineRequest = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan="10" align="center">
+                      <td colSpan="9" align="center">
                         Nothing to show!!
                       </td>
                     </tr>

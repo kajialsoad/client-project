@@ -10,6 +10,13 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
+import android.app.Dialog;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.ArrayAdapter;
+import java.util.ArrayList;
+import java.util.List;
+import com.live.luplive.modelclass.CountryResponse;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -50,6 +57,8 @@ public class EditProfileActivity extends BaseActivity {
     private String picturePath = "";
     private String coverPhotoPath = "";
     String name;
+    private String selectedCountry = "";
+    private List<CountryResponse.CountryItem> countryList = new ArrayList<>();
 
     private ActivityResultLauncher<PickVisualMediaRequest> pickProfileImageLauncher;
     private ActivityResultLauncher<PickVisualMediaRequest> pickCoverImageLauncher;
@@ -87,6 +96,10 @@ public class EditProfileActivity extends BaseActivity {
 
         binding.etUserName.setText(safe(user.getUniqueId()));
         binding.etAge.setValue(user.getAge());
+
+        selectedCountry = user.getCountry() != null ? user.getCountry() : "";
+        binding.tvCountry.setText(selectedCountry);
+        fetchCountries();
 
         binding.etName.addTextChangedListener(new TextWatcher() {
             @Override
@@ -144,7 +157,7 @@ public class EditProfileActivity extends BaseActivity {
         binding.btnPencil.setOnClickListener(v -> choosePhoto(GALLERY_CODE_PROFILE));
 
         binding.ivBack.setOnClickListener(v -> onBackPressed());
-
+        binding.tvCountry.setOnClickListener(v -> showCountryPickerDialog());
         binding.tvSubmit.setOnClickListener(v -> validateAndSubmit());
     }
 
@@ -189,6 +202,7 @@ public class EditProfileActivity extends BaseActivity {
         map.put("userId", RequestBody.create(MediaType.parse("text/plain"), sessionManager.getUser().getId()));
         map.put("gender", RequestBody.create(MediaType.parse("text/plain"), gender));
         map.put("age", RequestBody.create(MediaType.parse("text/plain"), String.valueOf(age)));
+        map.put("country", RequestBody.create(MediaType.parse("text/plain"), selectedCountry));
 
         MultipartBody.Part profileImage = prepareFilePart("image", picturePath);
         MultipartBody.Part coverImage = prepareFilePart("coverImage", coverPhotoPath);
@@ -200,6 +214,7 @@ public class EditProfileActivity extends BaseActivity {
         Log.d(TAG, "UserID: " + sessionManager.getUser().getId());
         Log.d(TAG, "Gender: " + gender);
         Log.d(TAG, "Age: " + age);
+        Log.d(TAG, "Country: " + selectedCountry);
 
         RetrofitBuilder.create().updateUser(map, profileImage, coverImage).enqueue(new Callback<>() {
             @Override
@@ -337,6 +352,72 @@ public class EditProfileActivity extends BaseActivity {
             Log.e(TAG, "File copy failed", e);
             return null;
         }
+    }
+
+    private void fetchCountries() {
+        RetrofitBuilder.create().getCountries().enqueue(new Callback<CountryResponse>() {
+            @Override
+            public void onResponse(Call<CountryResponse> call, Response<CountryResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    countryList = response.body().getCountries();
+                    Log.d(TAG, "Fetched " + countryList.size() + " countries successfully");
+                } else {
+                    Log.w(TAG, "Failed to fetch countries: " + (response.body() != null ? response.body().getMessage() : "empty body"));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<CountryResponse> call, Throwable t) {
+                Log.e(TAG, "Failed to fetch countries api", t);
+            }
+        });
+    }
+
+    private void showCountryPickerDialog() {
+        if (countryList == null || countryList.isEmpty()) {
+            Toast.makeText(this, "Loading countries list, please wait...", Toast.LENGTH_SHORT).show();
+            fetchCountries();
+            return;
+        }
+
+        Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.dialog_country_picker);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        EditText etSearch = dialog.findViewById(R.id.etSearch);
+        ListView listView = dialog.findViewById(R.id.listView);
+
+        List<String> countryNames = new ArrayList<>();
+        for (CountryResponse.CountryItem item : countryList) {
+            countryNames.add(item.getName());
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_country, R.id.tvCountryName, countryNames);
+        listView.setAdapter(adapter);
+
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                adapter.getFilter().filter(s);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            String pickedName = adapter.getItem(position);
+            selectedCountry = pickedName;
+            binding.tvCountry.setText(selectedCountry);
+            dialog.dismiss();
+        });
+
+        dialog.show();
     }
 
 }

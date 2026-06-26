@@ -35,6 +35,7 @@ import com.live.luplive.modelclass.LiveStatusRoot;
 import com.live.luplive.modelclass.MySvgaPurchaseModel;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.modelclass.CountryResponse;
 import com.live.luplive.modelclass.UserGiftResponse;
 import com.live.luplive.post.model.PostCommentRoot;
 import com.live.luplive.post.model.PostRoot;
@@ -125,6 +126,9 @@ public interface RetrofitService {
     @POST("/user/update")
     Call<UserRoot> updateUser(@PartMap Map<String, RequestBody> partMap,
                               @Part MultipartBody.Part requestBody, @Part MultipartBody.Part coverImage);
+
+    @GET("/user/countries")
+    Call<CountryResponse> getCountries();
 
     @GET("/block/getBlockedUsers")
     Call<BlockedUserListRoot> getBlockUser(@Query("userId") String userId);
