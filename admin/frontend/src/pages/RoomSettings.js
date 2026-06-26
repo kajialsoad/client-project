@@ -194,7 +194,13 @@ const RoomSettings = () => {
   const handleDeleteLevel = async (index) => {
     const confirmed = await warning();
     if (!confirmed) return;
-    setThresholds(thresholds.filter((_, i) => i !== index));
+    // Remove the level, then renumber the remaining ones sequentially (1,2,3,...)
+    // so deleting lower levels doesn't leave gaps (e.g. old Lv.4 becomes Lv.1).
+    const remaining = thresholds
+      .filter((_, i) => i !== index)
+      .sort((a, b) => a.coins - b.coins)
+      .map((t, i) => ({ ...t, level: i + 1 }));
+    setThresholds(remaining);
   };
 
   const startEdit = (index) => {

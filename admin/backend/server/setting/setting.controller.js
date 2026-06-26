@@ -1,5 +1,35 @@
 const Setting = require("./setting.model");
 const Config = require("../../config");
+const LiveUser = require("../liveUser/liveUser.model");
+
+// Recalculate every audio room's stored roomLevel against a fresh set of
+// thresholds. Called whenever an admin changes (adds/edits/deletes) levels so
+// rooms immediately reflect the new config instead of waiting for the next gift.
+const recalcAllRoomLevels = async (thresholds) => {
+  try {
+    const sorted = [...(thresholds || [])].sort((a, b) => a.coins - b.coins);
+    const rooms = await LiveUser.find({ audio: true }, { roomTotalCoins: 1, roomLevel: 1 }).lean();
+    const ops = [];
+    for (const r of rooms) {
+      const total = r.roomTotalCoins || 0;
+      let newLevel = 0;
+      for (let i = sorted.length - 1; i >= 0; i--) {
+        if (total >= sorted[i].coins) {
+          newLevel = sorted[i].level;
+          break;
+        }
+      }
+      if ((r.roomLevel || 0) !== newLevel) {
+        ops.push({ updateOne: { filter: { _id: r._id }, update: { $set: { roomLevel: newLevel } } } });
+      }
+    }
+    if (ops.length) await LiveUser.bulkWrite(ops);
+    return ops.length;
+  } catch (err) {
+    console.log("recalcAllRoomLevels error:", err.message);
+    return 0;
+  }
+};
 
 // get setting
 exports.getSetting = async (req, res) => {
@@ -345,18 +375,24 @@ exports.updateRoomSettings = async (req, res) => {
       }
     }
     if (roomLevelThresholds !== undefined && Array.isArray(roomLevelThresholds)) {
-      // Validate and sort thresholds by level
+      // Validate, sort by coins, then renumber levels sequentially (1,2,3,...).
+      // Renumbering removes gaps left when an admin deletes lower levels — e.g.
+      // after deleting levels 1-3, the old "Level 4" tier becomes "Level 1"
+      // instead of leaving every room stranded on a non-existent level.
       const validated = roomLevelThresholds
         .filter((t) => t.level && t.coins)
         .map((t) => ({
-          level: Number(t.level),
           coins: Number(t.coins),
           maxMembers: Number(t.maxMembers) || 15,
           maxAdmin: Number(t.maxAdmin) || 5,
           frame: t.frame || "",
         }))
-        .sort((a, b) => a.level - b.level);
+        .sort((a, b) => a.coins - b.coins)
+        .map((t, idx) => ({ level: idx + 1, ...t }));
       setting.roomLevelThresholds = validated;
+
+      // Keep every room's stored level in sync with the new threshold config.
+      await recalcAllRoomLevels(validated);
     }
 
     await setting.save();
