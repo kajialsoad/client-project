@@ -83,7 +83,7 @@ router.patch(
 //get uniqueId
 router.get("/getUsersUniqueIdForAgency", checkAccessWithKey(), UserController.getUsersUniqueIdForAgency);
 
-//get all users with only uniqueId (for create coinSeller dropdown)
+// get all users with only uniqueId (for create coinSeller dropdown)
 router.get("/getUsersUniqueId", checkAccessWithKey(), UserController.getUsersUniqueId);
 router.post("/assignBadge", checkAccessWithKey(), UserController.assignBadge);
 // ───────── coin adjust + history ─────────
@@ -91,6 +91,9 @@ router.post("/coinAdjust", checkAccessWithKey(), UserController.coinAdjust);
 router.get ("/coinHistory", checkAccessWithKey(), UserController.coinHistory);
 // get all badges for one user
 router.get("/getUserBadges", UserController.getUserBadges);
+
+// get all countries and flags
+router.get("/countries", checkAccessWithKey(), UserController.getCountries);
 
 
 

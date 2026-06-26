@@ -783,8 +783,11 @@ exports.updateProfile = async (req, res) => {
       user.username = req.body.username.trim();
     }
 
-    if (req.body.country && flag) {
-      user.countryFlagImage = flag.flag ? flag.flag : user.countryFlagImage;
+    if (req.body.country) {
+      user.country = req.body.country;
+      if (flag) {
+        user.countryFlagImage = flag.flag ? flag.flag : user.countryFlagImage;
+      }
     }
 
     user.coverImage = req.files.coverImage ? config.baseURL + req.files.coverImage[0].path : user.coverImage;
@@ -812,6 +815,17 @@ exports.updateProfile = async (req, res) => {
       error: error.message || "Server Error",
       user: {},
     });
+  }
+};
+
+//get all countries and flags
+exports.getCountries = async (req, res) => {
+  try {
+    const flags = await Flag.find().sort({ name: 1 });
+    return res.status(200).json({ status: true, message: "Success", countries: flags });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ status: false, error: error.message || "Server Error" });
   }
 };
 
