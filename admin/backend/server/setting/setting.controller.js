@@ -386,6 +386,7 @@ exports.updateRoomSettings = async (req, res) => {
           maxMembers: Number(t.maxMembers) || 15,
           maxAdmin: Number(t.maxAdmin) || 5,
           frame: t.frame || "",
+          levelIcon: t.levelIcon || "",
         }))
         .sort((a, b) => a.coins - b.coins)
         .map((t, idx) => ({ level: idx + 1, ...t }));

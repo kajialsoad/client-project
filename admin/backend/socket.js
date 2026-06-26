@@ -73,6 +73,20 @@ const getRoomLevelThreshold = (roomLevel, settingJSON) => {
   return thresholds.find((t) => t.level === effectiveLevel) || thresholds.find((t) => t.level === 1) || null;
 };
 
+// Resolve the per-level icon image for a room. Falls back to the highest
+// configured level at or below the room's level that has an icon, so a higher
+// level keeps showing the most recent icon when its own tier has none set.
+const resolveRoomLevelIcon = (roomLevel, settingJSON) => {
+  const thresholds = (settingJSON?.roomLevelThresholds || []);
+  if (!roomLevel || !thresholds.length) return "";
+  const exact = thresholds.find((t) => t.level === roomLevel);
+  if (exact && exact.levelIcon) return exact.levelIcon;
+  const lower = thresholds
+    .filter((t) => t.level <= roomLevel && t.levelIcon)
+    .sort((a, b) => b.level - a.level);
+  return lower.length ? lower[0].levelIcon : "";
+};
+
 const recalculateRoomLevel = (liveUser, settingJSON) => {
   if (!liveUser) return false;
 
@@ -4559,6 +4573,7 @@ io.on("connect", async (socket) => {
         roomTotalCoins: liveUser.roomTotalCoins || 0,
         roomLevel: currentLevel,
         roomExp: liveUser.roomExp || 0,
+        roomLevelIcon: resolveRoomLevelIcon(currentLevel, settingJSON),
         roomRewardPercentage: rewardPercentage,
         totalRewardEarned,
         alreadyClaimed,

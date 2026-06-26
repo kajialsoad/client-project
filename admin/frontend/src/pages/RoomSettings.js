@@ -27,6 +27,7 @@ const RoomSettings = () => {
   const [newMaxMembers, setNewMaxMembers] = useState("15");
   const [newMaxAdmin, setNewMaxAdmin] = useState("5");
   const [newFrame, setNewFrame] = useState("");
+  const [newLevelIcon, setNewLevelIcon] = useState("");
 
   // For editing inline
   const [editingIndex, setEditingIndex] = useState(null);
@@ -34,6 +35,7 @@ const RoomSettings = () => {
   const [editMaxMembers, setEditMaxMembers] = useState("");
   const [editMaxAdmin, setEditMaxAdmin] = useState("");
   const [editFrame, setEditFrame] = useState("");
+  const [editLevelIcon, setEditLevelIcon] = useState("");
   const [uploadingFrame, setUploadingFrame] = useState(false);
   const [addFormError, setAddFormError] = useState("");
 
@@ -179,7 +181,7 @@ const RoomSettings = () => {
 
     setAddFormError("");
     setThresholds(
-      [...thresholds, { level: lvl, coins, maxMembers: maxMem, maxAdmin: maxAdm, frame: newFrame }].sort(
+      [...thresholds, { level: lvl, coins, maxMembers: maxMem, maxAdmin: maxAdm, frame: newFrame, levelIcon: newLevelIcon }].sort(
         (a, b) => a.level - b.level
       )
     );
@@ -188,6 +190,7 @@ const RoomSettings = () => {
     setNewMaxMembers("15");
     setNewMaxAdmin("5");
     setNewFrame("");
+    setNewLevelIcon("");
     Toast("success", `Level ${lvl} added. Save Changes চাপুন DB-তে save করতে।`);
   };
 
@@ -209,6 +212,7 @@ const RoomSettings = () => {
     setEditMaxMembers(String(thresholds[index].maxMembers));
     setEditMaxAdmin(String(thresholds[index].maxAdmin ?? 5));
     setEditFrame(thresholds[index].frame || "");
+    setEditLevelIcon(thresholds[index].levelIcon || "");
   };
 
   const saveEdit = (index) => {
@@ -219,6 +223,7 @@ const RoomSettings = () => {
       maxMembers: Number(editMaxMembers) || updated[index].maxMembers,
       maxAdmin: Number(editMaxAdmin) || updated[index].maxAdmin || 5,
       frame: editFrame,
+      levelIcon: editLevelIcon,
     };
     setThresholds(updated);
     setEditingIndex(null);
@@ -391,6 +396,7 @@ const RoomSettings = () => {
                 <th style={{ ...styles.th, width: "15%" }}>Max Members</th>
                 <th style={{ ...styles.th, width: "15%" }}>Max Admins</th>
                 <th style={{ ...styles.th, width: "18%" }}>Room Frame</th>
+                <th style={{ ...styles.th, width: "14%" }}>Level Icon</th>
                 <th style={{ ...styles.th, width: "18%", textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -489,6 +495,57 @@ const RoomSettings = () => {
                         <img src={t.frame} alt="Frame" style={{ width: 40, height: 40, objectFit: "contain", background: "#333", borderRadius: 6, border: "1px solid #333" }} />
                       ) : (
                         <span style={{ color: "#666", fontSize: 13 }}>No Frame</span>
+                      )
+                    )}
+                  </td>
+                  <td style={styles.td}>
+                    {editingIndex === index ? (
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+                        {editLevelIcon ? (
+                          <div style={{ position: "relative", display: "inline-block" }}>
+                            <img src={editLevelIcon} alt="Icon" style={{ width: 36, height: 36, objectFit: "contain", background: "#333", borderRadius: "50%", border: "1px solid #4ade80" }} />
+                            <button
+                              onClick={() => setEditLevelIcon("")}
+                              style={{
+                                position: "absolute",
+                                top: -6,
+                                right: -6,
+                                background: "#ef4444",
+                                color: "#fff",
+                                border: "none",
+                                borderRadius: "50%",
+                                width: 16,
+                                height: 16,
+                                fontSize: 10,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                boxShadow: "0 2px 4px rgba(0,0,0,0.5)"
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: 12, color: "#888" }}>No Icon</span>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                              handleUploadFrame(e.target.files[0], (url) => setEditLevelIcon(url));
+                            }
+                          }}
+                          style={{ fontSize: 11, color: "#aaa", maxWidth: "100%", width: "100%" }}
+                        />
+                      </div>
+                    ) : (
+                      t.levelIcon ? (
+                        <img src={t.levelIcon} alt="Icon" style={{ width: 36, height: 36, objectFit: "contain", background: "#333", borderRadius: "50%", border: "1px solid #333" }} />
+                      ) : (
+                        <span style={{ color: "#666", fontSize: 13 }}>No Icon</span>
                       )
                     )}
                   </td>
@@ -614,6 +671,45 @@ const RoomSettings = () => {
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {
                   handleUploadFrame(e.target.files[0], (url) => setNewFrame(url));
+                }
+              }}
+              style={{ fontSize: 12, color: "#aaa", width: 160 }}
+            />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#272738", padding: "6px 14px", borderRadius: 8, border: "1px solid #3a3a4d", height: 42 }}>
+            <span style={{ color: "#aaa", fontSize: 13 }}>Icon:</span>
+            {newLevelIcon ? (
+              <div style={{ position: "relative", display: "inline-block" }}>
+                <img src={newLevelIcon} alt="New Icon" style={{ width: 30, height: 30, objectFit: "contain", background: "#333", borderRadius: "50%" }} />
+                <button
+                  onClick={() => setNewLevelIcon("")}
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -6,
+                    background: "#ef4444",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "50%",
+                    width: 14,
+                    height: 14,
+                    fontSize: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer"
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            ) : null}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) {
+                  handleUploadFrame(e.target.files[0], (url) => setNewLevelIcon(url));
                 }
               }}
               style={{ fontSize: 12, color: "#aaa", width: 160 }}

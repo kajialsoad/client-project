@@ -64,6 +64,7 @@ public class BottomSheetRoomInfo {
     private LinearLayout layoutRoomDetails, layoutMemberList;
     private TextView tvRoomLevel, tvRoomExp;
     private ProgressBar progressRoomLevel;
+    private ImageView ivRoomLevelIcon;
     private RecyclerView rvAdminList, rvMemberList;
     private TextView tvAdminCount, tvMemberCount;
     private RoomMemberAdapter adminAdapter, memberAdapter;
@@ -197,6 +198,7 @@ public class BottomSheetRoomInfo {
         tvRoomLevel = root.findViewById(R.id.tvRoomLevel);
         tvRoomExp = root.findViewById(R.id.tvRoomExp);
         progressRoomLevel = root.findViewById(R.id.progressRoomLevel);
+        ivRoomLevelIcon = root.findViewById(R.id.ivRoomLevelIcon);
         rvAdminList = root.findViewById(R.id.rvAdminList);
         rvMemberList = root.findViewById(R.id.rvMemberList);
         tvAdminCount = root.findViewById(R.id.tvAdminCount);
@@ -416,6 +418,21 @@ public class BottomSheetRoomInfo {
 
             // Update Room Level UI
             tvRoomLevel.setText("Level " + roomLevel);
+
+            // Dynamic per-level icon uploaded from admin panel. Falls back to the
+            // bundled static icon when no icon is configured for this level.
+            if (ivRoomLevelIcon != null) {
+                String levelIcon = response.optString("roomLevelIcon", "");
+                if (levelIcon != null && !levelIcon.isEmpty()) {
+                    Glide.with(context)
+                            .load(levelIcon)
+                            .placeholder(R.drawable.ic_level1)
+                            .error(R.drawable.ic_level1)
+                            .into(ivRoomLevelIcon);
+                } else {
+                    ivRoomLevelIcon.setImageResource(R.drawable.ic_level1);
+                }
+            }
 
             // Calculate progress to next level using dynamic thresholds from server response
             long currentLevelCoins = response.optLong("currentLevelCoins", 0);
