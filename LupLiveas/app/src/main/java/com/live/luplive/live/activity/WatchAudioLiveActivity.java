@@ -199,6 +199,27 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 ? host.getLiveStreamingId()
                 : "";
     }
+
+    /**
+     * Returns true when a GLOBAL-socket event carries a room id that does NOT match
+     * the room currently being viewed. Used to ignore room-end/delete/force-close
+     * events meant for a different (e.g. backgrounded) room so the user is not wrongly
+     * ejected from the room they are actively watching. When the payload has no room id
+     * the method returns false so original behaviour is preserved (no regression).
+     */
+    private boolean isEventForDifferentRoom(Object[] args) {
+        if (args == null || args.length == 0 || args[0] == null) {
+            return false;
+        }
+        try {
+            JSONObject jsonObject = new JSONObject(args[0].toString());
+            String eventRoomId = jsonObject.optString("liveStreamingId", "");
+            return !TextUtils.isEmpty(eventRoomId)
+                    && !eventRoomId.equals(getActiveLiveStreamingId());
+        } catch (JSONException e) {
+            return false;
+        }
+    }
     EmojiSheetViewModel giftViewModel;
     int uuid;
     ArrayList<PkAudioLiveUserRoot.UsersItem.SeatItem> coHostList = new ArrayList<>();
@@ -335,6 +356,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             // ✅ NEW: Handle room_deleted event
             runOnUiThread(() -> {
                 Log.d(TAG, "onRoomDeleted: Room has been deleted");
+                // ✅ Room-scope guard: "room_deleted" is dispatched on the GLOBAL socket
+                // to every active handler. Only react if it targets the room the user is
+                // currently viewing, so a different room being deleted cannot eject them.
+                if (isEventForDifferentRoom(args)) {
+                    Log.d(TAG, "onRoomDeleted: ignoring event for a different room");
+                    return;
+                }
                 Toast.makeText(WatchAudioLiveActivity.this, 
                     "Room has been deleted by the host", Toast.LENGTH_SHORT).show();
                 
@@ -352,6 +380,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             // ✅ NEW: Handle room_force_close event
             runOnUiThread(() -> {
                 Log.d(TAG, "onRoomForceClose: Room has been force closed");
+                // ✅ Room-scope guard: same global-socket concern as onRoomDeleted.
+                if (isEventForDifferentRoom(args)) {
+                    Log.d(TAG, "onRoomForceClose: ignoring event for a different room");
+                    return;
+                }
                 Toast.makeText(WatchAudioLiveActivity.this, 
                     "Room has been closed", Toast.LENGTH_SHORT).show();
                 
@@ -1828,6 +1861,16 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         reportAudioRoomLagDebug("F", "WatchAudioLiveActivity.onBlock",
                                 "[DEBUG] watch onBlock received", jsonObject);
                         // #endregion
+                        // ✅ Room-scope guard: "blockedList" is dispatched on the GLOBAL
+                        // socket to every active handler. Ignore events that belong to a
+                        // different room (e.g. a room kept in background) so the user is
+                        // not wrongly ejected from the room they are currently viewing.
+                        String eventRoomId = jsonObject.optString("liveStreamingId", "");
+                        if (!TextUtils.isEmpty(eventRoomId)
+                                && !eventRoomId.equals(getActiveLiveStreamingId())) {
+                            Log.d(TAG, "onBlock: ignoring event for different room " + eventRoomId);
+                            return;
+                        }
                         JSONArray blockedList = jsonObject.getJSONArray("blocked");
                         blockedUsersList = blockedList;
                         Log.d(TAG, "onBlock: blocklist " + blockedList.length());
@@ -1859,6 +1902,16 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         reportAudioRoomLagDebug("F", "WatchAudioLiveActivity.onBanned",
                                 "[DEBUG] watch onBanned received", jsonObject);
                         // #endregion
+                        // ✅ Room-scope guard: only react to a ban that targets the room
+                        // the user is currently viewing. Without this, a ban issued in a
+                        // different (e.g. backgrounded) room ejects the user from the room
+                        // they are actively watching.
+                        String eventRoomId = jsonObject.optString("liveStreamingId", "");
+                        if (!TextUtils.isEmpty(eventRoomId)
+                                && !eventRoomId.equals(getActiveLiveStreamingId())) {
+                            Log.d(TAG, "onBanned: ignoring event for different room " + eventRoomId);
+                            return;
+                        }
                         JSONArray blockedList = jsonObject.getJSONArray("blocked");
                         blockedUsersList = blockedList;
                         Log.d(TAG, "onBlock: BBKK blocklist " + blockedList.length());
@@ -1892,11 +1945,14 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         @Override
         public void onBlockUserAlert(Object[] args) {
-            Log.d(TAG, "onBlockUserAlert " + args[0].toString());
-            runOnUiThread(() -> {
-                Toast.makeText(WatchAudioLiveActivity.this, getString(R.string.you_are_blocked_by_host), Toast.LENGTH_SHORT).show();
-                confirmEndLive();
-            });
+            Log.d(TAG, "onBlockUserAlert " + (args != null && args.length > 0 && args[0] != null ? args[0].toString() : "no payload"));
+            // ⚠️ Do NOT force-exit here.
+            // The server emits "blockUserAlert" to the user's PERSONAL global channel
+            // (globalRoom:<userId>) with no room/user context (payload is just "Success").
+            // Because the global socket stays subscribed regardless of which screen the
+            // user is on, ejecting here kicks the user out of whatever room they happen
+            // to be viewing — even when the block was for a different (backgrounded) room.
+            // The correct, room-scoped + user-targeted eject is performed in onBanned().
         }
 
         @Override
@@ -2043,6 +2099,22 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         @Override
         public void onLiveEnd(Object[] argr) {
             if (argr[0] != null) {
+                // ✅ Room-scope guard: HOST_LIVE_END is dispatched on the GLOBAL socket
+                // to every active handler. Only react if the event belongs to the room
+                // the user is currently viewing; otherwise a different (e.g. backgrounded)
+                // room ending would wrongly eject the user from the room they are watching.
+                try {
+                    JSONObject jsonObject = new JSONObject(argr[0].toString());
+                    String eventRoomId = jsonObject.optString("liveStreamingId", "");
+                    if (!TextUtils.isEmpty(eventRoomId)
+                            && !eventRoomId.equals(getActiveLiveStreamingId())) {
+                        Log.d(TAG, "onLiveEnd: ignoring event for different room " + eventRoomId);
+                        return;
+                    }
+                } catch (JSONException e) {
+                    // Payload is not JSON / carries no room id — fall through to preserve
+                    // the original behaviour (no regression).
+                }
                 if (!isFinishing()) {
                     confirmEndLive();
                 }

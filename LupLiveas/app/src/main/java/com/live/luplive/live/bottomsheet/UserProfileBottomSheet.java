@@ -264,7 +264,7 @@ public class UserProfileBottomSheet {
             sheetDialogBinding.tvCountry.setVisibility(safeString(user.getCountry()).isEmpty() ? View.GONE : View.VISIBLE);
 
             sheetDialogBinding.tvFollowStatus.setText(user.isFollow() ? context.getString(R.string.following) : context.getString(R.string.follow));
-            sheetDialogBinding.userId.setText(safeString("ID: " + user.getUniqueId()));
+            sheetDialogBinding.userId.setText("ID: " + cleanDisplayId(user.getUniqueId()));
 
             sheetDialogBinding.tvFollowStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(
                     user.isFollow() ? R.drawable.ic_following_fill : R.drawable.icon_follow_fill,
@@ -494,6 +494,15 @@ public class UserProfileBottomSheet {
 
     private static String safeString(@Nullable String str) {
         return str == null ? "" : str;
+    }
+
+    // Never show a raw Mongo ObjectId (24 hex chars) or "null" as the user ID.
+    // The real ID is the numeric uniqueId; anything else is treated as missing.
+    private static String cleanDisplayId(@Nullable String uniqueId) {
+        if (uniqueId == null) return "";
+        String v = uniqueId.trim();
+        if (v.isEmpty() || v.equalsIgnoreCase("null") || v.matches("^[a-fA-F0-9]{24}$")) return "";
+        return v;
     }
 
     public interface OnUserTapListener {

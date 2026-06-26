@@ -121,6 +121,9 @@ public class SettingActivity extends BaseActivity {
     }
 
     private void initListeners() {
+        // 🛠️ SECRET: Tap version text 5 times to open Developer Dashboard
+        setupDeveloperModeGesture();
+        
         binding.switchNotification.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isChecked) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -177,6 +180,52 @@ public class SettingActivity extends BaseActivity {
     private void openAppSettings() {
         Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+        startActivity(intent);
+    }
+
+    /**
+     * 🛠️ SECRET DEVELOPER MODE
+     * Tap app version 5 times quickly to open Developer Dashboard
+     * For testers to access crash logs, logcat, and system info
+     */
+    private int versionTapCount = 0;
+    private long lastTapTime = 0;
+    
+    private void setupDeveloperModeGesture() {
+        binding.tvVersion.setOnClickListener(v -> {
+            long currentTime = System.currentTimeMillis();
+            
+            // Reset counter if more than 2 seconds since last tap
+            if (currentTime - lastTapTime > 2000) {
+                versionTapCount = 0;
+            }
+            
+            versionTapCount++;
+            lastTapTime = currentTime;
+            
+            // Show tap count feedback (only in debug builds)
+            if (BuildConfig.DEBUG) {
+                Toast.makeText(this, "Developer mode: " + versionTapCount + "/5", Toast.LENGTH_SHORT).show();
+            }
+            
+            // Open Developer Dashboard after 5 taps
+            if (versionTapCount >= 5) {
+                versionTapCount = 0; // Reset
+                openDeveloperDashboard();
+            }
+        });
+    }
+    
+    private void openDeveloperDashboard() {
+        // Only allow in debug builds
+        if (!BuildConfig.DEBUG) {
+            Toast.makeText(this, "Developer tools are only available in debug builds", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        
+        Toast.makeText(this, "🛠️ Opening Developer Dashboard...", Toast.LENGTH_SHORT).show();
+        
+        Intent intent = new Intent(this, com.live.luplive.activity.DeveloperDashboardActivity.class);
         startActivity(intent);
     }
 

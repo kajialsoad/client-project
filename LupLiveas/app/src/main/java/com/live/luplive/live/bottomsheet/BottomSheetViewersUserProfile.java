@@ -75,7 +75,7 @@ public class BottomSheetViewersUserProfile {
         }
 
         binding.userName.setText(safeString(userData.getName()));
-        binding.userId.setText(safeString("ID: " + userData.getUniqueId()));
+        binding.userId.setText("ID: " + cleanDisplayId(userData.getUniqueId()));
         binding.tvAge.setText("Age " + userData.getAge());
         binding.location.setText(safeString(userData.getCountry()));
         binding.tvLevel.setText(userData.getLevel() != null ? safeString(userData.getLevel().getName()) : "");
@@ -193,6 +193,15 @@ public class BottomSheetViewersUserProfile {
 
     private static String safeString(@Nullable String str) {
         return str == null ? "" : str;
+    }
+
+    // Never show a raw Mongo ObjectId (24 hex chars) or "null" as the user ID.
+    // The real ID is the numeric uniqueId; anything else is treated as missing.
+    private static String cleanDisplayId(@Nullable String uniqueId) {
+        if (uniqueId == null) return "";
+        String v = uniqueId.trim();
+        if (v.isEmpty() || v.equalsIgnoreCase("null") || v.matches("^[a-fA-F0-9]{24}$")) return "";
+        return v;
     }
 
     public interface OnClickListener {

@@ -403,6 +403,20 @@
             android:alwaysRetainTaskState="true"
             android:exported="true"
             android:screenOrientation="portrait" />
+        
+        <!-- Hidden activity for testers to view crash logs -->
+        <activity
+            android:name=".activity.CrashLogActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
+        
+        <!-- Developer/Tester Dashboard - All-in-one debugging screen -->
+        <activity
+            android:name=".activity.DeveloperDashboardActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"

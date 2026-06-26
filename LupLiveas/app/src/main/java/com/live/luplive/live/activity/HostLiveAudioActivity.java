@@ -1829,6 +1829,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onBlock",
                                 "[DEBUG] host onBlock received", jsonObject);
                         // #endregion
+                        // ✅ Room-scope guard: "blockedList" is dispatched on the GLOBAL
+                        // socket to every active handler. Ignore events for a different
+                        // room so the user is not wrongly ejected from the room they are
+                        // currently viewing.
+                        String eventRoomId = jsonObject.optString("liveStreamingId", "");
+                        if (!TextUtils.isEmpty(eventRoomId)
+                                && !eventRoomId.equals(getActiveLiveStreamingId())) {
+                            Log.d(TAG, "onBlock: ignoring event for different room " + eventRoomId);
+                            return;
+                        }
                         JSONArray blockedList = jsonObject.getJSONArray("blocked");
                         for (int i = 0; i < blockedList.length(); i++) {
                             Log.d(TAG, "block user : " + blockedList.get(i).toString());
@@ -1859,6 +1869,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         reportAudioRoomLagDebug("F", "HostLiveAudioActivity.onBanned",
                                 "[DEBUG] host onBanned received", jsonObject);
                         // #endregion
+                        // ✅ Room-scope guard: only react to a ban targeting the room the
+                        // user is currently viewing, so a ban from a different (e.g.
+                        // backgrounded) room cannot eject them from the active room.
+                        String eventRoomId = jsonObject.optString("liveStreamingId", "");
+                        if (!TextUtils.isEmpty(eventRoomId)
+                                && !eventRoomId.equals(getActiveLiveStreamingId())) {
+                            Log.d(TAG, "onBanned: ignoring event for different room " + eventRoomId);
+                            return;
+                        }
                         JSONArray blockedList = jsonObject.getJSONArray("blocked");
                         for (int i = 0; i < blockedList.length(); i++) {
                             String blockedId = blockedList.optString(i, "");
@@ -1897,11 +1916,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         @Override
         public void onBlockUserAlert(Object[] args) {
-            Log.d(TAG, "onBlock: " + args[0].toString());
-            runOnUiThread(() -> {
-                Toast.makeText(HostLiveAudioActivity.this, getString(R.string.you_are_blocked_by_host), Toast.LENGTH_SHORT).show();
-                confirmedEndLive();
-            });
+            Log.d(TAG, "onBlockUserAlert: " + (args != null && args.length > 0 && args[0] != null ? args[0].toString() : "no payload"));
+            // ⚠️ Do NOT force-exit here.
+            // "blockUserAlert" is delivered on the user's PERSONAL global channel
+            // (globalRoom:<userId>) with no room/user context (payload is just "Success").
+            // Ejecting here would kick the user out of whatever room they are currently
+            // viewing, even when the block was for a different (backgrounded) room.
+            // The room-scoped, user-targeted eject is handled in onBanned().
         }
 
         @Override

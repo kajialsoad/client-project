@@ -135,6 +135,15 @@ public class MainApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        
+        // ✅ Install crash reporter FIRST so it catches any initialization crashes
+        // Works in both DEBUG and RELEASE builds — logs saved locally + auto-uploaded to Firebase
+        com.live.luplive.utils.CrashReporter.install(this);
+        
+        // ✅ Start continuous log capture — captures ALL logcat from the app
+        // Logs saved locally + important events sent to Firebase Crashlytics breadcrumbs
+        com.live.luplive.utils.AppLogCollector.install(this);
+        
         MainApplication.context = getApplicationContext();
 
         Lifecycle lifecycle = ProcessLifecycleOwner.get().getLifecycle();
