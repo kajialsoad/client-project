@@ -1,12 +1,18 @@
 package com.live.luplive.activity;
 
+import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -24,12 +30,15 @@ import com.bumptech.glide.request.RequestOptions;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.ActivityHostRequestBinding;
+import com.live.luplive.modelclass.CountryResponse;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Objects;
 
 import okhttp3.MediaType;
@@ -46,6 +55,8 @@ public class HostRequestActivity extends BaseActivity {
     private SessionManager sessionManager;
     private static final int REQUEST_FRONT_IMAGE = 100;
     private String frontImagePath = "";
+    private String selectedCountry = "";
+    private List<CountryResponse.CountryItem> countryList = new ArrayList<>();
 
     private final ActivityResultLauncher<PickVisualMediaRequest> imagePickerLauncher =
             registerForActivityResult(new PickVisualMedia(), uri -> {
@@ -76,8 +87,10 @@ public class HostRequestActivity extends BaseActivity {
         if (sessionManager.getUser() != null) {
             binding.etName.setText(Objects.requireNonNullElse(sessionManager.getUser().getName(), ""));
             binding.etUserId.setText(Objects.requireNonNullElse(sessionManager.getUser().getUniqueId(), ""));
-            binding.etCountry.setText(Objects.requireNonNullElse(sessionManager.getUser().getCountry(), ""));
+            selectedCountry = sessionManager.getUser().getCountry() != null ? sessionManager.getUser().getCountry() : "";
+            binding.etCountry.setText(selectedCountry);
         }
+        fetchCountries();
 
         String agencyCode = getIntent() != null ? getIntent().getStringExtra(Const.DATA) : "";
         binding.etAgencyCode.setText(Objects.requireNonNullElse(agencyCode, ""));
@@ -88,7 +101,75 @@ public class HostRequestActivity extends BaseActivity {
 
         binding.layFrontPhoto.setOnClickListener(v -> launchImagePicker());
 
+        binding.etCountry.setOnClickListener(v -> showCountryPickerDialog());
+
         binding.txtNext.setOnClickListener(v -> validateAndSubmitForm());
+    }
+
+    private void fetchCountries() {
+        RetrofitBuilder.create().getCountries().enqueue(new Callback<CountryResponse>() {
+            @Override
+            public void onResponse(Call<CountryResponse> call, Response<CountryResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    countryList = response.body().getCountries();
+                    Log.d(TAG, "Fetched " + countryList.size() + " countries successfully");
+                } else {
+                    Log.w(TAG, "Failed to fetch countries: " + (response.body() != null ? response.body().getMessage() : "empty body"));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<CountryResponse> call, Throwable t) {
+                Log.e(TAG, "Failed to fetch countries api", t);
+            }
+        });
+    }
+
+    private void showCountryPickerDialog() {
+        if (countryList == null || countryList.isEmpty()) {
+            Toast.makeText(this, "Loading countries list, please wait...", Toast.LENGTH_SHORT).show();
+            fetchCountries();
+            return;
+        }
+
+        Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.dialog_country_picker);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        EditText etSearch = dialog.findViewById(R.id.etSearch);
+        ListView listView = dialog.findViewById(R.id.listView);
+
+        List<String> countryNames = new ArrayList<>();
+        for (CountryResponse.CountryItem item : countryList) {
+            countryNames.add(item.getName());
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_country, R.id.tvCountryName, countryNames);
+        listView.setAdapter(adapter);
+
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                adapter.getFilter().filter(s);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            String pickedName = adapter.getItem(position);
+            selectedCountry = pickedName;
+            binding.etCountry.setText(selectedCountry);
+            dialog.dismiss();
+        });
+
+        dialog.show();
     }
 
     private void launchImagePicker() {

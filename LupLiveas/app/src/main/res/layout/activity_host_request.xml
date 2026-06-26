@@ -154,6 +154,8 @@
                             android:singleLine="true"
                             android:textAlignment="viewStart"
                             android:textColor="@color/white"
+                            android:focusable="false"
+                            android:clickable="true"
                             android:textColorHint="@color/hintColor" />
 
                     </LinearLayout>
