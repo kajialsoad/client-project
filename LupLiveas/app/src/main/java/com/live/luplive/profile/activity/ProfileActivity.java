@@ -297,7 +297,6 @@ public class ProfileActivity extends BaseActivity {
         }
 
         list.add(new ProfileRoot(R.drawable.vip, getString(R.string.become_vip), "become_vip"));
-        list.add(new ProfileRoot(R.drawable.wallet, getString(R.string.achievements), "achievements"));
 
         return list;
     }

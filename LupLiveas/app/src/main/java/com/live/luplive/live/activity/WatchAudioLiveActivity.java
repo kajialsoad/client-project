@@ -1657,7 +1657,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 if (bookedSeatItemList.get(json.getInt("position")).getAgoraUid() == json.getInt("agoraId")) {
                                     int mute = json.getInt("mute");
                                     String seatUserId = bookedSeatItemList.get(seatPosition).getUserId();
-                                    String localUserId = sessionManager.getUser().getId();
+                                    String localUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : null;
                                     if (seatUserId != null && seatUserId.equals(localUserId)) {
                                         if (mute == 2) {
                                             isMuteByHost = true;
@@ -1704,7 +1704,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             }
                         }
                     } catch (JSONException e) {
-                        throw new RuntimeException(e);
+                        // A malformed mute payload must not crash the app and eject the user.
+                        Log.e(TAG, "onMute: failed to parse payload, ignoring", e);
                     }
                 });
             }
@@ -1747,12 +1748,22 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         String data = args[0].toString();
                         Gson gson = new Gson();
 
+                        // ⚠️ On a fresh install / first time an audio room is opened, a
+                        // "seat" event can arrive before the host object (and the logged-in
+                        // user / user id) is fully loaded. Previously the parsing below threw
+                        // and the uncaught crash ejected the user from the WHOLE app — not
+                        // just the room. Guard against an un-ready state instead.
+                        if (host == null || isFinishing() || isDestroyed()) {
+                            Log.w(TAG, "onSeat: host/user not ready yet — ignoring early seat event");
+                            return;
+                        }
+
                         JSONObject jsonObject = null;
                         try {
                             jsonObject = new JSONObject(data);
                             syncAdminPermissionsFromRoomState(jsonObject);
                             syncMembersFromRoomState(jsonObject);
-                            hostExists = jsonObject.getBoolean("isHostExists");
+                            hostExists = jsonObject.optBoolean("isHostExists", hostExists);
 
                             JSONObject audioConfig = jsonObject.optJSONObject("audioConfig");
                             int isHostMute = (audioConfig != null) ? audioConfig.optInt("isHostMute", 0) : 0;
@@ -1770,10 +1781,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             JSONArray jsonArray = jsonObject.optJSONArray("seat");
                             if (jsonArray != null) {
                                 for (int i = 0; i < jsonArray.length(); i++) {
-                                    JSONObject seatJson = jsonArray.getJSONObject(i);
-                                    if (seatJson.getBoolean("reserved") &&
+                                    JSONObject seatJson = jsonArray.optJSONObject(i);
+                                    if (seatJson != null && seatJson.optBoolean("reserved", false) &&
                                             seatJson.has("userId") && !seatJson.isNull("userId") &&
-                                            seatJson.getString("userId").equals(host.getLiveUserId())) {
+                                            seatJson.optString("userId").equals(host.getLiveUserId())) {
                                         isHostOnSeat = true;
                                         break;
                                     }
@@ -1798,10 +1809,23 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 binding.ivMute.setVisibility(GONE);
                             }
                         } catch (JSONException e) {
-                            throw new RuntimeException(e);
+                            // Do NOT throw — an early or malformed seat payload must never
+                            // crash the activity and kick the user out of the entire app.
+                            Log.e(TAG, "onSeat: failed to parse room state, ignoring", e);
+                            return;
                         }
 
-                        PkAudioLiveUserRoot.UsersItem userData = gson.fromJson(data, PkAudioLiveUserRoot.UsersItem.class);
+                        PkAudioLiveUserRoot.UsersItem userData;
+                        try {
+                            userData = gson.fromJson(data, PkAudioLiveUserRoot.UsersItem.class);
+                        } catch (Exception e) {
+                            Log.e(TAG, "onSeat: gson parse failed, ignoring", e);
+                            return;
+                        }
+                        if (userData == null || userData.getSeat() == null) {
+                            Log.w(TAG, "onSeat: no seat data in payload, ignoring");
+                            return;
+                        }
                         host.setSeat(userData.getSeat());
                         binding.tvRcoins.setText(RayziUtils.formatCoin(userData.getRCoin()));
                         bookedSeatItemList = userData.getSeat();
@@ -2155,7 +2179,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                         }
 
                     } catch (JSONException e) {
-                        throw new RuntimeException(e);
+                        // A malformed reaction payload must not crash the app and eject the user.
+                        Log.e(TAG, "onReactionReceived: failed to parse payload, ignoring", e);
                     }
                 }
             });
@@ -5206,24 +5231,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         new com.live.luplive.live.bottomsheet.BottomSheetHostMic(WatchAudioLiveActivity.this, seatItem, false, new com.live.luplive.live.bottomsheet.BottomSheetHostMic.OnClickListener() {
             @Override
             public void onTakeMic() {
-                boolean canTakeSeat = adminPermissionManager != null && (
-                        adminPermissionManager.hasPermission(
-                                host.getLiveStreamingId(),
-                                sessionManager.getUser().getId(),
-                                com.live.luplive.live.model.AdminPermissionManager.PERM_SEAT_CONTROL
-                        ) || adminPermissionManager.hasPermission(
-                                host.getLiveStreamingId(),
-                                sessionManager.getUser().getId(),
-                                com.live.luplive.live.model.AdminPermissionManager.PERM_SEAT_SHARE
-                        )
-                );
-
-                if (!canTakeSeat) {
-                    Toast.makeText(WatchAudioLiveActivity.this, "You don't have Seat Control permission", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                // User sits on the seat only after host grants seat-related permission.
+                // User sits on the seat directly.
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("position", position);
                 jsonObject.addProperty("liveUserMongoId", host.getId());

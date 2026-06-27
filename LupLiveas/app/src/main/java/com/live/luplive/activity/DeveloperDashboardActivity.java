@@ -59,7 +59,21 @@ public class DeveloperDashboardActivity extends AppCompatActivity {
     
     private SessionManager sessionManager;
     private Handler handler = new Handler(Looper.getMainLooper());
-    private boolean autoRefreshLogcat = false;
+    private boolean autoRefreshLogcat = true;
+
+    /** How often the logcat view re-reads the capture file while the screen is open. */
+    private static final long LOGCAT_AUTO_REFRESH_MS = 1500;
+
+    private final Runnable logcatAutoRefreshTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!autoRefreshLogcat) {
+                return;
+            }
+            loadLogcat();
+            handler.postDelayed(this, LOGCAT_AUTO_REFRESH_MS);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -118,8 +132,15 @@ public class DeveloperDashboardActivity extends AppCompatActivity {
 
     private void setupButtons() {
         btnRefreshLogcat.setOnClickListener(v -> {
-            Toast.makeText(this, "Refreshing logcat...", Toast.LENGTH_SHORT).show();
-            loadLogcat();
+            autoRefreshLogcat = !autoRefreshLogcat;
+            if (autoRefreshLogcat) {
+                Toast.makeText(this, "🔄 Live logcat ON", Toast.LENGTH_SHORT).show();
+                startLogcatAutoRefresh();
+            } else {
+                Toast.makeText(this, "⏸️ Live logcat paused", Toast.LENGTH_SHORT).show();
+                stopLogcatAutoRefresh();
+                loadLogcat();
+            }
         });
         
         btnClearCrashLogs.setOnClickListener(v -> {
@@ -288,9 +309,13 @@ public class DeveloperDashboardActivity extends AppCompatActivity {
                 }
                 
                 runOnUiThread(() -> {
+                    // Only auto-scroll to bottom if the user is already near the bottom,
+                    // so live refresh doesn't yank the view down while they scroll up to read.
+                    boolean atBottom = isLogcatScrolledToBottom();
                     tvLogcat.setText(styledLog);
-                    // Auto-scroll to bottom
-                    scrollLogcat.post(() -> scrollLogcat.fullScroll(View.FOCUS_DOWN));
+                    if (atBottom) {
+                        scrollLogcat.post(() -> scrollLogcat.fullScroll(View.FOCUS_DOWN));
+                    }
                 });
                 
             } catch (Exception e) {
@@ -299,6 +324,19 @@ public class DeveloperDashboardActivity extends AppCompatActivity {
                 });
             }
         }).start();
+    }
+
+    /**
+     * Returns true when the inner logcat ScrollView is at (or very near) the bottom.
+     */
+    private boolean isLogcatScrolledToBottom() {
+        if (scrollLogcat.getChildCount() == 0) {
+            return true;
+        }
+        View child = scrollLogcat.getChildAt(0);
+        int diff = child.getBottom() - (scrollLogcat.getHeight() + scrollLogcat.getScrollY());
+        // Treat "within 40px of the bottom" as being at the bottom.
+        return diff <= 40;
     }
 
     private String buildFullReport() {
@@ -338,6 +376,31 @@ public class DeveloperDashboardActivity extends AppCompatActivity {
         report.append("Generated: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
         
         return report.toString();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Resume live logcat updates while the screen is visible.
+        if (autoRefreshLogcat) {
+            startLogcatAutoRefresh();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Stop polling when the screen is not visible to save resources.
+        stopLogcatAutoRefresh();
+    }
+
+    private void startLogcatAutoRefresh() {
+        handler.removeCallbacks(logcatAutoRefreshTask);
+        handler.post(logcatAutoRefreshTask);
+    }
+
+    private void stopLogcatAutoRefresh() {
+        handler.removeCallbacks(logcatAutoRefreshTask);
     }
 
     @Override

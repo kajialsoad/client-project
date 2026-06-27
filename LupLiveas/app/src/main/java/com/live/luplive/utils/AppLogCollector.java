@@ -184,10 +184,12 @@ public class AppLogCollector {
                 writer.println(line);
                 lineCount++;
                 
-                // Flush every 10 lines for real-time visibility
-                if (lineCount % 10 == 0) {
-                    writer.flush();
-                }
+                // Flush immediately after every line so the Developer Dashboard
+                // always reads the very latest log lines. Previously this flushed
+                // only every 10 lines, so during quiet periods (e.g. a log every
+                // few seconds) the newest lines stayed stuck in the buffer and the
+                // dashboard kept showing stale logs.
+                writer.flush();
                 
                 // Log key events to Firebase Crashlytics breadcrumbs
                 logToFirebase(line);
