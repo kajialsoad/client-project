@@ -202,6 +202,20 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
                 if (userDummy.getRoomLevel() > 0) {
                     binding.layRoomLevel.setVisibility(View.VISIBLE);
                     binding.tvRoomLevelBadge.setText(String.valueOf(userDummy.getRoomLevel()));
+
+                    // Prefer the admin-uploaded level icon image. Fall back to the
+                    // numeric level badge when no icon is configured for this level.
+                    String roomLevelIcon = userDummy.getRoomLevelIcon();
+                    if (roomLevelIcon != null && !roomLevelIcon.isEmpty()) {
+                        binding.tvRoomLevelBadge.setVisibility(View.GONE);
+                        binding.ivRoomLevelIcon.setVisibility(View.VISIBLE);
+                        Glide.with(context)
+                                .load(roomLevelIcon)
+                                .into(binding.ivRoomLevelIcon);
+                    } else {
+                        binding.ivRoomLevelIcon.setVisibility(View.GONE);
+                        binding.tvRoomLevelBadge.setVisibility(View.VISIBLE);
+                    }
                 } else {
                     binding.layRoomLevel.setVisibility(View.GONE);
                 }

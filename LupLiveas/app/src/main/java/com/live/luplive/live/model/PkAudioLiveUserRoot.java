@@ -177,6 +177,9 @@ public class PkAudioLiveUserRoot {
         @SerializedName("roomLevelFrame")
         private String roomLevelFrame;
 
+        @SerializedName("roomLevelIcon")
+        private String roomLevelIcon;
+
         @SerializedName("roomExp")
         private long roomExp;
 
@@ -218,6 +221,14 @@ public class PkAudioLiveUserRoot {
 
         public void setRoomLevelFrame(String roomLevelFrame) {
             this.roomLevelFrame = roomLevelFrame;
+        }
+
+        public String getRoomLevelIcon() {
+            return roomLevelIcon;
+        }
+
+        public void setRoomLevelIcon(String roomLevelIcon) {
+            this.roomLevelIcon = roomLevelIcon;
         }
 
         public long getRoomExp() {

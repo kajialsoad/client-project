@@ -639,6 +639,23 @@ const resolveRoomFrame = (roomLevel, thresholds) => {
   return anyWithFrame.length ? anyWithFrame[0].frame : "";
 };
 
+// Resolve the per-level icon image for a room, mirroring resolveRoomFrame.
+// A level-0 room is treated as level 1 so a fresh room still shows the icon.
+const resolveRoomLevelIcon = (roomLevel, thresholds) => {
+  if (!Array.isArray(thresholds) || thresholds.length === 0) return "";
+  const effectiveLevel = roomLevel > 0 ? roomLevel : 1;
+  const exact = thresholds.find((t) => t.level === effectiveLevel);
+  if (exact && exact.levelIcon) return exact.levelIcon;
+  const lower = thresholds
+    .filter((t) => t.level <= effectiveLevel && t.levelIcon)
+    .sort((a, b) => b.level - a.level);
+  if (lower.length) return lower[0].levelIcon;
+  const anyWithIcon = thresholds
+    .filter((t) => t.levelIcon)
+    .sort((a, b) => a.level - b.level);
+  return anyWithIcon.length ? anyWithIcon[0].levelIcon : "";
+};
+
 const attachRoomFrames = (list) => {
   if (!list || !Array.isArray(list)) return [];
   const thresholds = getRoomThresholds();
@@ -646,16 +663,19 @@ const attachRoomFrames = (list) => {
     const data = item._doc || item;
     const isAudio = data.audio === true;
     const levelFrame = isAudio ? resolveRoomFrame(data.roomLevel, thresholds) : "";
-    
+    const levelIcon = isAudio ? resolveRoomLevelIcon(data.roomLevel, thresholds) : "";
+
     if (item._doc) {
       return {
         ...item._doc,
         roomLevelFrame: levelFrame,
+        roomLevelIcon: levelIcon,
       };
     } else {
       return {
         ...item,
         roomLevelFrame: levelFrame,
+        roomLevelIcon: levelIcon,
       };
     }
   });
@@ -1163,6 +1183,7 @@ exports.checkLive = async (req, res) => {
     const thresholds = getRoomThresholds();
     const isAudio = liveUser.audio === true;
     const levelFrame = isAudio ? resolveRoomFrame(liveUser.roomLevel, thresholds) : "";
+    const levelIcon = isAudio ? resolveRoomLevelIcon(liveUser.roomLevel, thresholds) : "";
 
     return res.status(200).json({
       status: true,
@@ -1171,6 +1192,7 @@ exports.checkLive = async (req, res) => {
         ...liveUser._doc,
         view: getParticipantCount(liveUser),
         roomLevelFrame: levelFrame,
+        roomLevelIcon: levelIcon,
       },
     });
   } catch (error) {
