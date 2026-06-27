@@ -4566,6 +4566,21 @@ io.on("connect", async (socket) => {
         return;
       }
 
+      // Keep the stored room level in sync with the current coin total. The
+      // level is normally recalculated only when gifts arrive, so a room can
+      // be stranded on a stale level (e.g. showing Level 0 while already at the
+      // level-1 threshold). Recalculate on read and persist if it changed.
+      if (settingJSON?.roomLevelEnabled !== false) {
+        const levelChanged = recalculateRoomLevel(liveUser, settingJSON);
+        if (levelChanged) {
+          try {
+            await liveUser.save();
+          } catch (e) {
+            console.error("getRoomInfo level resync save error:", e.message);
+          }
+        }
+      }
+
       // Calculate percentage-based reward data
       const rewardPercentage = settingJSON?.roomRewardPercentage || 20;
       const totalRewardEarned = Math.floor((liveUser.roomTotalCoins || 0) * rewardPercentage / 100);
