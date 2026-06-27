@@ -255,11 +255,21 @@ public class LiveListViewModel extends ViewModel {
         };
         if (!shouldShowInCurrentTab) return;
 
-        // Sync view count with fresh API data if available
+        // Sync view count and dynamic level data with fresh API data if available.
+        // The stored background room can be stale (e.g. saved before the level
+        // icon existed), so refresh roomLevel/frame/icon/coins from the server.
         if (freshUsers != null) {
             for (PkAudioLiveUserRoot.UsersItem freshRoom : freshUsers) {
                 if (isSameRoom(freshRoom, backgroundRoom)) {
                     backgroundRoom.setView(freshRoom.getView());
+                    backgroundRoom.setRoomLevel(freshRoom.getRoomLevel());
+                    backgroundRoom.setRoomTotalCoins(freshRoom.getRoomTotalCoins());
+                    if (freshRoom.getRoomLevelFrame() != null) {
+                        backgroundRoom.setRoomLevelFrame(freshRoom.getRoomLevelFrame());
+                    }
+                    if (freshRoom.getRoomLevelIcon() != null) {
+                        backgroundRoom.setRoomLevelIcon(freshRoom.getRoomLevelIcon());
+                    }
                     break;
                 }
             }
