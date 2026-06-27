@@ -2,18 +2,16 @@ const { Client } = require('ssh2');
 const conn = new Client();
 
 // Call the live list API locally on the server and show roomLevel/frame/icon for the chhvvh room
-const script = `curl -s "http://127.0.0.1:5000/liveUser?userId=69ce23bec66e1b4c7842fa6c&type=AudioLive&start=0&limit=30" | node -e '
+const script = `curl -s "http://127.0.0.1:5000/liveUser?userId=69ce23bec66e1b4c7842fa6c&type=All&start=0&limit=30" | node -e '
 let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{
   try{
     const j=JSON.parse(d);
     const users=j.users||[];
-    console.log("total users:",users.length);
+    console.log("status:",j.status,"total users:",users.length);
     users.forEach(u=>{
-      if(String(u.uniqueId)==="10493481" || (u.roomName||"").length){
-        console.log("---",u.roomName||u.name,"uniqueId",u.uniqueId,"roomLevel",u.roomLevel,"icon:",u.roomLevelIcon?"YES":"(empty)","frame:",u.roomLevelFrame?"YES":"(empty)");
-      }
+      console.log("---",(u.roomName||u.name||"?"),"| audio:",u.audio,"| roomLevel:",u.roomLevel,"| icon:",u.roomLevelIcon||"(EMPTY)","| frame:",(u.roomLevelFrame?"set":"(empty)"));
     });
-  }catch(e){console.error("parse err",e.message,d.slice(0,200));}
+  }catch(e){console.error("parse err",e.message,d.slice(0,300));}
 });
 '`;
 
