@@ -4578,6 +4578,10 @@ io.on("connect", async (socket) => {
       const currentThreshold = getRoomLevelThreshold(currentLevel, settingJSON);
       const nextLevelNumber = currentLevel > 0 ? currentLevel + 1 : 1;
       const nextThreshold = thresholds.find(t => t.level === nextLevelNumber);
+      // Floor coins for the current level. A level-0 room starts from 0 and
+      // progresses toward the level-1 threshold, so its floor must be 0 (not
+      // the level-1 coins) — otherwise the progress bar is stuck at 100%.
+      const currentLevelFloorCoins = currentLevel > 0 ? (currentThreshold?.coins || 0) : 0;
 
       const response = {
         status: true,
@@ -4592,7 +4596,7 @@ io.on("connect", async (socket) => {
         roomRewardThisWeek: liveUser.roomRewardThisWeek || 0,
         roomLevelEnabled: settingJSON?.roomLevelEnabled !== false,
         roomRewardEnabled: settingJSON?.roomRewardEnabled !== false,
-        currentLevelCoins: currentThreshold?.coins || 0,
+        currentLevelCoins: currentLevelFloorCoins,
         nextLevelCoins: nextThreshold?.coins || null,
         maxMembers: currentThreshold?.maxMembers || 15,
         maxAdmin: currentThreshold?.maxAdmin || 5,

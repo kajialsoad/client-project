@@ -619,15 +619,24 @@ const getRoomThresholds = () => {
 // In that case a higher-level room should keep showing the frame from the
 // highest configured level at or below its own level, instead of showing none.
 const resolveRoomFrame = (roomLevel, thresholds) => {
-  if (!roomLevel || !Array.isArray(thresholds) || thresholds.length === 0) return "";
+  if (!Array.isArray(thresholds) || thresholds.length === 0) return "";
+  // A level-0 room is still progressing toward level 1, so treat it as level 1
+  // for frame purposes (mirrors resolveRoomLevelIcon's effectiveLevel logic).
+  const effectiveLevel = roomLevel > 0 ? roomLevel : 1;
   // Exact level match first.
-  const exact = thresholds.find((t) => t.level === roomLevel);
+  const exact = thresholds.find((t) => t.level === effectiveLevel);
   if (exact && exact.frame) return exact.frame;
-  // Fall back to the highest configured level <= roomLevel that has a frame.
+  // Fall back to the highest configured level <= effectiveLevel that has a frame.
   const lower = thresholds
-    .filter((t) => t.level <= roomLevel && t.frame)
+    .filter((t) => t.level <= effectiveLevel && t.frame)
     .sort((a, b) => b.level - a.level);
-  return lower.length ? lower[0].frame : "";
+  if (lower.length) return lower[0].frame;
+  // As a last resort, use the lowest configured frame so a fresh room still
+  // shows a custom frame.
+  const anyWithFrame = thresholds
+    .filter((t) => t.frame)
+    .sort((a, b) => a.level - b.level);
+  return anyWithFrame.length ? anyWithFrame[0].frame : "";
 };
 
 const attachRoomFrames = (list) => {

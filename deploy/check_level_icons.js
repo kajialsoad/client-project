@@ -12,7 +12,7 @@ const uri = config.MongoDb_Connection_String;
     const s = await Setting.findOne().sort({ createdAt: -1 });
     const th = (s && s.roomLevelThresholds) || [];
     console.log("THRESHOLD COUNT:", th.length);
-    th.forEach(t => console.log("level", t.level, "coins", t.coins, "icon:", t.levelIcon || "(none)"));
+    th.forEach(t => console.log("level", t.level, "coins", t.coins, "icon:", t.levelIcon || "(none)", "frame:", t.frame || "(none)"));
     process.exit(0);
   } catch (e) { console.error("ERR", e.message); process.exit(1); }
 })();
