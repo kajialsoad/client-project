@@ -130,7 +130,8 @@ exports.createLevel = async (req, res) => {
         return {
           type: gift.type,
           image: giftImgPath,
-          validity: gift.validity
+          validity: gift.validity,
+          partnerRing: gift.partnerRing === true || gift.partnerRing === "true"
         };
       });
     }
@@ -249,7 +250,8 @@ exports.updateLevel = async (req, res) => {
         return {
           type: gift.type,
           image: giftImgPath,
-          validity: gift.validity
+          validity: gift.validity,
+          partnerRing: gift.partnerRing === true || gift.partnerRing === "true"
         };
       });
 

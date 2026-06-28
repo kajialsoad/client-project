@@ -75,7 +75,7 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
   };
 
   const handleAddGift = () => {
-    setGifts([...gifts, { type: "Frame", image: null, validity: "" }]);
+    setGifts([...gifts, { type: "Frame", image: null, validity: "", partnerRing: false }]);
   };
 
   const handleRemoveGift = (index) => {
@@ -99,6 +99,12 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
   const handleGiftValidityChange = (index, value) => {
     const updated = [...gifts];
     updated[index].validity = value;
+    setGifts(updated);
+  };
+
+  const handleGiftPartnerRingChange = (index, checked) => {
+    const updated = [...gifts];
+    updated[index].partnerRing = checked;
     setGifts(updated);
   };
 
@@ -352,6 +358,23 @@ const CoupleDialog = ({ open, onClose, dialogData, onSave }) => {
                         onChange={(e) => handleGiftValidityChange(index, e.target.value)}
                       />
                     </div>
+
+                    {gift.type === "Frame" && (
+                      <div className="form-group mb-0 mt-3">
+                        <label className="d-flex align-items-center text-gray" style={{ cursor: "pointer" }}>
+                          <input
+                            type="checkbox"
+                            className="me-2"
+                            checked={!!gift.partnerRing}
+                            onChange={(e) => handleGiftPartnerRingChange(index, e.target.checked)}
+                          />
+                          Show couple partner photo inside this frame's ring
+                        </label>
+                        <small className="text-muted d-block mt-1">
+                          Enable only for CP frames that have a small ring for the partner's photo.
+                        </small>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

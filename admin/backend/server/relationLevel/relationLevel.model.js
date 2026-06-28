@@ -19,7 +19,10 @@ const relationLevelSchema = new mongoose.Schema(
       {
         type: { type: String, default: "" },
         image: { type: String, default: null },
-        validity: { type: String, default: "" }
+        validity: { type: String, default: "" },
+        // When true (admin-confirmed), this frame gift shows the couple partner's
+        // photo inside its small ring on avatars/profiles.
+        partnerRing: { type: Boolean, default: false }
       }
     ]
   },
