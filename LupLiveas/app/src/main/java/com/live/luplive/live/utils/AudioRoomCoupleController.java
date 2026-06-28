@@ -56,6 +56,20 @@ public class AudioRoomCoupleController {
     private long lastFriendLevelsFetchAt = 0L;
     private boolean started = false;
 
+    /**
+     * Notified with a map of seat userId -> couple partner profile image URL,
+     * for users who have an equipped CP (couple) frame and an active couple binding.
+     */
+    public interface CoupleInsetListener {
+        void onCoupleInsets(Map<String, String> partnerImageByUserId);
+    }
+
+    private CoupleInsetListener coupleInsetListener;
+
+    public void setCoupleInsetListener(CoupleInsetListener listener) {
+        this.coupleInsetListener = listener;
+    }
+
     private final Runnable refreshRunnable = new Runnable() {
         @Override
         public void run() {
@@ -238,6 +252,7 @@ public class AudioRoomCoupleController {
 
     private void renderConnectionsFromCache() {
         seatRecyclerView.post(() -> {
+            dispatchCoupleInsets();
             if (!started || currentSeats.isEmpty() || seatRecyclerView.getWidth() == 0) {
                 overlay.clearConnections();
                 return;
@@ -263,6 +278,45 @@ public class AudioRoomCoupleController {
             connections.addAll(buildFriendConnections(allAnchors, occupiedAnchors, occupiedByUserId));
             overlay.setConnections(connections);
         });
+    }
+
+    private void dispatchCoupleInsets() {
+        if (coupleInsetListener == null) {
+            return;
+        }
+
+        Map<String, String> insets = new LinkedHashMap<>();
+        // Only CP gift frames (couple-level frame gifts) carry the partner ring.
+        Set<String> coupleFrameKeys = com.live.luplive.utils.CoupleFrameResolver
+                .collectCoupleFrameKeys(new ArrayList<>(coupleLevelsById.values()));
+
+        for (PkAudioLiveUserRoot.UsersItem.SeatItem seat : currentSeats) {
+            if (seat == null || !seat.isReserved() || TextUtils.isEmpty(seat.getUserId())) {
+                continue;
+            }
+
+            String frame = seat.getAvatarFrame();
+            if (TextUtils.isEmpty(frame)) {
+                continue;
+            }
+
+            // Skip frames that are not CP gift frames (e.g. normal frames without the ring).
+            if (!coupleFrameKeys.contains(com.live.luplive.utils.CoupleFrameResolver.frameKey(frame))) {
+                continue;
+            }
+
+            RelationshipRoot summary = relationshipCache.get(seat.getUserId());
+            if (summary == null || summary.getCpBinding() == null || summary.getCpBinding().getPartnerUser() == null) {
+                continue;
+            }
+
+            String partnerImage = summary.getCpBinding().getPartnerUser().getImage();
+            if (!TextUtils.isEmpty(partnerImage)) {
+                insets.put(seat.getUserId(), partnerImage);
+            }
+        }
+
+        coupleInsetListener.onCoupleInsets(insets);
     }
 
     private List<CoupleConnectionOverlay.ConnectionItem> buildCoupleConnections(List<SeatAnchor> allAnchors,

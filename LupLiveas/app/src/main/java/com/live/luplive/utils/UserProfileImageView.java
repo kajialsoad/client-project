@@ -122,4 +122,48 @@ public class UserProfileImageView extends RelativeLayout {
             binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
         }
     }
+
+    /**
+     * Shows the couple partner's avatar inside the small ring of a CP (couple) frame.
+     * Pass null/empty to hide it.
+     *
+     * @param partnerImage URL of the couple partner's profile image
+     */
+    public void setCouplePartner(String partnerImage) {
+        if (binding == null) {
+            return;
+        }
+        if (partnerImage == null || partnerImage.isEmpty() || !canLoadImages()) {
+            binding.ivCouplePartner.setVisibility(GONE);
+            try {
+                Glide.with(this).clear(binding.ivCouplePartner);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+
+        binding.ivCouplePartner.post(() -> {
+            int frameSize = binding.imgvip.getWidth();
+            if (frameSize > 0) {
+                int insetSize = Math.max(dpToPx(16), Math.round(frameSize * 0.30f));
+                int margin = Math.round(frameSize * 0.12f);
+                RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) binding.ivCouplePartner.getLayoutParams();
+                lp.width = insetSize;
+                lp.height = insetSize;
+                lp.leftMargin = margin;
+                lp.bottomMargin = margin;
+                binding.ivCouplePartner.setLayoutParams(lp);
+            }
+            binding.ivCouplePartner.setVisibility(VISIBLE);
+            Glide.with(this)
+                    .load(partnerImage)
+                    .circleCrop()
+                    .placeholder(R.drawable.profile_placeholder)
+                    .into(binding.ivCouplePartner);
+        });
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density);
+    }
 }

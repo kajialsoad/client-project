@@ -2718,6 +2718,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         adminPermissionManager = new com.live.luplive.live.model.AdminPermissionManager(this);
         seatAdapter = new SeatAdapter(HostLiveAudioActivity.this, sessionManager);
         audioRoomCoupleController = new AudioRoomCoupleController(this, sessionManager, binding.rvSeat, binding.coupleOverlay);
+        audioRoomCoupleController.setCoupleInsetListener(seatAdapter::setCouplePartnerImages);
         audioRoomCoupleController.setMainHostAnchor(binding.imgUser1, sessionManager.getUser().getId(), hostSeatPosition == -1);
         binding.rvSeat.setAdapter(seatAdapter);
         updateSeatGridLayout(liveUser != null && liveUser.getSeat() != null ? liveUser.getSeat().size() : 0);
@@ -2804,6 +2805,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 Glide.with(this).load(liveUser.getRoomImage()).apply(MainApplication.requestOptions).circleCrop().into(binding.imgProfile);
 
                 binding.mainHostProfileImage.setUserImage(sessionManager.getUser().getImage(), sessionManager.getUser().getAvatarFrameImage(), 20);
+
+                // Show couple partner inside the host's CP frame ring (when applicable).
+                binding.mainHostProfileImage.setCouplePartner(null);
+                com.live.luplive.utils.CoupleFrameResolver.resolve(
+                        sessionManager.getUser().getId(),
+                        sessionManager.getUser().getAvatarFrameImage(),
+                        partnerImage -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                binding.mainHostProfileImage.setCouplePartner(partnerImage);
+                            }
+                        });
                 
                 // Load host avatar frame
                 if (sessionManager.getUser().getAvatarFrameImage() != null && !sessionManager.getUser().getAvatarFrameImage().isEmpty()) {

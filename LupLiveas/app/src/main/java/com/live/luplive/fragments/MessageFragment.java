@@ -149,6 +149,17 @@ public class MessageFragment extends BaseFragment {
                     sessionManager.getUser().getAvatarFrameImage(),
                     20
             );
+
+            // Show couple partner inside the frame ring when a CP frame is equipped.
+            binding.ivProfile.setCouplePartner(null);
+            com.live.luplive.utils.CoupleFrameResolver.resolve(
+                    sessionManager.getUser().getId(),
+                    sessionManager.getUser().getAvatarFrameImage(),
+                    partnerImage -> {
+                        if (isAdded() && getActivity() != null && !getActivity().isFinishing()) {
+                            binding.ivProfile.setCouplePartner(partnerImage);
+                        }
+                    });
         }
 
         if (firstResumeDone && (viewModel.isLoading.getValue() == null || !viewModel.isLoading.getValue())) {

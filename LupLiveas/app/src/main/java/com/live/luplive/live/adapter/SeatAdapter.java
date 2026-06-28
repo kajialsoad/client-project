@@ -33,6 +33,9 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
     private SessionManager sessionManager;
     private onSeatClick onSeatClick;
     private int currentSeatCount;
+
+    // userId -> couple partner profile image URL (only for users with an equipped CP/couple frame)
+    private final java.util.Map<String, String> couplePartnerImages = new java.util.HashMap<>();
     
     // Admin permission management
     private com.live.luplive.live.model.AdminPermissionManager adminPermissionManager;
@@ -46,6 +49,22 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
 
     public void setOnSeatClick(onSeatClick onSeatClick) {
         this.onSeatClick = onSeatClick;
+    }
+
+    /**
+     * Update the couple-partner avatars to show inside CP frames.
+     * Keyed by the seat user id; value is the partner's profile image URL.
+     * No-ops when the data is unchanged so we don't trigger needless rebinds
+     * (which would flicker seat images and disrupt entry/speaking animations).
+     */
+    public void setCouplePartnerImages(java.util.Map<String, String> map) {
+        java.util.Map<String, String> incoming = (map != null) ? map : new java.util.HashMap<>();
+        if (couplePartnerImages.equals(incoming)) {
+            return;
+        }
+        couplePartnerImages.clear();
+        couplePartnerImages.putAll(incoming);
+        notifyDataSetChanged();
     }
     
     /**
@@ -257,6 +276,47 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         } else {
             binding.imgHostReaction.setImageDrawable(null);
         }
+
+        bindCouplePartnerInset(seatItem, binding, imageSize);
+    }
+
+    /**
+     * Shows the couple partner's avatar inside the small ring of a CP (couple) frame.
+     * Only renders when the seated user has an equipped couple frame and an active
+     * couple partner resolved by {@link com.live.luplive.live.utils.AudioRoomCoupleController}.
+     */
+    private void bindCouplePartnerInset(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, ItemSeatBinding binding, int imageSize) {
+        String partnerImage = (seatItem.isReserved() && seatItem.getUserId() != null)
+                ? couplePartnerImages.get(seatItem.getUserId())
+                : null;
+
+        boolean hasFrame = seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty();
+
+        if (partnerImage == null || partnerImage.isEmpty() || !hasFrame) {
+            binding.ivCouplePartner.setVisibility(View.GONE);
+            Glide.with(context).clear(binding.ivCouplePartner);
+            return;
+        }
+
+        // Size the inset to fit the small ring of the frame (bottom-left corner).
+        int insetSize = Math.max(dpToPx(16), Math.round(imageSize * 0.30f));
+        int margin = Math.round(imageSize * 0.12f);
+
+        ViewGroup.LayoutParams lp = binding.ivCouplePartner.getLayoutParams();
+        lp.width = insetSize;
+        lp.height = insetSize;
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            mlp.leftMargin = margin;
+            mlp.bottomMargin = margin;
+        }
+        binding.ivCouplePartner.setLayoutParams(lp);
+        binding.ivCouplePartner.setVisibility(View.VISIBLE);
+        Glide.with(context)
+                .load(partnerImage)
+                .circleCrop()
+                .placeholder(R.drawable.profile_placeholder)
+                .into(binding.ivCouplePartner);
     }
 
     private void handleSpeakingAnimation(PkAudioLiveUserRoot.UsersItem.SeatItem seatItem, ItemSeatBinding binding) {

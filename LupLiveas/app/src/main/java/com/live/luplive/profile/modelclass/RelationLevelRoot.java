@@ -174,6 +174,9 @@ public class RelationLevelRoot implements Serializable {
         @SerializedName("validity")
         private String validity;
 
+        @SerializedName("partnerRing")
+        private boolean partnerRing;
+
         public String getType() {
             return type;
         }
@@ -196,6 +199,14 @@ public class RelationLevelRoot implements Serializable {
 
         public void setValidity(String validity) {
             this.validity = validity;
+        }
+
+        public boolean isPartnerRing() {
+            return partnerRing;
+        }
+
+        public void setPartnerRing(boolean partnerRing) {
+            this.partnerRing = partnerRing;
         }
     }
 }

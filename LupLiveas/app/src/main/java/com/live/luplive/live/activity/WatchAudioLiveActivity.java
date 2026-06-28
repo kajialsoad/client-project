@@ -316,6 +316,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             if (hostExists) {
                                 // Use standard frame padding for consistency
                                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage());
+                                applyMainHostCoupleInset();
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                                 binding.mainHostnameCount.setVisibility(VISIBLE);
                                 binding.ivPlaceholder.setVisibility(GONE);
@@ -343,6 +344,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 hostExists = true;
                 // Use standard frame padding for consistency
                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage());
+                applyMainHostCoupleInset();
                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                 binding.mainHostnameCount.setVisibility(VISIBLE);
                 binding.ivPlaceholder.setVisibility(GONE);
@@ -1794,6 +1796,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             if (hostExists && !isHostOnSeat) {
                                 // Use standard frame padding for consistency
                                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage());
+                                applyMainHostCoupleInset();
                                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                                 binding.mainHostnameCount.setVisibility(VISIBLE);
                                 if (isHostMute == 1) {
@@ -2312,6 +2315,24 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 //        }, 8000);
 //    }
 
+
+    /**
+     * Shows the couple partner inside the main host avatar's CP frame ring (when applicable).
+     */
+    private void applyMainHostCoupleInset() {
+        binding.mainHostProfileImage.setCouplePartner(null);
+        if (host == null) {
+            return;
+        }
+        com.live.luplive.utils.CoupleFrameResolver.resolve(
+                host.getId(),
+                host.getAvatarFrameImage(),
+                partnerImage -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        binding.mainHostProfileImage.setCouplePartner(partnerImage);
+                    }
+                });
+    }
 
     private PkAudioLiveUserRoot.UsersItem.SeatItem getSelfPositionFromSeat() {
         List<PkAudioLiveUserRoot.UsersItem.SeatItem> seatList = seatAdapter.getList();
@@ -3475,6 +3496,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             binding.rvSeat.setLayoutManager(gridLayoutManager);
             seatAdapter = new SeatAdapter(WatchAudioLiveActivity.this, sessionManager);
             audioRoomCoupleController = new AudioRoomCoupleController(this, sessionManager, binding.rvSeat, binding.coupleOverlay);
+            audioRoomCoupleController.setCoupleInsetListener(seatAdapter::setCouplePartnerImages);
             
             // ✅ Set admin permission manager for badge display
             if (adminPermissionManager != null && host != null) {
@@ -3506,6 +3528,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 binding.ivMute.setVisibility(GONE);
             } else {
                 binding.mainHostProfileImage.setUserImage(host.getImage(), host.getAvatarFrameImage(), 20);
+                applyMainHostCoupleInset();
                 binding.mainHostProfileImage.setVisibility(VISIBLE);
                 binding.mainHostnameCount.setVisibility(VISIBLE);
                 binding.ivPlaceholder.setVisibility(GONE);

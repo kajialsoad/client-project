@@ -232,6 +232,17 @@ public class ProfileActivity extends BaseActivity {
         // Use standard frame padding for consistency across all pages
         binding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage());
 
+        // If the equipped frame is a CP (couple) frame, show the partner avatar inside its small ring.
+        binding.imgUser.setCouplePartner(null);
+        com.live.luplive.utils.CoupleFrameResolver.resolve(
+                user.getId(),
+                user.getAvatarFrameImage(),
+                partnerImage -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        binding.imgUser.setCouplePartner(partnerImage);
+                    }
+                });
+
         binding.tvName.setText(user.getName());
         binding.tvAge.setText(String.valueOf(user.getAge()));
        // binding.tvCoin.setText(RayziUtils.formatCoin(user.getDiamond()));

@@ -25,5 +25,15 @@
             android:layout_height="match_parent"
             android:layout_centerInParent="true"
             android:visibility="visible" />
+
+        <!-- Couple partner avatar shown inside the small ring of a CP (couple) frame -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivCouplePartner"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_alignBottom="@id/imgvip"
+            android:layout_alignStart="@id/imgvip"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
     </RelativeLayout>
 </layout>

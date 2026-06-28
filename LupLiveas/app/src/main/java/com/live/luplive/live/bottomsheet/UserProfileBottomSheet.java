@@ -247,6 +247,18 @@ public class UserProfileBottomSheet {
             try {
                 // Use standard frame padding for consistency across all pages
                 sheetDialogBinding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage());
+
+                // If equipped frame is a CP (couple) frame, show partner avatar inside its small ring.
+                sheetDialogBinding.imgUser.setCouplePartner(null);
+                com.live.luplive.utils.CoupleFrameResolver.resolve(
+                        initialTargetId,
+                        user.getAvatarFrameImage(),
+                        partnerImage -> {
+                            try {
+                                sheetDialogBinding.imgUser.setCouplePartner(partnerImage);
+                            } catch (Exception ignored) {
+                            }
+                        });
             } catch (Exception e) {
                 Log.w(TAG, "Error loading user image", e);
             }

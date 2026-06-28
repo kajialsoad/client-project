@@ -74,6 +74,19 @@ public class BottomSheetViewersUserProfile {
             binding.userImg.setUserImage(null, null);
         }
 
+        // If equipped frame is a CP (couple) frame, show partner avatar inside its small ring.
+        binding.userImg.setCouplePartner(null);
+        String coupleUserId = safeString(userData.getId()).isEmpty() ? userData.getUserId() : userData.getId();
+        com.live.luplive.utils.CoupleFrameResolver.resolve(
+                coupleUserId,
+                userData.getAvatarFrameImage(),
+                partnerImage -> {
+                    try {
+                        binding.userImg.setCouplePartner(partnerImage);
+                    } catch (Exception ignored) {
+                    }
+                });
+
         binding.userName.setText(safeString(userData.getName()));
         binding.userId.setText("ID: " + cleanDisplayId(userData.getUniqueId()));
         binding.tvAge.setText("Age " + userData.getAge());

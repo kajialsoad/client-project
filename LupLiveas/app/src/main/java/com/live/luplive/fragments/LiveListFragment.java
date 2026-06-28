@@ -166,6 +166,17 @@ public class LiveListFragment extends BaseFragment {
                     sessionManager.getUser().getAvatarFrameImage(),
                     15
             );
+
+            // Show couple partner inside the frame ring when a CP frame is equipped.
+            binding.ivProfile.setCouplePartner(null);
+            com.live.luplive.utils.CoupleFrameResolver.resolve(
+                    sessionManager.getUser().getId(),
+                    sessionManager.getUser().getAvatarFrameImage(),
+                    partnerImage -> {
+                        if (isAdded() && getActivity() != null && !requireActivity().isFinishing()) {
+                            binding.ivProfile.setCouplePartner(partnerImage);
+                        }
+                    });
         }
         // Refresh only when data is stale to avoid reloading every tab on every return.
         viewModel.refreshSilentlyIfStale();
