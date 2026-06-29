@@ -356,6 +356,19 @@ public class AudioRouteManager {
             return;
         }
 
+        // Seamless routing: if the SCO link is already up and routed to a
+        // Bluetooth device, do NOT restart it. Re-running startBluetoothSco()
+        // after a stop, or re-selecting the device, can tear the link down and
+        // rebuild it, which the user hears as a disconnect/reconnect whenever
+        // a route event fires (e.g. minimize/resume). Just notify the listener.
+        if (isBluetoothScoEstablished()) {
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audioManager.setSpeakerphoneOn(false);
+            if (listener != null)
+                listener.onBluetoothConnected(deviceName);
+            return;
+        }
+
         audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
         audioManager.setSpeakerphoneOn(false);
         audioManager.startBluetoothSco();
@@ -365,6 +378,27 @@ public class AudioRouteManager {
 
         if (listener != null)
             listener.onBluetoothConnected(deviceName);
+    }
+
+    /**
+     * Returns true when a Bluetooth SCO link is already established and routed
+     * to a Bluetooth device, so it does not need to be torn down and rebuilt.
+     */
+    private boolean isBluetoothScoEstablished() {
+        if (!audioManager.isBluetoothScoOn()) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AudioDeviceInfo current = audioManager.getCommunicationDevice();
+            if (current == null) {
+                return false;
+            }
+            int type = current.getType();
+            return type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                    || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                    || type == AudioDeviceInfo.TYPE_BLE_SPEAKER;
+        }
+        return true;
     }
 
     private void handleBluetoothDisconnected() {

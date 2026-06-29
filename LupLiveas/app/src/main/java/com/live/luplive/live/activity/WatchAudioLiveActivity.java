@@ -3984,6 +3984,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (am == null) return;
 
         am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+
+        // Seamless routing: if a Bluetooth SCO link is already active and routed
+        // to a BT device, the route is already correct. Re-running
+        // stopBluetoothSco()+startBluetoothSco() would tear the link down and
+        // rebuild it, which the user hears as a disconnect/reconnect every time
+        // the room is minimized or resumed. So only (re)start SCO when it is not
+        // already on.
+        if (isBluetoothRouteStable(am)) {
+            am.setSpeakerphoneOn(false);
+            return;
+        }
+
         am.stopBluetoothSco();
         am.startBluetoothSco();
         am.setBluetoothScoOn(true);
@@ -4012,6 +4024,28 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 }
             }
         }, 500);
+    }
+
+    /**
+     * Returns true when the Bluetooth audio link is already established and
+     * routed to a Bluetooth device, so it does not need to be torn down and
+     * rebuilt. This keeps the connection seamless across background/resume.
+     */
+    private boolean isBluetoothRouteStable(AudioManager am) {
+        if (am == null || !am.isBluetoothScoOn()) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AudioDeviceInfo current = am.getCommunicationDevice();
+            if (current == null) {
+                return false;
+            }
+            int type = current.getType();
+            return type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                    || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                    || type == AudioDeviceInfo.TYPE_BLE_SPEAKER;
+        }
+        return true;
     }
 
     private void applyHeadphoneAudioRoute() {

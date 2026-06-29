@@ -306,143 +306,16 @@
                         android:textColor="#6B3500"
                         android:textSize="@dimen/_13sdp" />
 
-                    <!-- CP Levels grid -->
-                    <LinearLayout
+                    <!-- CP Levels dynamic scrollable list -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvCpLevels"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_14sdp"
-                        android:gravity="center"
                         android:orientation="horizontal"
-                        android:weightSum="6">
+                        android:overScrollMode="never"
+                        android:scrollbars="none" />
 
-                        <!-- Loop 6 items -->
-                        <LinearLayout
-                            android:id="@+id/btnCpGem1"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivCpGem1"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCpGemName1"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv1"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/btnCpGem2"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivCpGem2"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCpGemName2"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv2"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/btnCpGem3"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivCpGem3"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCpGemName3"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv3"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/btnCpGem4"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivCpGem4"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCpGemName4"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv4"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/btnCpGem5"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivCpGem5"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCpGemName5"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv5"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/btnCpGem6"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivCpGem6"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvCpGemName6"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv6"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                    </LinearLayout>
 
                     <!-- CP benefits box -->
                     <LinearLayout
@@ -1430,142 +1303,16 @@
                         android:textColor="#6B3A00"
                         android:textSize="@dimen/_13sdp" />
 
-                    <!-- Friend Levels Selector -->
-                    <LinearLayout
+                    <!-- Friend Levels Selector dynamic scrollable list -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvFriendLevels"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_14sdp"
-                        android:gravity="center"
                         android:orientation="horizontal"
-                        android:weightSum="6">
+                        android:overScrollMode="never"
+                        android:scrollbars="none" />
 
-                        <LinearLayout
-                                android:id="@+id/btnFriendGem1"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivFriendGem1"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvFriendGemName1"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv1"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                                android:id="@+id/btnFriendGem2"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivFriendGem2"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvFriendGemName2"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv2"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                                android:id="@+id/btnFriendGem3"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivFriendGem3"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvFriendGemName3"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv3"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                                android:id="@+id/btnFriendGem4"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivFriendGem4"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvFriendGemName4"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv4"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                                android:id="@+id/btnFriendGem5"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivFriendGem5"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvFriendGemName5"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv5"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                        <LinearLayout
-                                android:id="@+id/btnFriendGem6"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-                            <com.opensource.svgaplayer.SVGAImageView
-                                android:id="@+id/ivFriendGem6"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:padding="4dp" />
-                            <androidx.appcompat.widget.AppCompatTextView
-                                android:id="@+id/tvFriendGemName6"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Lv6"
-                                android:textColor="@android:color/white"
-                                android:textSize="@dimen/_8sdp" />
-                        </LinearLayout>
-                    </LinearLayout>
 
                     <!-- Friend Privileges detail Box -->
                     <LinearLayout

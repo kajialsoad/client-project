@@ -3038,6 +3038,16 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+
+            // Seamless routing: if a Bluetooth SCO link is already active and
+            // routed to a BT device, do NOT stop/restart it. Restarting SCO tears
+            // the Bluetooth link down and rebuilds it, which is heard as a
+            // disconnect/reconnect every time the room is minimized or resumed.
+            if (isBluetoothRouteStable(audioManager)) {
+                audioManager.setSpeakerphoneOn(false);
+                return;
+            }
+
             audioManager.stopBluetoothSco();  // Stop first
             audioManager.startBluetoothSco();  // Then start
             audioManager.setBluetoothScoOn(true);
@@ -3066,6 +3076,28 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 }
             }, 500);
         }
+    }
+
+    /**
+     * Returns true when the Bluetooth audio link is already established and
+     * routed to a Bluetooth device, so it does not need to be torn down and
+     * rebuilt. This keeps the connection seamless across background/resume.
+     */
+    private boolean isBluetoothRouteStable(AudioManager am) {
+        if (am == null || !am.isBluetoothScoOn()) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AudioDeviceInfo current = am.getCommunicationDevice();
+            if (current == null) {
+                return false;
+            }
+            int type = current.getType();
+            return type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                    || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                    || type == AudioDeviceInfo.TYPE_BLE_SPEAKER;
+        }
+        return true;
     }
 
     private void setAudioToHeadphones() {

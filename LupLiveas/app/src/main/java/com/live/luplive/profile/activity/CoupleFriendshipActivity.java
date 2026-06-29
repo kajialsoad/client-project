@@ -21,6 +21,7 @@ import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.databinding.ActivityCoupleFriendshipBinding;
 import com.live.luplive.profile.adapter.FriendPrivilegeAdapter;
 import com.live.luplive.profile.adapter.FriendSlotAdapter;
+import com.live.luplive.profile.adapter.RelationLevelAdapter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -53,13 +54,8 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
     private ActivityCoupleFriendshipBinding binding;
 
-    private View[] cpGemButtons;
-    private SVGAImageView[] cpGemImages;
-    private TextView[] cpGemNames;
-
-    private View[] friendGemButtons;
-    private SVGAImageView[] friendGemImages;
-    private TextView[] friendGemNames;
+    private RelationLevelAdapter cpLevelAdapter;
+    private RelationLevelAdapter friendLevelAdapter;
     private FriendPrivilegeAdapter cpPrivilegeAdapter;
     private FriendPrivilegeAdapter friendPrivilegeAdapter;
     private FriendSlotAdapter friendSlotAdapter;
@@ -621,31 +617,13 @@ public class CoupleFriendshipActivity extends BaseActivity {
     }
 
     private void initGemViews() {
-        cpGemButtons = new View[] {
-                binding.btnCpGem1, binding.btnCpGem2, binding.btnCpGem3,
-                binding.btnCpGem4, binding.btnCpGem5, binding.btnCpGem6
-        };
-        cpGemImages = new SVGAImageView[] {
-                binding.ivCpGem1, binding.ivCpGem2, binding.ivCpGem3,
-                binding.ivCpGem4, binding.ivCpGem5, binding.ivCpGem6
-        };
-        cpGemNames = new TextView[] {
-                binding.tvCpGemName1, binding.tvCpGemName2, binding.tvCpGemName3,
-                binding.tvCpGemName4, binding.tvCpGemName5, binding.tvCpGemName6
-        };
+        cpLevelAdapter = new RelationLevelAdapter(this, (position, item) -> selectCpLevel(position));
+        binding.rvCpLevels.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        binding.rvCpLevels.setAdapter(cpLevelAdapter);
 
-        friendGemButtons = new View[] {
-                binding.btnFriendGem1, binding.btnFriendGem2, binding.btnFriendGem3,
-                binding.btnFriendGem4, binding.btnFriendGem5, binding.btnFriendGem6
-        };
-        friendGemImages = new SVGAImageView[] {
-                binding.ivFriendGem1, binding.ivFriendGem2, binding.ivFriendGem3,
-                binding.ivFriendGem4, binding.ivFriendGem5, binding.ivFriendGem6
-        };
-        friendGemNames = new TextView[] {
-                binding.tvFriendGemName1, binding.tvFriendGemName2, binding.tvFriendGemName3,
-                binding.tvFriendGemName4, binding.tvFriendGemName5, binding.tvFriendGemName6
-        };
+        friendLevelAdapter = new RelationLevelAdapter(this, (position, item) -> selectFriendLevel(position));
+        binding.rvFriendLevels.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        binding.rvFriendLevels.setAdapter(friendLevelAdapter);
 
         cpPrivilegeAdapter = new FriendPrivilegeAdapter(this);
         binding.rvCpPrivileges.setLayoutManager(new LinearLayoutManager(this));
@@ -699,6 +677,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
             public void onResponse(Call<RelationLevelRoot> call, Response<RelationLevelRoot> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
                     List<RelationLevelRoot.RelationLevelItem> newLevels = response.body().getData();
+                    android.util.Log.d("LUPLIVE_LEVELS", "Couple levels count: " + (newLevels != null ? newLevels.size() : 0));
                     if (newLevels == null) {
                         newLevels = new ArrayList<>();
                     }
@@ -725,6 +704,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
             public void onResponse(Call<RelationLevelRoot> call, Response<RelationLevelRoot> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
                     List<RelationLevelRoot.RelationLevelItem> newLevels = response.body().getData();
+                    android.util.Log.d("LUPLIVE_LEVELS", "Friend levels count: " + (newLevels != null ? newLevels.size() : 0));
                     if (newLevels == null) {
                         newLevels = new ArrayList<>();
                     }
@@ -786,6 +766,7 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         cpLevelsSignature = newSignature;
         cpLevels = newLevels;
+        preloadRelationFrames(newLevels);
         syncCpSelectionToProgress();
         bindCpGemsAndSelection();
     }
@@ -798,44 +779,32 @@ public class CoupleFriendshipActivity extends BaseActivity {
 
         friendLevelsSignature = newSignature;
         friendLevels = newLevels;
+        preloadRelationFrames(newLevels);
         syncFriendSelectionToProgress();
         bindFriendGemsAndSelection();
         updateFriendSlots();
     }
 
     private void bindCpGems() {
-        for (int i = 0; i < cpGemButtons.length; i++) {
-            if (i < cpLevels.size()) {
-                RelationLevelRoot.RelationLevelItem item = cpLevels.get(i);
-                cpGemButtons[i].setVisibility(View.VISIBLE);
-                cpGemNames[i].setText(item.getName());
-                
-                RelationMediaRenderer.render(this, cpGemImages[i], item.getImage(), R.drawable.bg_media_transparent);
+        if (cpLevelAdapter != null) {
+            cpLevelAdapter.submitList(cpLevels, selectedCpIndex);
+        }
+    }
 
-                final int index = i;
-                cpGemButtons[i].setOnClickListener(v -> selectCpLevel(index));
-            } else {
-                cpGemButtons[i].setVisibility(View.GONE);
-            }
+    private void preloadRelationFrames(List<RelationLevelRoot.RelationLevelItem> levels) {
+        if (levels == null || levels.isEmpty()) return;
+        for (RelationLevelRoot.RelationLevelItem level : levels) {
+            if (level == null) continue;
+            RelationMediaRenderer.preload(this, level.getCoupleBox());
+            RelationMediaRenderer.preload(this, level.getFriendIcon());
+            RelationMediaRenderer.preload(this, level.getImage());
         }
     }
 
     private void bindFriendGems() {
-        for (int i = 0; i < friendGemButtons.length; i++) {
-            if (i < friendLevels.size()) {
-                RelationLevelRoot.RelationLevelItem item = friendLevels.get(i);
-                friendGemButtons[i].setVisibility(View.VISIBLE);
-                friendGemNames[i].setText(item.getName());
-                
-                RelationMediaRenderer.render(this, friendGemImages[i], item.getImage(), R.drawable.bg_media_transparent);
-
-                final int index = i;
-                friendGemButtons[i].setOnClickListener(v -> selectFriendLevel(index));
-            } else {
-                friendGemButtons[i].setVisibility(View.GONE);
-            }
+        if (friendLevelAdapter != null) {
+            friendLevelAdapter.submitList(friendLevels, selectedFriendIndex);
         }
-
     }
 
     private void bindCpGemsAndSelection() {
@@ -884,19 +853,9 @@ public class CoupleFriendshipActivity extends BaseActivity {
         selectedCpIndex = index;
         selectedCpLevelId = cpLevels.get(index).getId();
         
-        // Apply selection micro-animations and style updates
-        for (int i = 0; i < cpGemButtons.length; i++) {
-            if (i == index) {
-                // Highlighted active state
-                cpGemImages[i].animate().scaleX(1.15f).scaleY(1.15f).alpha(1.0f).setDuration(200).start();
-                cpGemNames[i].setTextColor(Color.parseColor("#FFF5B0"));
-                cpGemNames[i].setTypeface(null, android.graphics.Typeface.BOLD);
-            } else {
-                // Normal inactive state
-                cpGemImages[i].animate().scaleX(1.0f).scaleY(1.0f).alpha(0.6f).setDuration(200).start();
-                cpGemNames[i].setTextColor(Color.parseColor("#E6FFFFFF"));
-                cpGemNames[i].setTypeface(null, android.graphics.Typeface.NORMAL);
-            }
+        if (cpLevelAdapter != null) {
+            cpLevelAdapter.setSelectedIndex(index);
+            binding.rvCpLevels.scrollToPosition(index);
         }
 
         // Bind gifts to CP privileges
@@ -976,19 +935,9 @@ public class CoupleFriendshipActivity extends BaseActivity {
         selectedFriendIndex = index;
         selectedFriendLevelId = friendLevels.get(index).getId();
 
-        // Apply selection micro-animations and style updates
-        for (int i = 0; i < friendGemButtons.length; i++) {
-            if (i == index) {
-                // Highlighted active state
-                friendGemImages[i].animate().scaleX(1.15f).scaleY(1.15f).alpha(1.0f).setDuration(200).start();
-                friendGemNames[i].setTextColor(Color.parseColor("#FFF5B0"));
-                friendGemNames[i].setTypeface(null, android.graphics.Typeface.BOLD);
-            } else {
-                // Normal inactive state
-                friendGemImages[i].animate().scaleX(1.0f).scaleY(1.0f).alpha(0.6f).setDuration(200).start();
-                friendGemNames[i].setTextColor(Color.parseColor("#E6FFFFFF"));
-                friendGemNames[i].setTypeface(null, android.graphics.Typeface.NORMAL);
-            }
+        if (friendLevelAdapter != null) {
+            friendLevelAdapter.setSelectedIndex(index);
+            binding.rvFriendLevels.scrollToPosition(index);
         }
 
         // Bind gifts to Friend privileges
