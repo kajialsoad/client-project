@@ -43,6 +43,10 @@
          Without these the call notification service crashes on Android 14+. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- Required so the audio room can keep capturing the microphone while the app is in the
+         background (Keep-in-background / floating bubble). Without a microphone-typed foreground
+         service, Android 11+ blocks mic capture in the background and the user is silently muted. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <application
         android:name=".MainApplication"
@@ -375,6 +379,7 @@
         <service
             android:name=".live.utils.FloatingButtonService"
             android:exported="true"
+            android:foregroundServiceType="microphone"
             android:permission="android.permission.SYSTEM_ALERT_WINDOW" />
         <service
             android:name=".notification.HeadsUpNotificationService"

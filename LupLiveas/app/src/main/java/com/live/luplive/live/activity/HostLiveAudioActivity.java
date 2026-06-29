@@ -2187,7 +2187,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 @Override
                 public void onClickContinue() {
                     PkAudioLiveUserRoot.UsersItem.AudioRoomConfig audioRoomConfig = new PkAudioLiveUserRoot.UsersItem.AudioRoomConfig();
-                    audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 1);
+                    audioRoomConfig.setHostMute(viewModel.isMuted ? 1 : 0);
                     if (rtcEngine() != null) {
                         rtcEngine().muteLocalAudioStream(viewModel.isMuted);
                     }
@@ -2336,6 +2336,17 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             // #endregion
             if (rtcEngine() != null) {
                 rtcEngine().setChannelProfile(Constants.CHANNEL_PROFILE_LIVE_BROADCASTING);
+
+                // ✅ FIX: Voice effects (KTV/Studio/Karaoke/pitch etc.) only apply when the
+                // audio profile is high-quality music. Without this, the host's selected voice
+                // effect was silently ignored while seat users (who set this profile in
+                // becomeHost) heard their effects working. Match the seat-user profile so the
+                // host seat gets the same voice-effect support.
+                rtcEngine().setAudioProfile(
+                        Constants.AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO,
+                        Constants.AUDIO_SCENARIO_GAME_STREAMING
+                );
+
                 String tkn = RtcTokenBuilderSample.main(liveUser.getChannel() + "audio",
                         sessionManager.getSetting().getAgoraKey(),
                         sessionManager.getSetting().getAgoraCertificate());

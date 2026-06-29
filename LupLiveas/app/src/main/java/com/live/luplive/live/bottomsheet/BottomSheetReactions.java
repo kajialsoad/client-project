@@ -103,7 +103,12 @@ public class BottomSheetReactions {
                 // Preload each image into the cache
                 Glide.with(binding.getRoot().getContext())
                         .load(imageUrl)
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)  // Cache both original and transformed images
+                        // Cache only the original source bytes. Reaction images are animated WebP,
+                        // which Glide decodes to AnimatedImageDrawable; there is no resource encoder
+                        // for that type, so DiskCacheStrategy.ALL/RESOURCE throws
+                        // NoResultEncoderAvailableException. DATA caches the raw bytes (what we want
+                        // for a preload) and re-decodes on demand without an encoder.
+                        .diskCacheStrategy(DiskCacheStrategy.DATA)
                         .preload();  // Preload the image into the cache
             }
         }

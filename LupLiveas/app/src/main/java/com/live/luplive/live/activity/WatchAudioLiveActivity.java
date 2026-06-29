@@ -1772,11 +1772,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                             Log.d("mute======", "seat: ========" + isHostMute);
 
-                            if (isHostMute == 1) {
-                                // Do not set visibility here yet
-                            } else {
-                                applyCurrentAudioRoute();
-                            }
+                            // The local listener's audio OUTPUT route (speaker/BT/headphones) is
+                            // unrelated to whether the HOST's microphone is muted. Previously this
+                            // route was only applied when isHostMute != 1, so whenever the host had
+                            // their mic muted the viewer was left on the wrong audio route and could
+                            // not hear the other speakers. Always apply the route; isHostMute is used
+                            // solely to toggle the mute icon below.
+                            applyCurrentAudioRoute();
                             Log.d(TAG, "run: === watch set isHostMute + " + isHostMute);
                             
                             boolean isHostOnSeat = false;
@@ -2429,10 +2431,19 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     }
 
     private void updateSeatFunction(PkAudioLiveUserRoot.UsersItem.SeatItem seat) {
-        if (seat.isMute() == 1) {
-            if (seat.getUserId() != null && seat.getUserId().equalsIgnoreCase(sessionManager.getUser().getId()))
-                rtcEngine().muteLocalAudioStream(seat.isMute() == 1);
-            rtcEngine().enableLocalAudio(false);
+        if (rtcEngine() == null || seat == null) return;
+        // Only the current user's OWN seat mute state may toggle their microphone.
+        // Previously enableLocalAudio(false) ran for ANY muted seat, which disabled
+        // this device's mic whenever someone else was muted, so others could not
+        // hear this user. There was also no path to re-enable the mic on unmute.
+        boolean isSelfSeat = seat.getUserId() != null
+                && seat.getUserId().equalsIgnoreCase(sessionManager.getUser().getId());
+        if (!isSelfSeat) return;
+
+        boolean muted = seat.isMute() == 1;
+        rtcEngine().muteLocalAudioStream(muted);
+        rtcEngine().enableLocalAudio(!muted);
+        if (muted) {
             Toast.makeText(this, getString(R.string.muted), Toast.LENGTH_SHORT).show();
         }
     }

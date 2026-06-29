@@ -3,9 +3,13 @@ package com.live.luplive.live.utils;
 
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Handler;
@@ -23,6 +27,7 @@ import android.view.animation.RotateAnimation;
 import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
 
 import com.bumptech.glide.Glide;
 import com.live.luplive.MainApplication;
@@ -44,6 +49,8 @@ import io.agora.rtc2.Constants;
 public class FloatingButtonService extends Service {
 
     private static final String TAG = "FloatingButtonService";
+    private static final String CHANNEL_ID = "audio_room_mic";
+    private static final int FOREGROUND_NOTIFICATION_ID = 5311;
 
     private ViewGroup floatView;
     private ImageView maximizeBtn;
@@ -66,6 +73,12 @@ public class FloatingButtonService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // Promote to a microphone foreground service IMMEDIATELY. Without this, Android 11+
+        // blocks microphone capture once the app leaves the foreground, so a user who keeps the
+        // audio room in the background and opens another app is silently muted (others stop
+        // hearing them). Must run before anything that could fail/return.
+        startMicrophoneForeground();
 
         handler = new Handler(getMainLooper());
 
@@ -113,6 +126,40 @@ public class FloatingButtonService extends Service {
 
         ivUserImage.setOnTouchListener(new FloatingTouchListener());
         ivUserImage.setOnClickListener(v -> handleUserImageClick());
+    }
+
+    private void startMicrophoneForeground() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                    NotificationChannel channel = new NotificationChannel(
+                            CHANNEL_ID,
+                            "Audio Room",
+                            NotificationManager.IMPORTANCE_LOW);
+                    channel.setDescription("Keeps the audio room microphone connected in the background");
+                    channel.setShowBadge(false);
+                    nm.createNotificationChannel(channel);
+                }
+            }
+
+            Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setContentTitle("Audio room active")
+                    .setContentText("Your microphone stays connected in the background")
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setOngoing(true)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
+                    .build();
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                startForeground(FOREGROUND_NOTIFICATION_ID, notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            } else {
+                startForeground(FOREGROUND_NOTIFICATION_ID, notification);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to start microphone foreground service", e);
+        }
     }
 
     private void handleMaximizeButtonClick() {

@@ -258,7 +258,10 @@ public final class RelationMediaRenderer {
                     Glide.with(innerContext)
                             .asDrawable()
                             .load(absoluteUrl)
-                            .diskCacheStrategy(DiskCacheStrategy.ALL)
+                            // Animated WebP decodes to AnimatedImageDrawable, which has no Glide
+                            // resource encoder; DiskCacheStrategy.DATA caches only source bytes and
+                            // avoids NoResultEncoderAvailableException on Android P+.
+                            .diskCacheStrategy(DiskCacheStrategy.DATA)
                             .placeholder(placeholderRes)
                             .error(placeholderRes)
                             .into(imageView);
@@ -363,7 +366,9 @@ public final class RelationMediaRenderer {
                     Glide.with(innerContext)
                             .asDrawable()
                             .load(absoluteUrl)
-                            .diskCacheStrategy(DiskCacheStrategy.ALL)
+                            // DATA (source bytes only) avoids NoResultEncoderAvailableException for
+                            // animated WebP, which decodes to the non-encodable AnimatedImageDrawable.
+                            .diskCacheStrategy(DiskCacheStrategy.DATA)
                             .placeholder(placeholderRes)
                             .error(placeholderRes)
                             .into(new CustomTarget<Drawable>() {
