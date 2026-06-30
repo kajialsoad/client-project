@@ -130,16 +130,12 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
 
         @Override
         public void onWinLuckyGift(Object[] args) {
+            // Lucky Gift win banners must only appear inside audio rooms, never on the
+            // home/main pages. Small wins are already scoped to their room by the server;
+            // big wins are broadcast globally but should still be ignored here so they
+            // only surface within the audio room activities.
             if (args == null || args.length == 0 || args[0] == null) return;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                try {
-                    JSONObject jsonObject = new JSONObject(args[0].toString());
-                    enqueueLuckyGift(jsonObject);
-                } catch (Exception e) {
-                    Log.e(TAG, "onWinLuckyGift parse failed", e);
-                }
-            });
+            Log.d(TAG, "onWinLuckyGift ignored on main pages (room-only banner)");
         }
 
         @Override

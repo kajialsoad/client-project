@@ -90,6 +90,7 @@ const Setting = (props) => {
   const [termsLink, setTermsLink] = useState('');
   const [giftAnnouncementCoin, setGiftAnnouncementCoin] = useState(0);
   const [gameAnnouncementCoin, setGameAnnouncementCoin] = useState(0);
+  const [luckyGiftGlobalBannerCoin, setLuckyGiftGlobalBannerCoin] = useState(100000);
 
   const [cpInviteCoin, setCpInviteCoin] = useState(0);
   const [cpInviteDiamond, setCpInviteDiamond] = useState(0);
@@ -318,6 +319,7 @@ const Setting = (props) => {
       setTermsLink(setting?.termsAndConditionLink);
       setGiftAnnouncementCoin(setting?.coinForAllRoomAnnouncement);
       setGameAnnouncementCoin(setting?.coinForGameAnnouncement);
+      setLuckyGiftGlobalBannerCoin(setting?.luckyGiftGlobalBannerCoin ?? 100000);
       setCpInviteCoin(setting?.cpInviteCoin || 0);
       setCpInviteDiamond(setting?.cpInviteDiamond || 0);
       setFriendInviteCoin(setting?.friendInviteCoin || 0);
@@ -533,6 +535,7 @@ const Setting = (props) => {
       resendApiKey,
       coinForGameAnnouncement: gameAnnouncementCoin === '' ? 0 : gameAnnouncementCoin,
       coinForAllRoomAnnouncement: giftAnnouncementCoin === '' ? 0 : giftAnnouncementCoin,
+      luckyGiftGlobalBannerCoin: luckyGiftGlobalBannerCoin === '' ? 0 : luckyGiftGlobalBannerCoin,
       aboutUsLink: aboutLink,
       termsAndConditionLink: termsLink,
       cpInviteCoin: cpInviteCoin === '' ? 0 : cpInviteCoin,
@@ -2378,6 +2381,32 @@ const Setting = (props) => {
                         <div className="ml-2 mt-1">
                           <div className="pl-1 text__left">
                             <span className="text-red">{errors.gameAnnouncementCoin}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="col-6 mt-2">
+                      <label htmlFor="luckyGiftGlobalBannerCoin" className="form-label">
+                        Lucky Gift Global Banner Coin
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="luckyGiftGlobalBannerCoin"
+                        placeholder={`Enter minimum lucky win coin for global banner`}
+                        min="0"
+                        value={luckyGiftGlobalBannerCoin}
+                        onChange={(e) => setLuckyGiftGlobalBannerCoin(e.target.value)}
+                      />
+                      <small className="text-muted">
+                        Lucky wins below this amount show only inside the room. Wins at or
+                        above it broadcast a global banner across audio rooms.
+                      </small>
+                      {errors.luckyGiftGlobalBannerCoin && (
+                        <div className="ml-2 mt-1">
+                          <div className="pl-1 text__left">
+                            <span className="text-red">{errors.luckyGiftGlobalBannerCoin}</span>
                           </div>
                         </div>
                       )}

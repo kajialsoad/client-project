@@ -85,6 +85,7 @@ const settingSchema = new mongoose.Schema(
     adminTaxPercentForLuckyGift: { type: Number, default: 0 }, // lucky gift admin tax percentage
     receiverPercentForLuckyGift: { type: Number, default: 0 }, // lucky gift receiver percentage
     targetLuckyGiftCoin: { type: Number, default: 0 }, // total of all sender earnings from lucky gifts
+    luckyGiftGlobalBannerCoin: { type: Number, default: 100000 }, // min lucky win to broadcast a global banner; smaller wins stay inside the room only
 
     coinForAllRoomAnnouncement: { type: Number, default: 0 }, // ( gift banner )
     coinForGameAnnouncement: { type: Number, default: 0 }, // ( game banner )

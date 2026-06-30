@@ -1221,14 +1221,26 @@ io.on("connect", async (socket) => {
             console.log(`User Win ${multiplier}X lucky gift`);
             console.log(`User Lucky gift bonus ${bonus}X coin`);
 
-            const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
             const message = `${senderUser?.name} has won a Lucky Gift worth ${bonus} coins! `;
-            io.to(globalRooms).emit("winLuckyGift", {
+            const globalBannerThreshold = Number(settingJSON?.luckyGiftGlobalBannerCoin ?? 100000);
+            const isBigWin = bonus >= globalBannerThreshold;
+            const luckyWinPayload = {
               message,
+              bonus,
+              isBigWin,
               data: {
                 image: senderUser.image,
               },
-            });
+            };
+
+            if (isBigWin) {
+              // Big win: broadcast globally so every audio room sees the banner.
+              const globalRooms = Array.from(io.sockets.adapter.rooms.keys()).filter((room) => room?.startsWith("globalRoom:"));
+              io.to(globalRooms).emit("winLuckyGift", luckyWinPayload);
+            } else if (data?.liveStreamingId) {
+              // Small win: keep the banner inside the originating room only.
+              io.in(data.liveStreamingId).emit("winLuckyGift", luckyWinPayload);
+            }
 
             const senderLuckyFcmToken = getValidFcmToken(senderUser);
             if (senderLuckyFcmToken) {

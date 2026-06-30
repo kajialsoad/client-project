@@ -155,6 +155,10 @@ exports.update = async (req, res) => {
       req.body?.coinForAllRoomAnnouncement !== undefined && req.body?.coinForAllRoomAnnouncement !== ""
         ? parseInt(req.body.coinForAllRoomAnnouncement, 10) || 0
         : setting.coinForAllRoomAnnouncement;
+    setting.luckyGiftGlobalBannerCoin =
+      req.body?.luckyGiftGlobalBannerCoin !== undefined && req.body?.luckyGiftGlobalBannerCoin !== ""
+        ? parseInt(req.body.luckyGiftGlobalBannerCoin, 10) || 0
+        : setting.luckyGiftGlobalBannerCoin;
 
     await setting.save();
 
