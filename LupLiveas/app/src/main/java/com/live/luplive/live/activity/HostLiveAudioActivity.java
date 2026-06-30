@@ -1022,6 +1022,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             if (giftReceiveAdapter == null || giftJson == null || giftJson.isNull("gift")) {
                 return;
             }
+            // Skip gifts sent by self: they are already shown optimistically via
+            // showOptimisticGiftSend(). The socket echo would otherwise add a duplicate
+            // entry to the host's gift feed.
+            if (sessionManager.getUser() != null
+                    && TextUtils.equals(giftJson.optString("senderUserId"), sessionManager.getUser().getId())) {
+                return;
+            }
             try {
                 GiftRoot.GiftItem quickGift = new Gson().fromJson(giftJson.get("gift").toString(), GiftRoot.GiftItem.class);
                 if (quickGift == null) {
@@ -2347,9 +2354,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         Constants.AUDIO_SCENARIO_GAME_STREAMING
                 );
 
-                String tkn = RtcTokenBuilderSample.main(liveUser.getChannel() + "audio",
+                String tkn = RtcTokenBuilderSample.mainWithUid(liveUser.getChannel() + "audio",
                         sessionManager.getSetting().getAgoraKey(),
-                        sessionManager.getSetting().getAgoraCertificate());
+                        sessionManager.getSetting().getAgoraCertificate(),
+                        liveUser.getAgoraUID());
                 rtcEngine().joinChannel(tkn, liveUser.getChannel() + "audio", "", liveUser.getAgoraUID());
                 rtcEngine().muteAllRemoteAudioStreams(isRemoteAudioMuted);
                 // #region debug-point C:host-join-channel-requested
@@ -3958,10 +3966,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             try {
                 GiftRoot.GiftItem quickGift = new Gson().fromJson(new Gson().toJson(giftItem), GiftRoot.GiftItem.class);
                 if (quickGift != null) {
+                    String giftName = quickGift.getName();
                     quickGift.setName(sessionManager.getUser().getName());
                     quickGift.setReceiverUserName(receiverNames);
                     String joinedNames = receiverNames == null || receiverNames.isEmpty() ? "" : TextUtils.join(", ", receiverNames);
-                    quickGift.setMessage(sessionManager.getUser().getName() + " sent " + quickGift.getName() + " Gift to " + joinedNames);
+                    quickGift.setMessage(sessionManager.getUser().getName() + " sent " + giftName + " Gift to " + joinedNames);
                     giftReceiveAdapter.addGift(quickGift);
                     binding.rvGift.scrollToPosition(0);
                 }
@@ -5776,11 +5785,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         Log.d(TAG, "onTokenPrivilegeWillExpire: ");
         try {
             if (rtcEngine() != null) {
-                String tkn = RtcTokenBuilderSample.main(liveUser.getChannel(), sessionManager.getSetting().getAgoraKey(), sessionManager.getSetting().getAgoraCertificate());
+                // ✅ FIX: The audio room joins channel "<channel>audio" (see joinChannel()),
+                // so the renewal token MUST be built for the SAME channel. Previously it used
+                // getChannel() WITHOUT the "audio" suffix, producing a token for a different
+                // channel. Agora then rejected it (error 110 INVALID_TOKEN) and the host could
+                // no longer publish audio, so other users stopped hearing them.
+                String tkn = RtcTokenBuilderSample.mainWithUid(liveUser.getChannel() + "audio",
+                        sessionManager.getSetting().getAgoraKey(),
+                        sessionManager.getSetting().getAgoraCertificate(),
+                        liveUser.getAgoraUID());
                 rtcEngine().renewToken(tkn);
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            Log.e(TAG, "onTokenPrivilegeWillExpire: renew failed", e);
         }
 
     }
@@ -5788,6 +5805,21 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     @Override
     public void onRequestToken() {
         Log.d(TAG, "onRequestToken: ");
+        // ✅ FIX: Agora fires this when the current token is invalid/expired (error 110).
+        // Previously this was empty, so the invalid token was never replaced and the host
+        // could not publish audio (others heard nothing). Generate a fresh token for the
+        // correct "<channel>audio" channel AND the host's join uid, then renew it.
+        try {
+            if (rtcEngine() != null && liveUser != null) {
+                String tkn = RtcTokenBuilderSample.mainWithUid(liveUser.getChannel() + "audio",
+                        sessionManager.getSetting().getAgoraKey(),
+                        sessionManager.getSetting().getAgoraCertificate(),
+                        liveUser.getAgoraUID());
+                rtcEngine().renewToken(tkn);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "onRequestToken: renew failed", e);
+        }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)

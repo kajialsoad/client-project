@@ -57,7 +57,8 @@ android {
         release {
             buildConfigField("String", "BASE_URL", PROD_URL)
             buildConfigField("boolean", "PRODUCTION", "true")
-            minifyEnabled = false
+            minifyEnabled = false  // Faster build, larger APK
+            shrinkResources = false
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
             signingConfig signingConfigs.release
         }
@@ -245,7 +246,7 @@ dependencies {
     ksp "androidx.room:room-compiler:2.6.1"
 
     // Other libraries
-    implementation 'com.github.boybeak:GifMaker:c30ada12c1'
+    // implementation 'com.github.boybeak:GifMaker:c30ada12c1'  // Removed: conflicts with local :gifmakerlib module
     implementation 'com.github.Dimezis:BlurView:version-2.0.6'
     implementation 'io.branch.sdk.android:library:4.+'
     api 'com.arthenica:smart-exception-java:0.2.1'

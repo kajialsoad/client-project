@@ -57,6 +57,12 @@ public class MainApplication extends Application {
     public static boolean isAppOpen = false;
 
     private RtcEngine mRtcEngine;
+    // ✅ Tracks the Agora App ID the current engine instance was created with. RtcEngine.create()
+    // is effectively a singleton: calling it again with a NEW App ID is ignored and the old
+    // engine (old key) is reused. So when the admin updates the Agora key in settings, the app
+    // kept connecting with the stale key (token error 110). We compare keys and rebuild the
+    // engine when the key changes, so credential updates apply on the next app open automatically.
+    private String mCurrentAgoraKey;
     public static RequestOptions requestOptions = new RequestOptions().placeholder(R.drawable.bg_placeholder_defult).error(R.drawable.bg_placeholder_defult);
     public static RequestOptions requestOptionsLive = new RequestOptions().placeholder(R.drawable.placeholder_live).error(R.drawable.placeholder_live);
 
@@ -215,7 +221,36 @@ public class MainApplication extends Application {
     public void initAgora(Context context) {
         SessionManager sessionManager = new SessionManager(context);
         try {
-            mRtcEngine = RtcEngine.create(getApplicationContext(), sessionManager.getSetting().getAgoraKey(), mHandler);
+            String newKey = sessionManager.getSetting() != null
+                    ? sessionManager.getSetting().getAgoraKey() : null;
+
+            if (newKey == null || newKey.isEmpty()) {
+                Log.w(TAG, "initAgora: agoraKey is empty, skipping");
+                return;
+            }
+
+            // ✅ If an engine already exists but was created with a DIFFERENT App ID (admin
+            // changed the Agora key), destroy it first so the new key actually takes effect.
+            // RtcEngine.create() ignores a new App ID if an instance already exists.
+            if (mRtcEngine != null && !newKey.equals(mCurrentAgoraKey)) {
+                Log.d(TAG, "initAgora: agora key changed (" + mCurrentAgoraKey + " -> " + newKey
+                        + "), rebuilding engine");
+                try {
+                    RtcEngine.destroy();
+                } catch (Exception e) {
+                    Log.e(TAG, "initAgora: destroy failed", e);
+                }
+                mRtcEngine = null;
+            }
+
+            // Reuse the existing engine when the key is unchanged.
+            if (mRtcEngine != null && newKey.equals(mCurrentAgoraKey)) {
+                Log.d(TAG, "initAgora: reusing existing engine for key " + newKey);
+                return;
+            }
+
+            mRtcEngine = RtcEngine.create(getApplicationContext(), newKey, mHandler);
+            mCurrentAgoraKey = newKey;
             mRtcEngine.setLogFile(TempUtil.initializeLogFile(this));
             mRtcEngine.setDefaultAudioRoutetoSpeakerphone(true);
         } catch (Exception e) {

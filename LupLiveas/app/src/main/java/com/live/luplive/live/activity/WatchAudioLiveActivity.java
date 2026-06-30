@@ -953,6 +953,13 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (giftReceiveAdapter == null || giftJson == null || giftJson.isNull("gift")) {
                 return;
             }
+            // Skip gifts sent by self: they are already shown optimistically via
+            // showOptimisticGiftSend(). The socket echo would otherwise add a duplicate
+            // entry to the gift feed.
+            if (sessionManager.getUser() != null
+                    && TextUtils.equals(giftJson.optString("senderUserId"), sessionManager.getUser().getId())) {
+                return;
+            }
             try {
                 GiftRoot.GiftItem quickGift = new Gson().fromJson(giftJson.get("gift").toString(), GiftRoot.GiftItem.class);
                 if (quickGift == null) {
@@ -4328,9 +4335,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (TextUtils.isEmpty(token) || TextUtils.equals(token, "#YOUR ACCESS TOKEN#")) {
                 token = null;
             }
-            String tkn = RtcTokenBuilderSample.main(host.getChannel() + "audio",
+            String tkn = RtcTokenBuilderSample.mainWithUid(host.getChannel() + "audio",
                     sessionManager.getSetting().getAgoraKey(),
-                    sessionManager.getSetting().getAgoraCertificate());
+                    sessionManager.getSetting().getAgoraCertificate(),
+                    MY_UID);
 
             if (rtcEngine() != null) {
                 rtcEngine().setChannelProfile(Constants.CHANNEL_PROFILE_LIVE_BROADCASTING);
@@ -4839,10 +4847,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             try {
                 GiftRoot.GiftItem quickGift = new Gson().fromJson(new Gson().toJson(giftItem), GiftRoot.GiftItem.class);
                 if (quickGift != null) {
+                    String giftName = quickGift.getName();
                     quickGift.setName(sessionManager.getUser().getName());
                     quickGift.setReceiverUserName(receiverNames);
                     String joinedNames = receiverNames == null || receiverNames.isEmpty() ? "" : TextUtils.join(", ", receiverNames);
-                    quickGift.setMessage(sessionManager.getUser().getName() + " sent " + quickGift.getName() + " Gift to " + joinedNames);
+                    quickGift.setMessage(sessionManager.getUser().getName() + " sent " + giftName + " Gift to " + joinedNames);
                     giftReceiveAdapter.addGift(quickGift);
                     binding.rvGift.scrollToPosition(0);
                 }
@@ -5916,17 +5925,36 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     public void onTokenPrivilegeWillExpire(String token) {
         Log.d(TAG, "onTokenPrivilegeWillExpire: ");
         try {
-            String tkn = RtcTokenBuilderSample.main(host.getChannel(), sessionManager.getSetting().getAgoraKey(), sessionManager.getSetting().getAgoraCertificate());
+            // ✅ FIX: Channel joined is "<channel>audio" (see join token build above), so the
+            // renewal token must use the SAME channel. Using host.getChannel() without the
+            // "audio" suffix made Agora reject the token (error 110), breaking audio.
+            String tkn = RtcTokenBuilderSample.mainWithUid(host.getChannel() + "audio",
+                    sessionManager.getSetting().getAgoraKey(),
+                    sessionManager.getSetting().getAgoraCertificate(),
+                    MY_UID);
             rtcEngine().renewToken(tkn);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            Log.e(TAG, "onTokenPrivilegeWillExpire: renew failed", e);
         }
 
     }
 
     @Override
     public void onRequestToken() {
-
+        Log.d(TAG, "onRequestToken: ");
+        // ✅ FIX: Agora requests a new token when the current one is invalid/expired (error
+        // 110). Previously empty, so audio publishing (when on a seat) silently failed.
+        try {
+            if (rtcEngine() != null && host != null) {
+                String tkn = RtcTokenBuilderSample.mainWithUid(host.getChannel() + "audio",
+                        sessionManager.getSetting().getAgoraKey(),
+                        sessionManager.getSetting().getAgoraCertificate(),
+                        MY_UID);
+                rtcEngine().renewToken(tkn);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "onRequestToken: renew failed", e);
+        }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
