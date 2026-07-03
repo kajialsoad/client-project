@@ -48,10 +48,12 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivLevel"
-                        android:layout_width="25dp"
-                        android:layout_height="25dp"
+                        android:layout_width="48dp"
+                        android:layout_height="20dp"
+                        android:layout_marginEnd="2dp"
                         android:layout_gravity="start|center_vertical"
-                        android:scaleType="centerCrop"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_level1" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
