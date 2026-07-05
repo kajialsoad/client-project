@@ -761,3 +761,12 @@ audio::-webkit-media-controls-panel {
       align-items: baseline !important;
   }
 }
+
+.phone-screen-scroll::-webkit-scrollbar {
+  width: 0px;
+  background: transparent;
+}
+.phone-screen-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

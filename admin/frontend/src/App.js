@@ -64,7 +64,7 @@ function App() {
   return (
     <div className="App">
       <Suspense fallback={null}>
-        <BrowserRouter>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             {login === null && (
               <Route path="/" element={<Login />} />

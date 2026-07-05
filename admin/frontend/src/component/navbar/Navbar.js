@@ -179,6 +179,123 @@ const Navbar = () => {
             </li>
           )}
 
+          {canViewAny(staffPerms, [
+            'admin/user', 'admin/host', 'admin/agency',
+            'admin/bd', 'admin/directSeller', 'admin/coinSeller', 'admin/subAdmin',
+            'admin/superAdmin', 'admin/masterAdmin'
+          ]) && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="User Management" className="pointer-cursor">
+              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i data-feather="users"></i></span>
+                User Management
+                <i className="fas fa-chevron-right dropdown-icon"></i>
+              </a>
+              <ul className="">
+                {canView(staffPerms, 'admin/user') && (
+                  <li>
+                    <Link to="/admin/userManagement/allUsers" className="nav-link">
+                      <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                      All Users
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/host') && (
+                  <li>
+                    <Link to="/admin/userManagement/host" className="nav-link">
+                      <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                      Host
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/agency') && (
+                  <li>
+                    <Link to="/admin/userManagement/agency" className="nav-link">
+                      <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                      Agency
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/bd') && (
+                  <li>
+                    <Link to="/admin/bd" className="nav-link">
+                      <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                      BD
+                    </Link>
+                  </li>
+                )}
+
+                {/* Seller Center nested menu */}
+                {canViewAny(staffPerms, ['admin/directSeller', 'admin/coinSeller']) && (
+                  <li className="pointer-cursor">
+                    <a href="#!" onClick={preventAnchorNavigation} className="nav-link d-flex justify-content-between align-items-center" style={{ paddingLeft: '15px' }}>
+                      <span className="d-flex align-items-center">
+                        <span style={{ marginRight: '15px', fontSize: '18px', lineHeight: '1' }}>•</span>
+                        Seller Center
+                      </span>
+                      <i className="fas fa-chevron-right dropdown-icon" style={{ fontSize: '10px' }}></i>
+                    </a>
+                    <ul className="" style={{ paddingLeft: '15px' }}>
+                      {canView(staffPerms, 'admin/directSeller') && (
+                        <li>
+                          <Link to="/admin/directSeller" className="nav-link">
+                            <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                            Direct Seller
+                          </Link>
+                        </li>
+                      )}
+                      {(!staffPerms || canView(staffPerms, 'admin/coinSeller')) && (
+                        <li>
+                          <Link to="/admin/userManagement/coinSeller" className="nav-link">
+                            <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                            Coin Seller
+                          </Link>
+                        </li>
+                      )}
+                    </ul>
+                  </li>
+                )}
+
+                {canView(staffPerms, 'admin/subAdmin') && (
+                  <li>
+                    <Link to="/admin/subAdmin" className="nav-link">
+                      <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                      Sub Admin
+                    </Link>
+                  </li>
+                )}
+                {canView(staffPerms, 'admin/superAdmin') && (
+                  <li>
+                    <Link to="/admin/superAdmin" className="nav-link">
+                      <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                      Super Admin
+                    </Link>
+                  </li>
+                )}
+
+                {/* Master Admin nested menu */}
+                {canView(staffPerms, 'admin/masterAdmin') && (
+                  <li className="pointer-cursor">
+                    <a href="#!" onClick={preventAnchorNavigation} className="nav-link d-flex justify-content-between align-items-center" style={{ paddingLeft: '15px' }}>
+                      <span className="d-flex align-items-center">
+                        <span style={{ marginRight: '15px', fontSize: '18px', lineHeight: '1' }}>•</span>
+                        Master Admin
+                      </span>
+                      <i className="fas fa-chevron-right dropdown-icon" style={{ fontSize: '10px' }}></i>
+                    </a>
+                    <ul className="" style={{ paddingLeft: '15px' }}>
+                      <li>
+                        <Link to="/admin/masterAdmin" className="nav-link">
+                          <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                          Master Admin
+                        </Link>
+                      </li>
+                    </ul>
+                  </li>
+                )}
+              </ul>
+            </li>
+          )}
+
           {canView(staffPerms, 'admin/userRedeemRequest') && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Redeem" className="pointer-cursor">
               <Link to="/admin/userRedeemRequest" className="nav-link">

@@ -163,21 +163,48 @@ const Topnav = (props) => {
   };
 
   const handleOpen = () => {
-
-
     dispatch({ type: OPEN_NOTIFICATION_DIALOG });
   };
-
-
 
   return (
     <>
       <div className="page-header">
         <nav className="navbar navbar-expand-lg d-flex justify-content-between">
-          <div className="header-title flex-fill">
-            <a href={() => false} id="sidebar-toggle">
-              <i data-feather="arrow-left"></i>
+          <div className="header-title flex-fill d-flex align-items-center">
+            <a
+              href="#!"
+              id="sidebar-toggle"
+              style={{ color: "#ffffff", fontSize: "20px", marginRight: "20px" }}
+            >
+              <i className="fas fa-bars"></i>
             </a>
+
+            {pageTitle && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+              }}>
+                <span style={{
+                  color: '#ff3b82',
+                  fontSize: '11px',
+                  fontWeight: '500',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px',
+                  opacity: 0.6,
+                }}>
+                  Admin
+                </span>
+                <span style={{ color: 'rgba(255,255,255,0.2)', margin: '0 10px', fontSize: '12px' }}>/</span>
+                <span style={{
+                  color: '#fff',
+                  fontSize: '13px',
+                  fontWeight: '500',
+                  letterSpacing: '0.5px',
+                }}>
+                  {pageTitle}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="d-flex align-items-center ">
@@ -200,7 +227,7 @@ const Topnav = (props) => {
                 <li className="nav-item dropdown mb-2" onClick={handleDrawer}>
                   <a
                     className="nav-link profile-dropdown"
-                    href={() => false}
+                    href="#!"
                     id="profileDropDown"
                     role="button"
                     data-bs-toggle="dropdown"
@@ -245,7 +272,7 @@ const Topnav = (props) => {
                     )}
 
                     <a
-                      href={() => false}
+                      href="#!"
                       className="dropdown-item"
                       onClick={handleLogout}
                     >
@@ -253,41 +280,10 @@ const Topnav = (props) => {
                     </a>
                   </div>
                 </li>
+
               </ul>
             </div></div>
         </nav>
-
-        {/* ── Page Title Bar — shown on every page except Dashboard ── */}
-        {pageTitle && (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            padding: '6px 20px',
-            background: 'rgba(255, 59, 130, 0.03)',
-            borderBottom: '1px solid rgba(255, 59, 130, 0.15)',
-            backdropFilter: 'blur(4px)',
-          }}>
-            <span style={{
-              color: '#ff3b82',
-              fontSize: '11px',
-              fontWeight: '500',
-              textTransform: 'uppercase',
-              letterSpacing: '1px',
-              opacity: 0.6,
-            }}>
-              Admin
-            </span>
-            <span style={{ color: 'rgba(255,255,255,0.2)', margin: '0 10px', fontSize: '12px' }}>/</span>
-            <span style={{
-              color: '#fff',
-              fontSize: '13px',
-              fontWeight: '500',
-              letterSpacing: '0.5px',
-            }}>
-              {pageTitle}
-            </span>
-          </div>
-        )}
 
         <NotificationDialog />
       </div>

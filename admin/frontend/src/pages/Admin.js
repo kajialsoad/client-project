@@ -89,6 +89,16 @@ import Staff from './Staff.js';
 import AuditHistory from './AuditHistory.js';
 import LuckyBag from './LuckyBag.js';
 import RoomSettings from './RoomSettings.js';
+import HostTable from '../component/table/Host';
+import BD from './BD';
+import DirectSeller from './DirectSeller';
+import SubAdmin from './SubAdmin';
+import SuperAdmin from './SuperAdmin';
+import MasterAdmin from './MasterAdmin';
+import UserManagementAllUsers from './UserManagementAllUsers';
+import UserManagementHost from './UserManagementHost';
+import UserManagementAgency from './UserManagementAgency';
+import UserManagementCoinSeller from './UserManagementCoinSeller';
 
 
 // ── Helper: safely decode JWT without a library ──────────────────────────────
@@ -302,6 +312,16 @@ const Admin = () => {
               <Route path="/couple" element={<StaffPermissionRoute element={<CoupleTable />} modulePath="admin/couple" />} />
               <Route path="/friend" element={<StaffPermissionRoute element={<FriendTable />} modulePath="admin/friend" />} />
               <Route path="/user" element={<StaffPermissionRoute element={<UserTable />} modulePath="admin/user" />} />
+              <Route path="/host" element={<StaffPermissionRoute element={<HostTable />} modulePath="admin/host" />} />
+              <Route path="/bd" element={<StaffPermissionRoute element={<BD />} modulePath="admin/bd" />} />
+              <Route path="/directSeller" element={<StaffPermissionRoute element={<DirectSeller />} modulePath="admin/directSeller" />} />
+              <Route path="/subAdmin" element={<StaffPermissionRoute element={<SubAdmin />} modulePath="admin/subAdmin" />} />
+              <Route path="/superAdmin" element={<StaffPermissionRoute element={<SuperAdmin />} modulePath="admin/superAdmin" />} />
+              <Route path="/masterAdmin" element={<StaffPermissionRoute element={<MasterAdmin />} modulePath="admin/masterAdmin" />} />
+              <Route path="/userManagement/allUsers" element={<StaffPermissionRoute element={<UserManagementAllUsers />} modulePath="admin/user" />} />
+              <Route path="/userManagement/host" element={<StaffPermissionRoute element={<UserManagementHost />} modulePath="admin/host" />} />
+              <Route path="/userManagement/agency" element={<StaffPermissionRoute element={<UserManagementAgency />} modulePath="admin/agency" />} />
+              <Route path="/userManagement/coinSeller" element={<StaffPermissionRoute element={<UserManagementCoinSeller />} modulePath="admin/coinSeller" />} />
               <Route path="/liveuser" element={<StaffPermissionRoute element={<LiveUserTable />} modulePath="admin/liveuser" />} />
               <Route path="/badge" element={<StaffPermissionRoute element={<BadgeTable />} modulePath="admin/badge" />} />
               <Route path="/tags" element={<StaffPermissionRoute element={<TagsTable />} modulePath="admin/tags" />} />
