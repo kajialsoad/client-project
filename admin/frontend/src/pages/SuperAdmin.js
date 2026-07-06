@@ -2355,13 +2355,94 @@ const SuperAdmin = () => {
                     </div>
                   )}
 
+                  {phoneScreen === "bankAccount" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>BANK ACCOUNT</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "12px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "10px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {/* Bank Details Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px"
+                      }}>
+                        <div className="d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid #f1f2f6", paddingBottom: "8px" }}>
+                          <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>Linked Bank Account</span>
+                          <span style={{ fontSize: "8px", color: "#2ecc71", backgroundColor: "#e8fdf0", padding: "2px 6px", borderRadius: "4px", fontWeight: "700" }}>
+                            <span style={{ display: "inline-block", width: "4px", height: "4px", borderRadius: "50%", backgroundColor: "#2ecc71", marginRight: "4px" }}></span>
+                            Active
+                          </span>
+                        </div>
+
+                        <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "10px" }}>
+                          <div className="d-flex justify-content-between">
+                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Bank Name:</span>
+                            <span style={{ color: "#2f3542", fontWeight: "700" }}>Islamic Bank Bangladesh PLC</span>
+                          </div>
+                          <div className="d-flex justify-content-between">
+                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Account Holder:</span>
+                            <span style={{ color: "#2f3542", fontWeight: "700" }}>Vikas Kumar</span>
+                          </div>
+                          <div className="d-flex justify-content-between">
+                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Account No:</span>
+                            <span style={{ color: "#2f3542", fontWeight: "700" }}>xxxx xxxx xxxx 8472</span>
+                          </div>
+                          <div className="d-flex justify-content-between">
+                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Branch:</span>
+                            <span style={{ color: "#2f3542", fontWeight: "700" }}>Dhaka Main Branch</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* KYC Verification Required Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px",
+                        border: "1px solid #ffccd5"
+                      }}>
+                        <div className="d-flex align-items-center gap-2 text-danger">
+                          <i className="fas fa-exclamation-triangle" style={{ fontSize: "14px" }}></i>
+                          <span style={{ fontSize: "10.5px", fontWeight: "800" }}>KYC VERIFICATION REQUIRED</span>
+                        </div>
+                        <p style={{ fontSize: "9px", color: "#747d8c", margin: 0, lineHeight: "1.4", fontWeight: "500" }}>
+                          Please verify your identity to enable coin withdraw transactions, bank transfers, and SVIP privilege package access.
+                        </p>
+                        <button
+                          onClick={() => setPhoneScreen("kycVerification")}
+                          className="btn btn-danger btn-sm w-100 mt-1 d-flex align-items-center justify-content-center gap-2"
+                          style={{ fontSize: "10.5px", fontWeight: "700", padding: "8px 0", borderRadius: "8px" }}
+                        >
+                          <i className="fas fa-id-card"></i> Proceed to KYC Verification
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {phoneScreen === "kycVerification" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                       {/* Header */}
                       <div className="d-flex justify-content-between align-items-center mb-1">
                         <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>KYC VERIFICATION</span>
                         <button
-                          onClick={() => setPhoneScreen("grid")}
+                          onClick={() => setPhoneScreen("bankAccount")}
                           className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
                           style={{ fontSize: "12px", fontWeight: "700" }}
                         >
@@ -2525,7 +2606,7 @@ const SuperAdmin = () => {
                                   return;
                                 }
                                 Toast("success", "KYC documents submitted successfully!");
-                                setPhoneScreen("grid");
+                                setPhoneScreen("bankAccount");
                               }}
                               className="btn btn-primary btn-sm"
                               style={{ fontSize: "10px", fontWeight: "700", padding: "6px 12px", borderRadius: "6px", backgroundColor: "#3867d6" }}
@@ -2536,7 +2617,6 @@ const SuperAdmin = () => {
                         </div>
                       </div>
                     </div>
-                  )}
                 </div>
               </div>
             </div>
