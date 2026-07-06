@@ -793,6 +793,20 @@ const SuperAdmin = () => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Setting</span>
                             </div>
                           </div>
+
+                          {/* KYC Verification */}
+                          <div className="col-4">
+                            <div
+                              onClick={() => setPhoneScreen("kycVerification")}
+                              style={gridItemStyle(true)}
+                              title="Click to view KYC Verification"
+                            >
+                              <div style={circleIconStyle("#ffa801")}>
+                                <i className="fas fa-id-card"></i>
+                              </div>
+                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>KYC Verification</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </>
@@ -2406,33 +2420,6 @@ const SuperAdmin = () => {
                           </div>
                         </div>
                       </div>
-
-                      {/* KYC Verification Required Card */}
-                      <div style={{
-                        backgroundColor: "#ffffff",
-                        borderRadius: "16px",
-                        padding: "16px",
-                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "10px",
-                        border: "1px solid #ffccd5"
-                      }}>
-                        <div className="d-flex align-items-center gap-2 text-danger">
-                          <i className="fas fa-exclamation-triangle" style={{ fontSize: "14px" }}></i>
-                          <span style={{ fontSize: "10.5px", fontWeight: "800" }}>KYC VERIFICATION REQUIRED</span>
-                        </div>
-                        <p style={{ fontSize: "9px", color: "#747d8c", margin: 0, lineHeight: "1.4", fontWeight: "500" }}>
-                          Please verify your identity to enable coin withdraw transactions, bank transfers, and SVIP privilege package access.
-                        </p>
-                        <button
-                          onClick={() => setPhoneScreen("kycVerification")}
-                          className="btn btn-danger btn-sm w-100 mt-1 d-flex align-items-center justify-content-center gap-2"
-                          style={{ fontSize: "10.5px", fontWeight: "700", padding: "8px 0", borderRadius: "8px" }}
-                        >
-                          <i className="fas fa-id-card"></i> Proceed to KYC Verification
-                        </button>
-                      </div>
                     </div>
                   )}
 
@@ -2442,7 +2429,7 @@ const SuperAdmin = () => {
                       <div className="d-flex justify-content-between align-items-center mb-1">
                         <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>KYC VERIFICATION</span>
                         <button
-                          onClick={() => setPhoneScreen("bankAccount")}
+                          onClick={() => setPhoneScreen("grid")}
                           className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
                           style={{ fontSize: "12px", fontWeight: "700" }}
                         >
@@ -2606,7 +2593,7 @@ const SuperAdmin = () => {
                                   return;
                                 }
                                 Toast("success", "KYC documents submitted successfully!");
-                                setPhoneScreen("bankAccount");
+                                setPhoneScreen("grid");
                               }}
                               className="btn btn-primary btn-sm"
                               style={{ fontSize: "10px", fontWeight: "700", padding: "6px 12px", borderRadius: "6px", backgroundColor: "#3867d6" }}
