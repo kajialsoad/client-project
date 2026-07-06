@@ -747,8 +747,11 @@ const SuperAdmin = () => {
 
                           {/* Platform Policy */}
                           <div className="col-4">
-                            <div onClick={() => togglePermission("platformPolicy")} style={gridItemStyle(adminPerms.platformPolicy)}>
-                              <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.platformPolicy ? '#2ecc71' : '#e74c3c' }}></span>
+                            <div
+                              onClick={() => setPhoneScreen("platformPolicy")}
+                              style={gridItemStyle(true)}
+                              title="Click to view Platform Policy"
+                            >
                               <div style={circleIconStyle("#2e86de")}>
                                 <i className="fas fa-file-contract"></i>
                               </div>
@@ -2168,6 +2171,125 @@ const SuperAdmin = () => {
                             </table>
                           </div>
                         )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "platformPolicy" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>PLATFORM POLICY</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "12px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "10px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {/* Target User Banner */}
+                      <div style={{
+                        backgroundColor: "#2f3542",
+                        borderRadius: "12px",
+                        padding: "12px 14px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        color: "#ffffff"
+                      }}>
+                        <div>
+                          <div style={{ fontSize: "12px", fontWeight: "800" }}>Target User: {viewingAdmin.name}</div>
+                          <div style={{ fontSize: "9px", color: "#a4b0be", marginTop: "2px" }}>User ID: {viewingAdmin.profileId || "816548693"}</div>
+                        </div>
+                        <div style={{
+                          backgroundColor: "#2ecc71",
+                          color: "#ffffff",
+                          fontSize: "10px",
+                          fontWeight: "800",
+                          borderRadius: "6px",
+                          padding: "6px 10px"
+                        }}>
+                          0 Coins Collected
+                        </div>
+                      </div>
+
+                      {/* Info Alert Box */}
+                      <div style={{
+                        backgroundColor: "#e8f0fe",
+                        border: "1px solid #d2e3fc",
+                        borderRadius: "8px",
+                        padding: "10px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "6px"
+                      }}>
+                        <i className="fas fa-info-circle text-primary" style={{ fontSize: "12px", marginTop: "2px" }}></i>
+                        <span style={{ fontSize: "9px", color: "#1a73e8", fontWeight: "600", lineHeight: "1.3" }}>
+                          <strong>Validity Period:</strong> 15 days per cycle. Complete any level to start your timer. Progress resets to Level 1 after each 15-day window.
+                        </span>
+                      </div>
+
+                      {/* Levels Table Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "12px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        overflowX: "auto"
+                      }}>
+                        <table className="table table-borderless m-0 align-middle" style={{ fontSize: "8.5px", minWidth: "300px" }}>
+                          <thead>
+                            <tr style={{ color: "#747d8c", borderBottom: "1px solid #f1f2f6", fontWeight: "800" }}>
+                              <th style={{ padding: "4px" }}>Level</th>
+                              <th style={{ padding: "4px" }}>Validity</th>
+                              <th style={{ padding: "4px" }}>Target (Coins)</th>
+                              <th style={{ padding: "4px" }}>Host Dollar</th>
+                              <th style={{ padding: "4px" }}>Commission</th>
+                              <th style={{ padding: "4px" }}>Current Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {/* LV 1 */}
+                            <tr style={{ backgroundColor: "#fff9e6", borderRadius: "8px", borderBottom: "1px solid #f1f2f6" }}>
+                              <td style={{ padding: "8px 4px", fontWeight: "800", color: "#d35400" }}>LV 1</td>
+                              <td style={{ padding: "8px 4px", color: "#2f3542", fontWeight: "600" }}>15 Days</td>
+                              <td style={{ padding: "8px 4px", color: "#3867d6", fontWeight: "700", cursor: "pointer" }}>10,000</td>
+                              <td style={{ padding: "8px 4px", color: "#2f3542", fontWeight: "700" }}>$10.00</td>
+                              <td style={{ padding: "8px 4px", color: "#2ecc71", fontWeight: "800" }}>$0.20 (2%)</td>
+                              <td style={{ padding: "8px 4px" }}>
+                                <div style={{ width: "80px" }}>
+                                  <div style={{ height: "4px", backgroundColor: "#e0e0e0", borderRadius: "2px", overflow: "hidden" }}>
+                                    <div style={{ width: "0%", height: "100%", backgroundColor: "#e67e22" }}></div>
+                                  </div>
+                                  <div style={{ fontSize: "7.5px", color: "#747d8c", marginTop: "2px", fontWeight: "600" }}>0 / 10,000</div>
+                                </div>
+                              </td>
+                            </tr>
+                            {/* LV 2 to 8 */}
+                            {[
+                              { lvl: "LV 2", target: "20,000", dollar: "$20.00", comm: "$0.40 (2%)" },
+                              { lvl: "LV 3", target: "30,000", dollar: "$30.00", comm: "$0.60 (2%)" },
+                              { lvl: "LV 4", target: "40,000", dollar: "$40.00", comm: "$1.20 (3%)" },
+                              { lvl: "LV 5", target: "50,000", dollar: "$50.00", comm: "$1.50 (3%)" },
+                              { lvl: "LV 6", target: "60,000", dollar: "$60.00", comm: "$1.80 (3%)" },
+                              { lvl: "LV 7", target: "70,000", dollar: "$70.00", comm: "$1.40 (2%)" },
+                              { lvl: "LV 8", target: "80,000", dollar: "$80.00", comm: "$1.60 (2%)" }
+                            ].map((row) => (
+                              <tr key={row.lvl} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                <td style={{ padding: "8px 4px", fontWeight: "800", color: "#2f3542" }}>{row.lvl}</td>
+                                <td style={{ padding: "8px 4px", color: "#747d8c", fontWeight: "600" }}>15 Days</td>
+                                <td style={{ padding: "8px 4px", color: "#3867d6", fontWeight: "700", cursor: "pointer" }}>{row.target}</td>
+                                <td style={{ padding: "8px 4px", color: "#2f3542", fontWeight: "600" }}>{row.dollar}</td>
+                                <td style={{ padding: "8px 4px", color: "#2ecc71", fontWeight: "700" }}>{row.comm}</td>
+                                <td style={{ padding: "8px 4px", color: "#747d8c", fontWeight: "600" }}>
+                                  <i className="fas fa-user-clock text-muted me-1" style={{ fontSize: "8px" }}></i> Pending
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   )}
