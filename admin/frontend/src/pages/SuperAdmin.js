@@ -128,6 +128,18 @@ const SuperAdmin = () => {
   const [sendingGiftId, setSendingGiftId] = useState(null);
   const [giftCategory, setGiftCategory] = useState("headFrames");
 
+  // KYC States
+  const [kycFullName, setKycFullName] = useState("John Doe");
+  const [kycDob, setKycDob] = useState("");
+  const [kycNationality, setKycNationality] = useState("Bangladeshi");
+  const [kycIdType, setKycIdType] = useState("National ID");
+  const [kycIdNumber, setKycIdNumber] = useState("");
+  const [kycPhoneNumber, setKycPhoneNumber] = useState("");
+  const [kycAddress, setKycAddress] = useState("");
+  const [kycFrontFile, setKycFrontFile] = useState("");
+  const [kycBackFile, setKycBackFile] = useState("");
+  const [kycSelfieFile, setKycSelfieFile] = useState("");
+
   useEffect(() => {
     setPhoneScreen("grid");
     setShowCoinPackages(false);
@@ -145,6 +157,16 @@ const SuperAdmin = () => {
     setSendGiftUserId("");
     setSendingGiftId(null);
     setGiftCategory("headFrames");
+    setKycFullName("John Doe");
+    setKycDob("");
+    setKycNationality("Bangladeshi");
+    setKycIdType("National ID");
+    setKycIdNumber("");
+    setKycPhoneNumber("");
+    setKycAddress("");
+    setKycFrontFile("");
+    setKycBackFile("");
+    setKycSelfieFile("");
   }, [viewingAdmin?.id]);
 
   const [superAdmins, setSuperAdmins] = useState([
@@ -591,11 +613,10 @@ const SuperAdmin = () => {
                           {/* Bank Account */}
                           <div className="col-4">
                             <div
-                              onClick={() => togglePermission("bankAccount")}
-                              style={gridItemStyle(adminPerms.bankAccount)}
-                              title="Click to toggle permission"
+                              onClick={() => setPhoneScreen("kycVerification")}
+                              style={gridItemStyle(true)}
+                              title="Click to view KYC Verification details"
                             >
-                              <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.bankAccount ? '#2ecc71' : '#e74c3c' }}></span>
                               <div style={circleIconStyle("#54a0ff")}>
                                 <i className="fas fa-university"></i>
                               </div>
@@ -761,8 +782,11 @@ const SuperAdmin = () => {
 
                           {/* Setting */}
                           <div className="col-4">
-                            <div onClick={() => togglePermission("setting")} style={gridItemStyle(adminPerms.setting)}>
-                              <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.setting ? '#2ecc71' : '#e74c3c' }}></span>
+                            <div
+                              onClick={() => setPhoneScreen("setting")}
+                              style={gridItemStyle(true)}
+                              title="Click to view Settings"
+                            >
                               <div style={circleIconStyle("#8395a7")}>
                                 <i className="fas fa-cog"></i>
                               </div>
@@ -2290,6 +2314,226 @@ const SuperAdmin = () => {
                             ))}
                           </tbody>
                         </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "setting" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>SETTING</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "12px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "10px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {/* Content Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "24px 16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        textAlign: "center"
+                      }}>
+                        <button
+                          onClick={() => {
+                            if (window.confirm("Are you sure you want to leave the agency?")) {
+                              Toast("success", "Request to leave the agency submitted successfully.");
+                            }
+                          }}
+                          className="btn btn-danger btn-sm w-100"
+                          style={{ fontSize: "11px", fontWeight: "700", padding: "10px 0", borderRadius: "8px" }}
+                        >
+                          Leave the Agency
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "kycVerification" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>KYC VERIFICATION</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "12px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "10px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {/* Form Container */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        maxHeight: "560px",
+                        overflowY: "auto"
+                      }} className="phone-screen-scroll">
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "16px" }}>KYC Verification</h6>
+                        
+                        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                          {/* Row 1: Full Name & Date of Birth */}
+                          <div className="row g-2">
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Full Name</label>
+                              <input
+                                type="text"
+                                value={kycFullName}
+                                onChange={(e) => setKycFullName(e.target.value)}
+                                style={{ width: "100%", padding: "6px 8px", fontSize: "10px", height: "30px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                              />
+                            </div>
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Date of Birth</label>
+                              <input
+                                type="date"
+                                value={kycDob}
+                                onChange={(e) => setKycDob(e.target.value)}
+                                style={{ width: "100%", padding: "6px 8px", fontSize: "10px", height: "30px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Row 2: Nationality & ID Type */}
+                          <div className="row g-2">
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Nationality</label>
+                              <input
+                                type="text"
+                                value={kycNationality}
+                                onChange={(e) => setKycNationality(e.target.value)}
+                                style={{ width: "100%", padding: "6px 8px", fontSize: "10px", height: "30px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                              />
+                            </div>
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>ID Type</label>
+                              <select
+                                value={kycIdType}
+                                onChange={(e) => setKycIdType(e.target.value)}
+                                style={{ width: "100%", padding: "4px 8px", fontSize: "10px", height: "30px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                              >
+                                <option value="Passport">Passport</option>
+                                <option value="National ID">National ID</option>
+                                <option value="Driving License">Driving License</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Row 3: ID Number & Phone Number */}
+                          <div className="row g-2">
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>ID Number</label>
+                              <input
+                                type="text"
+                                placeholder="Enter ID number"
+                                value={kycIdNumber}
+                                onChange={(e) => setKycIdNumber(e.target.value)}
+                                style={{ width: "100%", padding: "6px 8px", fontSize: "10px", height: "30px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                              />
+                            </div>
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Phone Number</label>
+                              <input
+                                type="text"
+                                placeholder="+880xxxxxxxxxx"
+                                value={kycPhoneNumber}
+                                onChange={(e) => setKycPhoneNumber(e.target.value)}
+                                style={{ width: "100%", padding: "6px 8px", fontSize: "10px", height: "30px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Row 4: Residential Address */}
+                          <div>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Residential Address</label>
+                            <textarea
+                              rows="2"
+                              placeholder="123 Main Street, City, Country"
+                              value={kycAddress}
+                              onChange={(e) => setKycAddress(e.target.value)}
+                              style={{ width: "100%", padding: "6px 8px", fontSize: "10px", borderRadius: "6px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#000000" }}
+                            ></textarea>
+                          </div>
+
+                          {/* Row 5: Upload ID front & back */}
+                          <div className="row g-2">
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Upload ID Front</label>
+                              <input
+                                type="file"
+                                onChange={(e) => setKycFrontFile(e.target.files[0]?.name || "")}
+                                style={{ fontSize: "8px", width: "100%" }}
+                              />
+                              {kycFrontFile && <div style={{ fontSize: "7px", color: "#2ecc71", marginTop: "2px" }}>Selected: {kycFrontFile}</div>}
+                            </div>
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Upload ID Back</label>
+                              <input
+                                type="file"
+                                onChange={(e) => setKycBackFile(e.target.files[0]?.name || "")}
+                                style={{ fontSize: "8px", width: "100%" }}
+                              />
+                              {kycBackFile && <div style={{ fontSize: "7px", color: "#2ecc71", marginTop: "2px" }}>Selected: {kycBackFile}</div>}
+                            </div>
+                          </div>
+
+                          {/* Row 6: Selfie with ID */}
+                          <div>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Selfie with ID</label>
+                            <input
+                              type="file"
+                              onChange={(e) => setKycSelfieFile(e.target.files[0]?.name || "")}
+                              style={{ fontSize: "8px", width: "100%" }}
+                            />
+                            {kycSelfieFile && <div style={{ fontSize: "7px", color: "#2ecc71", marginTop: "2px" }}>Selected: {kycSelfieFile}</div>}
+                          </div>
+
+                          {/* Buttons */}
+                          <div className="d-flex justify-content-end gap-2 mt-2">
+                            <button
+                              onClick={() => {
+                                setKycFullName("John Doe");
+                                setKycDob("");
+                                setKycNationality("Bangladeshi");
+                                setKycIdType("National ID");
+                                setKycIdNumber("");
+                                setKycPhoneNumber("");
+                                setKycAddress("");
+                                setKycFrontFile("");
+                                setKycBackFile("");
+                                setKycSelfieFile("");
+                                Toast("success", "KYC fields reset successfully.");
+                              }}
+                              className="btn btn-secondary btn-sm"
+                              style={{ fontSize: "10px", fontWeight: "700", padding: "6px 12px", borderRadius: "6px" }}
+                            >
+                              Reset
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (!kycFullName || !kycIdNumber || !kycPhoneNumber) {
+                                  Toast("error", "Please fill in all required fields (Name, ID, Phone).");
+                                  return;
+                                }
+                                Toast("success", "KYC documents submitted successfully!");
+                                setPhoneScreen("grid");
+                              }}
+                              className="btn btn-primary btn-sm"
+                              style={{ fontSize: "10px", fontWeight: "700", padding: "6px 12px", borderRadius: "6px", backgroundColor: "#3867d6" }}
+                            >
+                              SUBMIT KYC
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}
