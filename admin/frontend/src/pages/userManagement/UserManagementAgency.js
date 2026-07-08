@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../util/Toast";
-import PhoneSimulator from "./PhoneSimulator";
+import { Toast } from "../../util/Toast";
+import PhoneSimulator from "../PhoneSimulator";
 
 const UserManagementAgency = () => {
   const [search, setSearch] = useState("");

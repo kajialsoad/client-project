@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../util/Toast";
-import PhoneSimulator from "./PhoneSimulator";
+import { Toast } from "../../util/Toast";
+import PhoneSimulator from "../PhoneSimulator";
 
-const BD = () => {
+const DirectSeller = () => {
   const [search, setSearch] = useState("");
   const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -15,8 +15,8 @@ const BD = () => {
     subAdminName: "",
     subAdminId: "",
     phoneNumber: "",
-    totalAgency: 0,
-    totalAgencyCoin: 0,
+    totalCoinSeller: 0,
+    totalSellerCoin: 0,
     dollar: 0,
     joinedDate: new Date().toISOString().split("T")[0]
   });
@@ -24,31 +24,31 @@ const BD = () => {
   const [data, setData] = useState([
     {
       id: 1,
-      name: "Raju Rahman",
-      profileId: "BD8841",
+      name: "Habib Ullah",
+      profileId: "DSL9910",
       subAdminName: "Alim Sheikh",
       subAdminId: "SUB4401",
-      phoneNumber: "+8801999888777",
-      totalAgency: 5,
-      totalAgencyCoin: 1200000,
-      dollar: 320.00,
-      joinedDate: "2026-04-10"
+      phoneNumber: "+8801666555444",
+      totalCoinSeller: 15,
+      totalSellerCoin: 1800000,
+      dollar: 540.00,
+      joinedDate: "2026-05-10"
     },
     {
       id: 2,
-      name: "Sumon Ali",
-      profileId: "BD2201",
+      name: "Kamal Uddin",
+      profileId: "DSL2204",
       subAdminName: "Rashedul Islam",
       subAdminId: "SUB1102",
-      phoneNumber: "+8801555444333",
-      totalAgency: 3,
-      totalAgencyCoin: 850000,
-      dollar: 195.50,
-      joinedDate: "2026-06-02"
+      phoneNumber: "+8801777888999",
+      totalCoinSeller: 8,
+      totalSellerCoin: 950000,
+      dollar: 285.50,
+      joinedDate: "2026-06-18"
     }
   ]);
 
-  const filteredBDs = data.filter((item) => {
+  const filteredSellers = data.filter((item) => {
     const s = search.toLowerCase();
     return (
       item.name.toLowerCase().includes(s) ||
@@ -68,8 +68,8 @@ const BD = () => {
       subAdminName: "",
       subAdminId: "",
       phoneNumber: "",
-      totalAgency: 0,
-      totalAgencyCoin: 0,
+      totalCoinSeller: 0,
+      totalSellerCoin: 0,
       dollar: 0,
       joinedDate: new Date().toISOString().split("T")[0]
     });
@@ -90,7 +90,7 @@ const BD = () => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === "totalAgency" || name === "totalAgencyCoin" || name === "dollar" ? Number(value) : value
+      [name]: name === "totalCoinSeller" || name === "totalSellerCoin" || name === "dollar" ? Number(value) : value
     }));
   };
 
@@ -102,20 +102,20 @@ const BD = () => {
         id: Date.now()
       };
       setData((prev) => [...prev, newItem]);
-      Toast("success", "BD added successfully!");
+      Toast("success", "Direct Coin Seller added successfully!");
     } else {
       setData((prev) =>
         prev.map((item) => (item.id === formData.id ? { ...formData } : item))
       );
-      Toast("success", "BD updated successfully!");
+      Toast("success", "Direct Coin Seller updated successfully!");
     }
     closeModal();
   };
 
   const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this BD?")) {
+    if (window.confirm("Are you sure you want to delete this Direct Coin Seller?")) {
       setData((prev) => prev.filter((item) => item.id !== id));
-      Toast("success", "BD deleted successfully!");
+      Toast("success", "Direct Coin Seller deleted successfully!");
     }
   };
 
@@ -143,7 +143,7 @@ const BD = () => {
             <div className="row">
               <div className="col-12 col-md-6 order-md-1 order-last">
                 <h3 className="mb-3 text-light" style={{ color: "#e4eeff" }}>
-                  BD Management
+                  Direct Coin Seller Management
                 </h3>
               </div>
               <div className="col-12 col-md-6 order-md-2 order-first">
@@ -155,7 +155,7 @@ const BD = () => {
                       </Link>
                     </li>
                     <li className="breadcrumb-item active" aria-current="page">
-                      BD
+                      Direct Coin Seller
                     </li>
                   </ol>
                 </nav>
@@ -167,13 +167,13 @@ const BD = () => {
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">
                 <div className="col-12 col-md-4">
-                  <h4 className="text-light m-0">BD USERS</h4>
+                  <h4 className="text-light m-0">DIRECT COIN SELLER USERS</h4>
                 </div>
                 <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
                   <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
                     <input
                       type="search"
-                      placeholder="Search BD..."
+                      placeholder="Search Direct Coin Seller..."
                       className="form-control bg-none border-0 rounded-pill searchBar text-white"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -200,39 +200,39 @@ const BD = () => {
                     <th>SUB ADMIN NAME</th>
                     <th>SUB ADMIN ID</th>
                     <th>PHONE NUMBER</th>
-                    <th>TOTAL AGENCY</th>
-                    <th>TOTAL AGENCY COIN</th>
+                    <th>TOTAL COIN SELLER</th>
+                    <th>TOTAL SELLER COIN</th>
                     <th>DOLLAR</th>
                     <th>JOINED DATE</th>
                     <th>ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredBDs.length > 0 ? (
-                    filteredBDs.map((bd) => (
-                      <tr key={bd.id}>
-                        <td>{bd.name}</td>
-                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{bd.profileId}</td>
-                        <td>{bd.subAdminName}</td>
-                        <td style={{ fontWeight: "600" }}>{bd.subAdminId}</td>
-                        <td>{bd.phoneNumber}</td>
-                        <td>{bd.totalAgency}</td>
-                        <td className="text-danger" style={{ fontWeight: "600" }}>{bd.totalAgencyCoin.toLocaleString()}</td>
-                        <td className="text-success" style={{ fontWeight: "600" }}>${bd.dollar.toFixed(2)}</td>
-                        <td>{bd.joinedDate}</td>
+                  {filteredSellers.length > 0 ? (
+                    filteredSellers.map((seller) => (
+                      <tr key={seller.id}>
+                        <td>{seller.name}</td>
+                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{seller.profileId}</td>
+                        <td>{seller.subAdminName}</td>
+                        <td style={{ fontWeight: "600" }}>{seller.subAdminId}</td>
+                        <td>{seller.phoneNumber}</td>
+                        <td>{seller.totalCoinSeller}</td>
+                        <td className="text-danger" style={{ fontWeight: "600" }}>{seller.totalSellerCoin.toLocaleString()}</td>
+                        <td className="text-success" style={{ fontWeight: "600" }}>${seller.dollar.toFixed(2)}</td>
+                        <td>{seller.joinedDate}</td>
                         <td>
                           <div className="d-flex justify-content-center gap-1">
                             <button
                               className="btn btn-sm d-flex align-items-center justify-content-center"
                               style={{ backgroundColor: "#9b5de5", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => openEditModal(bd)}
+                              onClick={() => openEditModal(seller)}
                             >
                               <i className="fas fa-pen"></i>
                             </button>
                             <button
                               className="btn btn-sm d-flex align-items-center justify-content-center"
                               style={{ backgroundColor: "#ff4d4d", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => handleDelete(bd.id)}
+                              onClick={() => handleDelete(seller.id)}
                             >
                               <i className="fas fa-trash-alt"></i>
                             </button>
@@ -240,7 +240,7 @@ const BD = () => {
                             <button
                               className="btn btn-sm d-flex align-items-center justify-content-center"
                               style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => setViewingUser(bd)}
+                              onClick={() => setViewingUser(seller)}
                             >
                               <i className="fas fa-eye"></i>
                             </button>
@@ -251,7 +251,7 @@ const BD = () => {
                   ) : (
                     <tr>
                       <td colSpan="10" className="text-center text-muted py-5">
-                        No BD Users Found
+                        No Direct Coin Seller Users Found
                       </td>
                     </tr>
                   )}
@@ -259,7 +259,7 @@ const BD = () => {
               </table>
 
               <div className="d-flex justify-content-between align-items-center mt-3 text-muted" style={{ fontSize: "12px" }}>
-                <span>Showing 1 to {filteredBDs.length} of {filteredBDs.length} entries</span>
+                <span>Showing 1 to {filteredSellers.length} of {filteredSellers.length} entries</span>
                 <nav>
                   <ul className="pagination pagination-sm m-0">
                     <li className="page-item disabled"><span className="page-link">&laquo;</span></li>
@@ -297,7 +297,7 @@ const BD = () => {
           }}>
             <div className="card-header d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
               <h5 className="m-0 text-white">
-                {modalMode === "add" ? "Add BD" : `Edit BD: ${formData.name}`}
+                {modalMode === "add" ? "Add Direct Coin Seller" : `Edit Direct Coin Seller: ${formData.name}`}
               </h5>
               <button type="button" className="btn-close btn-close-white" onClick={closeModal} aria-label="Close"></button>
             </div>
@@ -360,23 +360,23 @@ const BD = () => {
                     />
                   </div>
                   <div className="col-6 col-sm-4">
-                    <label className="form-label text-muted">Total Agency</label>
+                    <label className="form-label text-muted">Total Coin Seller</label>
                     <input
                       type="number"
-                      name="totalAgency"
+                      name="totalCoinSeller"
                       className="form-control bg-dark text-white border-secondary"
-                      value={formData.totalAgency}
+                      value={formData.totalCoinSeller}
                       onChange={handleInputChange}
                       required
                     />
                   </div>
                   <div className="col-6 col-sm-4">
-                    <label className="form-label text-muted">Total Agency Coin</label>
+                    <label className="form-label text-muted">Total Seller Coin</label>
                     <input
                       type="number"
-                      name="totalAgencyCoin"
+                      name="totalSellerCoin"
                       className="form-control bg-dark text-white border-secondary"
-                      value={formData.totalAgencyCoin}
+                      value={formData.totalSellerCoin}
                       onChange={handleInputChange}
                       required
                     />
@@ -407,4 +407,4 @@ const BD = () => {
   );
 };
 
-export default BD;
+export default DirectSeller;

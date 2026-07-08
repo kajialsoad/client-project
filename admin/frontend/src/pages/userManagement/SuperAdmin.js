@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../util/Toast";
-import PhoneSimulator from "./PhoneSimulator";
+import { Toast } from "../../util/Toast";
+import PhoneSimulator from "../PhoneSimulator";
 
 const SuperAdmin = () => {
   const [search, setSearch] = useState("");

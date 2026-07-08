@@ -1,50 +1,61 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../util/Toast";
-import PhoneSimulator from "./PhoneSimulator";
+import { Toast } from "../../util/Toast";
+import PhoneSimulator from "../PhoneSimulator";
 
-const UserManagementHost = () => {
+const BD = () => {
   const [search, setSearch] = useState("");
   const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("add"); // "add" or "edit"
   const [formData, setFormData] = useState({
     id: null,
+    name: "",
     profileId: "",
-    agencyName: "",
-    agencyId: "",
-    hostDollar: 0,
-    hostCoin: 0,
+    subAdminName: "",
+    subAdminId: "",
+    phoneNumber: "",
+    totalAgency: 0,
+    totalAgencyCoin: 0,
+    dollar: 0,
     joinedDate: new Date().toISOString().split("T")[0]
   });
 
   const [data, setData] = useState([
     {
       id: 1,
-      profileId: "HST9901",
-      agencyName: "Super Agency Bangladesh",
-      agencyId: "AGE1002",
-      hostDollar: 120.00,
-      hostCoin: 450000,
-      joinedDate: "2026-05-18"
+      name: "Raju Rahman",
+      profileId: "BD8841",
+      subAdminName: "Alim Sheikh",
+      subAdminId: "SUB4401",
+      phoneNumber: "+8801999888777",
+      totalAgency: 5,
+      totalAgencyCoin: 1200000,
+      dollar: 320.00,
+      joinedDate: "2026-04-10"
     },
     {
       id: 2,
-      profileId: "HST2204",
-      agencyName: "Star Agency",
-      agencyId: "AGE5504",
-      hostDollar: 85.50,
-      hostCoin: 310000,
-      joinedDate: "2026-06-28"
+      name: "Sumon Ali",
+      profileId: "BD2201",
+      subAdminName: "Rashedul Islam",
+      subAdminId: "SUB1102",
+      phoneNumber: "+8801555444333",
+      totalAgency: 3,
+      totalAgencyCoin: 850000,
+      dollar: 195.50,
+      joinedDate: "2026-06-02"
     }
   ]);
 
-  const filteredHosts = data.filter((item) => {
+  const filteredBDs = data.filter((item) => {
     const s = search.toLowerCase();
     return (
+      item.name.toLowerCase().includes(s) ||
       item.profileId.toLowerCase().includes(s) ||
-      item.agencyName.toLowerCase().includes(s) ||
-      item.agencyId.toLowerCase().includes(s)
+      item.subAdminName.toLowerCase().includes(s) ||
+      item.subAdminId.toLowerCase().includes(s) ||
+      item.phoneNumber.includes(s)
     );
   });
 
@@ -52,11 +63,14 @@ const UserManagementHost = () => {
     setModalMode("add");
     setFormData({
       id: null,
+      name: "",
       profileId: "",
-      agencyName: "",
-      agencyId: "",
-      hostDollar: 0,
-      hostCoin: 0,
+      subAdminName: "",
+      subAdminId: "",
+      phoneNumber: "",
+      totalAgency: 0,
+      totalAgencyCoin: 0,
+      dollar: 0,
       joinedDate: new Date().toISOString().split("T")[0]
     });
     setIsModalOpen(true);
@@ -76,7 +90,7 @@ const UserManagementHost = () => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === "hostDollar" || name === "hostCoin" ? Number(value) : value
+      [name]: name === "totalAgency" || name === "totalAgencyCoin" || name === "dollar" ? Number(value) : value
     }));
   };
 
@@ -88,20 +102,20 @@ const UserManagementHost = () => {
         id: Date.now()
       };
       setData((prev) => [...prev, newItem]);
-      Toast("success", "Host added successfully!");
+      Toast("success", "BD added successfully!");
     } else {
       setData((prev) =>
         prev.map((item) => (item.id === formData.id ? { ...formData } : item))
       );
-      Toast("success", "Host updated successfully!");
+      Toast("success", "BD updated successfully!");
     }
     closeModal();
   };
 
   const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this Host?")) {
+    if (window.confirm("Are you sure you want to delete this BD?")) {
       setData((prev) => prev.filter((item) => item.id !== id));
-      Toast("success", "Host deleted successfully!");
+      Toast("success", "BD deleted successfully!");
     }
   };
 
@@ -129,7 +143,7 @@ const UserManagementHost = () => {
             <div className="row">
               <div className="col-12 col-md-6 order-md-1 order-last">
                 <h3 className="mb-3 text-light" style={{ color: "#e4eeff" }}>
-                  Host Management
+                  BD Management
                 </h3>
               </div>
               <div className="col-12 col-md-6 order-md-2 order-first">
@@ -141,7 +155,7 @@ const UserManagementHost = () => {
                       </Link>
                     </li>
                     <li className="breadcrumb-item active" aria-current="page">
-                      Host
+                      BD
                     </li>
                   </ol>
                 </nav>
@@ -153,13 +167,13 @@ const UserManagementHost = () => {
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">
                 <div className="col-12 col-md-4">
-                  <h4 className="text-light m-0">HOST USERS</h4>
+                  <h4 className="text-light m-0">BD USERS</h4>
                 </div>
                 <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
                   <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
                     <input
                       type="search"
-                      placeholder="Search Host..."
+                      placeholder="Search BD..."
                       className="form-control bg-none border-0 rounded-pill searchBar text-white"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -181,38 +195,44 @@ const UserManagementHost = () => {
               <table className="table table-striped mt-2 text-center align-middle">
                 <thead>
                   <tr>
+                    <th>FULL NAME</th>
                     <th>PROFILE ID</th>
-                    <th>AGENCY NAME</th>
-                    <th>AGENCY ID</th>
-                    <th>HOST DOLLAR</th>
-                    <th>HOST COIN</th>
+                    <th>SUB ADMIN NAME</th>
+                    <th>SUB ADMIN ID</th>
+                    <th>PHONE NUMBER</th>
+                    <th>TOTAL AGENCY</th>
+                    <th>TOTAL AGENCY COIN</th>
+                    <th>DOLLAR</th>
                     <th>JOINED DATE</th>
                     <th>ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredHosts.length > 0 ? (
-                    filteredHosts.map((host) => (
-                      <tr key={host.id}>
-                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{host.profileId}</td>
-                        <td>{host.agencyName}</td>
-                        <td style={{ fontWeight: "600" }}>{host.agencyId}</td>
-                        <td className="text-success" style={{ fontWeight: "600" }}>${host.hostDollar.toFixed(2)}</td>
-                        <td className="text-danger" style={{ fontWeight: "600" }}>{host.hostCoin.toLocaleString()}</td>
-                        <td>{host.joinedDate}</td>
+                  {filteredBDs.length > 0 ? (
+                    filteredBDs.map((bd) => (
+                      <tr key={bd.id}>
+                        <td>{bd.name}</td>
+                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{bd.profileId}</td>
+                        <td>{bd.subAdminName}</td>
+                        <td style={{ fontWeight: "600" }}>{bd.subAdminId}</td>
+                        <td>{bd.phoneNumber}</td>
+                        <td>{bd.totalAgency}</td>
+                        <td className="text-danger" style={{ fontWeight: "600" }}>{bd.totalAgencyCoin.toLocaleString()}</td>
+                        <td className="text-success" style={{ fontWeight: "600" }}>${bd.dollar.toFixed(2)}</td>
+                        <td>{bd.joinedDate}</td>
                         <td>
                           <div className="d-flex justify-content-center gap-1">
                             <button
                               className="btn btn-sm d-flex align-items-center justify-content-center"
                               style={{ backgroundColor: "#9b5de5", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => openEditModal(host)}
+                              onClick={() => openEditModal(bd)}
                             >
                               <i className="fas fa-pen"></i>
                             </button>
                             <button
                               className="btn btn-sm d-flex align-items-center justify-content-center"
                               style={{ backgroundColor: "#ff4d4d", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => handleDelete(host.id)}
+                              onClick={() => handleDelete(bd.id)}
                             >
                               <i className="fas fa-trash-alt"></i>
                             </button>
@@ -220,7 +240,7 @@ const UserManagementHost = () => {
                             <button
                               className="btn btn-sm d-flex align-items-center justify-content-center"
                               style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => setViewingUser(host)}
+                              onClick={() => setViewingUser(bd)}
                             >
                               <i className="fas fa-eye"></i>
                             </button>
@@ -230,8 +250,8 @@ const UserManagementHost = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="7" className="text-center text-muted py-5">
-                        No Host Users Found
+                      <td colSpan="10" className="text-center text-muted py-5">
+                        No BD Users Found
                       </td>
                     </tr>
                   )}
@@ -239,7 +259,7 @@ const UserManagementHost = () => {
               </table>
 
               <div className="d-flex justify-content-between align-items-center mt-3 text-muted" style={{ fontSize: "12px" }}>
-                <span>Showing 1 to {filteredHosts.length} of {filteredHosts.length} entries</span>
+                <span>Showing 1 to {filteredBDs.length} of {filteredBDs.length} entries</span>
                 <nav>
                   <ul className="pagination pagination-sm m-0">
                     <li className="page-item disabled"><span className="page-link">&laquo;</span></li>
@@ -277,13 +297,24 @@ const UserManagementHost = () => {
           }}>
             <div className="card-header d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
               <h5 className="m-0 text-white">
-                {modalMode === "add" ? "Add Host" : `Edit Host: ${formData.profileId}`}
+                {modalMode === "add" ? "Add BD" : `Edit BD: ${formData.name}`}
               </h5>
               <button type="button" className="btn-close btn-close-white" onClick={closeModal} aria-label="Close"></button>
             </div>
             <form onSubmit={handleFormSubmit}>
               <div className="card-body">
                 <div className="row g-3">
+                  <div className="col-12 col-sm-6">
+                    <label className="form-label text-muted">Full Name</label>
+                    <input
+                      type="text"
+                      name="name"
+                      className="form-control bg-dark text-white border-secondary"
+                      value={formData.name}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
                   <div className="col-12 col-sm-6">
                     <label className="form-label text-muted">Profile ID</label>
                     <input
@@ -296,46 +327,68 @@ const UserManagementHost = () => {
                     />
                   </div>
                   <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Agency Name</label>
+                    <label className="form-label text-muted">Sub Admin Name</label>
                     <input
                       type="text"
-                      name="agencyName"
+                      name="subAdminName"
                       className="form-control bg-dark text-white border-secondary"
-                      value={formData.agencyName}
+                      value={formData.subAdminName}
                       onChange={handleInputChange}
                       required
                     />
                   </div>
                   <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Agency ID</label>
+                    <label className="form-label text-muted">Sub Admin ID</label>
                     <input
                       type="text"
-                      name="agencyId"
+                      name="subAdminId"
                       className="form-control bg-dark text-white border-secondary"
-                      value={formData.agencyId}
+                      value={formData.subAdminId}
                       onChange={handleInputChange}
                       required
                     />
                   </div>
-                  <div className="col-6 col-sm-3">
-                    <label className="form-label text-muted">Host Dollar ($)</label>
+                  <div className="col-12">
+                    <label className="form-label text-muted">Phone Number</label>
+                    <input
+                      type="text"
+                      name="phoneNumber"
+                      className="form-control bg-dark text-white border-secondary"
+                      value={formData.phoneNumber}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
+                  <div className="col-6 col-sm-4">
+                    <label className="form-label text-muted">Total Agency</label>
+                    <input
+                      type="number"
+                      name="totalAgency"
+                      className="form-control bg-dark text-white border-secondary"
+                      value={formData.totalAgency}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
+                  <div className="col-6 col-sm-4">
+                    <label className="form-label text-muted">Total Agency Coin</label>
+                    <input
+                      type="number"
+                      name="totalAgencyCoin"
+                      className="form-control bg-dark text-white border-secondary"
+                      value={formData.totalAgencyCoin}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
+                  <div className="col-12 col-sm-4">
+                    <label className="form-label text-muted">Dollar ($)</label>
                     <input
                       type="number"
                       step="0.01"
-                      name="hostDollar"
+                      name="dollar"
                       className="form-control bg-dark text-white border-secondary"
-                      value={formData.hostDollar}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-6 col-sm-3">
-                    <label className="form-label text-muted">Host Coin</label>
-                    <input
-                      type="number"
-                      name="hostCoin"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.hostCoin}
+                      value={formData.dollar}
                       onChange={handleInputChange}
                       required
                     />
@@ -354,4 +407,4 @@ const UserManagementHost = () => {
   );
 };
 
-export default UserManagementHost;
+export default BD;
