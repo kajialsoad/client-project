@@ -92,7 +92,7 @@ $(document).ready(function () {
     $(".accordion-menu li a").on("click", function (e) {
       var sub_menu = $(this).next("ul"),
         parent_list_el = $(this).parent("li"),
-        active_list_element = $(".accordion-menu > li.open"),
+        active_list_element = parent_list_el.siblings(".open"),
         show_sub_menu = function () {
           sub_menu.slideDown(submenu_animation_speed);
           parent_list_el.addClass("open");
@@ -104,7 +104,7 @@ $(document).ready(function () {
           ps.update();
         },
         hide_active_menu = function () {
-          $(".accordion-menu > li.open > ul").slideUp(submenu_animation_speed);
+          active_list_element.children("ul").slideUp(submenu_animation_speed);
           active_list_element.removeClass("open");
           ps.update();
         };
