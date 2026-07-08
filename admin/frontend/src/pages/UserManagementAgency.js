@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Toast } from "../util/Toast";
+import PhoneSimulator from "./PhoneSimulator";
 
 const UserManagementAgency = () => {
   const [search, setSearch] = useState("");
+  const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("add"); // "add" or "edit"
   const [formData, setFormData] = useState({
@@ -22,26 +24,26 @@ const UserManagementAgency = () => {
   const [data, setData] = useState([
     {
       id: 1,
-      name: "Habib Agency",
-      profileId: "AGE5521",
+      name: "Super Agency Bangladesh",
+      profileId: "AGE1002",
       bdName: "Raju Rahman",
       bdId: "BD8841",
-      phoneNumber: "+8801711223344",
+      phoneNumber: "+8801777111222",
       totalHost: 12,
-      totalHostCoin: 450000,
-      dollar: 150.00,
-      joinedDate: "2026-05-18"
+      totalHostCoin: 5000000,
+      dollar: 1500.00,
+      joinedDate: "2026-05-15"
     },
     {
       id: 2,
-      name: "Dynamic Studio",
-      profileId: "AGE2109",
+      name: "Star Agency",
+      profileId: "AGE5504",
       bdName: "Sumon Ali",
       bdId: "BD2201",
-      phoneNumber: "+8801811556677",
+      phoneNumber: "+8801888222333",
       totalHost: 8,
-      totalHostCoin: 280000,
-      dollar: 84.50,
+      totalHostCoin: 2800000,
+      dollar: 840.50,
       joinedDate: "2026-06-25"
     }
   ]);
@@ -117,6 +119,21 @@ const UserManagementAgency = () => {
     }
   };
 
+  if (viewingUser) {
+    return (
+      <PhoneSimulator
+        user={viewingUser}
+        onBack={() => setViewingUser(null)}
+        onUpdateUser={(updatedUser) => {
+          setData((prev) =>
+            prev.map((item) => (item.id === updatedUser.id ? updatedUser : item))
+          );
+          setViewingUser(updatedUser);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div style={{ height: "10px" }}></div>
@@ -138,7 +155,7 @@ const UserManagementAgency = () => {
                       </Link>
                     </li>
                     <li className="breadcrumb-item active" aria-current="page">
-                      User Management / Agency
+                      Agency
                     </li>
                   </ol>
                 </nav>
@@ -218,6 +235,14 @@ const UserManagementAgency = () => {
                               onClick={() => handleDelete(agency.id)}
                             >
                               <i className="fas fa-trash-alt"></i>
+                            </button>
+                            {/* View / Eye button */}
+                            <button
+                              className="btn btn-sm d-flex align-items-center justify-content-center"
+                              style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
+                              onClick={() => setViewingUser(agency)}
+                            >
+                              <i className="fas fa-eye"></i>
                             </button>
                           </div>
                         </td>

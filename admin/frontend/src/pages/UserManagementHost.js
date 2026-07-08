@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../util/Toast"; // standard toast in project
+import { Toast } from "../util/Toast";
+import PhoneSimulator from "./PhoneSimulator";
 
 const UserManagementHost = () => {
   const [search, setSearch] = useState("");
+  const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("add"); // "add" or "edit"
   const [formData, setFormData] = useState({
@@ -19,21 +21,21 @@ const UserManagementHost = () => {
   const [data, setData] = useState([
     {
       id: 1,
-      profileId: "816548693",
-      agencyName: "Golden Agency",
-      agencyId: "AGE9921",
-      hostDollar: 45.20,
-      hostCoin: 150000,
-      joinedDate: "2026-06-12",
+      profileId: "HST9901",
+      agencyName: "Super Agency Bangladesh",
+      agencyId: "AGE1002",
+      hostDollar: 120.00,
+      hostCoin: 450000,
+      joinedDate: "2026-05-18"
     },
     {
       id: 2,
-      profileId: "902184511",
-      agencyName: "Star Wings",
-      agencyId: "AGE1120",
-      hostDollar: 120.00,
-      hostCoin: 420000,
-      joinedDate: "2026-07-01",
+      profileId: "HST2204",
+      agencyName: "Star Agency",
+      agencyId: "AGE5504",
+      hostDollar: 85.50,
+      hostCoin: 310000,
+      joinedDate: "2026-06-28"
     }
   ]);
 
@@ -103,6 +105,21 @@ const UserManagementHost = () => {
     }
   };
 
+  if (viewingUser) {
+    return (
+      <PhoneSimulator
+        user={viewingUser}
+        onBack={() => setViewingUser(null)}
+        onUpdateUser={(updatedUser) => {
+          setData((prev) =>
+            prev.map((item) => (item.id === updatedUser.id ? updatedUser : item))
+          );
+          setViewingUser(updatedUser);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div style={{ height: "10px" }}></div>
@@ -124,7 +141,7 @@ const UserManagementHost = () => {
                       </Link>
                     </li>
                     <li className="breadcrumb-item active" aria-current="page">
-                      User Management / Host
+                      Host
                     </li>
                   </ol>
                 </nav>
@@ -199,6 +216,14 @@ const UserManagementHost = () => {
                             >
                               <i className="fas fa-trash-alt"></i>
                             </button>
+                            {/* View / Eye button */}
+                            <button
+                              className="btn btn-sm d-flex align-items-center justify-content-center"
+                              style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
+                              onClick={() => setViewingUser(host)}
+                            >
+                              <i className="fas fa-eye"></i>
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -244,7 +269,7 @@ const UserManagementHost = () => {
         }}>
           <div className="card text-white" style={{
             width: "100%",
-            maxWidth: "500px",
+            maxWidth: "600px",
             background: "#1f1f2b",
             borderRadius: "8px",
             border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -259,7 +284,7 @@ const UserManagementHost = () => {
             <form onSubmit={handleFormSubmit}>
               <div className="card-body">
                 <div className="row g-3">
-                  <div className="col-12">
+                  <div className="col-12 col-sm-6">
                     <label className="form-label text-muted">Profile ID</label>
                     <input
                       type="text"
@@ -270,7 +295,7 @@ const UserManagementHost = () => {
                       required
                     />
                   </div>
-                  <div className="col-6">
+                  <div className="col-12 col-sm-6">
                     <label className="form-label text-muted">Agency Name</label>
                     <input
                       type="text"
@@ -281,7 +306,7 @@ const UserManagementHost = () => {
                       required
                     />
                   </div>
-                  <div className="col-6">
+                  <div className="col-12 col-sm-6">
                     <label className="form-label text-muted">Agency ID</label>
                     <input
                       type="text"
@@ -292,7 +317,7 @@ const UserManagementHost = () => {
                       required
                     />
                   </div>
-                  <div className="col-6">
+                  <div className="col-6 col-sm-3">
                     <label className="form-label text-muted">Host Dollar ($)</label>
                     <input
                       type="number"
@@ -304,7 +329,7 @@ const UserManagementHost = () => {
                       required
                     />
                   </div>
-                  <div className="col-6">
+                  <div className="col-6 col-sm-3">
                     <label className="form-label text-muted">Host Coin</label>
                     <input
                       type="number"

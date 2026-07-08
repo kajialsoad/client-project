@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Toast } from "../util/Toast";
+import PhoneSimulator from "./PhoneSimulator";
 
 const SubAdmin = () => {
   const [search, setSearch] = useState("");
+  const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("add"); // "add" or "edit"
   const [formData, setFormData] = useState({
@@ -125,6 +127,21 @@ const SubAdmin = () => {
     }
   };
 
+  if (viewingUser) {
+    return (
+      <PhoneSimulator
+        user={viewingUser}
+        onBack={() => setViewingUser(null)}
+        onUpdateUser={(updatedUser) => {
+          setData((prev) =>
+            prev.map((item) => (item.id === updatedUser.id ? updatedUser : item))
+          );
+          setViewingUser(updatedUser);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div style={{ height: "10px" }}></div>
@@ -230,6 +247,14 @@ const SubAdmin = () => {
                               onClick={() => handleDelete(subAdmin.id)}
                             >
                               <i className="fas fa-trash-alt"></i>
+                            </button>
+                            {/* View / Eye button */}
+                            <button
+                              className="btn btn-sm d-flex align-items-center justify-content-center"
+                              style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
+                              onClick={() => setViewingUser(subAdmin)}
+                            >
+                              <i className="fas fa-eye"></i>
                             </button>
                           </div>
                         </td>
