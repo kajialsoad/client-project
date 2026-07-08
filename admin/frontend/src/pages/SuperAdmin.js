@@ -2678,6 +2678,8 @@ const SuperAdmin = () => {
               <table className="table table-striped mt-2 text-center align-middle">
                 <thead>
                   <tr>
+                    <th>FULL NAME</th>
+                    <th>PROFILE ID</th>
                     <th>PHONE NUMBER</th>
                     <th>TOTAL BD</th>
                     <th>TOTAL AGENCY</th>
@@ -2694,6 +2696,8 @@ const SuperAdmin = () => {
                   {filteredAdmins.length > 0 ? (
                     filteredAdmins.map((admin) => (
                       <tr key={admin.id}>
+                        <td>{admin.name || "N/A"}</td>
+                        <td>{admin.profileId || "N/A"}</td>
                         <td>{admin.phoneNumber || "N/A"}</td>
                         <td>{admin.totalBd}</td>
                         <td>{admin.totalAgency}</td>
