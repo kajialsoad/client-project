@@ -99,6 +99,14 @@ import UserManagementAllUsers from './UserManagementAllUsers';
 import UserManagementHost from './UserManagementHost';
 import UserManagementAgency from './UserManagementAgency';
 import UserManagementCoinSeller from './UserManagementCoinSeller';
+import RechargeCoinManagement from './RechargeCoinManagement';
+import SellCoinManagement from './SellCoinManagement';
+import RequestApproval from './RequestApproval';
+import PaymentApproval from './PaymentApproval';
+import ReportRechargeCoin from './ReportRechargeCoin';
+import ReportSellCoin from './ReportSellCoin';
+import ReportUserRequest from './ReportUserRequest';
+import ReportPaymentRequest from './ReportPaymentRequest';
 
 
 // ── Helper: safely decode JWT without a library ──────────────────────────────
@@ -318,6 +326,14 @@ const Admin = () => {
               <Route path="/subAdmin" element={<StaffPermissionRoute element={<SubAdmin />} modulePath="admin/subAdmin" />} />
               <Route path="/superAdmin" element={<StaffPermissionRoute element={<SuperAdmin />} modulePath="admin/superAdmin" />} />
               <Route path="/masterAdmin" element={<StaffPermissionRoute element={<MasterAdmin />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/rechargeCoinManagement" element={<StaffPermissionRoute element={<RechargeCoinManagement />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/sellCoinManagement" element={<StaffPermissionRoute element={<SellCoinManagement />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/requestApproval" element={<StaffPermissionRoute element={<RequestApproval />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/paymentApproval" element={<StaffPermissionRoute element={<PaymentApproval />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/report/rechargeCoin" element={<StaffPermissionRoute element={<ReportRechargeCoin />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/report/sellCoin" element={<StaffPermissionRoute element={<ReportSellCoin />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/report/userRequest" element={<StaffPermissionRoute element={<ReportUserRequest />} modulePath="admin/masterAdmin" />} />
+              <Route path="/masterAdmin/report/paymentRequest" element={<StaffPermissionRoute element={<ReportPaymentRequest />} modulePath="admin/masterAdmin" />} />
               <Route path="/userManagement/allUsers" element={<StaffPermissionRoute element={<UserManagementAllUsers />} modulePath="admin/user" />} />
               <Route path="/userManagement/host" element={<StaffPermissionRoute element={<UserManagementHost />} modulePath="admin/host" />} />
               <Route path="/userManagement/agency" element={<StaffPermissionRoute element={<UserManagementAgency />} modulePath="admin/agency" />} />

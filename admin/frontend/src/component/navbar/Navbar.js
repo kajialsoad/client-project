@@ -284,10 +284,63 @@ const Navbar = () => {
                     </a>
                     <ul className="" style={{ paddingLeft: '15px' }}>
                       <li>
-                        <Link to="/admin/masterAdmin" className="nav-link">
-                          <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                          Master Admin
+                        <Link to="/admin/masterAdmin/rechargeCoinManagement" className="nav-link">
+                          <i className="fas fa-coins" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                          Recharge Coin Management
                         </Link>
+                      </li>
+                      <li>
+                        <Link to="/admin/masterAdmin/sellCoinManagement" className="nav-link">
+                          <i className="fas fa-hand-holding-usd" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                          Sell Coin Management
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/admin/masterAdmin/requestApproval" className="nav-link">
+                          <i className="fas fa-clipboard-check" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                          Request Approval
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/admin/masterAdmin/paymentApproval" className="nav-link">
+                          <i className="fas fa-file-invoice-dollar" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                          Payment Approval
+                        </Link>
+                      </li>
+                      <li className="pointer-cursor">
+                        <a href="#!" onClick={preventAnchorNavigation} className="nav-link d-flex justify-content-between align-items-center" style={{ paddingLeft: '15px' }}>
+                          <span className="d-flex align-items-center">
+                            <i className="fas fa-chart-bar" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                            Report
+                          </span>
+                          <i className="fas fa-chevron-right dropdown-icon" style={{ fontSize: '10px' }}></i>
+                        </a>
+                        <ul className="" style={{ paddingLeft: '15px' }}>
+                          <li>
+                            <Link to="/admin/masterAdmin/report/rechargeCoin" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Recharge Coin
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/masterAdmin/report/sellCoin" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              sell Coin
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/masterAdmin/report/userRequest" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              User Request
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/masterAdmin/report/paymentRequest" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Payment Request
+                            </Link>
+                          </li>
+                        </ul>
                       </li>
                     </ul>
                   </li>
