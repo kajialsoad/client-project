@@ -103,6 +103,26 @@ const circleIconStyle = (color) => ({
 const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   // Simulator states
   const [phoneScreen, setPhoneScreen] = useState("grid");
+  
+  const isBDOrSubAdmin = useMemo(() => {
+    if (!user.profileId) return false;
+    const pid = user.profileId.toUpperCase();
+    return pid.startsWith("BD") || pid.startsWith("SUB");
+  }, [user.profileId]);
+
+  const getUserRoleLabel = () => {
+    if (user.profileId) {
+      const pid = user.profileId.toUpperCase();
+      if (pid.startsWith("SUB")) return "Sub Admin";
+      if (pid.startsWith("BD")) return "BD User";
+      if (pid.startsWith("HST")) return "Host";
+      if (pid.startsWith("AGE")) return "Agency";
+      if (pid.startsWith("DSL")) return "Direct Seller";
+      if (pid.startsWith("CSL")) return "Coin Seller";
+    }
+    return user.role || "User";
+  };
+
   const [showCoinPackages, setShowCoinPackages] = useState(false);
   const [transferHistory, setTransferHistory] = useState([]);
   const [transferId, setTransferId] = useState("");
@@ -340,10 +360,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>User ID: #{user.profileId ? user.profileId.substring(0, 8) : user.id}</p>
                           <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
                             <span style={{ fontSize: "10px", padding: "2px 8px", backgroundColor: "#f1f2f6", borderRadius: "10px", fontWeight: "600", color: "#2f3542", display: "inline-flex", alignItems: "center" }}>
-                              <i className="fas fa-key text-warning" style={{ fontSize: "8px", marginRight: "3px" }}></i>Superadmin
-                            </span>
-                            <span style={{ fontSize: "10px", padding: "2px 8px", backgroundColor: "#f1f2f6", borderRadius: "10px", fontWeight: "600", color: "#2f3542", display: "inline-flex", alignItems: "center" }}>
-                              <i className="fas fa-shield-alt text-primary" style={{ fontSize: "8px", marginRight: "3px" }}></i>Admin:
+                              <i className="fas fa-user-tag text-primary" style={{ fontSize: "8px", marginRight: "3px" }}></i>{getUserRoleLabel()}
                             </span>
                           </div>
                         </div>
@@ -412,60 +429,68 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
 
                           {/* Buy Coin */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("buyCoin")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Request Buy Coin details"
-                            >
-                              <div style={circleIconStyle("#ff9f43")}>
-                                <i className="fas fa-coins"></i>
+                          {!isBDOrSubAdmin && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("buyCoin")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Request Buy Coin details"
+                              >
+                                <div style={circleIconStyle("#ff9f43")}>
+                                  <i className="fas fa-coins"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Buy Coin</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Buy Coin</span>
                             </div>
-                          </div>
+                          )}
 
                           {/* Sell Coin */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("sellCoin")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Request Sell Coin details"
-                            >
-                              <div style={circleIconStyle("#10ac84")}>
-                                <i className="fas fa-dollar-sign"></i>
+                          {!isBDOrSubAdmin && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("sellCoin")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Request Sell Coin details"
+                              >
+                                <div style={circleIconStyle("#10ac84")}>
+                                  <i className="fas fa-dollar-sign"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Sell Coin</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Sell Coin</span>
                             </div>
-                          </div>
+                          )}
 
                           {/* Recharge Coin */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("rechargeCoin")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Recharge Coin details"
-                            >
-                              <div style={circleIconStyle("#10ac84")}>
-                                <i className="fas fa-bolt"></i>
+                          {!isBDOrSubAdmin && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("rechargeCoin")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Recharge Coin details"
+                              >
+                                <div style={circleIconStyle("#10ac84")}>
+                                  <i className="fas fa-bolt"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Recharge Coin</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Recharge Coin</span>
                             </div>
-                          </div>
+                          )}
 
                           {/* Sub Admin */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("subAdmin")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Sub Admin members"
-                            >
-                              <div style={circleIconStyle("#2ecc71")}>
-                                <i className="fas fa-user-shield"></i>
+                          {!isBDOrSubAdmin && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("subAdmin")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Sub Admin members"
+                              >
+                                <div style={circleIconStyle("#2ecc71")}>
+                                  <i className="fas fa-user-shield"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Sub Admin</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Sub Admin</span>
                             </div>
-                          </div>
+                          )}
 
                           {/* BD Members */}
                           <div className="col-4">
