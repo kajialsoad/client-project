@@ -563,7 +563,7 @@ const UserManagementAllUsers = () => {
                       required
                     >
                       <option value="user">User</option>
-                      <option value="superadmin">Super Admin</option>
+                      <option value="superadmin">Country Manager</option>
                       <option value="subadmin">Sub Admin</option>
                       <option value="directseller">Direct Seller</option>
                     </select>

@@ -86,6 +86,37 @@ const Navbar = () => {
             </li>
           )}
 
+          {/* Salary Management Group */}
+          {canViewAny(staffPerms, ['admin/salary']) && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Salary Management" className="pointer-cursor">
+              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
+                <span className="sidenav__icon"><i className="fas fa-money-check-alt"></i></span>
+                Salary Management
+                <i className="fas fa-chevron-right dropdown-icon"></i>
+              </a>
+              <ul className="">
+                <li>
+                  <Link to="/salary/rules" className="nav-link">
+                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                    Salary Target Rules
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/salary/sheet" className="nav-link">
+                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                    Host Salaries
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/salary/tracker" className="nav-link">
+                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
+                    Live Target Tracker
+                  </Link>
+                </li>
+              </ul>
+            </li>
+          )}
+
           {canView(staffPerms, 'admin/banner') && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Banner">
               <Link to="/admin/banner" className="nav-link">
@@ -267,7 +298,7 @@ const Navbar = () => {
                   <li>
                     <Link to="/admin/superAdmin" className="nav-link">
                       <i className="fas fa-users" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                      Super Admin
+                      Country Manager
                     </Link>
                   </li>
                 )}
@@ -350,10 +381,10 @@ const Navbar = () => {
           )}
 
           {canView(staffPerms, 'admin/gift') && (
-            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Super Admin Gift Store" className="pointer-cursor">
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Country Manager Gift Store" className="pointer-cursor">
               <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
                 <span className="sidenav__icon"><i className="fas fa-gift"></i></span>
-                Super Admin Gift Store
+                Country Manager Gift Store
                 <i className="fas fa-chevron-right dropdown-icon"></i>
               </a>
               <ul className="">

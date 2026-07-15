@@ -110,6 +110,35 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     return pid.startsWith("BD") || pid.startsWith("SUB");
   }, [user.profileId]);
 
+  const isCoinSeller = useMemo(() => {
+    if (!user.profileId) return false;
+    return user.profileId.toUpperCase().startsWith("CSL");
+  }, [user.profileId]);
+
+  const isDirectSeller = useMemo(() => {
+    if (!user.profileId) return false;
+    return user.profileId.toUpperCase().startsWith("DSL");
+  }, [user.profileId]);
+
+  const isBD = useMemo(() => {
+    if (!user.profileId) return false;
+    return user.profileId.toUpperCase().startsWith("BD");
+  }, [user.profileId]);
+
+  const isAgency = useMemo(() => {
+    if (!user.profileId) return false;
+    return user.profileId.toUpperCase().startsWith("AGE");
+  }, [user.profileId]);
+
+  const isHost = useMemo(() => {
+    if (!user.profileId) return false;
+    return user.profileId.toUpperCase().startsWith("HST");
+  }, [user.profileId]);
+
+  const isRegularUser = useMemo(() => {
+    return !isBDOrSubAdmin && !isBD && !isAgency && !isDirectSeller && !isCoinSeller && !isHost;
+  }, [isBDOrSubAdmin, isBD, isAgency, isDirectSeller, isCoinSeller, isHost]);
+
   const getUserRoleLabel = () => {
     if (user.profileId) {
       const pid = user.profileId.toUpperCase();
@@ -144,6 +173,61 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [directSellerList, setDirectSellerList] = useState([
     { id: 104, userId: "seller_pro12", role: "Direct Seller", totalCoin: 42000, totalDollar: 88.00 }
   ]);
+  const [coinSellerUserId, setCoinSellerUserId] = useState("");
+  const [coinSellerList, setCoinSellerList] = useState([
+    { id: 105, userId: "csl_seller10", role: "Coin Seller", totalCoin: 120000, totalDollar: 310.00 }
+  ]);
+
+  // Direct Seller Sub-Seller / Transfer states
+  const [subSellerUserId, setSubSellerUserId] = useState("");
+  const [subSellerList, setSubSellerList] = useState([
+    { id: 106, userId: "sub_sell55", role: "Sub Seller", totalCoin: 45000, totalDollar: 12.00 }
+  ]);
+  const [sendSubSellerId, setSendSubSellerId] = useState("");
+  const [sendSubSellerCoins, setSendSubSellerCoins] = useState("");
+  const [subSellerTxHistory, setSubSellerTxHistory] = useState([]);
+  
+  const [sendUserId, setSendUserId] = useState("");
+  const [sendUserCoins, setSendUserCoins] = useState("");
+  const [userTxHistory, setUserTxHistory] = useState([]);
+
+  // Host Member states
+  const [hostMemberUserId, setHostMemberUserId] = useState("");
+  const [hostMemberList, setHostMemberList] = useState([
+    { id: 107, userId: "host_member3", role: "Host Member", totalCoin: 65000, totalDollar: 45.00 }
+  ]);
+
+  // Host Apply / Record states
+  const [hostApplications, setHostApplications] = useState([
+    {
+      id: 1,
+      userId: "naim_99",
+      fullName: "Md. Naim",
+      profilePic: "https://randomuser.me/api/portraits/men/32.jpg",
+      agentId: "AGE_123",
+      status: "Pending",
+      timestamp: "2026-07-12 19:40"
+    },
+    {
+      id: 2,
+      userId: "amit_55",
+      fullName: "Amit Kumar",
+      profilePic: "https://randomuser.me/api/portraits/men/44.jpg",
+      agentId: "AGE_123",
+      status: "Pending",
+      timestamp: "2026-07-12 19:42"
+    },
+    {
+      id: 3,
+      userId: "farhana_22",
+      fullName: "Farhana Yasmin",
+      profilePic: "https://randomuser.me/api/portraits/women/12.jpg",
+      agentId: "AGE_123",
+      status: "Pending",
+      timestamp: "2026-07-12 19:45"
+    }
+  ]);
+  const [agentIdInput, setAgentIdInput] = useState("");
 
   const [sendGiftUserId, setSendGiftUserId] = useState("");
   const [sendingGiftId, setSendingGiftId] = useState(null);
@@ -183,9 +267,57 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     setDirectSellerList([
       { id: 104, userId: "seller_pro12", role: "Direct Seller", totalCoin: 42000, totalDollar: 88.00 }
     ]);
+    setCoinSellerUserId("");
+    setCoinSellerList([
+      { id: 105, userId: "csl_seller10", role: "Coin Seller", totalCoin: 120000, totalDollar: 310.00 }
+    ]);
+    setSubSellerUserId("");
+    setSubSellerList([
+      { id: 106, userId: "sub_sell55", role: "Sub Seller", totalCoin: 45000, totalDollar: 12.00 }
+    ]);
+    setSendSubSellerId("");
+    setSendSubSellerCoins("");
+    setSubSellerTxHistory([]);
+    setSendUserId("");
+    setSendUserCoins("");
+    setUserTxHistory([]);
+    setHostMemberUserId("");
+    setHostMemberList([
+      { id: 107, userId: "host_member3", role: "Host Member", totalCoin: 65000, totalDollar: 45.00 }
+    ]);
     setSendGiftUserId("");
     setSendingGiftId(null);
     setGiftCategory("headFrames");
+    setAgentIdInput("");
+    setHostApplications([
+      {
+        id: 1,
+        userId: "naim_99",
+        fullName: "Md. Naim",
+        profilePic: "https://randomuser.me/api/portraits/men/32.jpg",
+        agentId: "AGE_123",
+        status: "Pending",
+        timestamp: "2026-07-12 19:40"
+      },
+      {
+        id: 2,
+        userId: "amit_55",
+        fullName: "Amit Kumar",
+        profilePic: "https://randomuser.me/api/portraits/men/44.jpg",
+        agentId: "AGE_123",
+        status: "Pending",
+        timestamp: "2026-07-12 19:42"
+      },
+      {
+        id: 3,
+        userId: "farhana_22",
+        fullName: "Farhana Yasmin",
+        profilePic: "https://randomuser.me/api/portraits/women/12.jpg",
+        agentId: "AGE_123",
+        status: "Pending",
+        timestamp: "2026-07-12 19:45"
+      }
+    ]);
     setKycFullName("John Doe");
     setKycDob("");
     setKycNationality("Bangladeshi");
@@ -326,7 +458,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       </li>
                       <li className="breadcrumb-item">
                         <span className="text-danger cursor-pointer" onClick={() => onBack()}>
-                          Super Admin
+                          Country Manager
                         </span>
                       </li>
                       <li className="breadcrumb-item active" aria-current="page">
@@ -429,7 +561,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
 
                           {/* Buy Coin */}
-                          {!isBDOrSubAdmin && (
+                          {!isBDOrSubAdmin && !isAgency && !isHost && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("buyCoin")}
@@ -445,7 +577,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           )}
 
                           {/* Sell Coin */}
-                          {!isBDOrSubAdmin && (
+                          {!isBDOrSubAdmin && !isAgency && !isHost && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("sellCoin")}
@@ -461,7 +593,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           )}
 
                           {/* Recharge Coin */}
-                          {!isBDOrSubAdmin && (
+                          {!isBDOrSubAdmin && !isAgency && !isHost && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("rechargeCoin")}
@@ -477,7 +609,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           )}
 
                           {/* Sub Admin */}
-                          {!isBDOrSubAdmin && (
+                          {!isBDOrSubAdmin && !isCoinSeller && !isDirectSeller && !isAgency && !isHost && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("subAdmin")}
@@ -493,60 +625,148 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           )}
 
                           {/* BD Members */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("bdMembers")}
-                              style={gridItemStyle(true)}
-                              title="Click to view BD members"
-                            >
-                              <div style={circleIconStyle("#5f27cd")}>
-                                <i className="fas fa-users"></i>
+                          {!isCoinSeller && !isDirectSeller && !isBD && !isAgency && !isHost && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("bdMembers")}
+                                style={gridItemStyle(true)}
+                                title="Click to view BD members"
+                              >
+                                <div style={circleIconStyle("#5f27cd")}>
+                                  <i className="fas fa-users"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>BD Members</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>BD Members</span>
                             </div>
-                          </div>
+                          )}
 
                           {/* Agency Member */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("agencyMember")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Agency members"
-                            >
-                              <div style={circleIconStyle("#341f97")}>
-                                <i className="fas fa-building"></i>
+                          {!isCoinSeller && !isDirectSeller && !isAgency && !isHost && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("agencyMember")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Agency members"
+                              >
+                                <div style={circleIconStyle("#341f97")}>
+                                  <i className="fas fa-building"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency Member</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency Member</span>
                             </div>
-                          </div>
+                          )}
 
                           {/* Direct Seller */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("directSeller")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Direct Seller members"
-                            >
-                              <div style={circleIconStyle("#2ecc71")}>
-                                <i className="fas fa-store"></i>
+                          {!isBD && !isAgency && !isHost && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("directSeller")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Direct Seller members"
+                              >
+                                <div style={circleIconStyle("#2ecc71")}>
+                                  <i className="fas fa-store"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Direct Seller</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Direct Seller</span>
                             </div>
-                          </div>
+                          )}
 
-                          {/* Send Gift */}
-                          <div className="col-4">
-                            <div
-                              onClick={() => setPhoneScreen("sendGift")}
-                              style={gridItemStyle(true)}
-                              title="Click to view Send Gift details"
-                            >
-                              <div style={circleIconStyle("#2ecc71")}>
-                                <i className="fas fa-gift"></i>
+                          {/* Add Coin Seller (Visible only for Coin Seller) */}
+                          {isCoinSeller && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("addCoinSeller")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Add Coin Seller members"
+                              >
+                                <div style={circleIconStyle("#ffa801")}>
+                                  <i className="fas fa-user-plus"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Add Coin Seller</span>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send Gift</span>
                             </div>
-                          </div>
+                          )}
+
+                           {/* Add Sub Seller (Direct Seller Only) */}
+                           {isDirectSeller && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("addSubSeller")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to view Add Sub Seller members"
+                               >
+                                 <div style={circleIconStyle("#1dd1a1")}>
+                                   <i className="fas fa-user-plus"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Add Sub Seller</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Send to Sub Seller (Direct Seller Only) */}
+                           {isDirectSeller && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("sendToSubSeller")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to view Send to Sub Seller details"
+                               >
+                                 <div style={circleIconStyle("#ff9f43")}>
+                                   <i className="fas fa-exchange-alt"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send to Sub Seller</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Send to User (Direct Seller Only) */}
+                           {isDirectSeller && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("sendToUser")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to view Send to User details"
+                               >
+                                 <div style={circleIconStyle("#3867d6")}>
+                                   <i className="fas fa-coins"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send to User</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Send Gift */}
+                           {!isCoinSeller && !isDirectSeller && !isBD && !isAgency && !isHost && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("sendGift")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to view Send Gift details"
+                               >
+                                 <div style={circleIconStyle("#2ecc71")}>
+                                   <i className="fas fa-gift"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send Gift</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Host Member (Agency & Host) */}
+                           {(isAgency || isHost) && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("hostMember")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to view Host Member details"
+                               >
+                                 <div style={circleIconStyle("#10ac84")}>
+                                   <i className="fas fa-user-friends"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Member</span>
+                               </div>
+                             </div>
+                           )}
 
                           {/* Team Members */}
                           <div className="col-4">
@@ -561,6 +781,38 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Team Members</span>
                             </div>
                           </div>
+
+                           {/* Host Apply (Regular User Only) */}
+                           {isRegularUser && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("hostApply")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to apply to join an agency as a host"
+                               >
+                                 <div style={circleIconStyle("#ff4757")}>
+                                   <i className="fas fa-file-signature"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Apply</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Record (Agency Only) */}
+                           {isAgency && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("applyRecord")}
+                                 style={gridItemStyle(true)}
+                                 title="Click to view host applications"
+                               >
+                                 <div style={circleIconStyle("#3867d6")}>
+                                   <i className="fas fa-clipboard-list"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Record</span>
+                               </div>
+                             </div>
+                           )}
 
                           {/* Platform Policy */}
                           <div className="col-4">
@@ -1157,7 +1409,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add New Member</h6>
                         <div className="row g-2">
                           <div className="col-6">
-                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Super Admin ID</label>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Country Manager ID</label>
                             <input
                               type="text"
                               value={user.profileId || "816548693"}
@@ -1281,7 +1533,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add New Member</h6>
                         <div className="row g-2">
                           <div className="col-6">
-                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Super Admin ID</label>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Country Manager ID</label>
                             <input
                               type="text"
                               value={user.profileId || "816548693"}
@@ -1405,7 +1657,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add New Member</h6>
                         <div className="row g-2">
                           <div className="col-6">
-                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Super Admin ID</label>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Country Manager ID</label>
                             <input
                               type="text"
                               value={user.profileId || "816548693"}
@@ -1505,6 +1757,496 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                     </div>
                   )}
 
+                  {phoneScreen === "addCoinSeller" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>ADD COIN SELLER</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Add New Coin Seller Form */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add Coin Seller</h6>
+                        <div className="row g-2">
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Parent ID</label>
+                            <input
+                              type="text"
+                              value={user.profileId || "816548693"}
+                              disabled
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", backgroundColor: "#f1f2f6", border: "1px solid #ced4da", borderRadius: "8px", fontWeight: "600", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>User ID</label>
+                            <input
+                              type="text"
+                              placeholder="Enter User ID..."
+                              value={coinSellerUserId}
+                              onChange={(e) => setCoinSellerUserId(e.target.value)}
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-12 mt-2 text-end">
+                            <button
+                              onClick={() => {
+                                if (coinSellerUserId.trim()) {
+                                  setCoinSellerList(prev => [
+                                    ...prev,
+                                    {
+                                      id: Date.now(),
+                                      userId: coinSellerUserId.trim(),
+                                      role: "Coin Seller",
+                                      totalCoin: 0,
+                                      totalDollar: 0
+                                    }
+                                  ]);
+                                  setCoinSellerUserId("");
+                                  Toast("success", "Coin Seller added successfully!");
+                                } else {
+                                  Toast("error", "Please enter a valid User ID");
+                                }
+                              }}
+                              className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                              style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
+                            >
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Seller
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Coin Sellers List Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        minHeight: "220px",
+                        display: "flex",
+                        flexDirection: "column"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Coin Sellers ({coinSellerList.length})</h6>
+                        
+                        {coinSellerList.length === 0 ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted flex-fill" style={{ minHeight: "140px" }}>
+                            <i className="fas fa-store mb-2" style={{ fontSize: "24px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6, textAlign: "center", maxWidth: "200px" }}>
+                              No coin sellers found. Use the form above to add new coin sellers.
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="table-responsive flex-fill">
+                            <table className="table table-borderless m-0 align-middle" style={{ fontSize: "10px" }}>
+                              <thead>
+                                <tr style={{ color: "#747d8c", borderBottom: "1px solid #f1f2f6" }}>
+                                  <th className="ps-0" style={{ padding: "4px" }}>PROFILE</th>
+                                  <th style={{ padding: "4px" }}>ROLE</th>
+                                  <th style={{ padding: "4px" }}>USER ID</th>
+                                  <th style={{ padding: "4px" }}>TOTAL COIN</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {coinSellerList.map((m) => (
+                                  <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                    <td className="ps-0" style={{ padding: "8px 4px" }}>
+                                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
+                                        {m.userId.substring(0, 2).toUpperCase()}
+                                      </div>
+                                    </td>
+                                    <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
+                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
+                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "hostMember" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>HOST MEMBER</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Add Form */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add Host Member</h6>
+                        <div className="row g-2">
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Host ID</label>
+                            <input
+                              type="text"
+                              value={user.profileId || "816548693"}
+                              disabled
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", backgroundColor: "#f1f2f6", border: "1px solid #ced4da", borderRadius: "8px", fontWeight: "600", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>User ID</label>
+                            <input
+                              type="text"
+                              placeholder="Enter User ID..."
+                              value={hostMemberUserId}
+                              onChange={(e) => setHostMemberUserId(e.target.value)}
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-12 mt-2 text-end">
+                            <button
+                              onClick={() => {
+                                if (hostMemberUserId.trim()) {
+                                  setHostMemberList(prev => [
+                                    ...prev,
+                                    {
+                                      id: Date.now(),
+                                      userId: hostMemberUserId.trim(),
+                                      role: "Host Member",
+                                      totalCoin: 0,
+                                      totalDollar: 0
+                                    }
+                                  ]);
+                                  setHostMemberUserId("");
+                                  Toast("success", "Host Member added successfully!");
+                                } else {
+                                  Toast("error", "Please enter a valid User ID");
+                                }
+                              }}
+                              className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                              style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
+                            >
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Member
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Host Members List Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        minHeight: "220px",
+                        display: "flex",
+                        flexDirection: "column"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Host Members ({hostMemberList.length})</h6>
+                        {hostMemberList.length === 0 ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted flex-fill" style={{ minHeight: "140px" }}>
+                            <i className="fas fa-store mb-2" style={{ fontSize: "24px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6, textAlign: "center", maxWidth: "200px" }}>
+                              No members found. Use the form above to add new host members.
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="table-responsive flex-fill">
+                            <table className="table table-borderless m-0 align-middle" style={{ fontSize: "10px" }}>
+                              <thead>
+                                <tr style={{ color: "#747d8c", borderBottom: "1px solid #f1f2f6" }}>
+                                  <th className="ps-0" style={{ padding: "4px" }}>PROFILE</th>
+                                  <th style={{ padding: "4px" }}>ROLE</th>
+                                  <th style={{ padding: "4px" }}>USER ID</th>
+                                  <th style={{ padding: "4px" }}>TOTAL COIN</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {hostMemberList.map((m) => (
+                                  <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                    <td className="ps-0" style={{ padding: "8px 4px" }}>
+                                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
+                                        {m.userId.substring(0, 2).toUpperCase()}
+                                      </div>
+                                    </td>
+                                    <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
+                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
+                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {phoneScreen === "hostApply" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>APPLY TO JOIN THE TEAM</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Main Apply Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "20px",
+                        padding: "20px",
+                        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.05)",
+                        border: "1px solid #f1f2f6"
+                      }}>
+                        <h6 style={{ fontSize: "13px", fontWeight: "800", color: "#2f3542", marginBottom: "6px" }}>Agent ID:</h6>
+                        <p style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600", marginBottom: "12px" }}>Please enter the agent ID</p>
+                        
+                        <div style={{ marginBottom: "16px" }}>
+                          <input
+                            type="text"
+                            placeholder="Enter the ID of your agent"
+                            value={agentIdInput}
+                            onChange={(e) => setAgentIdInput(e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "10px 14px",
+                              fontSize: "12px",
+                              borderRadius: "10px",
+                              border: "1px solid #ced4da",
+                              backgroundColor: "#ffffff",
+                              color: "#2f3542",
+                              fontWeight: "600"
+                            }}
+                          />
+                        </div>
+
+                        {/* Notice Alert Box */}
+                        <div style={{
+                          backgroundColor: "#e8f4fd",
+                          borderLeft: "4px solid #3867d6",
+                          borderRadius: "8px",
+                          padding: "12px 14px",
+                          marginBottom: "20px"
+                        }}>
+                          <p style={{ fontSize: "10.5px", color: "#3867d6", fontWeight: "600", lineHeight: "1.5", margin: 0 }}>
+                            You will become the host after the host apply is approved. After becoming entrusted to your agent.
+                          </p>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="text-end">
+                          <button
+                            onClick={() => {
+                              if (!agentIdInput.trim()) {
+                                Toast("error", "Please enter a valid Agent ID");
+                                return;
+                              }
+                              // Create application
+                              const newApp = {
+                                id: Date.now(),
+                                userId: user.profileId || "regular_user_1",
+                                agentId: agentIdInput.trim(),
+                                status: "Pending",
+                                timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
+                              };
+                              setHostApplications(prev => [newApp, ...prev]);
+                              setAgentIdInput("");
+                              Toast("success", "Application submitted successfully!");
+                            }}
+                            className="btn btn-primary d-inline-flex align-items-center justify-content-center"
+                            style={{
+                              backgroundImage: "linear-gradient(135deg, #e84393 0%, #ff7675 100%)",
+                              border: "none",
+                              padding: "10px 24px",
+                              fontSize: "12px",
+                              fontWeight: "800",
+                              borderRadius: "12px",
+                              boxShadow: "0 4px 10px rgba(232, 67, 147, 0.3)"
+                            }}
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* My Applications Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "20px",
+                        padding: "20px",
+                        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.05)",
+                        border: "1px solid #f1f2f6"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Application Status</h6>
+                        {hostApplications.filter(app => app.userId === (user.profileId || "regular_user_1")).length === 0 ? (
+                          <p style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600", textAlign: "center", margin: "10px 0" }}>No applications found.</p>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                            {hostApplications.filter(app => app.userId === (user.profileId || "regular_user_1")).map(app => (
+                              <div key={app.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                <div style={{ display: "flex", flexDirection: "column" }}>
+                                  <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>Agent ID: {app.agentId}</span>
+                                  <span style={{ fontSize: "9px", color: "#a4b0be", fontWeight: "600" }}>Applied: {app.timestamp}</span>
+                                </div>
+                                <span style={{
+                                  fontSize: "9px",
+                                  fontWeight: "800",
+                                  padding: "4px 8px",
+                                  borderRadius: "6px",
+                                  backgroundColor: app.status === "Pending" ? "#ffeaa7" : app.status === "Accepted" ? "#55efc4" : "#ff7675",
+                                  color: app.status === "Pending" ? "#d63031" : app.status === "Accepted" ? "#00b894" : "#ffffff",
+                                  marginLeft: "auto"
+                                }}>
+                                  {app.status}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "applyRecord" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>RECORD (APPLY REQUESTS)</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Request List Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "20px",
+                        padding: "20px",
+                        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.05)",
+                        border: "1px solid #f1f2f6",
+                        minHeight: "280px"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "14px" }}>Pending Requests</h6>
+                        {hostApplications.filter(app => app.agentId.toUpperCase() === (user.profileId || "").toUpperCase() || (user.profileId && user.profileId.toUpperCase().startsWith("AGE"))).length === 0 ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "180px" }}>
+                            <i className="fas fa-inbox mb-2" style={{ fontSize: "28px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6 }}>No apply requests found for this agent ID.</span>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                            {hostApplications.filter(app => app.agentId.toUpperCase() === (user.profileId || "").toUpperCase() || (user.profileId && user.profileId.toUpperCase().startsWith("AGE"))).map((app) => (
+                              <div key={app.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", backgroundColor: "#f8f9fa", borderRadius: "12px", border: "1px solid #f1f2f6" }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                  {app.profilePic ? (
+                                    <img
+                                      src={app.profilePic}
+                                      alt=""
+                                      style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #f1f2f6" }}
+                                    />
+                                  ) : (
+                                    <div style={{ width: "32px", height: "32px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "11px" }}>
+                                      {app.userId.substring(0, 2).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <div style={{ display: "flex", flexDirection: "column" }}>
+                                    <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>{app.fullName || "User Name"}</span>
+                                    <span style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>User ID: {app.userId}</span>
+                                    <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>Requested: {app.timestamp}</span>
+                                  </div>
+                                </div>
+                                <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px" }}>
+                                  {app.status === "Pending" ? (
+                                    <>
+                                      <button
+                                        onClick={() => {
+                                          // Accept request
+                                          setHostApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: "Accepted" } : a));
+                                          // Add to host list
+                                          setHostMemberList(prev => {
+                                            if (prev.some(h => h.userId === app.userId)) return prev;
+                                            return [
+                                              ...prev,
+                                              {
+                                                id: Date.now(),
+                                                userId: app.userId,
+                                                role: "Host Member",
+                                                totalCoin: 0,
+                                                totalDollar: 0
+                                              }
+                                            ];
+                                          });
+                                          Toast("success", `Host Member ${app.userId} accepted successfully!`);
+                                        }}
+                                        className="btn btn-success btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                                        style={{ width: "26px", height: "26px", borderRadius: "50%", border: "none" }}
+                                        title="Accept Request"
+                                      >
+                                        <i className="fas fa-check" style={{ fontSize: "10px" }}></i>
+                                      </button>
+                                      <button
+                                        onClick={() => {
+                                          // Reject request
+                                          setHostApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: "Rejected" } : a));
+                                          Toast("warning", `Host Member ${app.userId} rejected.`);
+                                        }}
+                                        className="btn btn-danger btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                                        style={{ width: "26px", height: "26px", borderRadius: "50%", border: "none" }}
+                                        title="Reject Request"
+                                      >
+                                        <i className="fas fa-times" style={{ fontSize: "10px" }}></i>
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <span style={{
+                                      fontSize: "9px",
+                                      fontWeight: "800",
+                                      padding: "4px 8px",
+                                      borderRadius: "6px",
+                                      backgroundColor: app.status === "Accepted" ? "#e3fafc" : "#fff0f6",
+                                      color: app.status === "Accepted" ? "#0b7285" : "#c2255c"
+                                    }}>
+                                      {app.status}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   {phoneScreen === "directSeller" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                       {/* Header */}
@@ -1529,7 +2271,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add New Member</h6>
                         <div className="row g-2">
                           <div className="col-6">
-                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Super Admin ID</label>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Country Manager ID</label>
                             <input
                               type="text"
                               value={user.profileId || "816548693"}
@@ -1629,6 +2371,382 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                     </div>
                   )}
 
+                  {phoneScreen === "addSubSeller" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>ADD SUB SELLER</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Add Form */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add Sub Seller</h6>
+                        <div className="row g-2">
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Direct Seller ID</label>
+                            <input
+                              type="text"
+                              value={user.profileId || "816548693"}
+                              disabled
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", backgroundColor: "#f1f2f6", border: "1px solid #ced4da", borderRadius: "8px", fontWeight: "600", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>User ID</label>
+                            <input
+                              type="text"
+                              placeholder="Enter User ID..."
+                              value={subSellerUserId}
+                              onChange={(e) => setSubSellerUserId(e.target.value)}
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-12 mt-2 text-end">
+                            <button
+                              onClick={() => {
+                                if (subSellerUserId.trim()) {
+                                  setSubSellerList(prev => [
+                                    ...prev,
+                                    {
+                                      id: Date.now(),
+                                      userId: subSellerUserId.trim(),
+                                      role: "Sub Seller",
+                                      totalCoin: 0,
+                                      totalDollar: 0
+                                    }
+                                  ]);
+                                  setSubSellerUserId("");
+                                  Toast("success", "Sub Seller added successfully!");
+                                } else {
+                                  Toast("error", "Please enter a valid User ID");
+                                }
+                              }}
+                              className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                              style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
+                            >
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Sub Seller
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Sub Sellers List Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        minHeight: "220px",
+                        display: "flex",
+                        flexDirection: "column"
+                      }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Sub Sellers ({subSellerList.length})</h6>
+                        {subSellerList.length === 0 ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted flex-fill" style={{ minHeight: "140px" }}>
+                            <i className="fas fa-store mb-2" style={{ fontSize: "24px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6, textAlign: "center", maxWidth: "200px" }}>
+                              No sub sellers found. Use the form above to add new sub sellers.
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="table-responsive flex-fill">
+                            <table className="table table-borderless m-0 align-middle" style={{ fontSize: "10px" }}>
+                              <thead>
+                                <tr style={{ color: "#747d8c", borderBottom: "1px solid #f1f2f6" }}>
+                                  <th className="ps-0" style={{ padding: "4px" }}>PROFILE</th>
+                                  <th style={{ padding: "4px" }}>ROLE</th>
+                                  <th style={{ padding: "4px" }}>USER ID</th>
+                                  <th style={{ padding: "4px" }}>TOTAL COIN</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {subSellerList.map((m) => (
+                                  <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                    <td className="ps-0" style={{ padding: "8px 4px" }}>
+                                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
+                                        {m.userId.substring(0, 2).toUpperCase()}
+                                      </div>
+                                    </td>
+                                    <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
+                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
+                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "sendToSubSeller" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>SEND TO SUB SELLER</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {/* Send Form */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px"
+                      }}>
+                        <div className="row g-2 align-items-center">
+                          <div className="col-8">
+                            <input
+                              type="text"
+                              placeholder="Enter Sub Seller ID..."
+                              className="form-control"
+                              style={{ fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #dcdde1" }}
+                              value={sendSubSellerId}
+                              onChange={(e) => setSendSubSellerId(e.target.value)}
+                            />
+                          </div>
+                          <div className="col-4">
+                            <input
+                              type="number"
+                              placeholder="Coins..."
+                              className="form-control"
+                              style={{ fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #dcdde1" }}
+                              value={sendSubSellerCoins}
+                              onChange={(e) => setSendSubSellerCoins(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => {
+                            const coins = parseInt(sendSubSellerCoins);
+                            if (!sendSubSellerId.trim()) {
+                              Toast("error", "Please enter a valid Sub Seller ID.");
+                              return;
+                            }
+                            if (isNaN(coins) || coins <= 0) {
+                              Toast("error", "Please enter a valid coin amount.");
+                              return;
+                            }
+                            const currentCoin = user.totalSellerCoin || user.totalCoin || 0;
+                            if (currentCoin < coins) {
+                              Toast("error", "Insufficient coin balance.");
+                              return;
+                            }
+                            // Update parent user coin balance
+                            const updatedCoins = currentCoin - coins;
+                            onUpdateUser({
+                              ...user,
+                              totalSellerCoin: updatedCoins,
+                              totalCoin: updatedCoins
+                            });
+                            // Add Tx history
+                            const newTx = {
+                              toId: sendSubSellerId.trim(),
+                              coins: coins,
+                              date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " " + new Date().toLocaleDateString()
+                            };
+                            setSubSellerTxHistory(prev => [newTx, ...prev]);
+                            setSendSubSellerId("");
+                            setSendSubSellerCoins("");
+                            Toast("success", `Sent ${coins.toLocaleString()} coins to ${newTx.toId} successfully!`);
+                          }}
+                          className="btn btn-primary w-100"
+                          style={{
+                            backgroundColor: "#ff9f43",
+                            borderColor: "#ff9f43",
+                            borderRadius: "10px",
+                            fontWeight: "700",
+                            padding: "8px",
+                            fontSize: "12px"
+                          }}
+                        >
+                          Send Coins
+                        </button>
+                      </div>
+
+                      {/* History Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        minHeight: "180px",
+                        display: "flex",
+                        flexDirection: "column"
+                      }}>
+                        <h6 style={{ margin: "0 0 12px 0", fontWeight: "800", color: "#2f3542", fontSize: "12px" }}>Transfer History</h6>
+                        {subSellerTxHistory.length === 0 ? (
+                          <div className="flex-fill d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
+                            <i className="fas fa-exchange-alt mb-2" style={{ fontSize: "28px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "11px", fontWeight: "600", opacity: 0.6 }}>No Transactions Found.</span>
+                          </div>
+                        ) : (
+                          <div style={{ maxHeight: "200px", overflowY: "auto" }}>
+                            {subSellerTxHistory.map((tx, idx) => (
+                              <div key={idx} className="d-flex justify-content-between align-items-center py-2" style={{ borderBottom: "1px solid #f1f2f6", fontSize: "11px" }}>
+                                <div>
+                                  <span style={{ fontWeight: "700", display: "block", color: "#2f3542" }}>To Sub Seller: {tx.toId}</span>
+                                  <span style={{ fontSize: "9px", color: "#a4b1c2" }}>{tx.date}</span>
+                                </div>
+                                <span style={{ color: "#ff9f43", fontWeight: "700" }}>{tx.coins.toLocaleString()} Coins</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "sendToUser" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>SEND TO USER</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {/* Send Form */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px"
+                      }}>
+                        <div className="row g-2 align-items-center">
+                          <div className="col-8">
+                            <input
+                              type="text"
+                              placeholder="Enter User Profile ID..."
+                              className="form-control"
+                              style={{ fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #dcdde1" }}
+                              value={sendUserId}
+                              onChange={(e) => setSendUserId(e.target.value)}
+                            />
+                          </div>
+                          <div className="col-4">
+                            <input
+                              type="number"
+                              placeholder="Coins..."
+                              className="form-control"
+                              style={{ fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #dcdde1" }}
+                              value={sendUserCoins}
+                              onChange={(e) => setSendUserCoins(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => {
+                            const coins = parseInt(sendUserCoins);
+                            if (!sendUserId.trim()) {
+                              Toast("error", "Please enter a valid User Profile ID.");
+                              return;
+                            }
+                            if (isNaN(coins) || coins <= 0) {
+                              Toast("error", "Please enter a valid coin amount.");
+                              return;
+                            }
+                            const currentCoin = user.totalSellerCoin || user.totalCoin || 0;
+                            if (currentCoin < coins) {
+                              Toast("error", "Insufficient coin balance.");
+                              return;
+                            }
+                            // Update parent user coin balance
+                            const updatedCoins = currentCoin - coins;
+                            onUpdateUser({
+                              ...user,
+                              totalSellerCoin: updatedCoins,
+                              totalCoin: updatedCoins
+                            });
+                            // Add Tx history
+                            const newTx = {
+                              toId: sendUserId.trim(),
+                              coins: coins,
+                              date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " " + new Date().toLocaleDateString()
+                            };
+                            setUserTxHistory(prev => [newTx, ...prev]);
+                            setSendUserId("");
+                            setSendUserCoins("");
+                            Toast("success", `Sent ${coins.toLocaleString()} coins to User ${newTx.toId} successfully!`);
+                          }}
+                          className="btn btn-primary w-100"
+                          style={{
+                            backgroundColor: "#3867d6",
+                            borderColor: "#3867d6",
+                            borderRadius: "10px",
+                            fontWeight: "700",
+                            padding: "8px",
+                            fontSize: "12px"
+                          }}
+                        >
+                          Recharge User
+                        </button>
+                      </div>
+
+                      {/* History Card */}
+                      <div style={{
+                        backgroundColor: "#ffffff",
+                        borderRadius: "16px",
+                        padding: "16px",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                        minHeight: "180px",
+                        display: "flex",
+                        flexDirection: "column"
+                      }}>
+                        <h6 style={{ margin: "0 0 12px 0", fontWeight: "800", color: "#2f3542", fontSize: "12px" }}>User Recharge History</h6>
+                        {userTxHistory.length === 0 ? (
+                          <div className="flex-fill d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
+                            <i className="fas fa-exchange-alt mb-2" style={{ fontSize: "28px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "11px", fontWeight: "600", opacity: 0.6 }}>No Transactions Found.</span>
+                          </div>
+                        ) : (
+                          <div style={{ maxHeight: "200px", overflowY: "auto" }}>
+                            {userTxHistory.map((tx, idx) => (
+                              <div key={idx} className="d-flex justify-content-between align-items-center py-2" style={{ borderBottom: "1px solid #f1f2f6", fontSize: "11px" }}>
+                                <div>
+                                  <span style={{ fontWeight: "700", display: "block", color: "#2f3542" }}>To User ID: {tx.toId}</span>
+                                  <span style={{ fontSize: "9px", color: "#a4b1c2" }}>{tx.date}</span>
+                                </div>
+                                <span style={{ color: "#3867d6", fontWeight: "700" }}>{tx.coins.toLocaleString()} Coins</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   {phoneScreen === "sendGift" && (() => {
                     const giftsData = {
                       headFrames: [

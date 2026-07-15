@@ -113,6 +113,12 @@ import Medal from './giftStore/Medal';
 import ChatBubble from './giftStore/ChatBubble';
 import ProfileSort from './giftStore/ProfileSort';
 
+// Salary pages
+import SalaryTargetRules from './salary/SalaryTargetRules';
+import HostSalaries from './salary/HostSalaries';
+import LiveTargetTracker from './salary/LiveTargetTracker';
+
+
 
 // ── Helper: safely decode JWT without a library ──────────────────────────────
 // Reads the `type` claim directly from the token. Cannot be spoofed without
@@ -396,6 +402,12 @@ const Admin = () => {
               <Route path="/entryEffect" element={<StaffPermissionRoute element={<AdmissionCar />} modulePath="admin/entryEffect" />} />
               <Route path="/game" element={<StaffPermissionRoute element={<GameTable />} modulePath="admin/game" />} />
               <Route path="/complainRequest" element={<StaffPermissionRoute element={<ComplainRequest />} modulePath="admin/complainRequest" />} />
+
+              {/* Salary Routes */}
+              <Route path="/salary/rules" element={<StaffPermissionRoute element={<SalaryTargetRules />} modulePath="admin/salary" />} />
+              <Route path="/salary/sheet" element={<StaffPermissionRoute element={<HostSalaries />} modulePath="admin/salary" />} />
+              <Route path="/salary/tracker" element={<StaffPermissionRoute element={<LiveTargetTracker />} modulePath="admin/salary" />} />
+
               <Route path="*" element={<Dashboard />} />
             </Routes>
           </div>

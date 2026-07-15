@@ -18,6 +18,7 @@ import { getCountry, insertUser, editUser } from "../../store/FakeUser/Action";
 import { baseURL } from "../../util/Config";
 import axios from "axios";
 import Select from "react-select";
+import Male from "../../assets/images/male.png";
 
 const colourStyles = {
   option: (styles, { data, isDisabled, isFocused, isSelected }) => {
@@ -203,8 +204,12 @@ const FakePkUserPage = (props) => {
 
   $(document).ready(function () {
     $("img").bind("error", function () {
-      // Set the default image
-      $(this).attr("src", `${baseURL}` + "storage/male.png");
+      // Guard against infinite loop: only apply fallback once per image
+      if (this.dataset.fallbackApplied === "1") return;
+      this.dataset.fallbackApplied = "1";
+      $(this).off("error");
+      // Use the locally-bundled asset so the fallback can never fail
+      $(this).attr("src", Male);
     });
   });
 

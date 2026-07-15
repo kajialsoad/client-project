@@ -168,7 +168,7 @@ const SuperAdmin = () => {
         }
       };
       setSuperAdmins((prev) => [...prev, newAdmin]);
-      Toast("success", "Super Admin added successfully!");
+      Toast("success", "Country Manager added successfully!");
     } else {
       setSuperAdmins((prev) =>
         prev.map((item) =>
@@ -191,15 +191,15 @@ const SuperAdmin = () => {
             : item
         )
       );
-      Toast("success", "Super Admin updated successfully!");
+      Toast("success", "Country Manager updated successfully!");
     }
     setIsModalOpen(false);
   };
 
   const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this Super Admin?")) {
+    if (window.confirm("Are you sure you want to delete this Country Manager?")) {
       setSuperAdmins((prev) => prev.filter((item) => item.id !== id));
-      Toast("success", "Super Admin deleted successfully!");
+      Toast("success", "Country Manager deleted successfully!");
     }
   };
 
@@ -240,7 +240,7 @@ const SuperAdmin = () => {
             <div className="row">
               <div className="col-12 col-md-6 order-md-1 order-last">
                 <h3 className="mb-3 text-light" style={{ color: "#e4eeff" }}>
-                  Super Admin Management
+                  Country Manager Management
                 </h3>
               </div>
               <div className="col-12 col-md-6 order-md-2 order-first">
@@ -252,7 +252,7 @@ const SuperAdmin = () => {
                       </Link>
                     </li>
                     <li className="breadcrumb-item active" aria-current="page">
-                      Super Admin
+                      Country Manager
                     </li>
                   </ol>
                 </nav>
@@ -265,7 +265,7 @@ const SuperAdmin = () => {
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">
                 <div className="col-12 col-md-4">
-                  <h4 className="text-light m-0">SUPER ADMIN USERS</h4>
+                  <h4 className="text-light m-0">COUNTRY MANAGER USERS</h4>
                 </div>
                 <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
                   <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
@@ -378,7 +378,7 @@ const SuperAdmin = () => {
                   ) : (
                     <tr>
                       <td colSpan="12" className="text-center text-muted py-5">
-                        No Super Admin Users Found
+                        No Country Manager Users Found
                       </td>
                     </tr>
                   )}
@@ -424,7 +424,7 @@ const SuperAdmin = () => {
           }}>
             <div className="card-header d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
               <h5 className="m-0 text-white">
-                {modalMode === "add" ? "Add Super Admin" : `Edit Super Admin: ${formData.name}`}
+                {modalMode === "add" ? "Add Country Manager" : `Edit Country Manager: ${formData.name}`}
               </h5>
               <button type="button" className="btn-close btn-close-white" onClick={closeModal} aria-label="Close"></button>
             </div>

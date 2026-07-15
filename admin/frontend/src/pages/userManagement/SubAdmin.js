@@ -205,8 +205,8 @@ const SubAdmin = () => {
                   <tr>
                     <th>FULL NAME</th>
                     <th>PROFILE ID</th>
-                    <th>SUPER ADMIN NAME</th>
-                    <th>SUPER ADMIN ID</th>
+                    <th>COUNTRY MANAGER NAME</th>
+                    <th>COUNTRY MANAGER ID</th>
                     <th>PHONE NUMBER</th>
                     <th>TOTAL BD</th>
                     <th>TOTAL AGENCY</th>
@@ -339,7 +339,7 @@ const SubAdmin = () => {
                     />
                   </div>
                   <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Super Admin Name</label>
+                    <label className="form-label text-muted">Country Manager Name</label>
                     <input
                       type="text"
                       name="superAdminName"
@@ -350,7 +350,7 @@ const SubAdmin = () => {
                     />
                   </div>
                   <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Super Admin ID</label>
+                    <label className="form-label text-muted">Country Manager ID</label>
                     <input
                       type="text"
                       name="superAdminId"

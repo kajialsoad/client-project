@@ -105,7 +105,6 @@ const ReactionTable = (props) => {
           {data?.length > 0 ? (
             data?.map((data, index) => {
               return (
-                <>
                   <div
                     className="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-3 col-xxl-3"
                     key={index}
@@ -152,15 +151,12 @@ const ReactionTable = (props) => {
                       </div>
                     </div>
                   </div>
-                </>
               );
             })
           ) : (
-            <tr>
-              <td colSpan="6" align="center">
-                Nothing to show!!
-              </td>
-            </tr>
+            <div className="col-12 text-center">
+              Nothing to show!!
+            </div>
           )}
         </div>
       </div>
