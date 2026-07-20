@@ -1037,6 +1037,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           </div>
                         </div>
+                      </div>
                       </>
                     )
                   )}
