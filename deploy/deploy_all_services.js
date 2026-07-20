@@ -3,7 +3,7 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-console.log('=== Deploy All Services (Admin + Agency + Host) ===\n');
+console.log('=== Deploy All Services (Admin + Agency + Host + BD + Reseller + CoinSeller) ===\n');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const REMOTE_ROOT = '/var/www/Lup';
@@ -35,6 +35,24 @@ const FRONTENDS = [
         buildDir: path.join(ROOT_DIR, 'host', 'frontend', 'build'),
         remotePublicDir: `${REMOTE_ROOT}/host/backend/public`,
     },
+    {
+        name: 'BD',
+        localDir: path.join(ROOT_DIR, 'bd', 'frontend'),
+        buildDir: path.join(ROOT_DIR, 'bd', 'frontend', 'build'),
+        remotePublicDir: `${REMOTE_ROOT}/bd/backend/public`,
+    },
+    {
+        name: 'Reseller',
+        localDir: path.join(ROOT_DIR, 'reseller', 'frontend'),
+        buildDir: path.join(ROOT_DIR, 'reseller', 'frontend', 'build'),
+        remotePublicDir: `${REMOTE_ROOT}/reseller/backend/public`,
+    },
+    {
+        name: 'CoinSeller',
+        localDir: path.join(ROOT_DIR, 'coinseller', 'frontend'),
+        buildDir: path.join(ROOT_DIR, 'coinseller', 'frontend', 'build'),
+        remotePublicDir: `${REMOTE_ROOT}/coinseller/backend/public`,
+    },
 ];
 
 const NPM_BIN = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -57,6 +75,24 @@ const BACKENDS = [
         localDir: path.join(ROOT_DIR, 'host', 'backend'),
         remoteDir: `${REMOTE_ROOT}/host/backend`,
         remoteInstallDir: `${REMOTE_ROOT}/host/backend`,
+    },
+    {
+        name: 'BD',
+        localDir: path.join(ROOT_DIR, 'bd', 'backend'),
+        remoteDir: `${REMOTE_ROOT}/bd/backend`,
+        remoteInstallDir: `${REMOTE_ROOT}/bd/backend`,
+    },
+    {
+        name: 'Reseller',
+        localDir: path.join(ROOT_DIR, 'reseller', 'backend'),
+        remoteDir: `${REMOTE_ROOT}/reseller/backend`,
+        remoteInstallDir: `${REMOTE_ROOT}/reseller/backend`,
+    },
+    {
+        name: 'CoinSeller',
+        localDir: path.join(ROOT_DIR, 'coinseller', 'backend'),
+        remoteDir: `${REMOTE_ROOT}/coinseller/backend`,
+        remoteInstallDir: `${REMOTE_ROOT}/coinseller/backend`,
     },
 ];
 
@@ -257,6 +293,10 @@ async function buildFrontends() {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const frontend of FRONTENDS) {
+        if (!fs.existsSync(path.join(frontend.localDir, 'package.json'))) {
+            console.log(`Skip missing frontend: ${frontend.name}`);
+            continue;
+        }
         // runLocal(`${NPM_BIN} install --legacy-peer-deps`, frontend.localDir, `${frontend.name} frontend dependencies`);
         runLocal(`${NPM_BIN} run build`, frontend.localDir, `${frontend.name} frontend build`);
     }
@@ -268,6 +308,10 @@ async function syncBackends(conn, sftp) {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const backend of BACKENDS) {
+        if (!fs.existsSync(backend.localDir)) {
+            console.log(`Skip missing backend: ${backend.name}`);
+            continue;
+        }
         console.log(`\nUploading ${backend.name} backend source...`);
         await uploadDirectory(conn, sftp, backend.localDir, backend.remoteDir, { filter: backendFilter });
         await execRemote(
@@ -284,8 +328,74 @@ async function syncFrontends(conn, sftp) {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     for (const frontend of FRONTENDS) {
+        if (!fs.existsSync(frontend.buildDir)) {
+            console.log(`Skip missing build: ${frontend.name}`);
+            continue;
+        }
         console.log(`\nUploading ${frontend.name} frontend build...`);
         await uploadDirectory(conn, sftp, frontend.buildDir, frontend.remotePublicDir, { clean: true });
+    }
+}
+
+function siteNginx(domain, rootPath) {
+    return `server {
+    listen 80;
+    listen [::]:80;
+    server_name ${domain};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    return 301 https://${domain}$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ${domain};
+
+    ssl_certificate /etc/letsencrypt/live/admin.luplive.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/admin.luplive.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root ${rootPath};
+    index index.html;
+    client_max_body_size 100M;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:5000/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}
+`;
+}
+
+async function writePhonePortalNginx(conn) {
+    const sites = [
+        { name: 'bd', domain: 'bd.luplive.com', root: `${REMOTE_ROOT}/bd/backend/public` },
+        { name: 'reseller', domain: 'reseller.luplive.com', root: `${REMOTE_ROOT}/reseller/backend/public` },
+        { name: 'coinseller', domain: 'coinseller.luplive.com', root: `${REMOTE_ROOT}/coinseller/backend/public` },
+    ];
+
+    for (const site of sites) {
+        const conf = siteNginx(site.domain, site.root);
+        const remoteFile = `/tmp/nginx-${site.name}.conf`;
+        await execRemote(
+            conn,
+            `cat > ${remoteFile} << 'NGINX_EOF'\n${conf}\nNGINX_EOF\n` +
+                `cp ${remoteFile} /etc/nginx/sites-available/${site.name} && ` +
+                `ln -sf /etc/nginx/sites-available/${site.name} /etc/nginx/sites-enabled/${site.name}`,
+            `Nginx site ${site.domain}`
+        );
     }
 }
 
@@ -294,16 +404,22 @@ async function restartServices(conn) {
     console.log('  STEP 5: RESTART ALL BACKENDS & RELOAD NGINX');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
+    await writePhonePortalNginx(conn);
+
     await execRemote(
         conn,
         [
             'cp /var/www/Lup/nginx-config.conf /etc/nginx/sites-available/default',
             'nginx -t && systemctl reload nginx',
+            `cd ${REMOTE_ROOT}/bd/backend && ${PM2_BIN} delete bd 2>/dev/null; ${PM2_BIN} start index.js --name bd`,
+            `cd ${REMOTE_ROOT}/reseller/backend && ${PM2_BIN} delete reseller 2>/dev/null; ${PM2_BIN} start index.js --name reseller`,
+            `cd ${REMOTE_ROOT}/coinseller/backend && ${PM2_BIN} delete coinseller 2>/dev/null; ${PM2_BIN} start index.js --name coinseller`,
             `${PM2_BIN} restart admin-backend`,
             `${PM2_BIN} restart agency`,
             `${PM2_BIN} restart host`,
+            `${PM2_BIN} save`,
             'sleep 5',
-            `${PM2_BIN} list | grep -E "admin-backend|agency|host"`,
+            `${PM2_BIN} list | grep -E "admin-backend|agency|host|bd|reseller|coinseller"`,
         ].join(' ; '),
         'Restarting PM2 services and Nginx'
     );
@@ -328,9 +444,12 @@ async function main() {
         console.log('  ✅ DEPLOYMENT COMPLETE!');
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
         console.log('\nServices deployed from latest local code:');
-        console.log('  ✓ Admin  - https://admin.luplive.com');
-        console.log('  ✓ Agency - https://agency.luplive.com');
-        console.log('  ✓ Host   - https://host.luplive.com');
+        console.log('  ✓ Admin      - https://admin.luplive.com (/phone-panel)');
+        console.log('  ✓ Agency     - https://agency.luplive.com');
+        console.log('  ✓ Host       - https://host.luplive.com');
+        console.log('  ✓ BD         - https://bd.luplive.com');
+        console.log('  ✓ Reseller   - https://reseller.luplive.com');
+        console.log('  ✓ CoinSeller - https://coinseller.luplive.com');
     } catch (error) {
         console.error('\n❌ Deployment failed:', error.message);
         process.exitCode = 1;
