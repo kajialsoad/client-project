@@ -233,26 +233,6 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     return raw._id || effectiveUser.id || effectiveUser._id;
   };
 
-  const getLivePortalUrl = () => {
-    const userId = effectiveUser._id || effectiveUser.id;
-    if (isAgency) {
-      return `http://192.168.0.100:5002/?id=${resolveAgencyMongoId()}`;
-    }
-    if (isHost) {
-      return `http://192.168.0.100:3000/hostlogin?id=${userId}`;
-    }
-    if (isBD) {
-      return `http://192.168.0.100:5005/?id=${userId}`;
-    }
-    if (isCoinSeller) {
-      return `http://192.168.0.100:5006/?id=${userId}`;
-    }
-    if (isDirectSeller) {
-      return `http://192.168.0.100:5007/?id=${userId}`;
-    }
-    return null;
-  };
-
   const [showCoinPackages, setShowCoinPackages] = useState(false);
   const [transferHistory, setTransferHistory] = useState([]);
   const [transferId, setTransferId] = useState("");
@@ -645,21 +625,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                 {/* Phone Notch */}
                 <div style={phoneNotchStyle}></div>
                 
-                {/* Phone Screen Container */}
-                <div style={{ ...phoneScreenStyle, padding: getLivePortalUrl() ? "0px" : "24px 14px 14px 14px" }} className="phone-screen-scroll">
-                  {getLivePortalUrl() ? (
-                    <iframe
-                      src={getLivePortalUrl()}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        border: "none",
-                        borderRadius: "32px",
-                      }}
-                      title="Live Portal View"
-                    />
-                  ) : (
-                    phoneScreen === "grid" && (
+                {/* Phone Screen Container — static simulator UI (role buttons are dynamic) */}
+                <div style={phoneScreenStyle} className="phone-screen-scroll">
+                  {phoneScreen === "grid" && (
                     <>
                       {/* User Profile Header Card */}
                       <div style={headerCardStyle}>
@@ -1039,7 +1007,6 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         </div>
                       </div>
                       </>
-                    )
                   )}
 
                   {phoneScreen === "income" && (
