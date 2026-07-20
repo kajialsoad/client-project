@@ -54,12 +54,55 @@ const outerStyle = {
 };
 
 /**
- * Wraps portal routes so Income / Host / Request / etc. stay in phone simulation UI
- * instead of expanding to full desktop layout.
+ * Desktop admin CSS uses .page-content { margin-left: 220px } based on VIEWPORT width.
+ * Inside a 360px phone that crushes UI to the right — reset layout here.
  */
+const phoneShellCss = `
+.phone-shell-screen,
+.phone-shell-screen * {
+  box-sizing: border-box;
+}
+.phone-shell-screen .page-container,
+.phone-shell-screen .page-content,
+.phone-shell-screen .main-wrapper {
+  margin: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important;
+  min-height: auto !important;
+  position: relative !important;
+}
+.phone-shell-screen .page-sidebar,
+.phone-shell-screen .page-header {
+  display: none !important;
+}
+.phone-shell-screen .row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.phone-shell-screen [class*="col-"] {
+  max-width: 100%;
+}
+.phone-shell-screen .main-section {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+`;
+
 function PhoneShell({ children }) {
   return (
     <div style={outerStyle} className="phone-shell-outer">
+      <style>{phoneShellCss}</style>
       <div style={phoneFrameStyle} className="phone-shell-frame">
         <div style={phoneNotchStyle} />
         <div style={phoneScreenStyle} className="phone-shell-screen">
