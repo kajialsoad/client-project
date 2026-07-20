@@ -31,7 +31,16 @@ export const CreatorDetails = () => {
           background: "#241330",
         }}
       >
-        {user?.map((data) => (
+        {(!user || user.length === 0) ? (
+          <div
+            className="d-flex flex-column align-items-center justify-content-center text-white"
+            style={{ padding: "40px 16px", minHeight: "200px" }}
+          >
+            <i className="fas fa-users" style={{ fontSize: "28px", opacity: 0.5, marginBottom: "10px" }}></i>
+            <p className="mb-0" style={{ fontSize: "13px", opacity: 0.8 }}>No members found</p>
+          </div>
+        ) : (
+          user.map((data) => (
           <div
             key={data?._id}
             className="p-2 creatorDetails"
@@ -146,7 +155,8 @@ export const CreatorDetails = () => {
               </div>
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );
