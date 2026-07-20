@@ -23,12 +23,12 @@ export const CreatorDetails = () => {
   return (
     <div
       className=""
-      style={{ borderRadius: "12px", marginTop: "50px", paddingBottom: "28px" }}
+      style={{ borderRadius: "12px", marginTop: "0px", paddingBottom: "28px" }}
     >
       <div
         className="p-2 creatorDetails"
         style={{
-          background: "#241330",
+          background: "transparent",
         }}
       >
         {user?.map((data) => (
@@ -36,7 +36,7 @@ export const CreatorDetails = () => {
             key={data?._id}
             className="p-2 creatorDetails"
             style={{
-              background: "#241330",
+              background: "transparent",
             }}
           >
             <div
