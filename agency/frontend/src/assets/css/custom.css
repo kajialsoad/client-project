@@ -1794,3 +1794,12 @@ transform: translateX(17px)
   -ms-transform: translateX(23px);
   transform: translateX(23px);
 }
+
+/* Phone portals have no sidebar — never apply desktop sidebar offset */
+.page-content {
+  margin-left: 0 !important;
+  transform: none !important;
+}
+.page-container {
+  width: 100% !important;
+}

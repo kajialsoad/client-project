@@ -47,7 +47,7 @@ const headerCardStyle = {
   alignItems: "center",
   gap: "12px",
   color: "#2f3542",
-  marginTop: "8px",
+  marginTop: "65px",
 };
 
 const avatarStyle = {
@@ -158,7 +158,7 @@ const Admin = () => {
         className="page-container"
         style={{
           background: "#0F1219",
-          minHeight: "100%",
+          minHeight: "100vh",
           paddingBottom: "30px",
         }}
       >
@@ -168,7 +168,7 @@ const Admin = () => {
               className="row mb-2"  
               style={{
                 zIndex: "9",
-                position: "sticky",
+                position: "fixed",
                 width: "100%",
                 top: "0",
                 background: "#231C2C",

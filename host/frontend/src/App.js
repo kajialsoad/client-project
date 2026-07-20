@@ -3,7 +3,6 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-
 import { useDispatch } from "react-redux";
 import { SET_ADMIN } from "./store/admin/types";
 
-import PhoneShell from "./component/PhoneShell";
 import Admin from "./pages/Admin";
 import HostHistory from "./pages/HostHistory";
 import HostHistoryInfo from "./pages/HostHistoryInfo";
@@ -40,12 +39,10 @@ function App() {
     <div className="App">
       <Suspense fallback={""}>
         <Routes>
-          <Route element={<PhoneShell />}>
-            <Route path="/host/homePage" element={<Admin />} />
-            <Route path="/host/hosthistory" element={<HostHistory />} />
-            <Route path="/host/historyInfo" element={<HostHistoryInfo />} />
-            <Route path="*" element={<Navigate to="/host/homePage" />} />
-          </Route>
+          <Route path="/host/homePage" element={<Admin />} />
+          <Route path="/host/hosthistory" element={<HostHistory />} />
+          <Route path="/host/historyInfo" element={<HostHistoryInfo />} />
+          <Route path="*" element={<Navigate to="/host/homePage" />} />
         </Routes>
       </Suspense>
     </div>
