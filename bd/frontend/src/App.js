@@ -29,8 +29,24 @@ function App() {
   }, [token, key, dispatch]);
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const id = urlParams.get("id");
+    const getParam = (name) => {
+      const searchParams = new URLSearchParams(window.location.search);
+      if (searchParams.get(name)) return searchParams.get(name);
+      
+      const hash = window.location.hash;
+      const hashSearchIndex = hash.indexOf("?");
+      if (hashSearchIndex !== -1) {
+        const hashParams = new URLSearchParams(hash.substring(hashSearchIndex));
+        if (hashParams.get(name)) return hashParams.get(name);
+      }
+      
+      const routeParams = new URLSearchParams(location.search);
+      if (routeParams.get(name)) return routeParams.get(name);
+      
+      return null;
+    };
+    
+    const id = getParam("id");
 
     if (id) {
       localStorage.setItem("bdId", id);
@@ -46,7 +62,7 @@ function App() {
         navigate("/bdpanel/homePage", { replace: true });
       }
     }
-  }, []);
+  }, [location, navigate]);
 
   return (
     <div className="App">

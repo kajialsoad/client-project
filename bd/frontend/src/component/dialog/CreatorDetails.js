@@ -10,10 +10,10 @@ export const CreatorDetails = () => {
   const { user } = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const navigate = useNavigate(); // Use useNavigate instead of useHistory
-  const agencyId = localStorage.getItem("agencyId");
+  const agencyId = localStorage.getItem("bdId") || localStorage.getItem("agencyId");
 
   useEffect(() => {
-    dispatch(getUser(agencyId));
+    if (agencyId) dispatch(getUser(agencyId));
   }, [dispatch, agencyId]);
 
   const handleOpenHostHistory = (id) => {

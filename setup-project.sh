@@ -52,6 +52,24 @@ cd $PROJECT_DIR/host/backend
 npm install
 pm2 start index.js --name "host-backend"
 
+# Setup BD Backend
+echo "Setting up BD Backend..."
+cd $PROJECT_DIR/bd/backend
+npm install
+pm2 start index.js --name "bd-backend"
+
+# Setup Coin Seller Backend
+echo "Setting up Coin Seller Backend..."
+cd $PROJECT_DIR/coinseller/backend
+npm install
+pm2 start index.js --name "coinseller-backend"
+
+# Setup Reseller Backend
+echo "Setting up Reseller Backend..."
+cd $PROJECT_DIR/reseller/backend
+npm install
+pm2 start index.js --name "reseller-backend"
+
 # Save PM2 configuration
 echo "Saving PM2 configuration..."
 pm2 save
@@ -105,6 +123,30 @@ cp -r build/* ../backend/public/
 # Build Host Frontend
 echo "Building Host Frontend..."
 cd $PROJECT_DIR/host/frontend
+npm install
+npm run build
+rm -rf ../backend/public/*
+cp -r build/* ../backend/public/
+
+# Build BD Frontend
+echo "Building BD Frontend..."
+cd $PROJECT_DIR/bd/frontend
+npm install
+npm run build
+rm -rf ../backend/public/*
+cp -r build/* ../backend/public/
+
+# Build Coin Seller Frontend
+echo "Building Coin Seller Frontend..."
+cd $PROJECT_DIR/coinseller/frontend
+npm install
+npm run build
+rm -rf ../backend/public/*
+cp -r build/* ../backend/public/
+
+# Build Reseller Frontend
+echo "Building Reseller Frontend..."
+cd $PROJECT_DIR/reseller/frontend
 npm install
 npm run build
 rm -rf ../backend/public/*

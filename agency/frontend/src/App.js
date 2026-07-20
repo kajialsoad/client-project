@@ -42,9 +42,25 @@ function App() {
   // When Open in Server :-
 
   useEffect(() => {
-    // Check URL parameters directly from window.location for better WebView compatibility
-    const urlParams = new URLSearchParams(window.location.search);
-    const id = urlParams.get("id");
+    // Parse parameter 'id' from search, hash, or router location
+    const getParam = (name) => {
+      const searchParams = new URLSearchParams(window.location.search);
+      if (searchParams.get(name)) return searchParams.get(name);
+      
+      const hash = window.location.hash;
+      const hashSearchIndex = hash.indexOf("?");
+      if (hashSearchIndex !== -1) {
+        const hashParams = new URLSearchParams(hash.substring(hashSearchIndex));
+        if (hashParams.get(name)) return hashParams.get(name);
+      }
+      
+      const routeParams = new URLSearchParams(location.search);
+      if (routeParams.get(name)) return routeParams.get(name);
+      
+      return null;
+    };
+    
+    const id = getParam("id");
     
     if (id) {
       console.log("Agency ID found in URL:", id);
@@ -64,7 +80,7 @@ function App() {
         navigate("/agencypanel/homePage", { replace: true });
       }
     }
-  }, []); // Run only once on mount
+  }, [location, navigate]); // Run on mount and routing change
 
   return (
     <div className="App">
