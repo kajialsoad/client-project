@@ -47,7 +47,7 @@ const headerCardStyle = {
   alignItems: "center",
   gap: "12px",
   color: "#2f3542",
-  marginTop: "65px",
+  marginTop: "8px",
 };
 
 const avatarStyle = {
@@ -158,7 +158,7 @@ const Admin = () => {
         className="page-container"
         style={{
           background: "#0F1219",
-          minHeight: "100vh",
+          minHeight: "100%",
           paddingBottom: "30px",
         }}
       >
@@ -168,7 +168,7 @@ const Admin = () => {
               className="row mb-2"  
               style={{
                 zIndex: "9",
-                position: "fixed",
+                position: "sticky",
                 width: "100%",
                 top: "0",
                 background: "#231C2C",
@@ -324,20 +324,6 @@ const Admin = () => {
                         <i className="fas fa-coins"></i>
                       </div>
                       <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send to User</span>
-                    </div>
-                  </div>
-
-                  {/* Record */}
-                  <div className="col-4">
-                    <div
-                      onClick={() => navigate("/agencypanel/creators")}
-                      style={gridItemStyle}
-                      title="Record"
-                    >
-                      <div style={circleIconStyle("#3867d6")}>
-                        <i className="fas fa-clipboard-list"></i>
-                      </div>
-                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Record</span>
                     </div>
                   </div>
 

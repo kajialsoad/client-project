@@ -36,7 +36,7 @@ const Creators = () => {
                   className="row p-3 mb-2 "
                   style={{
                     zIndex: "9",
-                    position: "fixed",
+                    position: "sticky",
                     width: "100%",
                     top: "0",
                     background: "#231C2C",

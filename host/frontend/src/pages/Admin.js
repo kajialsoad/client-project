@@ -105,7 +105,7 @@ const Admin = () => {
                 className="row p-3 mb-2"
                 style={{
                   zIndex: "9",
-                  position: "fixed",
+                  position: "sticky",
                   width: "100%",
                   top: "0",
                   background: "rgb(35, 28, 44)",
@@ -140,7 +140,7 @@ const Admin = () => {
                   </p>
                 </div>
               </div>
-              <div className="px-3 " style={{ marginTop: "65px" }}>
+              <div className="px-3 " style={{ marginTop: "8px" }}>
                 <div
                   className="d-flex justify-content-between align-items-center mt-3"
                   style={{

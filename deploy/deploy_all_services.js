@@ -355,8 +355,8 @@ server {
     listen [::]:443 ssl http2;
     server_name ${domain};
 
-    ssl_certificate /etc/letsencrypt/live/admin.luplive.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/admin.luplive.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 
     root ${rootPath};

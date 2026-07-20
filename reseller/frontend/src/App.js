@@ -9,6 +9,7 @@ import {
 import { useDispatch } from "react-redux";
 import { SET_ADMIN } from "./store/admin/types";
 
+import PhoneShell from "./component/PhoneShell";
 import Admin from "./pages/Admin";
 import TotalIncome from "./pages/TotalIncome";
 import Creators from "./pages/Creators";
@@ -53,19 +54,21 @@ function App() {
     <div className="App">
       <Suspense fallback={""}>
         <Routes>
-          <Route path="/resellerpanel/homePage" element={<Admin />} />
-          <Route path="/resellerpanel/Income" element={<TotalIncome />} />
-          <Route path="/resellerpanel/creators" element={<Creators />} />
-          <Route path="/resellerpanel/creatorRequest" element={<HostRequest />} />
-          <Route path="/resellerpanel/hosthistory" element={<HostHistory />} />
-          <Route path="/resellerpanel/agencyredeem" element={<AgencyRedeem />} />
-          <Route path="/agencypanel/homePage" element={<Admin />} />
-          <Route path="/agencypanel/Income" element={<TotalIncome />} />
-          <Route path="/agencypanel/creators" element={<Creators />} />
-          <Route path="/agencypanel/creatorRequest" element={<HostRequest />} />
-          <Route path="/agencypanel/hosthistory" element={<HostHistory />} />
-          <Route path="/agencypanel/agencyredeem" element={<AgencyRedeem />} />
-          <Route path="/" element={<Navigate to="/resellerpanel/homePage" replace />} />
+          <Route element={<PhoneShell />}>
+            <Route path="/resellerpanel/homePage" element={<Admin />} />
+            <Route path="/resellerpanel/Income" element={<TotalIncome />} />
+            <Route path="/resellerpanel/creators" element={<Creators />} />
+            <Route path="/resellerpanel/creatorRequest" element={<HostRequest />} />
+            <Route path="/resellerpanel/hosthistory" element={<HostHistory />} />
+            <Route path="/resellerpanel/agencyredeem" element={<AgencyRedeem />} />
+            <Route path="/agencypanel/homePage" element={<Admin />} />
+            <Route path="/agencypanel/Income" element={<TotalIncome />} />
+            <Route path="/agencypanel/creators" element={<Creators />} />
+            <Route path="/agencypanel/creatorRequest" element={<HostRequest />} />
+            <Route path="/agencypanel/hosthistory" element={<HostHistory />} />
+            <Route path="/agencypanel/agencyredeem" element={<AgencyRedeem />} />
+            <Route path="/" element={<Navigate to="/resellerpanel/homePage" replace />} />
+          </Route>
         </Routes>
       </Suspense>
     </div>
