@@ -19,11 +19,12 @@ function CoinSeller(props) {
   });
 
   useEffect(() => {
+    if (!dialog) return;
     dispatch(getCoinSellerUniqueId(search));
-  }, [search]);
+  }, [dialog, dispatch, search]);
 
   useEffect(() => {
-    setData(userId);
+    setData(Array.isArray(userId) ? userId : []);
   }, [userId]);
 
   useEffect(() => {
@@ -149,7 +150,7 @@ function CoinSeller(props) {
                         marginTop: "5px",
                       }}
                     >
-                      {search && data.length === 0 ? (
+                      {search && (!Array.isArray(data) || data.length === 0) ? (
                         <div
                           className="d-flex align-items-center p-2"
                           style={{
@@ -160,7 +161,7 @@ function CoinSeller(props) {
                           <p>User Does not found!</p>
                         </div>
                       ) : (
-                        data.map((item) =>
+                        (Array.isArray(data) ? data : []).map((item) =>
                           item?.uniqueId ? (
                             <div
                               key={item.uniqueId}

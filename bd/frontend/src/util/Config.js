@@ -1,3 +1,3 @@
-// BD phone portal APIs go through admin backend (proxied by nginx on bd.luplive.com)
-export const baseURL = "https://admin.luplive.com/";
+// Same-origin API via nginx /api/ → admin backend (avoids CORS)
+export const baseURL = "https://bd.luplive.com/api/";
 export const key = "BS67Rfb0Tf";

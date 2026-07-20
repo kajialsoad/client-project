@@ -59,10 +59,18 @@ export const getCoinSellerUniqueId = (search) => (dispatch) => {
     })
     .then((res) => {
       if (res.status) {
-        dispatch({ type: GET_COINSELLER_UNIQUEID, payload: res.user });
+        dispatch({
+          type: GET_COINSELLER_UNIQUEID,
+          payload: Array.isArray(res.user) ? res.user : [],
+        });
+      } else {
+        dispatch({ type: GET_COINSELLER_UNIQUEID, payload: [] });
       }
     })
-    .catch((error) => console.log(error));
+    .catch((error) => {
+      console.log(error);
+      dispatch({ type: GET_COINSELLER_UNIQUEID, payload: [] });
+    });
 };
 
 export const createHost = (agencyId, uniqueId) => (dispatch) => {

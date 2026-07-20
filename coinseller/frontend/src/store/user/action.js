@@ -45,10 +45,17 @@ export const getCoinSellerUniqueId = (search) => (dispatch) => {
     .then((data) => {
       dispatch({
         type: GET_COINSELLER_UNIQUEID,
-        payload: data.data,
+        payload: Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.user)
+            ? data.user
+            : [],
       });
     })
-    .catch((error) => console.log("Fetch error:", error));
+    .catch((error) => {
+      console.log("Fetch error:", error);
+      dispatch({ type: GET_COINSELLER_UNIQUEID, payload: [] });
+    });
 };
 export const createHost = (agencyId, uniqueId) => (dispatch) => {
   axios

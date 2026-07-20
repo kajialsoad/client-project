@@ -19,7 +19,7 @@ const userReducer = (state = initialState, action) => {
     case GET_COINSELLER_UNIQUEID:
       return {
         ...state,
-        userId: action.payload,
+        userId: Array.isArray(action.payload) ? action.payload : [],
       };
 
       case HOST_DISABLE:
