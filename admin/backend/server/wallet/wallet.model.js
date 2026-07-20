@@ -32,6 +32,7 @@ const walletSchema = new mongoose.Schema(
 
     isPkMode: { type: Boolean, default: false },
     isAudio: { type: Boolean, default: false },
+    roomType: { type: Number, enum: [0, 1], default: null }, // 0=Live (video), 1=Voice (audio)
 
     giftId: { type: mongoose.Schema.Types.ObjectId, ref: "Gift", default: null },
     giftCount: { type: Number, default: null },
@@ -54,5 +55,6 @@ walletSchema.index({ otherUserId: 1 });
 walletSchema.index({ isIncome: 1 });
 walletSchema.index({ callConnect: 1 });
 walletSchema.index({ giftId: 1 });
+walletSchema.index({ roomType: 1 });
 
 module.exports = mongoose.model("Wallet", walletSchema);

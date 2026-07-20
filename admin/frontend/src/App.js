@@ -20,6 +20,7 @@ import ChangePassword from "./pages/ChangePassword";
 import Registration from "./pages/Registration";
 import UpdateCode from "./pages/UpdateCode";
 import Spinner from "./pages/Spinner";
+import PublicPhonePanel from "./pages/PublicPhonePanel";
 import axios from "axios"
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -89,6 +90,8 @@ function App() {
             {/* Registration and Code Update (if needed) */}
             <Route path="/registration" element={<Registration />} />
             <Route path="/code" element={<UpdateCode />} />
+            {/* Android WebView: CM / Sub Admin Phone Simulator */}
+            <Route path="/phone-panel" element={<PublicPhonePanel />} />
 
             <Route element={<AuthRouter />}>
               <Route path="/admin/*" element={<Admin />} />

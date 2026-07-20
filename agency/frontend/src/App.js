@@ -49,13 +49,17 @@ function App() {
     if (id) {
       console.log("Agency ID found in URL:", id);
       localStorage.setItem("agencyId", id);
-      // Only redirect if we're on the root path
-      if (location.pathname === "/" || location.pathname === "") {
+      // Always land on phone-simulator home (not old desktop portal)
+      if (
+        location.pathname === "/" ||
+        location.pathname === "" ||
+        location.pathname.toLowerCase().includes("dashboard") ||
+        location.pathname.toLowerCase().includes("login")
+      ) {
         navigate("/agencypanel/homePage", { replace: true });
       }
     } else if (localStorage.getItem("agencyId")) {
       console.log("Agency ID found in localStorage");
-      // Only redirect to homepage if we're on the root path
       if (location.pathname === "/" || location.pathname === "") {
         navigate("/agencypanel/homePage", { replace: true });
       }

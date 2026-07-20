@@ -1,41 +1,87 @@
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { getSalaryProgress } from "../../store/salary/action";
+
+const currentPeriod = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+};
 
 const LiveTargetTracker = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [roomTab, setRoomTab] = useState("live");
+  const [period, setPeriod] = useState(currentPeriod());
+  const [hosts, setHosts] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const [hosts] = useState([
-    { id: 1, name: "Farhana Yasmin", profileId: "HST10123", levelName: "LV 1", targetDays: 10, completedDays: 10, targetHours: 20, completedHours: 21, targetCoins: 10000, completedCoins: 12500 },
-    { id: 2, name: "Amit Kumar", profileId: "HST10543", levelName: "LV 2", targetDays: 12, completedDays: 11, targetHours: 24, completedHours: 23, targetCoins: 20000, completedCoins: 21000 },
-    { id: 3, name: "Md. Naim", profileId: "HST10998", levelName: "LV 3", targetDays: 15, completedDays: 15, targetHours: 30, completedHours: 32, targetCoins: 50000, completedCoins: 54000 },
-    { id: 4, name: "Sultana Rimi", profileId: "HST10777", levelName: "LV 1", targetDays: 10, completedDays: 8, targetHours: 20, completedHours: 14, targetCoins: 10000, completedCoins: 8500 },
-    { id: 5, name: "Rajesh Roy", profileId: "HST10212", levelName: "LV 2", targetDays: 12, completedDays: 9, targetHours: 24, completedHours: 19, targetCoins: 20000, completedCoins: 19500 }
-  ]);
+  const roomType = roomTab === "live" ? 0 : 1;
+
+  const loadProgress = useCallback(async () => {
+    setLoading(true);
+    const result = await getSalaryProgress({
+      roomType,
+      period,
+      search: search.trim() || "ALL",
+      page: 1,
+      limit: 100,
+    });
+    const rows = (result.rows || []).map((row) => {
+      const requiredHours =
+        Number(row.requiredHoursPerDay || 0) *
+        Number(row.requiredDaysPerMonth || 0);
+      return {
+        id: row.userId,
+        name: row.user?.name || "-",
+        profileId: String(row.user?.uniqueId || ""),
+        levelName: row.rule?.levelName || "-",
+        targetDays: Number(row.requiredDaysPerMonth || 0),
+        completedDays: Number(row.completedDays || 0),
+        targetHours: requiredHours,
+        completedHours: Number(row.totalHours || 0),
+        targetCoins: Number(row.giftTarget || 0),
+        completedCoins: Number(row.giftIncome || 0),
+        isTargetMet: Boolean(row.eligible),
+        estimatedSalary: Number(row.estimatedSalary || 0),
+      };
+    });
+    setHosts(rows);
+    setLoading(false);
+  }, [roomType, period, search]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadProgress();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [loadProgress]);
 
   const trackedHosts = useMemo(() => {
-    return hosts.map(h => {
-      const daysPct = Math.min(100, Math.round((h.completedDays / h.targetDays) * 100));
-      const hoursPct = Math.min(100, Math.round((h.completedHours / h.targetHours) * 100));
-      const coinsPct = Math.min(100, Math.round((h.completedCoins / h.targetCoins) * 100));
-      
+    return hosts.map((h) => {
+      const daysPct = h.targetDays
+        ? Math.min(100, Math.round((h.completedDays / h.targetDays) * 100))
+        : 0;
+      const hoursPct = h.targetHours
+        ? Math.min(100, Math.round((h.completedHours / h.targetHours) * 100))
+        : 0;
+      const coinsPct = h.targetCoins
+        ? Math.min(100, Math.round((h.completedCoins / h.targetCoins) * 100))
+        : 0;
       const overallPct = Math.round((daysPct + hoursPct + coinsPct) / 3);
-      const isTargetMet = h.completedDays >= h.targetDays && h.completedHours >= h.targetHours && h.completedCoins >= h.targetCoins;
-
-      return {
-        ...h,
-        daysPct,
-        hoursPct,
-        coinsPct,
-        overallPct,
-        isTargetMet
-      };
+      return { ...h, daysPct, hoursPct, coinsPct, overallPct };
     });
   }, [hosts]);
 
-  const filteredHosts = trackedHosts.filter(h => {
-    const matchesSearch = h.name.toLowerCase().includes(search.toLowerCase()) || h.profileId.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === "all" ? true : statusFilter === "achieved" ? h.isTargetMet : !h.isTargetMet;
+  const filteredHosts = trackedHosts.filter((h) => {
+    const matchesSearch =
+      h.name.toLowerCase().includes(search.toLowerCase()) ||
+      h.profileId.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus =
+      statusFilter === "all"
+        ? true
+        : statusFilter === "achieved"
+        ? h.isTargetMet
+        : !h.isTargetMet;
     return matchesSearch && matchesStatus;
   });
 
@@ -44,7 +90,6 @@ const LiveTargetTracker = () => {
       <div style={{ height: "10px" }}></div>
       <div className="row">
         <div className="col-12">
-          {/* Header */}
           <div className="page-title">
             <div className="row">
               <div className="col-12 col-md-6 order-md-1 order-last">
@@ -69,14 +114,39 @@ const LiveTargetTracker = () => {
             </div>
           </div>
 
-          {/* Main Card */}
+          <div className="d-flex gap-2 mb-3">
+            <button
+              className={`btn px-4 py-2 rounded-pill fw-bold ${roomTab === "live" ? "btn-danger" : "btn-outline-secondary text-white"}`}
+              style={{ fontSize: "13px", letterSpacing: "0.5px" }}
+              onClick={() => setRoomTab("live")}
+            >
+              <i className="fas fa-video me-2"></i>Live Room
+            </button>
+            <button
+              className={`btn px-4 py-2 rounded-pill fw-bold ${roomTab === "voice" ? "btn-info" : "btn-outline-secondary text-white"}`}
+              style={{ fontSize: "13px", letterSpacing: "0.5px" }}
+              onClick={() => setRoomTab("voice")}
+            >
+              <i className="fas fa-microphone me-2"></i>Voice Room
+            </button>
+          </div>
+
           <div className="card" style={{ background: "#1f1f2b", border: "1px solid rgba(255, 255, 255, 0.05)", borderRadius: "12px", boxShadow: "0 4px 20px rgba(0,0,0,0.15)" }}>
             <div className="card-header pb-0" style={{ background: "transparent", borderBottom: "none" }}>
               <div className="row my-3 align-items-center justify-content-between">
                 <div className="col-12 col-md-4">
-                  <h4 className="text-light m-0" style={{ letterSpacing: "0.5px" }}>HOST LIVE PROGRESS</h4>
+                  <h4 className="text-light m-0" style={{ letterSpacing: "0.5px" }}>
+                    HOST {roomTab === "live" ? "LIVE" : "VOICE"} PROGRESS
+                  </h4>
                 </div>
-                <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
+                <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0 flex-wrap">
+                  <input
+                    type="month"
+                    className="form-control border border-secondary text-white"
+                    style={{ maxWidth: "160px", background: "#1f1f2b", fontSize: "13px" }}
+                    value={period}
+                    onChange={(e) => setPeriod(e.target.value)}
+                  />
                   <select
                     className="form-select border border-secondary text-white"
                     style={{ maxWidth: "180px", background: "#1f1f2b", fontSize: "13px" }}
@@ -106,7 +176,6 @@ const LiveTargetTracker = () => {
               </div>
             </div>
 
-            {/* Table */}
             <div className="card-body card-overflow pt-0">
               <table className="table table-striped mt-2 text-center align-middle text-white" style={{ borderColor: "rgba(255,255,255,0.05)" }}>
                 <thead>
@@ -117,81 +186,53 @@ const LiveTargetTracker = () => {
                     <th>LIVE HOURS PROGRESS</th>
                     <th>COIN PROGRESS</th>
                     <th>OVERALL PROGRESS</th>
+                    <th>EST. SALARY</th>
                     <th>STATUS</th>
                   </tr>
                 </thead>
                 <tbody style={{ fontSize: "12px" }}>
-                  {filteredHosts.length > 0 ? (
+                  {loading ? (
+                    <tr>
+                      <td colSpan="8" className="text-center text-muted py-5">Loading...</td>
+                    </tr>
+                  ) : filteredHosts.length > 0 ? (
                     filteredHosts.map((h) => (
                       <tr key={h.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                         <td style={{ textAlign: "left" }}>
                           <span style={{ fontWeight: "700", color: "#e4eeff", display: "block" }}>{h.name}</span>
-                          <span style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600" }}>{h.profileId}</span>
+                          <span style={{ color: "#a4b0be" }}>{h.profileId} · {h.levelName}</span>
                         </td>
-                        <td style={{ fontWeight: "700" }}>{h.levelName}</td>
-                        
-                        {/* Days Progress */}
-                        <td style={{ minWidth: "150px" }}>
-                          <div className="d-flex justify-content-between mb-1" style={{ fontSize: "10px" }}>
-                            <span>{h.completedDays} / {h.targetDays} Days</span>
-                            <span style={{ fontWeight: "600" }}>{h.daysPct}%</span>
-                          </div>
-                          <div className="progress" style={{ height: "6px", background: "rgba(255,255,255,0.1)" }}>
-                            <div className="progress-bar bg-info" style={{ width: `${h.daysPct}%` }}></div>
-                          </div>
-                        </td>
-
-                        {/* Hours Progress */}
-                        <td style={{ minWidth: "150px" }}>
-                          <div className="d-flex justify-content-between mb-1" style={{ fontSize: "10px" }}>
-                            <span>{h.completedHours} / {h.targetHours} Hours</span>
-                            <span style={{ fontWeight: "600" }}>{h.hoursPct}%</span>
-                          </div>
-                          <div className="progress" style={{ height: "6px", background: "rgba(255,255,255,0.1)" }}>
-                            <div className="progress-bar bg-primary" style={{ width: `${h.hoursPct}%` }}></div>
-                          </div>
-                        </td>
-
-                        {/* Coins Progress */}
-                        <td style={{ minWidth: "150px" }}>
-                          <div className="d-flex justify-content-between mb-1" style={{ fontSize: "10px" }}>
-                            <span>{h.completedCoins.toLocaleString()} / {h.targetCoins.toLocaleString()}</span>
-                            <span style={{ fontWeight: "600" }}>{h.coinsPct}%</span>
-                          </div>
-                          <div className="progress" style={{ height: "6px", background: "rgba(255,255,255,0.1)" }}>
-                            <div className="progress-bar bg-success" style={{ width: `${h.coinsPct}%` }}></div>
-                          </div>
-                        </td>
-
-                        {/* Overall Progress */}
+                        <td>{Number(h.targetCoins || 0).toLocaleString()}</td>
                         <td>
-                          <div className="d-inline-block rounded-circle p-2 text-center" style={{
-                            width: "42px",
-                            height: "42px",
-                            lineHeight: "26px",
-                            border: `3px solid ${h.overallPct === 100 ? "#2ecc71" : "#ffd2df"}`,
-                            fontSize: "11px",
-                            fontWeight: "700",
-                            color: "#e4eeff"
-                          }}>
-                            {h.overallPct}%
+                          <div>{h.completedDays}/{h.targetDays} ({h.daysPct}%)</div>
+                          <div className="progress mt-1" style={{ height: "6px", background: "rgba(255,255,255,0.08)" }}>
+                            <div className="progress-bar bg-info" style={{ width: `${h.daysPct}%` }} />
                           </div>
                         </td>
-
                         <td>
-                          {h.isTargetMet ? (
-                            <span className="badge bg-success rounded-pill px-3 py-1" style={{ fontSize: "10px" }}>Achieved</span>
-                          ) : (
-                            <span className="badge bg-warning rounded-pill px-3 py-1" style={{ fontSize: "10px" }}>Pending</span>
-                          )}
+                          <div>{h.completedHours}/{h.targetHours} ({h.hoursPct}%)</div>
+                          <div className="progress mt-1" style={{ height: "6px", background: "rgba(255,255,255,0.08)" }}>
+                            <div className="progress-bar bg-warning" style={{ width: `${h.hoursPct}%` }} />
+                          </div>
+                        </td>
+                        <td>
+                          <div>{Number(h.completedCoins || 0).toLocaleString()}/{Number(h.targetCoins || 0).toLocaleString()} ({h.coinsPct}%)</div>
+                          <div className="progress mt-1" style={{ height: "6px", background: "rgba(255,255,255,0.08)" }}>
+                            <div className="progress-bar bg-success" style={{ width: `${h.coinsPct}%` }} />
+                          </div>
+                        </td>
+                        <td style={{ fontWeight: "700" }}>{h.overallPct}%</td>
+                        <td style={{ color: "#2ecc71", fontWeight: "700" }}>${h.estimatedSalary}</td>
+                        <td>
+                          <span className={`badge ${h.isTargetMet ? "bg-success" : "bg-warning text-dark"}`}>
+                            {h.isTargetMet ? "Achieved" : "In Progress"}
+                          </span>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="7" className="text-center text-muted py-5" style={{ background: "transparent" }}>
-                        No Host Data Found
-                      </td>
+                      <td colSpan="8" className="text-center text-muted py-5">No Host Progress Found</td>
                     </tr>
                   )}
                 </tbody>

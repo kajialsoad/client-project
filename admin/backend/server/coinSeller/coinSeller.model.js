@@ -6,6 +6,13 @@ const coinSellerSchema = new mongoose.Schema(
     countryCode: { type: String, default: "" },
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     uniqueId: { type: Number }, //uniqueId of the user
+    // Optional link to Direct Seller management account
+    parentDirectSeller: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ManagementAccount",
+      default: null,
+      index: true,
+    },
     coin: { type: Number, default: 0 }, //balancing coin of coinseller
     spendCoin: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },

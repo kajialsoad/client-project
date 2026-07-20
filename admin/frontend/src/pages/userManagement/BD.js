@@ -1,135 +1,115 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../../util/Toast";
 import PhoneSimulator from "../PhoneSimulator";
+import {
+  createManagementAccount,
+  deleteManagementAccount,
+  getManagementAccounts,
+  getManagementParents,
+  updateManagementAccount,
+} from "../../store/managementAccount/action";
+
+const emptyForm = () => ({
+  id: null,
+  name: "",
+  profileId: "",
+  uniqueId: "",
+  parentId: "",
+  phoneNumber: "",
+  dollar: 0,
+});
 
 const BD = () => {
   const [search, setSearch] = useState("");
+  const [roomTab, setRoomTab] = useState("live");
   const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState("add"); // "add" or "edit"
-  const [formData, setFormData] = useState({
-    id: null,
-    name: "",
-    profileId: "",
-    subAdminName: "",
-    subAdminId: "",
-    phoneNumber: "",
-    totalAgency: 0,
-    totalAgencyCoin: 0,
-    dollar: 0,
-    joinedDate: new Date().toISOString().split("T")[0]
-  });
+  const [modalMode, setModalMode] = useState("add");
+  const [formData, setFormData] = useState(emptyForm());
+  const [data, setData] = useState([]);
+  const [parents, setParents] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const [data, setData] = useState([
-    {
-      id: 1,
-      name: "Raju Rahman",
-      profileId: "BD8841",
-      subAdminName: "Alim Sheikh",
-      subAdminId: "SUB4401",
-      phoneNumber: "+8801999888777",
-      totalAgency: 5,
-      totalAgencyCoin: 1200000,
-      dollar: 320.00,
-      joinedDate: "2026-04-10"
-    },
-    {
-      id: 2,
-      name: "Sumon Ali",
-      profileId: "BD2201",
-      subAdminName: "Rashedul Islam",
-      subAdminId: "SUB1102",
-      phoneNumber: "+8801555444333",
-      totalAgency: 3,
-      totalAgencyCoin: 850000,
-      dollar: 195.50,
-      joinedDate: "2026-06-02"
-    }
-  ]);
+  const roomType = roomTab === "live" ? 0 : 1;
 
-  const filteredBDs = data.filter((item) => {
-    const s = search.toLowerCase();
-    return (
-      item.name.toLowerCase().includes(s) ||
-      item.profileId.toLowerCase().includes(s) ||
-      item.subAdminName.toLowerCase().includes(s) ||
-      item.subAdminId.toLowerCase().includes(s) ||
-      item.phoneNumber.includes(s)
-    );
-  });
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    const [list, parentList] = await Promise.all([
+      getManagementAccounts({
+        roleType: "bd",
+        roomType,
+        search: search.trim() || undefined,
+      }),
+      getManagementParents("bd", roomType),
+    ]);
+    setData(list.data || []);
+    setParents(parentList || []);
+    setLoading(false);
+  }, [roomType, search]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const openAddModal = () => {
     setModalMode("add");
-    setFormData({
-      id: null,
-      name: "",
-      profileId: "",
-      subAdminName: "",
-      subAdminId: "",
-      phoneNumber: "",
-      totalAgency: 0,
-      totalAgencyCoin: 0,
-      dollar: 0,
-      joinedDate: new Date().toISOString().split("T")[0]
-    });
+    setFormData(emptyForm());
     setIsModalOpen(true);
   };
 
   const openEditModal = (item) => {
     setModalMode("edit");
-    setFormData({ ...item });
+    setFormData({
+      id: item.id || item._id,
+      name: item.name || "",
+      profileId: item.profileId || "",
+      uniqueId: item.user?.uniqueId || item.uniqueId || "",
+      parentId: item.parentId || "",
+      phoneNumber: item.phoneNumber || "",
+      dollar: item.dollar || 0,
+    });
     setIsModalOpen(true);
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "totalAgency" || name === "totalAgencyCoin" || name === "dollar" ? Number(value) : value
-    }));
-  };
-
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
+    const payload = {
+      roleType: "bd",
+      roomType,
+      name: formData.name,
+      profileId: formData.profileId || undefined,
+      uniqueId: formData.uniqueId?.trim() || undefined,
+      parentId: formData.parentId,
+      phoneNumber: formData.phoneNumber,
+      dollar: Number(formData.dollar || 0),
+    };
     if (modalMode === "add") {
-      const newItem = {
-        ...formData,
-        id: Date.now()
-      };
-      setData((prev) => [...prev, newItem]);
-      Toast("success", "BD added successfully!");
+      const created = await createManagementAccount(payload);
+      if (created) {
+        setIsModalOpen(false);
+        loadData();
+      }
     } else {
-      setData((prev) =>
-        prev.map((item) => (item.id === formData.id ? { ...formData } : item))
-      );
-      Toast("success", "BD updated successfully!");
+      const updated = await updateManagementAccount(formData.id, payload);
+      if (updated) {
+        setIsModalOpen(false);
+        loadData();
+      }
     }
-    closeModal();
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this BD?")) {
-      setData((prev) => prev.filter((item) => item.id !== id));
-      Toast("success", "BD deleted successfully!");
-    }
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this BD?")) return;
+    const ok = await deleteManagementAccount(id);
+    if (ok) loadData();
   };
 
   if (viewingUser) {
     return (
       <PhoneSimulator
-        user={viewingUser}
+        user={{ ...viewingUser, role: "bd", roleType: "bd" }}
         onBack={() => setViewingUser(null)}
-        onUpdateUser={(updatedUser) => {
-          setData((prev) =>
-            prev.map((item) => (item.id === updatedUser.id ? updatedUser : item))
-          );
-          setViewingUser(updatedUser);
-        }}
+        onUpdateUser={(updatedUser) => setViewingUser(updatedUser)}
       />
     );
   }
@@ -168,6 +148,20 @@ const BD = () => {
               <div className="row my-3 align-items-center">
                 <div className="col-12 col-md-4">
                   <h4 className="text-light m-0">BD USERS</h4>
+                  <div className="btn-group mt-2">
+                    <button
+                      className={`btn btn-sm ${roomTab === "live" ? "btn-primary" : "btn-outline-primary"}`}
+                      onClick={() => setRoomTab("live")}
+                    >
+                      Live
+                    </button>
+                    <button
+                      className={`btn btn-sm ${roomTab === "voice" ? "btn-primary" : "btn-outline-primary"}`}
+                      onClick={() => setRoomTab("voice")}
+                    >
+                      Voice
+                    </button>
+                  </div>
                 </div>
                 <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
                   <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
@@ -192,114 +186,114 @@ const BD = () => {
             </div>
 
             <div className="card-body card-overflow pt-0">
-              <table className="table table-striped mt-2 text-center align-middle">
-                <thead>
-                  <tr>
-                    <th>FULL NAME</th>
-                    <th>PROFILE ID</th>
-                    <th>SUB ADMIN NAME</th>
-                    <th>SUB ADMIN ID</th>
-                    <th>PHONE NUMBER</th>
-                    <th>TOTAL AGENCY</th>
-                    <th>TOTAL AGENCY COIN</th>
-                    <th>DOLLAR</th>
-                    <th>JOINED DATE</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredBDs.length > 0 ? (
-                    filteredBDs.map((bd) => (
-                      <tr key={bd.id}>
-                        <td>{bd.name}</td>
-                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{bd.profileId}</td>
-                        <td>{bd.subAdminName}</td>
-                        <td style={{ fontWeight: "600" }}>{bd.subAdminId}</td>
-                        <td>{bd.phoneNumber}</td>
-                        <td>{bd.totalAgency}</td>
-                        <td className="text-danger" style={{ fontWeight: "600" }}>{bd.totalAgencyCoin.toLocaleString()}</td>
-                        <td className="text-success" style={{ fontWeight: "600" }}>${bd.dollar.toFixed(2)}</td>
-                        <td>{bd.joinedDate}</td>
-                        <td>
-                          <div className="d-flex justify-content-center gap-1">
-                            <button
-                              className="btn btn-sm d-flex align-items-center justify-content-center"
-                              style={{ backgroundColor: "#9b5de5", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => openEditModal(bd)}
-                            >
-                              <i className="fas fa-pen"></i>
-                            </button>
-                            <button
-                              className="btn btn-sm d-flex align-items-center justify-content-center"
-                              style={{ backgroundColor: "#ff4d4d", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => handleDelete(bd.id)}
-                            >
-                              <i className="fas fa-trash-alt"></i>
-                            </button>
-                            {/* View / Eye button */}
-                            <button
-                              className="btn btn-sm d-flex align-items-center justify-content-center"
-                              style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => setViewingUser(bd)}
-                            >
-                              <i className="fas fa-eye"></i>
-                            </button>
-                          </div>
+              {loading ? (
+                <div className="text-center text-muted py-5">Loading...</div>
+              ) : (
+                <table className="table table-striped mt-2 text-center align-middle">
+                  <thead>
+                    <tr>
+                      <th>FULL NAME</th>
+                      <th>PROFILE ID</th>
+                      <th>SUB ADMIN NAME</th>
+                      <th>SUB ADMIN ID</th>
+                      <th>PHONE NUMBER</th>
+                      <th>TOTAL AGENCY</th>
+                      <th>TOTAL AGENCY COIN</th>
+                      <th>DOLLAR</th>
+                      <th>JOINED DATE</th>
+                      <th>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.length > 0 ? (
+                      data.map((bd) => (
+                        <tr key={bd.id || bd._id}>
+                          <td>{bd.name}</td>
+                          <td style={{ fontWeight: "700", color: "#3867d6" }}>{bd.profileId}</td>
+                          <td>{bd.subAdminName || "—"}</td>
+                          <td style={{ fontWeight: "600" }}>{bd.subAdminId || "—"}</td>
+                          <td>{bd.phoneNumber}</td>
+                          <td>{bd.totalAgency || 0}</td>
+                          <td className="text-danger" style={{ fontWeight: "600" }}>
+                            {Number(bd.totalAgencyCoin || 0).toLocaleString()}
+                          </td>
+                          <td className="text-success" style={{ fontWeight: "600" }}>
+                            ${Number(bd.dollar || 0).toFixed(2)}
+                          </td>
+                          <td>{bd.joinedDate}</td>
+                          <td>
+                            <div className="d-flex justify-content-center gap-1">
+                              <button
+                                className="btn btn-sm d-flex align-items-center justify-content-center"
+                                style={{ backgroundColor: "#9b5de5", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
+                                onClick={() => openEditModal(bd)}
+                              >
+                                <i className="fas fa-pen"></i>
+                              </button>
+                              <button
+                                className="btn btn-sm d-flex align-items-center justify-content-center"
+                                style={{ backgroundColor: "#ff4d4d", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
+                                onClick={() => handleDelete(bd.id || bd._id)}
+                              >
+                                <i className="fas fa-trash-alt"></i>
+                              </button>
+                              <button
+                                className="btn btn-sm d-flex align-items-center justify-content-center"
+                                style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
+                                onClick={() => setViewingUser(bd)}
+                              >
+                                <i className="fas fa-eye"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="10" className="text-center text-muted py-5">
+                          No BD Users Found
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="10" className="text-center text-muted py-5">
-                        No BD Users Found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-
-              <div className="d-flex justify-content-between align-items-center mt-3 text-muted" style={{ fontSize: "12px" }}>
-                <span>Showing 1 to {filteredBDs.length} of {filteredBDs.length} entries</span>
-                <nav>
-                  <ul className="pagination pagination-sm m-0">
-                    <li className="page-item disabled"><span className="page-link">&laquo;</span></li>
-                    <li className="page-item active"><span className="page-link" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>1</span></li>
-                    <li className="page-item disabled"><span className="page-link">&raquo;</span></li>
-                  </ul>
-                </nav>
-              </div>
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {isModalOpen && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: "rgba(0, 0, 0, 0.7)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 99999,
-          padding: "15px"
-        }}>
-          <div className="card text-white" style={{
-            width: "100%",
-            maxWidth: "600px",
-            background: "#1f1f2b",
-            borderRadius: "8px",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.3)"
-          }}>
-            <div className="card-header d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 99999,
+            padding: "15px",
+          }}
+        >
+          <div
+            className="card text-white"
+            style={{
+              width: "100%",
+              maxWidth: "600px",
+              background: "#1f1f2b",
+              borderRadius: "8px",
+              border: "1px solid rgba(255, 255, 255, 0.1)",
+            }}
+          >
+            <div className="card-header d-flex justify-content-between align-items-center">
               <h5 className="m-0 text-white">
                 {modalMode === "add" ? "Add BD" : `Edit BD: ${formData.name}`}
               </h5>
-              <button type="button" className="btn-close btn-close-white" onClick={closeModal} aria-label="Close"></button>
+              <button type="button" className="btn-close btn-close-white" onClick={() => setIsModalOpen(false)} />
             </div>
             <form onSubmit={handleFormSubmit}>
               <div className="card-body">
@@ -308,96 +302,80 @@ const BD = () => {
                     <label className="form-label text-muted">Full Name</label>
                     <input
                       type="text"
-                      name="name"
                       className="form-control bg-dark text-white border-secondary"
                       value={formData.name}
-                      onChange={handleInputChange}
+                      onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
                       required
                     />
                   </div>
                   <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Profile ID</label>
+                    <label className="form-label text-muted">Profile ID (optional)</label>
                     <input
                       type="text"
-                      name="profileId"
                       className="form-control bg-dark text-white border-secondary"
                       value={formData.profileId}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Sub Admin Name</label>
-                    <input
-                      type="text"
-                      name="subAdminName"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.subAdminName}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Sub Admin ID</label>
-                    <input
-                      type="text"
-                      name="subAdminId"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.subAdminId}
-                      onChange={handleInputChange}
-                      required
+                      onChange={(e) => setFormData((p) => ({ ...p, profileId: e.target.value }))}
                     />
                   </div>
                   <div className="col-12">
+                    <label className="form-label text-muted">
+                      App User Unique ID{" "}
+                      <span className="text-warning">(required for My Profile BD icon)</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control bg-dark text-white border-secondary"
+                      placeholder="User uniqueId from All Users"
+                      value={formData.uniqueId}
+                      onChange={(e) => setFormData((p) => ({ ...p, uniqueId: e.target.value }))}
+                      required={modalMode === "add"}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label text-muted">Parent Sub Admin</label>
+                    <select
+                      className="form-control bg-dark text-white border-secondary"
+                      value={formData.parentId}
+                      onChange={(e) => setFormData((p) => ({ ...p, parentId: e.target.value }))}
+                      required
+                    >
+                      <option value="">Select Sub Admin</option>
+                      {parents.map((p) => (
+                        <option key={p._id} value={p._id}>
+                          {p.name} ({p.profileId})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-12 col-sm-6">
                     <label className="form-label text-muted">Phone Number</label>
                     <input
                       type="text"
-                      name="phoneNumber"
                       className="form-control bg-dark text-white border-secondary"
                       value={formData.phoneNumber}
-                      onChange={handleInputChange}
+                      onChange={(e) => setFormData((p) => ({ ...p, phoneNumber: e.target.value }))}
                       required
                     />
                   </div>
-                  <div className="col-6 col-sm-4">
-                    <label className="form-label text-muted">Total Agency</label>
-                    <input
-                      type="number"
-                      name="totalAgency"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.totalAgency}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-6 col-sm-4">
-                    <label className="form-label text-muted">Total Agency Coin</label>
-                    <input
-                      type="number"
-                      name="totalAgencyCoin"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.totalAgencyCoin}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-12 col-sm-4">
+                  <div className="col-12 col-sm-6">
                     <label className="form-label text-muted">Dollar ($)</label>
                     <input
                       type="number"
                       step="0.01"
-                      name="dollar"
                       className="form-control bg-dark text-white border-secondary"
                       value={formData.dollar}
-                      onChange={handleInputChange}
-                      required
+                      onChange={(e) => setFormData((p) => ({ ...p, dollar: e.target.value }))}
                     />
                   </div>
                 </div>
               </div>
-              <div className="card-footer d-flex justify-content-end gap-2" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-                <button type="button" className="btn btn-secondary" onClick={closeModal}>Cancel</button>
-                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>Save</button>
+              <div className="card-footer d-flex justify-content-end gap-2">
+                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>
+                  Save
+                </button>
               </div>
             </form>
           </div>

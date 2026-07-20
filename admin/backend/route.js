@@ -215,6 +215,15 @@ route.use("/agencySettlement", agencySettlementRoute);
 const agencyRedeemRoute = require("./server/agencyRedeem/agencyRedeem.route");
 route.use("/agencyRedeem", agencyRedeemRoute);
 
+const salaryRoute = require("./server/salary/salary.route");
+route.use("/salary", salaryRoute);
+
+const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
+route.use("/managementAccount", managementAccountRoute);
+
+const hostProfileRoute = require("./server/hostProfile/hostProfile.route");
+route.use("/hostProfile", hostProfileRoute);
+
 //login route
 const LoginRoute = require("./server/login/login.route");
 route.use("/", LoginRoute);

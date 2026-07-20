@@ -91,6 +91,19 @@ const userSchema = new mongoose.Schema(
     agencyLoginString: { type: String },
 
     isCoinSeller: { type: Boolean, default: false },
+    coinSellerLoginString: { type: String, default: "" },
+
+    isBD: { type: Boolean, default: false },
+    bdLoginString: { type: String, default: "" },
+
+    isReseller: { type: Boolean, default: false },
+    resellerLoginString: { type: String, default: "" },
+
+    // Management hierarchy (Phone Simulator roles)
+    isSubAdmin: { type: Boolean, default: false },
+    subAdminLoginString: { type: String, default: "" },
+    isCountryManager: { type: Boolean, default: false },
+    countryManagerLoginString: { type: String, default: "" },
 
     lastSettlementCoin: { type: Number, default: 0 },
 

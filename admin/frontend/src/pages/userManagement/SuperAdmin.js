@@ -1,231 +1,127 @@
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Toast } from "../../util/Toast";
 import PhoneSimulator from "../PhoneSimulator";
+import {
+  createManagementAccount,
+  deleteManagementAccount,
+  getManagementAccounts,
+  updateManagementAccount,
+} from "../../store/managementAccount/action";
+
+const emptyForm = () => ({
+  id: null,
+  name: "",
+  profileId: "",
+  uniqueId: "",
+  email: "",
+  phoneNumber: "",
+  country: "Bangladesh",
+  city: "",
+  stateProvince: "",
+  zipCode: "",
+  address: "",
+  password: "",
+  totalDollar: "0",
+  totalCoin: "0",
+});
 
 const SuperAdmin = () => {
   const [search, setSearch] = useState("");
+  const [roomTab, setRoomTab] = useState("live");
   const [viewingAdmin, setViewingAdmin] = useState(null);
-
-  const [superAdmins, setSuperAdmins] = useState([
-    {
-      id: 1,
-      name: "Vikas Kumar",
-      profileId: "65f33a8bf0",
-      email: "vikaskumar642@gmail.com",
-      phoneNumber: "017200501526",
-      totalBd: 0,
-      totalAgency: 0,
-      totalSubAdmin: 0,
-      totalDirectSeller: 0,
-      totalCoinSeller: 0,
-      totalDollar: 0,
-      totalSellerCoin: 1000000,
-      joinedDate: "2026-06-14",
-      city: "",
-      stateProvince: "",
-      zipCode: "",
-      address: "",
-      country: "Bangladesh",
-      image: null,
-      permissions: {
-        income: true,
-        broadcastData: true,
-        bankAccount: true,
-        inviteMember: true,
-        buyCoin: true,
-        sellCoin: true,
-        rechargeCoin: true,
-        subAdmin: true,
-        bdMembers: true,
-        agencyMember: true,
-        directSeller: true,
-        sendGift: true,
-        teamMembers: true,
-        platformPolicy: true,
-        setting: true
-      }
-    }
-  ]);
-
-  // Modal State
+  const [superAdmins, setSuperAdmins] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState("add"); // "add" or "edit"
-  const [editingId, setEditingId] = useState(null);
+  const [modalMode, setModalMode] = useState("add");
+  const [formData, setFormData] = useState(emptyForm());
 
-  // Form State
-  const [formData, setFormData] = useState({
-    name: "",
-    profileId: "",
-    email: "",
-    phoneNumber: "",
-    totalDollar: "0",
-    totalCoin: "0",
-    city: "",
-    stateProvince: "",
-    zipCode: "",
-    address: "",
-    country: "Bangladesh",
-    password: "",
-    image: null
-  });
+  const roomType = roomTab === "live" ? 0 : 1;
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    const list = await getManagementAccounts({
+      roleType: "country_manager",
+      roomType,
+      search: search.trim() || undefined,
+    });
+    setSuperAdmins(list.data || []);
+    setLoading(false);
+  }, [roomType, search]);
 
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFormData((prev) => ({ ...prev, image: URL.createObjectURL(e.target.files[0]) }));
-    }
-  };
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const filtered = useMemo(() => superAdmins, [superAdmins]);
 
   const openAddModal = () => {
     setModalMode("add");
-    setFormData({
-      name: "",
-      profileId: Math.random().toString(36).substring(2, 12),
-      email: "",
-      phoneNumber: "",
-      totalDollar: "0",
-      totalCoin: "0",
-      city: "",
-      stateProvince: "",
-      zipCode: "",
-      address: "",
-      country: "Bangladesh",
-      password: "",
-      image: null
-    });
+    setFormData(emptyForm());
     setIsModalOpen(true);
   };
 
   const openEditModal = (admin) => {
     setModalMode("edit");
-    setEditingId(admin.id);
     setFormData({
-      name: admin.name,
-      profileId: admin.profileId,
-      email: admin.email,
-      phoneNumber: admin.phoneNumber,
-      totalDollar: admin.totalDollar.toString(),
-      totalCoin: admin.totalSellerCoin.toString(),
-      city: admin.city,
-      stateProvince: admin.stateProvince,
-      zipCode: admin.zipCode,
-      address: admin.address,
-      country: admin.country,
+      id: admin.id || admin._id,
+      name: admin.name || "",
+      profileId: admin.profileId || "",
+      uniqueId: admin.user?.uniqueId || admin.uniqueId || "",
+      email: admin.email || "",
+      phoneNumber: admin.phoneNumber || "",
+      country: admin.country || "Bangladesh",
+      city: admin.city || "",
+      stateProvince: admin.stateProvince || "",
+      zipCode: admin.zipCode || "",
+      address: admin.address || "",
       password: "",
-      image: admin.image
+      totalDollar: String(admin.totalDollar || admin.dollar || 0),
+      totalCoin: String(admin.totalSellerCoin || admin.walletCoin || 0),
     });
     setIsModalOpen(true);
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
-
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (modalMode === "add") {
-      const newAdmin = {
-        id: Date.now(),
-        name: formData.name,
-        profileId: formData.profileId,
-        email: formData.email,
-        phoneNumber: formData.phoneNumber,
-        totalBd: 0,
-        totalAgency: 0,
-        totalSubAdmin: 0,
-        totalDirectSeller: 0,
-        totalCoinSeller: 0,
-        totalDollar: parseFloat(formData.totalDollar) || 0,
-        totalSellerCoin: parseInt(formData.totalCoin) || 0,
-        joinedDate: new Date().toISOString().split("T")[0],
-        city: formData.city,
-        stateProvince: formData.stateProvince,
-        zipCode: formData.zipCode,
-        address: formData.address,
-        country: formData.country,
-        image: formData.image,
-        permissions: {
-          income: true,
-          broadcastData: true,
-          bankAccount: true,
-          inviteMember: true,
-          buyCoin: true,
-          sellCoin: true,
-          rechargeCoin: true,
-          subAdmin: true,
-          bdMembers: true,
-          agencyMember: true,
-          directSeller: true,
-          sendGift: true,
-          teamMembers: true,
-          platformPolicy: true,
-          setting: true
-        }
-      };
-      setSuperAdmins((prev) => [...prev, newAdmin]);
-      Toast("success", "Country Manager added successfully!");
-    } else {
-      setSuperAdmins((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                name: formData.name,
-                profileId: formData.profileId,
-                email: formData.email,
-                phoneNumber: formData.phoneNumber,
-                totalDollar: parseFloat(formData.totalDollar) || 0,
-                totalSellerCoin: parseInt(formData.totalCoin) || 0,
-                city: formData.city,
-                stateProvince: formData.stateProvince,
-                zipCode: formData.zipCode,
-                address: formData.address,
-                country: formData.country,
-                image: formData.image
-              }
-            : item
-        )
-      );
-      Toast("success", "Country Manager updated successfully!");
-    }
-    setIsModalOpen(false);
-  };
-
-  const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this Country Manager?")) {
-      setSuperAdmins((prev) => prev.filter((item) => item.id !== id));
-      Toast("success", "Country Manager deleted successfully!");
+    const payload = {
+      roleType: "country_manager",
+      roomType,
+      name: formData.name,
+      profileId: formData.profileId || undefined,
+      uniqueId: formData.uniqueId?.trim() || undefined,
+      email: formData.email,
+      phoneNumber: formData.phoneNumber,
+      country: formData.country,
+      city: formData.city,
+      stateProvince: formData.stateProvince,
+      zipCode: formData.zipCode,
+      address: formData.address,
+      password: formData.password || undefined,
+      dollar: Number(formData.totalDollar || 0),
+      walletCoin: Number(formData.totalCoin || 0),
+    };
+    const result =
+      modalMode === "add"
+        ? await createManagementAccount(payload)
+        : await updateManagementAccount(formData.id, payload);
+    if (result) {
+      setIsModalOpen(false);
+      loadData();
     }
   };
 
-  const filteredAdmins = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return superAdmins;
-    return superAdmins.filter(
-      (item) =>
-        item.name.toLowerCase().includes(query) ||
-        item.email.toLowerCase().includes(query) ||
-        item.phoneNumber.toLowerCase().includes(query) ||
-        item.profileId.toLowerCase().includes(query)
-    );
-  }, [superAdmins, search]);
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this Country Manager?")) return;
+    const ok = await deleteManagementAccount(id);
+    if (ok) loadData();
+  };
 
   if (viewingAdmin) {
     return (
       <PhoneSimulator
-        user={viewingAdmin}
+        user={{ ...viewingAdmin, role: "superadmin", roleType: "country_manager" }}
         onBack={() => setViewingAdmin(null)}
-        onUpdateUser={(updatedUser) => {
-          setSuperAdmins((prev) =>
-            prev.map((item) => (item.id === updatedUser.id ? updatedUser : item))
-          );
-          setViewingAdmin(updatedUser);
-        }}
+        onUpdateUser={(u) => setViewingAdmin(u)}
       />
     );
   }
@@ -235,7 +131,6 @@ const SuperAdmin = () => {
       <div style={{ height: "10px" }}></div>
       <div className="row">
         <div className="col-12">
-          {/* Page Header */}
           <div className="page-title">
             <div className="row">
               <div className="col-12 col-md-6 order-md-1 order-last">
@@ -260,18 +155,31 @@ const SuperAdmin = () => {
             </div>
           </div>
 
-          {/* Main Card View */}
           <div className="card" id="card">
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">
-                <div className="col-12 col-md-4">
-                  <h4 className="text-light m-0">COUNTRY MANAGER USERS</h4>
+                <div className="col-12 col-md-5">
+                  <h4 className="text-light m-0">COUNTRY MANAGERS</h4>
+                  <div className="btn-group mt-2">
+                    <button
+                      className={`btn btn-sm ${roomTab === "live" ? "btn-primary" : "btn-outline-primary"}`}
+                      onClick={() => setRoomTab("live")}
+                    >
+                      Live
+                    </button>
+                    <button
+                      className={`btn btn-sm ${roomTab === "voice" ? "btn-primary" : "btn-outline-primary"}`}
+                      onClick={() => setRoomTab("voice")}
+                    >
+                      Voice
+                    </button>
+                  </div>
                 </div>
-                <div className="col-12 col-md-8 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
+                <div className="col-12 col-md-7 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
                   <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
                     <input
                       type="search"
-                      placeholder="Search by name, email, phone..."
+                      placeholder="Search..."
                       className="form-control bg-none border-0 rounded-pill searchBar text-white"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -288,292 +196,139 @@ const SuperAdmin = () => {
                 </div>
               </div>
             </div>
-            
-            {/* Table View */}
+
             <div className="card-body card-overflow pt-0">
-              <table className="table table-striped mt-2 text-center align-middle">
-                <thead>
-                  <tr>
-                    <th>FULL NAME</th>
-                    <th>PROFILE ID</th>
-                    <th>PHONE NUMBER</th>
-                    <th>TOTAL BD</th>
-                    <th>TOTAL AGENCY</th>
-                    <th>TOTAL SUB ADMIN</th>
-                    <th>TOTAL DIRECT SELLER</th>
-                    <th>TOTAL COIN SELLER</th>
-                    <th>TOTAL DOLLAR</th>
-                    <th>TOTAL SELLER COIN</th>
-                    <th>JOINED DATE</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredAdmins.length > 0 ? (
-                    filteredAdmins.map((admin) => (
-                      <tr key={admin.id}>
-                        <td>{admin.name || "N/A"}</td>
-                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{admin.profileId || "N/A"}</td>
-                        <td>{admin.phoneNumber || "N/A"}</td>
-                        <td>{admin.totalBd}</td>
-                        <td>{admin.totalAgency}</td>
-                        <td>{admin.totalSubAdmin}</td>
-                        <td>{admin.totalDirectSeller}</td>
-                        <td>{admin.totalCoinSeller}</td>
-                        <td className="text-success" style={{ fontWeight: "600" }}>${admin.totalDollar.toFixed(2)}</td>
-                        <td className="text-danger" style={{ fontWeight: "600" }}>{admin.totalSellerCoin.toLocaleString()}</td>
-                        <td>{admin.joinedDate}</td>
-                        <td>
-                          <div className="d-flex justify-content-center gap-1">
-                            {/* Edit Action Button */}
-                            <button
-                              className="btn btn-sm d-flex align-items-center justify-content-center"
-                              style={{ backgroundColor: "#9b5de5", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => openEditModal(admin)}
-                            >
-                              <i className="fas fa-pen"></i>
-                            </button>
-                            {/* Delete Action Button */}
-                            <button
-                              className="btn btn-sm d-flex align-items-center justify-content-center"
-                              style={{ backgroundColor: "#ff4d4d", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => handleDelete(admin.id)}
-                            >
-                              <i className="fas fa-trash-alt"></i>
-                            </button>
-                            {/* Detail / Eye Action Button */}
-                            <button
-                              className="btn btn-sm d-flex align-items-center justify-content-center"
-                              style={{ backgroundColor: "#06d6a0", color: "#fff", width: "32px", height: "32px", borderRadius: "4px" }}
-                              onClick={() => {
-                                const finalAdmin = {
-                                  ...admin,
-                                  permissions: admin.permissions || {
-                                    income: true,
-                                    broadcastData: true,
-                                    bankAccount: true,
-                                    inviteMember: true,
-                                    buyCoin: true,
-                                    sellCoin: true,
-                                    rechargeCoin: true,
-                                    subAdmin: true,
-                                    bdMembers: true,
-                                    agencyMember: true,
-                                    directSeller: true,
-                                    sendGift: true,
-                                    teamMembers: true,
-                                    platformPolicy: true,
-                                    setting: true
-                                  }
-                                };
-                                setViewingAdmin(finalAdmin);
-                              }}
-                            >
-                              <i className="fas fa-eye"></i>
-                            </button>
-                          </div>
+              {loading ? (
+                <div className="text-center text-muted py-5">Loading...</div>
+              ) : (
+                <table className="table table-striped mt-2 text-center align-middle">
+                  <thead>
+                    <tr>
+                      <th>NAME</th>
+                      <th>PROFILE ID</th>
+                      <th>EMAIL</th>
+                      <th>PHONE</th>
+                      <th>SUB ADMIN</th>
+                      <th>BD</th>
+                      <th>AGENCY</th>
+                      <th>DOLLAR</th>
+                      <th>JOINED</th>
+                      <th>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.length ? (
+                      filtered.map((admin) => (
+                        <tr key={admin.id || admin._id}>
+                          <td>{admin.name}</td>
+                          <td style={{ fontWeight: 700, color: "#3867d6" }}>{admin.profileId}</td>
+                          <td>{admin.email || "—"}</td>
+                          <td>{admin.phoneNumber || "—"}</td>
+                          <td>{admin.totalSubAdmin || 0}</td>
+                          <td>{admin.totalBd || 0}</td>
+                          <td>{admin.totalAgency || 0}</td>
+                          <td className="text-success">${Number(admin.totalDollar || admin.dollar || 0).toFixed(2)}</td>
+                          <td>{admin.joinedDate}</td>
+                          <td>
+                            <div className="d-flex justify-content-center gap-1">
+                              <button
+                                className="btn btn-sm"
+                                style={{ backgroundColor: "#9b5de5", color: "#fff", width: 32, height: 32 }}
+                                onClick={() => openEditModal(admin)}
+                              >
+                                <i className="fas fa-pen"></i>
+                              </button>
+                              <button
+                                className="btn btn-sm"
+                                style={{ backgroundColor: "#ff4d4d", color: "#fff", width: 32, height: 32 }}
+                                onClick={() => handleDelete(admin.id || admin._id)}
+                              >
+                                <i className="fas fa-trash-alt"></i>
+                              </button>
+                              <button
+                                className="btn btn-sm"
+                                style={{ backgroundColor: "#06d6a0", color: "#fff", width: 32, height: 32 }}
+                                onClick={() => setViewingAdmin(admin)}
+                              >
+                                <i className="fas fa-eye"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="10" className="text-center text-muted py-5">
+                          No Country Managers Found
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="12" className="text-center text-muted py-5">
-                        No Country Manager Users Found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-              <div className="d-flex justify-content-between align-items-center mt-3 text-muted" style={{ fontSize: "12px" }}>
-                <span>Showing 1 to {filteredAdmins.length} of {filteredAdmins.length} entries</span>
-                <nav>
-                  <ul className="pagination pagination-sm m-0">
-                    <li className="page-item disabled"><span className="page-link">&laquo;</span></li>
-                    <li className="page-item active"><span className="page-link" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>1</span></li>
-                    <li className="page-item disabled"><span className="page-link">&raquo;</span></li>
-                  </ul>
-                </nav>
-              </div>
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Modal Dialog Form */}
       {isModalOpen && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: "rgba(0, 0, 0, 0.7)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 99999,
-          padding: "15px"
-        }}>
-          <div className="card text-white" style={{
-            width: "100%",
-            maxWidth: "600px",
-            background: "#1f1f2b",
-            borderRadius: "8px",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.3)"
-          }}>
-            <div className="card-header d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-              <h5 className="m-0 text-white">
-                {modalMode === "add" ? "Add Country Manager" : `Edit Country Manager: ${formData.name}`}
-              </h5>
-              <button type="button" className="btn-close btn-close-white" onClick={closeModal} aria-label="Close"></button>
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 99999,
+            padding: 15,
+          }}
+        >
+          <div className="card text-white" style={{ width: "100%", maxWidth: 700, background: "#1f1f2b" }}>
+            <div className="card-header d-flex justify-content-between">
+              <h5 className="m-0">{modalMode === "add" ? "Add Country Manager" : "Edit Country Manager"}</h5>
+              <button type="button" className="btn-close btn-close-white" onClick={() => setIsModalOpen(false)} />
             </div>
             <form onSubmit={handleFormSubmit}>
-              <div className="card-body">
-                <div className="row g-3">
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Full Name</label>
+              <div className="card-body row g-3">
+                {[
+                  ["name", "Full Name"],
+                  ["profileId", "Profile ID (optional)"],
+                  ["uniqueId", "App User Unique ID (My Profile icon)"],
+                  ["email", "Email"],
+                  ["phoneNumber", "Phone"],
+                  ["country", "Country"],
+                  ["city", "City"],
+                  ["stateProvince", "State/Province"],
+                  ["zipCode", "Zip"],
+                  ["address", "Address"],
+                  ["password", "Password"],
+                  ["totalDollar", "Dollar"],
+                  ["totalCoin", "Wallet Coin"],
+                ].map(([key, label]) => (
+                  <div className="col-sm-6" key={key}>
+                    <label className="form-label text-muted">{label}</label>
                     <input
-                      type="text"
-                      name="name"
+                      type={key === "password" ? "password" : "text"}
                       className="form-control bg-dark text-white border-secondary"
-                      value={formData.name}
-                      onChange={handleInputChange}
-                      required
+                      value={formData[key]}
+                      onChange={(e) => setFormData((p) => ({ ...p, [key]: e.target.value }))}
+                      required={
+                        key === "name" ||
+                        key === "phoneNumber" ||
+                        (key === "uniqueId" && modalMode === "add")
+                      }
                     />
                   </div>
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Profile ID</label>
-                    <input
-                      type="text"
-                      name="profileId"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.profileId}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Email</label>
-                    <input
-                      type="email"
-                      name="email"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Phone Number</label>
-                    <input
-                      type="text"
-                      name="phoneNumber"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.phoneNumber}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-6">
-                    <label className="form-label text-muted">Dollar Balance</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      name="totalDollar"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.totalDollar}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-6">
-                    <label className="form-label text-muted">Coin Balance</label>
-                    <input
-                      type="number"
-                      name="totalCoin"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.totalCoin}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                  <div className="col-12 col-sm-4">
-                    <label className="form-label text-muted">City</label>
-                    <input
-                      type="text"
-                      name="city"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.city}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                  <div className="col-12 col-sm-4">
-                    <label className="form-label text-muted">State/Province</label>
-                    <input
-                      type="text"
-                      name="stateProvince"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.stateProvince}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                  <div className="col-12 col-sm-4">
-                    <label className="form-label text-muted">Zip Code</label>
-                    <input
-                      type="text"
-                      name="zipCode"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.zipCode}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                  <div className="col-12">
-                    <label className="form-label text-muted">Address</label>
-                    <input
-                      type="text"
-                      name="address"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.address}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                  <div className="col-12 col-sm-6">
-                    <label className="form-label text-muted">Country</label>
-                    <input
-                      type="text"
-                      name="country"
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData.country}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                  {modalMode === "add" && (
-                    <div className="col-12 col-sm-6">
-                      <label className="form-label text-muted">Password</label>
-                      <input
-                        type="password"
-                        name="password"
-                        className="form-control bg-dark text-white border-secondary"
-                        value={formData.password}
-                        onChange={handleInputChange}
-                        required
-                      />
-                    </div>
-                  )}
-                  <div className="col-12">
-                    <label className="form-label text-muted">Profile Image</label>
-                    <input
-                      type="file"
-                      className="form-control bg-dark text-white border-secondary"
-                      onChange={handleFileChange}
-                    />
-                  </div>
-                </div>
+                ))}
               </div>
-              <div className="card-footer d-flex justify-content-end gap-2" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-                <button type="button" className="btn btn-secondary" onClick={closeModal}>Cancel</button>
-                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>Save</button>
+              <div className="card-footer d-flex justify-content-end gap-2">
+                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>
+                  Save
+                </button>
               </div>
             </form>
           </div>

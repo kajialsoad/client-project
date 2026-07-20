@@ -1,6 +1,9 @@
 import React, {useState, useMemo, useEffect} from "react";
 import {Link} from "react-router-dom";
 import {Toast} from "../util/Toast";
+import { getManagementTree, createManagementAccount } from "../store/managementAccount/action";
+import { apiInstanceFetch } from "../util/api";
+import axios from "axios";
 
 const phoneFrameStyle = {
   width: "360px",
@@ -103,45 +106,107 @@ const circleIconStyle = (color) => ({
 const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   // Simulator states
   const [phoneScreen, setPhoneScreen] = useState("grid");
-  
+  // Nested open: BD My Profile → Agency button → open that agency's Android-like portal
+  const [overlayUser, setOverlayUser] = useState(null);
+  const effectiveUser = overlayUser || user;
+
+  const roleKey = useMemo(() => {
+    return String(
+      effectiveUser.roleType || effectiveUser.role || ""
+    ).toLowerCase();
+  }, [effectiveUser.roleType, effectiveUser.role]);
+
+  const profileIdUpper = useMemo(() => {
+    return String(effectiveUser.profileId || "").toUpperCase();
+  }, [effectiveUser.profileId]);
+
   const isBDOrSubAdmin = useMemo(() => {
-    if (!user.profileId) return false;
-    const pid = user.profileId.toUpperCase();
-    return pid.startsWith("BD") || pid.startsWith("SUB");
-  }, [user.profileId]);
+    return (
+      roleKey === "bd" ||
+      roleKey === "sub_admin" ||
+      roleKey === "subadmin" ||
+      profileIdUpper.startsWith("BD") ||
+      profileIdUpper.startsWith("SUB")
+    );
+  }, [roleKey, profileIdUpper]);
 
   const isCoinSeller = useMemo(() => {
-    if (!user.profileId) return false;
-    return user.profileId.toUpperCase().startsWith("CSL");
-  }, [user.profileId]);
+    return (
+      roleKey === "coinseller" ||
+      roleKey === "coin_seller" ||
+      profileIdUpper.startsWith("CSL") ||
+      Boolean(effectiveUser.raw?.isCoinSeller)
+    );
+  }, [roleKey, profileIdUpper, effectiveUser.raw]);
 
   const isDirectSeller = useMemo(() => {
-    if (!user.profileId) return false;
-    return user.profileId.toUpperCase().startsWith("DSL");
-  }, [user.profileId]);
+    return (
+      roleKey === "directseller" ||
+      roleKey === "direct_seller" ||
+      profileIdUpper.startsWith("DSL")
+    );
+  }, [roleKey, profileIdUpper]);
 
   const isBD = useMemo(() => {
-    if (!user.profileId) return false;
-    return user.profileId.toUpperCase().startsWith("BD");
-  }, [user.profileId]);
+    return roleKey === "bd" || profileIdUpper.startsWith("BD");
+  }, [roleKey, profileIdUpper]);
 
   const isAgency = useMemo(() => {
-    if (!user.profileId) return false;
-    return user.profileId.toUpperCase().startsWith("AGE");
-  }, [user.profileId]);
+    return (
+      roleKey === "agency" ||
+      profileIdUpper.startsWith("AGE") ||
+      Boolean(effectiveUser.raw?.isAgency)
+    );
+  }, [roleKey, profileIdUpper, effectiveUser.raw]);
 
   const isHost = useMemo(() => {
-    if (!user.profileId) return false;
-    return user.profileId.toUpperCase().startsWith("HST");
-  }, [user.profileId]);
+    return (
+      roleKey === "host" ||
+      profileIdUpper.startsWith("HST") ||
+      Boolean(effectiveUser.raw?.isHost)
+    );
+  }, [roleKey, profileIdUpper, effectiveUser.raw]);
+
+  const isCountryManager = useMemo(() => {
+    return (
+      roleKey === "country_manager" ||
+      roleKey === "superadmin" ||
+      profileIdUpper.startsWith("CM") ||
+      profileIdUpper.startsWith("SUP")
+    );
+  }, [roleKey, profileIdUpper]);
 
   const isRegularUser = useMemo(() => {
-    return !isBDOrSubAdmin && !isBD && !isAgency && !isDirectSeller && !isCoinSeller && !isHost;
-  }, [isBDOrSubAdmin, isBD, isAgency, isDirectSeller, isCoinSeller, isHost]);
+    return (
+      !isBDOrSubAdmin &&
+      !isBD &&
+      !isAgency &&
+      !isDirectSeller &&
+      !isCoinSeller &&
+      !isHost &&
+      !isCountryManager
+    );
+  }, [
+    isBDOrSubAdmin,
+    isBD,
+    isAgency,
+    isDirectSeller,
+    isCoinSeller,
+    isHost,
+    isCountryManager,
+  ]);
 
   const getUserRoleLabel = () => {
-    if (user.profileId) {
-      const pid = user.profileId.toUpperCase();
+    if (isCountryManager) return "Country Manager";
+    if (isAgency) return "Agency";
+    if (isHost) return "Host";
+    if (isBD) return "BD User";
+    if (roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB"))
+      return "Sub Admin";
+    if (isDirectSeller) return "Direct Seller";
+    if (isCoinSeller) return "Coin Seller";
+    if (effectiveUser.profileId) {
+      const pid = effectiveUser.profileId.toUpperCase();
       if (pid.startsWith("SUB")) return "Sub Admin";
       if (pid.startsWith("BD")) return "BD User";
       if (pid.startsWith("HST")) return "Host";
@@ -149,7 +214,43 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       if (pid.startsWith("DSL")) return "Direct Seller";
       if (pid.startsWith("CSL")) return "Coin Seller";
     }
-    return user.role || "User";
+    return effectiveUser.role || "User";
+  };
+
+  const resolveAgencyCode = () => {
+    const raw = effectiveUser.raw || {};
+    if (raw.agencyCode) return String(raw.agencyCode);
+    const pid = String(effectiveUser.profileId || "");
+    if (pid.toUpperCase().startsWith("AGE")) return pid.slice(3);
+    return pid;
+  };
+
+  const resolveAgencyMongoId = () => {
+    const raw = effectiveUser.raw || {};
+    // App user promoted to agency → User.agency points to Agency._id
+    if (raw.isAgency && raw.agency) return raw.agency;
+    // Agency management row / overlay agency object
+    return raw._id || effectiveUser.id || effectiveUser._id;
+  };
+
+  const getLivePortalUrl = () => {
+    const userId = effectiveUser._id || effectiveUser.id;
+    if (isAgency) {
+      return `http://192.168.0.100:5002/?id=${resolveAgencyMongoId()}`;
+    }
+    if (isHost) {
+      return `http://192.168.0.100:3000/hostlogin?id=${userId}`;
+    }
+    if (isBD) {
+      return `http://192.168.0.100:5005/?id=${userId}`;
+    }
+    if (isCoinSeller) {
+      return `http://192.168.0.100:5006/?id=${userId}`;
+    }
+    if (isDirectSeller) {
+      return `http://192.168.0.100:5007/?id=${userId}`;
+    }
+    return null;
   };
 
   const [showCoinPackages, setShowCoinPackages] = useState(false);
@@ -158,31 +259,19 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [transferAmount, setTransferAmount] = useState("");
 
   const [subAdminUserId, setSubAdminUserId] = useState("");
-  const [subAdminList, setSubAdminList] = useState([
-    { id: 101, userId: "sub_user77", role: "Sub Admin", totalCoin: 85000, totalDollar: 120.50 }
-  ]);
+  const [subAdminList, setSubAdminList] = useState([]);
   const [bdMembersUserId, setBdMembersUserId] = useState("");
-  const [bdMembersList, setBdMembersList] = useState([
-    { id: 102, userId: "bd_member99", role: "BD Member", totalCoin: 15000, totalDollar: 45.00 }
-  ]);
+  const [bdMembersList, setBdMembersList] = useState([]);
   const [agencyUserId, setAgencyUserId] = useState("");
-  const [agencyList, setAgencyList] = useState([
-    { id: 103, userId: "agency_mod55", role: "Agency Member", totalCoin: 250000, totalDollar: 680.00 }
-  ]);
+  const [agencyList, setAgencyList] = useState([]);
   const [directSellerUserId, setDirectSellerUserId] = useState("");
-  const [directSellerList, setDirectSellerList] = useState([
-    { id: 104, userId: "seller_pro12", role: "Direct Seller", totalCoin: 42000, totalDollar: 88.00 }
-  ]);
+  const [directSellerList, setDirectSellerList] = useState([]);
   const [coinSellerUserId, setCoinSellerUserId] = useState("");
-  const [coinSellerList, setCoinSellerList] = useState([
-    { id: 105, userId: "csl_seller10", role: "Coin Seller", totalCoin: 120000, totalDollar: 310.00 }
-  ]);
+  const [coinSellerList, setCoinSellerList] = useState([]);
 
   // Direct Seller Sub-Seller / Transfer states
   const [subSellerUserId, setSubSellerUserId] = useState("");
-  const [subSellerList, setSubSellerList] = useState([
-    { id: 106, userId: "sub_sell55", role: "Sub Seller", totalCoin: 45000, totalDollar: 12.00 }
-  ]);
+  const [subSellerList, setSubSellerList] = useState([]);
   const [sendSubSellerId, setSendSubSellerId] = useState("");
   const [sendSubSellerCoins, setSendSubSellerCoins] = useState("");
   const [subSellerTxHistory, setSubSellerTxHistory] = useState([]);
@@ -193,39 +282,124 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
 
   // Host Member states
   const [hostMemberUserId, setHostMemberUserId] = useState("");
-  const [hostMemberList, setHostMemberList] = useState([
-    { id: 107, userId: "host_member3", role: "Host Member", totalCoin: 65000, totalDollar: 45.00 }
-  ]);
+  const [hostMemberList, setHostMemberList] = useState([]);
 
   // Host Apply / Record states
-  const [hostApplications, setHostApplications] = useState([
-    {
-      id: 1,
-      userId: "naim_99",
-      fullName: "Md. Naim",
-      profilePic: "https://randomuser.me/api/portraits/men/32.jpg",
-      agentId: "AGE_123",
-      status: "Pending",
-      timestamp: "2026-07-12 19:40"
-    },
-    {
-      id: 2,
-      userId: "amit_55",
-      fullName: "Amit Kumar",
-      profilePic: "https://randomuser.me/api/portraits/men/44.jpg",
-      agentId: "AGE_123",
-      status: "Pending",
-      timestamp: "2026-07-12 19:42"
-    },
-    {
-      id: 3,
-      userId: "farhana_22",
-      fullName: "Farhana Yasmin",
-      profilePic: "https://randomuser.me/api/portraits/women/12.jpg",
-      agentId: "AGE_123",
-      status: "Pending",
-      timestamp: "2026-07-12 19:45"
+  const [hostApplications, setHostApplications] = useState([]);
+
+  // Load hierarchy + pending host requests from APIs when opening simulator for management roles
+  useEffect(() => {
+    setOverlayUser(null);
+  }, [user?.id, user?._id, user?.profileId]);
+
+  useEffect(() => {
+    const accountId = effectiveUser?._id || effectiveUser?.id;
+    const currentRole = String(
+      effectiveUser?.roleType || effectiveUser?.role || ""
+    ).toLowerCase();
+    if (!accountId && !isAgency) return;
+
+    const managementRoles = [
+      "country_manager",
+      "sub_admin",
+      "bd",
+      "direct_seller",
+      "superadmin",
+      "subadmin",
+    ];
+    if (managementRoles.includes(currentRole) || isBDOrSubAdmin || isCountryManager) {
+      if (accountId) {
+        getManagementTree(accountId).then(({ children }) => {
+          if (!children?.length) return;
+          const mapped = children.map((c) => ({
+            id: c.id || c._id,
+            userId: c.profileId || c.name,
+            role: c.roleType || c.role || "Member",
+            totalCoin: c.totalAgencyCoin || c.totalSellerCoin || c.walletCoin || 0,
+            totalDollar: c.dollar || 0,
+            name: c.name,
+            profileId: c.profileId,
+            roomType: c.roomType,
+            image: c.image,
+            raw: c,
+          }));
+          if (isCountryManager || currentRole === "country_manager" || currentRole === "superadmin") {
+            setSubAdminList(mapped);
+          } else if (currentRole === "sub_admin" || currentRole === "subadmin") {
+            setBdMembersList(mapped.filter((m) => m.role === "bd"));
+            setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
+          } else if (isBD || currentRole === "bd") {
+            setAgencyList(mapped);
+          }
+        });
+      }
     }
+
+    if (isAgency) {
+      const agencyMongoId = resolveAgencyMongoId();
+      const agencyCode = resolveAgencyCode();
+      const roomType = effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0;
+
+      if (agencyMongoId) {
+        apiInstanceFetch
+          .get(
+            `agency/agencyWiseHost?agencyId=${agencyMongoId}&start=1&limit=100&roomType=${roomType}`
+          )
+          .then((res) => {
+            if (!res.status) return;
+            const hosts = res.data || [];
+            setHostMemberList(
+              hosts.map((h) => ({
+                id: h._id,
+                userId: String(h.uniqueId || h.name || ""),
+                role: "Host Member",
+                totalCoin: Number(h.rCoin || h.currentCoin || 0),
+                totalDollar: Number(((h.rCoin || 0) / 20).toFixed(2)),
+                name: h.name,
+                image: h.image,
+              }))
+            );
+          })
+          .catch(() => {});
+
+        apiInstanceFetch
+          .get(
+            `hostRequest/requestGetByAgency?agencyId=${agencyMongoId}&type=1&roomType=${roomType}`
+          )
+          .then((res) => {
+            if (!res.status) return;
+            setHostApplications(
+              (res.data || []).map((r) => ({
+                id: r._id,
+                userId: r.uniqueId || r.user?.uniqueId || "",
+                fullName: r.name || r.user?.name || "",
+                profilePic: r.profileImage || r.user?.image || "",
+                agentId: r.agencyCode || agencyCode,
+                status:
+                  r.status === 1
+                    ? "Pending"
+                    : r.status === 2
+                      ? "Accepted"
+                      : "Rejected",
+                timestamp: r.date || "",
+                raw: r,
+              }))
+            );
+          })
+          .catch(() => {});
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    effectiveUser?.id,
+    effectiveUser?._id,
+    effectiveUser?.profileId,
+    effectiveUser?.role,
+    effectiveUser?.roleType,
+    isAgency,
+    isBD,
+    isBDOrSubAdmin,
+    isCountryManager,
   ]);
   const [agentIdInput, setAgentIdInput] = useState("");
 
@@ -252,29 +426,17 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     setTransferAmount("");
     setTransferHistory([]);
     setSubAdminUserId("");
-    setSubAdminList([
-      { id: 101, userId: "sub_user77", role: "Sub Admin", totalCoin: 85000, totalDollar: 120.50 }
-    ]);
+    setSubAdminList([]);
     setBdMembersUserId("");
-    setBdMembersList([
-      { id: 102, userId: "bd_member99", role: "BD Member", totalCoin: 15000, totalDollar: 45.00 }
-    ]);
+    setBdMembersList([]);
     setAgencyUserId("");
-    setAgencyList([
-      { id: 103, userId: "agency_mod55", role: "Agency Member", totalCoin: 250000, totalDollar: 680.00 }
-    ]);
+    setAgencyList([]);
     setDirectSellerUserId("");
-    setDirectSellerList([
-      { id: 104, userId: "seller_pro12", role: "Direct Seller", totalCoin: 42000, totalDollar: 88.00 }
-    ]);
+    setDirectSellerList([]);
     setCoinSellerUserId("");
-    setCoinSellerList([
-      { id: 105, userId: "csl_seller10", role: "Coin Seller", totalCoin: 120000, totalDollar: 310.00 }
-    ]);
+    setCoinSellerList([]);
     setSubSellerUserId("");
-    setSubSellerList([
-      { id: 106, userId: "sub_sell55", role: "Sub Seller", totalCoin: 45000, totalDollar: 12.00 }
-    ]);
+    setSubSellerList([]);
     setSendSubSellerId("");
     setSendSubSellerCoins("");
     setSubSellerTxHistory([]);
@@ -282,42 +444,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     setSendUserCoins("");
     setUserTxHistory([]);
     setHostMemberUserId("");
-    setHostMemberList([
-      { id: 107, userId: "host_member3", role: "Host Member", totalCoin: 65000, totalDollar: 45.00 }
-    ]);
+    setHostMemberList([]);
     setSendGiftUserId("");
     setSendingGiftId(null);
     setGiftCategory("headFrames");
     setAgentIdInput("");
-    setHostApplications([
-      {
-        id: 1,
-        userId: "naim_99",
-        fullName: "Md. Naim",
-        profilePic: "https://randomuser.me/api/portraits/men/32.jpg",
-        agentId: "AGE_123",
-        status: "Pending",
-        timestamp: "2026-07-12 19:40"
-      },
-      {
-        id: 2,
-        userId: "amit_55",
-        fullName: "Amit Kumar",
-        profilePic: "https://randomuser.me/api/portraits/men/44.jpg",
-        agentId: "AGE_123",
-        status: "Pending",
-        timestamp: "2026-07-12 19:42"
-      },
-      {
-        id: 3,
-        userId: "farhana_22",
-        fullName: "Farhana Yasmin",
-        profilePic: "https://randomuser.me/api/portraits/women/12.jpg",
-        agentId: "AGE_123",
-        status: "Pending",
-        timestamp: "2026-07-12 19:45"
-      }
-    ]);
+    setHostApplications([]);
     setKycFullName("John Doe");
     setKycDob("");
     setKycNationality("Bangladeshi");
@@ -328,7 +460,42 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     setKycFrontFile("");
     setKycBackFile("");
     setKycSelfieFile("");
-  }, [user?.id]);
+  }, [user?.id, user?._id, user?.profileId]);
+
+  const handleSimulatorBack = () => {
+    if (overlayUser) {
+      setOverlayUser(null);
+      setPhoneScreen("grid");
+      return;
+    }
+    onBack();
+  };
+
+  const openAgencySimulator = (agencyItem) => {
+    const code = String(agencyItem.profileId || agencyItem.userId || "").replace(
+      /^AGE/i,
+      ""
+    );
+    setOverlayUser({
+      id: agencyItem.id || agencyItem._id,
+      _id: agencyItem.id || agencyItem._id,
+      name: agencyItem.name || agencyItem.userId || "Agency",
+      profileId: `AGE${code}`,
+      role: "agency",
+      roleType: "agency",
+      roomType: agencyItem.roomType ?? 0,
+      image: agencyItem.image || null,
+      phoneNumber: agencyItem.phoneNumber || "",
+      raw: agencyItem.raw || {
+        _id: agencyItem.id || agencyItem._id,
+        agencyCode: code,
+        roomType: agencyItem.roomType ?? 0,
+        name: agencyItem.name,
+      },
+    });
+    setPhoneScreen("grid");
+    Toast("success", "Opened Agency phone portal");
+  };
 
   const combinedTeamList = useMemo(() => {
     return [
@@ -439,13 +606,15 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                 <div className="col-12 col-md-6 order-md-1 order-last">
                   <button
                     className="btn btn-danger custom-btn mb-2 d-flex align-items-center gap-2"
-                    onClick={() => onBack()}
+                    onClick={handleSimulatorBack}
                     style={{ borderRadius: "50px", padding: "8px 20px" }}
                   >
-                    <i className="fas fa-chevron-left"></i> Go Back
+                    <i className="fas fa-chevron-left"></i>{" "}
+                    {overlayUser ? "Back to Parent Profile" : "Go Back"}
                   </button>
                   <h3 className="text-light m-0 mt-2">
-                    Access Control: {user.name}
+                    Access Control: {effectiveUser.name}
+                    {isAgency ? " (Agency App)" : ""}
                   </h3>
                 </div>
                 <div className="col-12 col-md-6 order-md-2 order-first">
@@ -457,7 +626,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         </Link>
                       </li>
                       <li className="breadcrumb-item">
-                        <span className="text-danger cursor-pointer" onClick={() => onBack()}>
+                        <span className="text-danger cursor-pointer" onClick={handleSimulatorBack}>
                           Country Manager
                         </span>
                       </li>
@@ -477,19 +646,31 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                 <div style={phoneNotchStyle}></div>
                 
                 {/* Phone Screen Container */}
-                <div style={phoneScreenStyle} className="phone-screen-scroll">
-                  {phoneScreen === "grid" && (
+                <div style={{ ...phoneScreenStyle, padding: getLivePortalUrl() ? "0px" : "24px 14px 14px 14px" }} className="phone-screen-scroll">
+                  {getLivePortalUrl() ? (
+                    <iframe
+                      src={getLivePortalUrl()}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        border: "none",
+                        borderRadius: "32px",
+                      }}
+                      title="Live Portal View"
+                    />
+                  ) : (
+                    phoneScreen === "grid" && (
                     <>
                       {/* User Profile Header Card */}
                       <div style={headerCardStyle}>
                         <img
-                          src={user.image || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80"}
-                          alt={user.name}
+                          src={effectiveUser.image || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80"}
+                          alt={effectiveUser.name}
                           style={avatarStyle}
                         />
                         <div style={{ flex: 1 }}>
-                          <h5 style={{ margin: 0, fontWeight: "700", fontSize: "16px" }}>{user.name}</h5>
-                          <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>User ID: #{user.profileId ? user.profileId.substring(0, 8) : user.id}</p>
+                          <h5 style={{ margin: 0, fontWeight: "700", fontSize: "16px" }}>{effectiveUser.name}</h5>
+                          <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>User ID: #{effectiveUser.profileId ? String(effectiveUser.profileId).substring(0, 12) : effectiveUser.id}</p>
                           <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
                             <span style={{ fontSize: "10px", padding: "2px 8px", backgroundColor: "#f1f2f6", borderRadius: "10px", fontWeight: "600", color: "#2f3542", display: "inline-flex", alignItems: "center" }}>
                               <i className="fas fa-user-tag text-primary" style={{ fontSize: "8px", marginRight: "3px" }}></i>{getUserRoleLabel()}
@@ -640,18 +821,18 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Agency Member */}
+                          {/* Agency — My Profile button → list → click agency opens Agency phone (Android-like) */}
                           {!isCoinSeller && !isDirectSeller && !isAgency && !isHost && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("agencyMember")}
                                 style={gridItemStyle(true)}
-                                title="Click to view Agency members"
+                                title="Open Agency list — tap an agency to open its phone simulator"
                               >
                                 <div style={circleIconStyle("#341f97")}>
                                   <i className="fas fa-building"></i>
                                 </div>
-                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency Member</span>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency</span>
                               </div>
                             </div>
                           )}
@@ -856,8 +1037,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </>
+                      </>
+                    )
                   )}
 
                   {phoneScreen === "income" && (
@@ -1429,22 +1610,35 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                if (subAdminUserId.trim()) {
-                                  setSubAdminList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: subAdminUserId.trim(),
-                                      role: "Sub Admin",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
+                              onClick={async () => {
+                                if (!subAdminUserId.trim()) {
+                                  Toast("error", "Please enter a valid User ID / Name");
+                                  return;
+                                }
+                                const parentId = effectiveUser._id || effectiveUser.id;
+                                if (!parentId) {
+                                  Toast("error", "Open a Country Manager account first");
+                                  return;
+                                }
+                                const created = await createManagementAccount({
+                                  roleType: "sub_admin",
+                                  roomType: effectiveUser.roomType ?? 0,
+                                  parentId,
+                                  name: subAdminUserId.trim(),
+                                  phoneNumber: "",
+                                });
+                                if (created) {
                                   setSubAdminUserId("");
-                                  Toast("success", "Sub Admin added successfully!");
-                                } else {
-                                  Toast("error", "Please enter a valid User ID");
+                                  const tree = await getManagementTree(parentId);
+                                  setSubAdminList(
+                                    (tree.children || []).map((c) => ({
+                                      id: c.id || c._id,
+                                      userId: c.profileId || c.name,
+                                      role: "Sub Admin",
+                                      totalCoin: c.walletCoin || 0,
+                                      totalDollar: c.dollar || 0,
+                                    }))
+                                  );
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -1553,22 +1747,37 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                if (bdMembersUserId.trim()) {
-                                  setBdMembersList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: bdMembersUserId.trim(),
-                                      role: "BD Member",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
+                              onClick={async () => {
+                                if (!bdMembersUserId.trim()) {
+                                  Toast("error", "Please enter a valid name");
+                                  return;
+                                }
+                                const parentId = effectiveUser._id || effectiveUser.id;
+                                if (!parentId) {
+                                  Toast("error", "Open a Sub Admin account first");
+                                  return;
+                                }
+                                const created = await createManagementAccount({
+                                  roleType: "bd",
+                                  roomType: effectiveUser.roomType ?? 0,
+                                  parentId,
+                                  name: bdMembersUserId.trim(),
+                                  phoneNumber: "",
+                                });
+                                if (created) {
                                   setBdMembersUserId("");
-                                  Toast("success", "BD Member added successfully!");
-                                } else {
-                                  Toast("error", "Please enter a valid User ID");
+                                  const tree = await getManagementTree(parentId);
+                                  setBdMembersList(
+                                    (tree.children || [])
+                                      .filter((c) => c.roleType === "bd" || c.role === "bd")
+                                      .map((c) => ({
+                                        id: c.id || c._id,
+                                        userId: c.profileId || c.name,
+                                        role: "BD Member",
+                                        totalCoin: c.totalAgencyCoin || 0,
+                                        totalDollar: c.dollar || 0,
+                                      }))
+                                  );
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -1637,7 +1846,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                       {/* Header */}
                       <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>AGENCY MEMBERS</span>
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>AGENCY LIST</span>
                         <button
                           onClick={() => setPhoneScreen("grid")}
                           className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
@@ -1646,6 +1855,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
                         </button>
                       </div>
+                      <p style={{ fontSize: "10px", color: "#747d8c", margin: 0 }}>
+                        Tap an agency row to open its phone simulator (same as Android agency app).
+                      </p>
 
                       {/* Add New Member Form */}
                       <div style={{
@@ -1678,22 +1890,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           <div className="col-12 mt-2 text-end">
                             <button
                               onClick={() => {
-                                if (agencyUserId.trim()) {
-                                  setAgencyList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: agencyUserId.trim(),
-                                      role: "Agency Member",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
-                                  setAgencyUserId("");
-                                  Toast("success", "Agency Member added successfully!");
-                                } else {
-                                  Toast("error", "Please enter a valid User ID");
-                                }
+                                Toast(
+                                  "error",
+                                  "Create Agency from Admin → User Management → Agency (needs code, mobile, bank)."
+                                );
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
@@ -1737,16 +1937,21 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               </thead>
                               <tbody>
                                 {agencyList.map((m) => (
-                                  <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                  <tr
+                                    key={m.id}
+                                    style={{ borderBottom: "1px solid #f1f2f6", cursor: "pointer" }}
+                                    onClick={() => openAgencySimulator(m)}
+                                    title="Open Agency phone simulator (Android portal)"
+                                  >
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || m.name || "AG").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
-                                    <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
-                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role || "Agency"}</td>
+                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId || m.profileId}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -1925,22 +2130,49 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                if (hostMemberUserId.trim()) {
-                                  setHostMemberList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: hostMemberUserId.trim(),
-                                      role: "Host Member",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
+                              onClick={async () => {
+                                if (!hostMemberUserId.trim()) {
+                                  Toast("error", "Enter host uniqueId");
+                                  return;
+                                }
+                                const agencyMongoId = resolveAgencyMongoId();
+                                if (!agencyMongoId) {
+                                  Toast("error", "Agency id missing");
+                                  return;
+                                }
+                                try {
+                                  const roomType =
+                                    effectiveUser.roomType ??
+                                    effectiveUser.raw?.roomType ??
+                                    0;
+                                  const res = await axios.post(
+                                    `agency/createHost?agencyId=${agencyMongoId}&userId=${encodeURIComponent(
+                                      hostMemberUserId.trim()
+                                    )}&roomType=${roomType}`
+                                  );
+                                  const body = res?.data ?? res;
+                                  if (!body.status) {
+                                    Toast("error", body.message || "Failed to add host");
+                                    return;
+                                  }
+                                  Toast("success", "Host Member added");
                                   setHostMemberUserId("");
-                                  Toast("success", "Host Member added successfully!");
-                                } else {
-                                  Toast("error", "Please enter a valid User ID");
+                                  const hostsRes = await apiInstanceFetch.get(
+                                    `agency/agencyWiseHost?agencyId=${agencyMongoId}&start=1&limit=100&roomType=${roomType}`
+                                  );
+                                  if (hostsRes.status) {
+                                    setHostMemberList(
+                                      (hostsRes.data || []).map((h) => ({
+                                        id: h._id,
+                                        userId: String(h.uniqueId || h.name || ""),
+                                        role: "Host Member",
+                                        totalCoin: Number(h.rCoin || 0),
+                                        totalDollar: Number(((h.rCoin || 0) / 20).toFixed(2)),
+                                      }))
+                                    );
+                                  }
+                                } catch (err) {
+                                  Toast("error", err.message || "Failed to add host");
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -2158,14 +2390,24 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         minHeight: "280px"
                       }}>
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "14px" }}>Pending Requests</h6>
-                        {hostApplications.filter(app => app.agentId.toUpperCase() === (user.profileId || "").toUpperCase() || (user.profileId && user.profileId.toUpperCase().startsWith("AGE"))).length === 0 ? (
+                        {hostApplications.filter(app => {
+                          if (isAgency) return true;
+                          const code = resolveAgencyCode().toUpperCase();
+                          const agent = String(app.agentId || "").toUpperCase();
+                          return agent === code || agent === `AGE${code}` || agent === profileIdUpper;
+                        }).length === 0 ? (
                           <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "180px" }}>
                             <i className="fas fa-inbox mb-2" style={{ fontSize: "28px", opacity: 0.3 }}></i>
                             <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6 }}>No apply requests found for this agent ID.</span>
                           </div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                            {hostApplications.filter(app => app.agentId.toUpperCase() === (user.profileId || "").toUpperCase() || (user.profileId && user.profileId.toUpperCase().startsWith("AGE"))).map((app) => (
+                            {hostApplications.filter(app => {
+                              if (isAgency) return true;
+                              const code = resolveAgencyCode().toUpperCase();
+                              const agent = String(app.agentId || "").toUpperCase();
+                              return agent === code || agent === `AGE${code}` || agent === profileIdUpper;
+                            }).map((app) => (
                               <div key={app.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", backgroundColor: "#f8f9fa", borderRadius: "12px", border: "1px solid #f1f2f6" }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                                   {app.profilePic ? (
@@ -2189,24 +2431,44 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   {app.status === "Pending" ? (
                                     <>
                                       <button
-                                        onClick={() => {
-                                          // Accept request
-                                          setHostApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: "Accepted" } : a));
-                                          // Add to host list
-                                          setHostMemberList(prev => {
-                                            if (prev.some(h => h.userId === app.userId)) return prev;
-                                            return [
-                                              ...prev,
-                                              {
-                                                id: Date.now(),
-                                                userId: app.userId,
-                                                role: "Host Member",
-                                                totalCoin: 0,
-                                                totalDollar: 0
-                                              }
-                                            ];
-                                          });
-                                          Toast("success", `Host Member ${app.userId} accepted successfully!`);
+                                        onClick={async () => {
+                                          try {
+                                            const res = await axios.patch(
+                                              `hostRequest/acceptOrDecline?requestId=${app.id}&type=accept`
+                                            );
+                                            const body = res?.data ?? res;
+                                            if (!body.status) {
+                                              Toast("error", body.message || "Accept failed");
+                                              return;
+                                            }
+                                            setHostApplications((prev) =>
+                                              prev.map((a) =>
+                                                a.id === app.id
+                                                  ? { ...a, status: "Accepted" }
+                                                  : a
+                                              )
+                                            );
+                                            setHostMemberList((prev) => {
+                                              if (prev.some((h) => h.userId === app.userId))
+                                                return prev;
+                                              return [
+                                                ...prev,
+                                                {
+                                                  id: Date.now(),
+                                                  userId: app.userId,
+                                                  role: "Host Member",
+                                                  totalCoin: 0,
+                                                  totalDollar: 0,
+                                                },
+                                              ];
+                                            });
+                                            Toast(
+                                              "success",
+                                              `Host Member ${app.userId} accepted successfully!`
+                                            );
+                                          } catch (err) {
+                                            Toast("error", err.message || "Accept failed");
+                                          }
                                         }}
                                         className="btn btn-success btn-sm d-inline-flex align-items-center justify-content-center p-0"
                                         style={{ width: "26px", height: "26px", borderRadius: "50%", border: "none" }}
@@ -2215,10 +2477,30 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                         <i className="fas fa-check" style={{ fontSize: "10px" }}></i>
                                       </button>
                                       <button
-                                        onClick={() => {
-                                          // Reject request
-                                          setHostApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: "Rejected" } : a));
-                                          Toast("warning", `Host Member ${app.userId} rejected.`);
+                                        onClick={async () => {
+                                          try {
+                                            const res = await axios.patch(
+                                              `hostRequest/acceptOrDecline?requestId=${app.id}&type=decline&reason=Rejected`
+                                            );
+                                            const body = res?.data ?? res;
+                                            if (!body.status) {
+                                              Toast("error", body.message || "Reject failed");
+                                              return;
+                                            }
+                                            setHostApplications((prev) =>
+                                              prev.map((a) =>
+                                                a.id === app.id
+                                                  ? { ...a, status: "Rejected" }
+                                                  : a
+                                              )
+                                            );
+                                            Toast(
+                                              "warning",
+                                              `Host Member ${app.userId} rejected.`
+                                            );
+                                          } catch (err) {
+                                            Toast("error", err.message || "Reject failed");
+                                          }
                                         }}
                                         className="btn btn-danger btn-sm d-inline-flex align-items-center justify-content-center p-0"
                                         style={{ width: "26px", height: "26px", borderRadius: "50%", border: "none" }}
@@ -2291,22 +2573,41 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                if (directSellerUserId.trim()) {
-                                  setDirectSellerList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: directSellerUserId.trim(),
-                                      role: "Direct Seller",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
+                              onClick={async () => {
+                                if (!directSellerUserId.trim()) {
+                                  Toast("error", "Please enter a valid name");
+                                  return;
+                                }
+                                const parentId = effectiveUser._id || effectiveUser.id;
+                                if (!parentId) {
+                                  Toast("error", "Open a Sub Admin account first");
+                                  return;
+                                }
+                                const created = await createManagementAccount({
+                                  roleType: "direct_seller",
+                                  roomType: 0,
+                                  parentId,
+                                  name: directSellerUserId.trim(),
+                                  phoneNumber: "",
+                                });
+                                if (created) {
                                   setDirectSellerUserId("");
-                                  Toast("success", "Direct Seller added successfully!");
-                                } else {
-                                  Toast("error", "Please enter a valid User ID");
+                                  const tree = await getManagementTree(parentId);
+                                  setDirectSellerList(
+                                    (tree.children || [])
+                                      .filter(
+                                        (c) =>
+                                          c.roleType === "direct_seller" ||
+                                          c.role === "direct_seller"
+                                      )
+                                      .map((c) => ({
+                                        id: c.id || c._id,
+                                        userId: c.profileId || c.name,
+                                        role: "Direct Seller",
+                                        totalCoin: c.totalSellerCoin || 0,
+                                        totalDollar: c.dollar || 0,
+                                      }))
+                                  );
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"

@@ -72,6 +72,9 @@ public class WebActivity extends BaseActivity {
 
     private void loadUrl(String url) {
         binding.webview.clearHistory();
+
+        // Software layer avoids purple/pink stripe corruption on some devices & screen mirrors
+        binding.webview.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         
         WebSettings settings = binding.webview.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -158,6 +161,43 @@ public class WebActivity extends BaseActivity {
                 
                 if (agencyId != null && !agencyId.isEmpty()) {
                     injectId(view, agencyId, "agencyId");
+                    // Reload once so React SPA picks agencyId from localStorage reliably
+                    view.evaluateJavascript(
+                        "(function(){" +
+                        "  try {" +
+                        "    if (!window.__agencyIdReloaded) {" +
+                        "      window.__agencyIdReloaded = true;" +
+                        "      var path = window.location.pathname || '/';" +
+                        "      if (path === '/' || path === '') {" +
+                        "        window.location.replace('/agencypanel/homePage?id=" + agencyId + "');" +
+                        "      }" +
+                        "    }" +
+                        "  } catch(e) {}" +
+                        "})();",
+                        null
+                    );
+                }
+            } else if (url.contains("bd.luplive.com")) {
+                String bdId = extractIdFromUrl(url);
+                if (bdId == null || bdId.isEmpty()) {
+                    bdId = extractIdFromUrl(website);
+                }
+                if (bdId != null && !bdId.isEmpty()) {
+                    injectId(view, bdId, "bdId");
+                    view.evaluateJavascript(
+                        "(function(){" +
+                        "  try {" +
+                        "    if (!window.__bdIdReloaded) {" +
+                        "      window.__bdIdReloaded = true;" +
+                        "      var path = window.location.pathname || '/';" +
+                        "      if (path === '/' || path === '') {" +
+                        "        window.location.replace('/bdpanel/homePage?id=" + bdId + "');" +
+                        "      }" +
+                        "    }" +
+                        "  } catch(e) {}" +
+                        "})();",
+                        null
+                    );
                 }
             } else if (url.contains("host.luplive.com")) {
                 String hostId = extractIdFromUrl(url);
@@ -168,6 +208,74 @@ public class WebActivity extends BaseActivity {
                 
                 if (hostId != null && !hostId.isEmpty()) {
                     injectId(view, hostId, "hostId");
+                    view.evaluateJavascript(
+                        "(function(){" +
+                        "  try {" +
+                        "    if (!window.__hostIdReloaded) {" +
+                        "      window.__hostIdReloaded = true;" +
+                        "      var path = window.location.pathname || '/';" +
+                        "      if (path === '/' || path === '' || path.indexOf('hostlogin') >= 0) {" +
+                        "        window.location.replace('/host/homePage?id=" + hostId + "');" +
+                        "      }" +
+                        "    }" +
+                        "  } catch(e) {}" +
+                        "})();",
+                        null
+                    );
+                }
+            } else if (url.contains("reseller.luplive.com")) {
+                String resellerId = extractIdFromUrl(url);
+                if (resellerId == null || resellerId.isEmpty()) {
+                    resellerId = extractIdFromUrl(website);
+                }
+                if (resellerId != null && !resellerId.isEmpty()) {
+                    injectId(view, resellerId, "resellerId");
+                    injectId(view, resellerId, "agencyId");
+                    view.evaluateJavascript(
+                        "(function(){" +
+                        "  try {" +
+                        "    if (!window.__resellerIdReloaded) {" +
+                        "      window.__resellerIdReloaded = true;" +
+                        "      var path = window.location.pathname || '/';" +
+                        "      if (path === '/' || path === '') {" +
+                        "        window.location.replace('/resellerpanel/homePage?id=" + resellerId + "');" +
+                        "      }" +
+                        "    }" +
+                        "  } catch(e) {}" +
+                        "})();",
+                        null
+                    );
+                }
+            } else if (url.contains("coinseller.luplive.com")) {
+                String coinSellerId = extractIdFromUrl(url);
+                if (coinSellerId == null || coinSellerId.isEmpty()) {
+                    coinSellerId = extractIdFromUrl(website);
+                }
+                if (coinSellerId != null && !coinSellerId.isEmpty()) {
+                    injectId(view, coinSellerId, "coinSellerId");
+                    injectId(view, coinSellerId, "agencyId");
+                    view.evaluateJavascript(
+                        "(function(){" +
+                        "  try {" +
+                        "    if (!window.__coinSellerIdReloaded) {" +
+                        "      window.__coinSellerIdReloaded = true;" +
+                        "      var path = window.location.pathname || '/';" +
+                        "      if (path === '/' || path === '') {" +
+                        "        window.location.replace('/coinsellerpanel/homePage?id=" + coinSellerId + "');" +
+                        "      }" +
+                        "    }" +
+                        "  } catch(e) {}" +
+                        "})();",
+                        null
+                    );
+                }
+            } else if (url.contains("admin.luplive.com") && url.contains("phone-panel")) {
+                String panelId = extractIdFromUrl(url);
+                if (panelId == null || panelId.isEmpty()) {
+                    panelId = extractIdFromUrl(website);
+                }
+                if (panelId != null && !panelId.isEmpty()) {
+                    injectId(view, panelId, "managementAccountId");
                 }
             }
         }

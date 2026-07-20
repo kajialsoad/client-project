@@ -334,11 +334,38 @@ public class UserRoot {
         @SerializedName("isHost")
         private boolean isHost;
 
+        @SerializedName("isBD")
+        private boolean isBD;
+
+        @SerializedName("isReseller")
+        private boolean isReseller;
+
+        @SerializedName("isSubAdmin")
+        private boolean isSubAdmin;
+
+        @SerializedName("isCountryManager")
+        private boolean isCountryManager;
+
         @SerializedName("hostLoginString")
         private String hostLoginString;
 
         @SerializedName("agencyLoginString")
         private String agencyLoginString;
+
+        @SerializedName("bdLoginString")
+        private String bdLoginString;
+
+        @SerializedName("resellerLoginString")
+        private String resellerLoginString;
+
+        @SerializedName("coinSellerLoginString")
+        private String coinSellerLoginString;
+
+        @SerializedName("subAdminLoginString")
+        private String subAdminLoginString;
+
+        @SerializedName("countryManagerLoginString")
+        private String countryManagerLoginString;
 
         public User(double spentCoin, String analyticDate, boolean isReferral, int referralCount, String country, String lastLogin, boolean isBlock, String gender, double rCoin, int loginType, String channel, String bio, boolean isOnline, int video, int withdrawalRcoin, Notification notification, String createdAt, int post, String identity, String referralCode, Plan plan, String fcmToken, String email, String updatedAt, String image, boolean isBusy, Ad ad, Level level, String ip, boolean isVIP, String token, long diamond, int followers, int following, String name, String id, int age, String username, boolean isFake, String uniqueId) {
             this.spentCoin = spentCoin;
@@ -394,12 +421,48 @@ public class UserRoot {
             return isHost;
         }
 
+        public boolean isBD() {
+            return isBD;
+        }
+
+        public boolean isReseller() {
+            return isReseller;
+        }
+
+        public boolean isSubAdmin() {
+            return isSubAdmin;
+        }
+
+        public boolean isCountryManager() {
+            return isCountryManager;
+        }
+
         public String getHostLoginString() {
             return hostLoginString;
         }
 
         public String getAgencyLoginString() {
             return agencyLoginString;
+        }
+
+        public String getBdLoginString() {
+            return bdLoginString;
+        }
+
+        public String getResellerLoginString() {
+            return resellerLoginString;
+        }
+
+        public String getCoinSellerLoginString() {
+            return coinSellerLoginString;
+        }
+
+        public String getSubAdminLoginString() {
+            return subAdminLoginString;
+        }
+
+        public String getCountryManagerLoginString() {
+            return countryManagerLoginString;
         }
 
         public boolean isCoinSeller() {

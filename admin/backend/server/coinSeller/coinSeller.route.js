@@ -21,5 +21,6 @@ route.get("/getAll",           AdminMiddleware, requireAdmin, checkAccessWithSec
 route.patch("/coinByCoinSeller", checkAccessWithSecretKey(), CoinSellerController.coinByCoinSeller);
 route.get("/",                   checkAccessWithSecretKey(), CoinSellerController.index);
 route.get("/getCoinSellerUser",  checkAccessWithSecretKey(), CoinSellerController.getCoinSellerUser);
+route.get("/profile",            checkAccessWithSecretKey(), CoinSellerController.getById);
 
 module.exports = route;

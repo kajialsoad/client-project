@@ -6,6 +6,7 @@ const FansRanking = require("../fansRanking/fansRanking.model");
 const Wallet = require("../wallet/wallet.model");
 const Agency = require("../agency/agency.model");
 const Setting = require("../setting/setting.model");
+const { startWorkSession, endWorkSession } = require("../salary/salary.service");
 
 const mongoose = require("mongoose");
 const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
@@ -17,6 +18,31 @@ const admin = require("../../util/privateKey");
 const moment = require("moment");
 
 const config = require("../../config");
+
+const trackHostWorkStart = async (userId, liveStreamingId, isAudio) => {
+  try {
+    await startWorkSession({
+      userId,
+      roomType: isAudio ? 1 : 0,
+      roomId: String(liveStreamingId),
+    });
+  } catch (error) {
+    console.error("trackHostWorkStart error:", error);
+  }
+};
+
+const trackHostWorkEnd = async (userId, liveStreamingId, isAudio, reason = "HOST_END") => {
+  try {
+    await endWorkSession({
+      userId,
+      roomType: isAudio ? 1 : 0,
+      roomId: liveStreamingId ? String(liveStreamingId) : undefined,
+      reason,
+    });
+  } catch (error) {
+    console.error("trackHostWorkEnd error:", error);
+  }
+};
 
 const LiveUserFunction = async (user, data) => {
   user.name = data.name;
@@ -213,6 +239,12 @@ exports.liveStreamingCutByAdmin = async (req, res) => {
     // Deactivate the specific room instead of deleting it
     liveUser.isActive = false;
     await liveUser.save();
+    await trackHostWorkEnd(
+      liveUser.liveUserId,
+      liveUser.liveStreamingId,
+      liveUser.audio,
+      "ADMIN_END"
+    );
 
     if (global.io) {
       global.io.emit("room_state_update", { liveUser, action: "inactive" });
@@ -402,6 +434,7 @@ exports.userIsLive = async (req, res) => {
           existsLiveUser.members.push(userId);
         }
         await existsLiveUser.save();
+        await trackHostWorkStart(userId, existsLiveUser.liveStreamingId, true);
 
         if (global.io) {
           global.io.emit("room_state_update", { liveUser: existsLiveUser, action: "active" });
@@ -455,6 +488,7 @@ exports.userIsLive = async (req, res) => {
 
     let LiveUserData;
     LiveUserData = await LiveUserFunction(createLiveUser, user);
+    await trackHostWorkStart(userId, liveStreamingHistory._id, isAudioLive);
 
     if (global.io) {
       global.io.emit("room_state_update", { liveUser: createLiveUser, action: "active" });
@@ -1723,6 +1757,13 @@ exports.deleteAudioRoom = async (req, res) => {
       });
     }
     
+    await trackHostWorkEnd(
+      room.liveUserId,
+      room.liveStreamingId,
+      true,
+      "ROOM_END"
+    );
+
     // Delete the room
     await LiveUser.findByIdAndDelete(room._id);
     

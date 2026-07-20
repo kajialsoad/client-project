@@ -53,7 +53,7 @@ exports.create = async (req, res) => {
         date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
       }),
 
-      User.updateOne({ _id: user._id }, { $set: { isCoinSeller: true } }),
+      User.updateOne({ _id: user._id }, { $set: { isCoinSeller: true, coinSellerLoginString: require("../../config").COINSELLER_PATH + "?id=" + coinSeller._id } }),
     ]);
 
     return res.status(200).json({
@@ -520,6 +520,41 @@ exports.getCoinSellerUser = async (req, res) => {
       status: true,
       message: "Success",
       data: coinSeller,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: false,
+      message: error.message || "Internal Server Error",
+    });
+  }
+};
+
+/** Phone panel: load coin seller by document id */
+exports.getById = async (req, res) => {
+  try {
+    const id = req.query.coinSellerId || req.params.id;
+    if (!id) {
+      return res.status(200).json({ status: false, message: "coinSellerId required" });
+    }
+    const coinSeller = await CoinSeller.findById(id).populate(
+      "user",
+      "name image uniqueId"
+    );
+    if (!coinSeller) {
+      return res.status(200).json({ status: false, message: "Coin seller not found" });
+    }
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      data: {
+        ...coinSeller.toObject(),
+        _id: coinSeller._id,
+        name: coinSeller.user?.name || coinSeller.name || "Coin Seller",
+        image: coinSeller.user?.image || "",
+        profileId: coinSeller.uniqueId || "",
+        isActive: coinSeller.isActive !== false,
+      },
     });
   } catch (error) {
     console.log(error);

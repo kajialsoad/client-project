@@ -5,6 +5,7 @@ const fansRankingSchema = new mongoose.Schema(
     roomId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null }, //userId (who is live) consider as roomId
     isPkMode: { type: Boolean, default: false },
     isAudio: { type: Boolean, default: false },
+    roomType: { type: Number, enum: [0, 1], default: null }, // 0=Live (video), 1=Voice (audio)
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     otherUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     diamond: { type: Number, default: 0 },
@@ -19,5 +20,6 @@ const fansRankingSchema = new mongoose.Schema(
 );
 
 fansRankingSchema.index({ roomId: 1 });
+fansRankingSchema.index({ roomType: 1 });
 
 module.exports = mongoose.model("FansRanking", fansRankingSchema);

@@ -16,6 +16,8 @@ const hostRequestSchema = new mongoose.Schema(
     type: { type: Number, default: 1, enum: [1, 2] },
     status: { type: Number, default: 1, enum: [1, 2, 3] }, //1.pending 2.accepted 3.declined
     reason: { type: String, default: "" },
+    // 0 = Live host request, 1 = Voice host request
+    roomType: { type: Number, enum: [0, 1], default: 0, index: true },
   },
   {
     timestamps: true,
@@ -24,6 +26,6 @@ const hostRequestSchema = new mongoose.Schema(
 );
 
 hostRequestSchema.index({ createdAt: 1 });
-hostRequestSchema.index({ user: 1 });
+hostRequestSchema.index({ user: 1, roomType: 1, status: 1 });
 
 module.exports = mongoose.model("HostRequest", hostRequestSchema);

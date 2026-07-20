@@ -96,19 +96,19 @@ const Navbar = () => {
               </a>
               <ul className="">
                 <li>
-                  <Link to="/salary/rules" className="nav-link">
+                  <Link to="/admin/salary/rules" className="nav-link">
                     <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
                     Salary Target Rules
                   </Link>
                 </li>
                 <li>
-                  <Link to="/salary/sheet" className="nav-link">
+                  <Link to="/admin/salary/sheet" className="nav-link">
                     <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
                     Host Salaries
                   </Link>
                 </li>
                 <li>
-                  <Link to="/salary/tracker" className="nav-link">
+                  <Link to="/admin/salary/tracker" className="nav-link">
                     <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
                     Live Target Tracker
                   </Link>

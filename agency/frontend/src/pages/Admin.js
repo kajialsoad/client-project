@@ -38,6 +38,62 @@ import upArrow from "../assets/images/upArrow.png";
 import rounded from "../assets/images/rounded-shape.png";
 import { getSetting } from "../store/redeem/action.js";
 
+const headerCardStyle = {
+  backgroundColor: "#ffffff",
+  borderRadius: "16px",
+  padding: "15px",
+  boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  color: "#2f3542",
+  marginTop: "65px",
+};
+
+const avatarStyle = {
+  width: "60px",
+  height: "60px",
+  borderRadius: "50%",
+  border: "2px solid #ff3b82",
+  padding: "2px",
+  backgroundColor: "#fff",
+  objectFit: "cover",
+};
+
+const gridCardStyle = {
+  backgroundColor: "#ffffff",
+  borderRadius: "16px",
+  padding: "12px",
+  boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+};
+
+const gridItemStyle = {
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "10px 5px",
+  borderRadius: "12px",
+  border: "1.5px solid rgba(0, 0, 0, 0.03)",
+  backgroundColor: "#ffffff",
+  transition: "all 0.2s ease-in-out",
+  cursor: "pointer",
+};
+
+const circleIconStyle = (color) => ({
+  width: "42px",
+  height: "42px",
+  borderRadius: "50%",
+  backgroundColor: color,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  color: "#ffffff",
+  fontSize: "18px",
+  marginBottom: "6px",
+  boxShadow: "0 4px 6px rgba(0, 0, 0, 0.05)",
+});
+
 const Admin = () => {
   // const location = useRouteMatch();
   const dispatch = useDispatch();
@@ -77,8 +133,8 @@ const Admin = () => {
    navigate("/agencypanel/agencyredeem", { state: admin?._id });
   };
 
-  const handleOpenCreatorDetails = (admin) => {
-    navigate("/agencypanel/creatorRequest", { state: admin?._id });
+  const handleOpenCreatorDetails = (adminId) => {
+    navigate("/agencypanel/creatorRequest", { state: adminId });
    };
  
 
@@ -99,13 +155,15 @@ const Admin = () => {
   return (
     <>
       <div
-        class="page-container"
+        className="page-container"
         style={{
           background: "#0F1219",
+          minHeight: "100vh",
+          paddingBottom: "30px",
         }}
       >
-        <div class="page-content">
-          <div class="main-wrapper ps-0">
+        <div className="page-content">
+          <div className="main-wrapper ps-0">
             <div
               className="row mb-2"  
               style={{
@@ -130,6 +188,7 @@ const Admin = () => {
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                   onClick={() => handleBack()}
+                  style={{ cursor: "pointer" }}
                 >
                   <path
                     d="M1.18529 11.648L7.60196 18.0647C7.77484 18.2317 8.0064 18.3241 8.24674 18.322C8.48709 18.3199 8.717 18.2235 8.88696 18.0535C9.05692 17.8836 9.15332 17.6537 9.15541 17.4133C9.1575 17.173 9.0651 16.9414 8.89812 16.7685L4.04621 11.9166H20.1667C20.4098 11.9166 20.643 11.82 20.8149 11.6481C20.9868 11.4762 21.0834 11.2431 21.0834 11C21.0834 10.7568 20.9868 10.5237 20.8149 10.3518C20.643 10.1799 20.4098 10.0833 20.1667 10.0833H4.04621L8.89812 5.23137C8.98568 5.14681 9.05551 5.04566 9.10355 4.93382C9.15159 4.82198 9.17688 4.7017 9.17794 4.57999C9.179 4.45827 9.1558 4.33757 9.10971 4.22491C9.06362 4.11226 8.99555 4.00991 8.90949 3.92384C8.82342 3.83777 8.72107 3.7697 8.60842 3.72361C8.49576 3.67752 8.37506 3.65433 8.25334 3.65539C8.13163 3.65645 8.01134 3.68173 7.8995 3.72978C7.78767 3.77782 7.68652 3.84765 7.60196 3.9352L1.18529 10.3519C1.01344 10.5238 0.916904 10.7569 0.916904 11C0.916904 11.243 1.01344 11.4761 1.18529 11.648Z"
@@ -146,502 +205,170 @@ const Admin = () => {
                 </p>
               </div>
             </div>
+            
             <div
-              className="main-section px-2 mt-3"
-              style={{ paddingTop: "14px" }}
+              className="main-section px-3"
+              style={{ paddingTop: "14px", display: "flex", flexDirection: "column", gap: "12px" }}
             >
-              <div className="p-0"></div>
-              <div
-                className="d-flex justify-content-between  align-items-center"
-                style={{
-                  marginTop: "65px",
-                  borderRadius: "14px",
-                  padding: "12px",
-                  backgroundImage: `url(${gredientImage})`,
-                  backgroundRepeat: "no-repeat",
-                }}
-              >
-                <div className="bd-content ">
-                  <div className="d-flex align-items-center">
-                    <div>
-                      <img
-                        src={admin?.image ? admin?.image : male}
-                        style={{
-                          height: "40px",
-                          width: "40px",
-                          objectFit: "cover",
-                          borderRadius: "50%",
-                        }}
-                        alt=""
-                      />
-                    </div>
-                    <div className="ms-3">
-                      <p
-                        className="mb-0 fw-bolder text-white"
-                        style={{ fontSize: "18px", fontWeight: 700 }}
-                      >
-                        {admin?.name ? admin?.name : "-"}
-                      </p>
-                      <p
-                        className="mb-0 fw-bolder"
-                        style={{ fontSize: "13px", color: "#EFCFE5" }}
-                      >
-                        Code : {admin?.agencyCode}
-                      </p>
-                    </div>
-                  </div>
-
-                  
-                </div>
-                <div className="date-picker">
-                  <div className="date-picker"></div>
-                </div>
-              </div>
-
-              <div
-                className="mt-4"
-                style={{ border: "1px solid #372143", borderRadius: "14px" }}
-              >
-                <div
-                  className="d-flex justify-content-between align-items-center px-3 py-2"
-                  style={{
-                    background: "#372143",
-                    borderBottom: "1px solid #372143",
-                    paddingLeft: "12px",
-                    paddingRight: "12px",
-                    borderRadius: "14px 14px 0px 0px",
-                  }}
-                >
-                  <div>
-                    <h3
-                      className=" mt-1"
-                      style={{
-                        fontWeight: 700,
-                        color: "#FF1C60",
-                        fontSize: "18px",
-                      }}
-                    >
-                      My Income
-                    </h3>
-                  </div>
-
-                  <div className="d-flex align-items-center">
-                    <p
-                      className="mb-0"
-                      style={{
-                        color: "#E2CAD9",
-                        fontSize: "12px",
-                        cursor: "pointer",
-                      }}
-                      onClick={() => handleOpenAgencyRedeemDetails(admin)}
-                    >
-                      Redeem Details
-                      <img
-                        src={leftArrow}
-                        alt=""
-                        height={20}
-                        width={20}
-                        style={{ marginLeft: "5px" , color : "black" }}
-                      />
-                    </p>
-                  </div>
-                </div>
-                <div
-                  style={{
-                    background: "#241330",
-                    borderRadius: "0px 0px 14px 14px",
-                  }}
-                >
-                  <div
-                    className="d-flex justify-content-between align-items-center px-3 py-2"
-                    style={{
-                      background: "#241330",
-                      borderBottom: "1px solid #372143",
-                      paddingLeft: "12px",
-                      paddingRight: "12px",
-                    }}
-                  >
-                    <div>
-                      <h3
-                        className="mt-1 text-color"
-                        style={{ fontWeight: 400, fontSize: "16px" }}
-                      >
-                        Wallet Rcoin
-                      </h3>
-                    </div>
-
-                    <div>
-                      <p
-                        className=" mt-1"
-                        style={{
-                          fontWeight: 600,
-                          color: "#FF1C60",
-                          fontSize: "16px",
-                        }}
-                      >
-                        <img
-                          src={rCoin}
-                          alt=""
-                          height={22}
-                          width={22}
-                          style={{ marginRight: "10px" }}
-                        />
-                        {admin?.rCoin ? admin?.rCoin.toFixed(0) : 0}
-                      </p>
-                    </div>
+              {/* User Profile Header Card */}
+              <div style={headerCardStyle}>
+                <img
+                  src={admin?.image || male}
+                  alt={admin?.name}
+                  style={avatarStyle}
+                />
+                <div style={{ flex: 1 }}>
+                  <h5 style={{ margin: 0, fontWeight: "700", fontSize: "16px", color: "#2f3542" }}>{admin?.name || "-"}</h5>
+                  <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>
+                    User ID: #AGE{admin?.agencyCode || "-"}
+                  </p>
+                  <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
+                    <span style={{ fontSize: "10px", padding: "2px 8px", backgroundColor: "#e8f0fe", borderRadius: "10px", fontWeight: "600", color: "#1a73e8", display: "inline-flex", alignItems: "center" }}>
+                      <i className="fas fa-building" style={{ fontSize: "8px", marginRight: "3px" }}></i>Agency
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 main-host">
-                <div className="d-flex justify-content-center">
-                  <button
-                    className="bg-black px-4 py-2"
-                    style={{
-                      fontWeight: 700,
-                      fontSize: "19px",
-                      outline: "none",
-                      border: "none",
-                      borderBottomLeftRadius: "20px",
-                      borderBottomRightRadius: "20px",
-                      color: "#FF1C60",
-                    }}
-                  >
-                    Add New Host
-                  </button>
-                </div>
-                <h2
-                  className="d-flex justify-content-center mt-4"
-                  style={{
-                    color: "#D1FF03",
-                    fontWeight: 800,
-                    fontSize: "34px",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "14px",
-                      marginTop: "10px",
-                      marginRight: "5px",
-                    }}
-                  >
-                  </span>
-                  {setting?.agencyCommission}
-                  %
-                </h2>
-
-                <p
-                  className="d-flex justify-content-center"
-                  style={{
-                    color: "#D1FF03",
-                    fontWeight: 500,
-                    fontSize: "14px",
-                    marginTop: "4px",
-                  }}
-                >
-                  Commission From Host
-                </p>
-
-                <div className="d-flex justify-content-center">
-                  <button
-                    className="text-white d-flex justify-content-center align-items-center"
-                    style={{
-                      fontWeight: 600,
-                      backgroundColor: "#F2205F",
-                      borderRadius: "34px",
-                      border: "2px solid #FFFFFF",
-                      paddingLeft: "56px",
-                      paddingRight: "56px",
-                      marginBottom: "10px",
-                      fontSize: "18px",
-                      height: "40px",
-                    }}
-                    onClick={handleOpenCreator}
-                  >
-                    Add Host
-                  </button>
-                </div>
-              </div>
-
-              <div
-                className="mt-4"
-                style={{ border: "1px solid #372143", borderRadius: "10px" }}
-              >
-                <div
-                  className="d-flex justify-content-between align-items-center py-2"
-                  style={{
-                    background: "#372143",
-                    borderBottom: "1px solid #372143",
-                    paddingLeft: "10px",
-                    paddingRight: "10px",
-                    borderRadius: "10px 10px 0px 0px",
-                  }}
-                >
-                  <div>
-                    <h3
-                      className=" mt-1"
-                      style={{
-                        fontWeight: 700,
-                        color: "#FF1C60",
-                        fontSize: "18px",
-                      }}
+              {/* Grid Cards Container */}
+              <div style={gridCardStyle}>
+                <div className="row g-2">
+                  {/* Income */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => handleOpenAgencyIncome(admin?._id)}
+                      style={gridItemStyle}
+                      title="Income"
                     >
-                      Host
-                    </h3>
-                  </div>
-
-                  <div>
-                    <p
-                      className="mb-0"
-                      style={{
-                        color: "#E2CAD9",
-                        fontSize: "12px",
-                        fontWeight: 400,
-                        cursor: "pointer",
-                      }}
-                      onClick={() => handleOpenCreatorDetails(admin?._id)}
-                    >
-                      Host Request
-                      <img
-                        src={leftArrow}
-                        alt=""
-                        height={22}
-                        width={22}
-                        style={{ marginLeft: "5px" }}
-                      />
-                    </p>
-                  </div>
-                </div>
-
-                {/* <div
-                  className="px-3 py-2"
-                  style={{
-                    background: "#241330",
-                    borderBottom: "1px solid #372143",
-                    paddingLeft: "10px",
-                    paddingRight: "10px",
-                    borderRadius: "10px 10px 0px 0px",
-                  }}
-                >
-                  <div
-                    className="d-flex justify-content-between align-items-center mt-2"
-                    style={{
-                      background: "#D1FF03",
-                      borderBottom: "1px solid #372143",
-                      borderRadius: "8px",
-                      padding: "11px",
-                    }}
-                  >
-                    <div>
-                      <h3
-                        className="text-size text-dark mb-0 mt-0"
-                        style={{
-                          fontWeight: 500,
-                          marginTop: "14px",
-                          fontSize: "14px",
-                        }}
-                      >
-                        Fix Commission Rate:
-                      </h3>
-                    </div>
-
-                    <div>
-                      <p
-                        className="text-dark mb-0"
-                        style={{ fontWeight: 700, fontSize: "15px" }}
-                      >
-                        {setting?.agencyCommission ? setting?.agencyCommission : 0}%
-                      </p>
-                    </div>
-                  </div>
-                </div> */}
-
-
-              </div>
-
-              <div
-                className="mt-3"
-                style={{
-                  borderRadius: "12px",
-                  paddingBottom: "28px",
-                }}
-              >
-                <div
-                  className="d-flex justify-content-between align-items-center px-3 py-2"
-                  style={{
-                    background: "#372143",
-                    borderBottom: "1px solid #372143",
-                    paddingLeft: "10px",
-                    paddingRight: "10px",
-                    borderRadius: "14px 14px 0px 0px",
-                  }}
-                >
-                  <div>
-                    <h3
-                      className="mt-1"
-                      style={{
-                        fontWeight: 700,
-                        color: "#FF1C60",
-                        fontSize: "18px",
-                      }}
-                    >
-                      Host Details
-                    </h3>
-                  </div>
-
-                  <div
-                    className="cursor-pointer"
-                    onClick={() => navigate("/agencypanel/creators")}
-                  >
-                    <p
-                      className="mb-0"
-                      style={{ color: "#E2CAD9", fontSize: "12px" }}
-                    >
-                      {"Show More"}
-                      <img
-                        src={leftArrow}
-                        alt=""
-                        height={22}
-                        width={22}
-                        style={{ marginLeft: "5px" }}
-                      />
-                    </p>
-                  </div>
-                </div>
-                {user?.map((data) => {
-                  return (
-                    <>
-                      <div
-                        className="p-2 creatorDetails"
-                        style={{
-                          background: "#241330",
-                        }}
-                      >
-                        <div
-                          style={{
-                            borderRadius: "10px",
-                            paddingTop: "12px",
-                            background: "#2C1B38",
-                            backgroundRepeat: "no-repeat",
-                            padding: "13px",
-                          }}
-                        >
-                          <div className="bd-content ">
-                            <div className="d-flex justify-content-between">
-                              <div>
-                                <img
-                                  src={data?.image ? data?.image : male}
-                                  style={{
-                                    height: "40px",
-                                    width: "40px",
-                                    objectFit: "cover",
-                                    borderRadius: "50%",
-                                  }}
-                                  alt=""
-                                />
-                              </div>
-                              <div className="ms-3">
-                                <div className="d-flex">
-                                  <p
-                                    className="mb-0 fw-bolder text-white me-2"
-                                    style={{ fontSize: "15px" }}
-                                  >
-                                    {data?.name ? data?.name : "-"}
-                                  </p>
-                                  <span
-                                    className="text-white text-center m-auto"
-                                    style={{
-                                      border: "none",
-                                      background: "#7B11E3",
-                                      borderRadius: "4px",
-                                      marginLeft: "10px",
-                                      height:"20px",
-                                      width:"50px",
-                                    }}
-                                  >
-                                    {"Host"}
-                                  </span>
-                                </div>
-                                <p
-                                  className="fw-bolder"
-                                  style={{ fontSize: "12px", color: "#EFCFE5" }}
-                                >
-                                  ID : {data?.uniqueId ? data?.uniqueId : "-"}
-                                </p>
-                              </div>
-
-                              <label class="switch s-icons s-outline s-outline-secondary mr-2 mb-0 margin-left">
-                                <input
-                                  type="checkbox"
-                                  checked={!data?.isHost}
-                                  onChange={() => handleClick(data)}
-                                />
-                                <span class="slider round"></span>
-                              </label>
-                            </div>
-
-
-
-                            <div
-                              className="d-flex justify-content-between align-items-center "
-                              style={{ width: "100%" }}
-                            >
-                              <div
-                                className="text-white creator"
-                                style={{
-                                  fontWeight: 500,
-                                  backgroundColor: "#F2205F",
-                                  borderRadius: "7px",
-                                  fontSize: "10px",
-                                  paddingLeft: "20px",
-                                  paddingRight: "20px",
-                                  paddingTop: "5px",
-                                  paddingBottom: "5px",
-                                }}
-                              >
-                                Host Income:
-                                <img
-                                  src={rCoin}
-                                  alt=""
-                                  height={14}
-                                  width={14}
-                                  style={{
-                                    marginRight: "5px",
-                                    marginLeft: "5px",
-                                  }}
-                                />
-                                {data?.currentCoin ? data?.currentCoin : 0}
-                              </div>
-                              <button
-                                style={{ border: "none", background: "none" }}
-                                onClick={() => handleOpenHostHistory(data?._id)}
-                              >
-                                <p
-                                  className="mb-0 history"
-                                  style={{
-                                    color: "#E2CAD9",
-                                    fontSize: "12px",
-                                  }}
-                                >
-                                  History
-                                  <img
-                                    src={leftArrow}
-                                    alt=""
-                                    height={22}
-                                    width={22}
-                                    style={{ marginLeft: "5px" }}
-                                  />
-                                </p>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
+                      <div style={circleIconStyle("#ff9f43")}>
+                        <i className="fas fa-wallet"></i>
                       </div>
-                    </>
-                  );
-                })}
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Income</span>
+                    </div>
+                  </div>
+
+                  {/* Broadcast Data */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => handleOpenHostHistory(admin?._id)}
+                      style={gridItemStyle}
+                      title="Broadcast Data"
+                    >
+                      <div style={circleIconStyle("#3498db")}>
+                        <i className="fas fa-broadcast-tower"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Broadcast Data</span>
+                    </div>
+                  </div>
+
+                  {/* Bank Account */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => handleOpenAgencyRedeemDetails(admin)}
+                      style={gridItemStyle}
+                      title="Bank Account"
+                    >
+                      <div style={circleIconStyle("#54a0ff")}>
+                        <i className="fas fa-university"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Bank Account</span>
+                    </div>
+                  </div>
+
+                  {/* Invite Member / Add Host */}
+                  <div className="col-4">
+                    <div onClick={handleOpenCreator} style={gridItemStyle}>
+                      <div style={circleIconStyle("#1dd1a1")}>
+                        <i className="fas fa-user-plus"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Invite Member</span>
+                    </div>
+                  </div>
+
+                  {/* Host Member / List */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => navigate("/agencypanel/creators")}
+                      style={gridItemStyle}
+                      title="Host Member"
+                    >
+                      <div style={circleIconStyle("#10ac84")}>
+                        <i className="fas fa-user-friends"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Member</span>
+                    </div>
+                  </div>
+
+                  {/* Team Members */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => navigate("/agencypanel/creators")}
+                      style={gridItemStyle}
+                      title="Team Members"
+                    >
+                      <div style={circleIconStyle("#ff9ff3")}>
+                        <i className="fas fa-sitemap"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Team Members</span>
+                    </div>
+                  </div>
+
+                  {/* Record / Host Request */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => handleOpenCreatorDetails(admin?._id)}
+                      style={gridItemStyle}
+                      title="Record"
+                    >
+                      <div style={circleIconStyle("#3867d6")}>
+                        <i className="fas fa-clipboard-list"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Record</span>
+                    </div>
+                  </div>
+
+                  {/* Platform Policy */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => alert("Platform Policy: Rules and regulations apply.")}
+                      style={gridItemStyle}
+                      title="Platform Policy"
+                    >
+                      <div style={circleIconStyle("#2e86de")}>
+                        <i className="fas fa-file-contract"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Platform Policy</span>
+                    </div>
+                  </div>
+
+                  {/* Setting */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => alert("Settings page is under development.")}
+                      style={gridItemStyle}
+                      title="Setting"
+                    >
+                      <div style={circleIconStyle("#8395a7")}>
+                        <i className="fas fa-cog"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Setting</span>
+                    </div>
+                  </div>
+
+                  {/* KYC Verification */}
+                  <div className="col-4">
+                    <div
+                      onClick={() => navigate("/agencypanel/agencyredeem")}
+                      style={gridItemStyle}
+                      title="KYC Verification"
+                    >
+                      <div style={circleIconStyle("#ffa801")}>
+                        <i className="fas fa-id-card"></i>
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>KYC Verification</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

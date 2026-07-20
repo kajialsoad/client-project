@@ -30,6 +30,7 @@ const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
 const moment = require("moment");
 
 const { offlineUser, recalculateUserLevel } = require("./server/user/user.controller");
+const { startWorkSession, endWorkSession } = require("./server/salary/salary.service");
 
 //defaultSeats
 const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
@@ -37,6 +38,32 @@ const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
 //private key
 const admin = require("./util/privateKey");
 const config = require("./config");
+
+const trackHostWorkStart = async (userId, roomId, isAudio) => {
+  try {
+    if (!userId || !roomId) return;
+    await startWorkSession({
+      userId,
+      roomType: isAudio ? 1 : 0,
+      roomId: String(roomId),
+    });
+  } catch (error) {
+    console.error("socket trackHostWorkStart error:", error);
+  }
+};
+
+const trackHostWorkEnd = async (userId, roomId, isAudio, reason = "HOST_END") => {
+  try {
+    await endWorkSession({
+      userId,
+      roomType: isAudio === undefined || isAudio === null ? undefined : isAudio ? 1 : 0,
+      roomId: roomId ? String(roomId) : undefined,
+      reason,
+    });
+  } catch (error) {
+    console.error("socket trackHostWorkEnd error:", error);
+  }
+};
 
 const parseSocketArrayValue = (value) => {
   if (Array.isArray(value)) {
@@ -473,6 +500,7 @@ io.on("connect", async (socket) => {
       const activeViewsCount = liveUserObj.view ? liveUserObj.view.filter(v => v.isAdd === true).length : 0;
       io.emit("room_state_update", { liveUser: liveUserObj, action: "active" });
       io.emit("update_participant_count", { liveStreamingId: liveUserObj.liveStreamingId, count: activeViewsCount + 1 });
+      await trackHostWorkStart(data.liveUserId, data.liveStreamingId, true);
 
       setTimeout(() => {
         socket.emit("view", liveUserObj?.view, data);
@@ -1026,6 +1054,7 @@ io.on("connect", async (socket) => {
       io.in(data.liveStreamingId).emit("gift", data, null, user, data?.senderUserName);
 
       const liveUser = await LiveUser.findOne({ liveUserId: user._id });
+      const roomType = liveUser?.audio ? 1 : 0;
 
       await FansRanking.create({
         userId: user._id,
@@ -1036,6 +1065,7 @@ io.on("connect", async (socket) => {
         date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
         isAudio: liveUser?.audio || false,
         isPkMode: liveUser?.isPkMode || false,
+        roomType,
         roomId: liveUser?.liveUserId, //always be receiver user who is live and earn the coin
       });
 
@@ -1047,6 +1077,7 @@ io.on("connect", async (socket) => {
       outgoing.otherUserId = null;
       outgoing.giftId = giftExist?._id || null;
       outgoing.giftCount = giftCount || null;
+      outgoing.roomType = roomType;
       outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
       const income = new Wallet();
@@ -1057,6 +1088,7 @@ io.on("connect", async (socket) => {
       //income.otherUserId = senderUser._id;
       income.giftId = giftExist?._id || null;
       income.giftCount = giftCount || null;
+      income.roomType = roomType;
       income.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
 
       await Promise.all([outgoing.save(), income.save()]);
@@ -1085,6 +1117,7 @@ io.on("connect", async (socket) => {
     console.log("gift ==================", gift);
 
     let liveType = String(data?.liveType || "").toLowerCase();
+    const roomType = liveType === "audio" ? 1 : 0; // 0=Live (video), 1=Voice (audio)
 
     let liveUser;
     if (liveType === "audio") {
@@ -1297,6 +1330,11 @@ io.on("connect", async (socket) => {
               }
 
               agency.currentHostCoin += parseInt(perReceiverCoin);
+              if (roomType === 0) {
+                agency.currentLiveHostCoin = (agency.currentLiveHostCoin || 0) + parseInt(perReceiverCoin);
+              } else {
+                agency.currentVoiceHostCoin = (agency.currentVoiceHostCoin || 0) + parseInt(perReceiverCoin);
+              }
 
               const agencyCommissionAmount = (parseInt(perReceiverCoin) * settingJSON?.agencyCommission) / 100;
               agency.currentCoin += agencyCommissionAmount;
@@ -1307,6 +1345,7 @@ io.on("connect", async (socket) => {
                 rCoin: agencyCommissionAmount,
                 type: 17,
                 isIncome: true,
+                roomType: roomType,
                 date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
                 otherUserId: receiverUser._id,
               });
@@ -1546,6 +1585,7 @@ io.on("connect", async (socket) => {
           date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
           isAudio: liveUser?.audio || false,
           isPkMode: liveUser?.isPkMode || false,
+          roomType: roomType,
           roomId: liveUser?.liveUserId, //always be receiver user who is live and earn the coin
         });
 
@@ -1566,6 +1606,7 @@ io.on("connect", async (socket) => {
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             isAudio: liveUserExist?.audio || false,
             isPkMode: liveUserExist?.isPkMode || false,
+            roomType: roomType,
           });
         }
 
@@ -1580,6 +1621,7 @@ io.on("connect", async (socket) => {
           date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
           isAudio: liveUserExist?.audio || false,
           isPkMode: liveUserExist?.isPkMode || false,
+          roomType: roomType,
         });
 
         await Wallet.insertMany(historyData);
@@ -1848,6 +1890,12 @@ io.on("connect", async (socket) => {
       await liveStreamingHistory.save();
       console.log("liveStreamingHistory Updated in liveHostEnd:   ");
     }
+    await trackHostWorkEnd(
+      data?.liveUserId,
+      data?.liveStreamingId,
+      liveStreamingHistory?.audio,
+      "HOST_END"
+    );
     const liveUser = await LiveUser.findOne({
       liveUserId: data?.liveUserId,
       liveStreamingId: data?.liveStreamingId,
@@ -2714,6 +2762,13 @@ io.on("connect", async (socket) => {
 
     // ✅ FIX: Room থাকবে, শুধু isActive update হবে participant count অনুযায়ী
     if (updatedLiveUser) {
+      await trackHostWorkEnd(
+        updatedLiveUser.liveUserId,
+        updatedLiveUser.liveStreamingId,
+        true,
+        "HOST_END"
+      );
+
       const activeViewsCount = updatedLiveUser.view ? updatedLiveUser.view.filter(v => v.isAdd === true).length : 0;
 
       // ✅ CORRECT LOGIC: participant_count > 0 → active, else → inactive
@@ -4345,6 +4400,7 @@ io.on("connect", async (socket) => {
     await user.save();
 
     await LiveUser.deleteOne({ liveUserId: data_.userId, audio: false });
+    await trackHostWorkEnd(data_.userId, data_.liveStreamingId, false, "ROOM_END");
 
     await LiveStreamingHistory.updateOne(
       { _id: data_.liveStreamingId },
@@ -4380,6 +4436,12 @@ io.on("connect", async (socket) => {
             io.socketsLeave(liveUser?.liveStreamingId.toString());
           }
 
+          await trackHostWorkEnd(
+            liveUser.liveUserId,
+            liveUser.liveStreamingId,
+            false,
+            "DISCONNECT"
+          );
           await liveUser.deleteOne();
 
           const liveStreamingHistory = await LiveStreamingHistory.findOne({ _id: liveUser?.liveStreamingId });
@@ -4407,6 +4469,12 @@ io.on("connect", async (socket) => {
               console.log("Room auto-deactivated because audio host disconnected and no viewers.");
             }
             await audioHostUser.save();
+            await trackHostWorkEnd(
+              audioHostUser.liveUserId,
+              audioHostUser.liveStreamingId,
+              true,
+              "DISCONNECT"
+            );
             io.in(audioHostUser.liveStreamingId.toString()).emit("audioLiveHostRemove", audioHostUser);
           }
 

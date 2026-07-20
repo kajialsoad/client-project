@@ -1,0 +1,873 @@
+const mongoose = require("mongoose");
+const ManagementAccount = require("./managementAccount.model");
+const Agency = require("../agency/agency.model");
+const CoinSeller = require("../coinSeller/coinSeller.model");
+
+const ROLE_PARENT = {
+  country_manager: null,
+  sub_admin: "country_manager",
+  bd: "sub_admin",
+  direct_seller: "sub_admin",
+};
+
+const DEFAULT_PERMISSIONS = {
+  income: true,
+  broadcastData: true,
+  bankAccount: true,
+  inviteMember: true,
+  buyCoin: true,
+  sellCoin: true,
+  rechargeCoin: true,
+  subAdmin: true,
+  bdMembers: true,
+  agencyMember: true,
+  directSeller: true,
+  sendGift: true,
+  teamMembers: true,
+  platformPolicy: true,
+  setting: true,
+};
+
+const generateProfileId = (roleType) => {
+  const prefix = {
+    country_manager: "CM",
+    sub_admin: "SUB",
+    bd: "BD",
+    direct_seller: "DSL",
+  }[roleType] || "MA";
+  return `${prefix}${Date.now().toString(36).toUpperCase().slice(-6)}${Math.floor(
+    Math.random() * 90 + 10
+  )}`;
+};
+
+const parseRoomType = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const n = Number(value);
+  return n === 1 ? 1 : 0;
+};
+
+/** Roles that open Phone Simulator from Android My Profile */
+const PHONE_SIM_ROLES = ["country_manager", "sub_admin", "bd", "direct_seller"];
+
+function buildUserLoginFlags(roleType, accountId, isActive, config) {
+  const active = isActive !== false;
+  const id = String(accountId);
+  if (roleType === "bd") {
+    return {
+      isBD: active,
+      bdLoginString: active ? config.BD_PATH + "?id=" + id : "",
+    };
+  }
+  if (roleType === "direct_seller") {
+    return {
+      isReseller: active,
+      resellerLoginString: active ? config.RESELLER_PATH + "?id=" + id : "",
+    };
+  }
+  if (roleType === "sub_admin") {
+    return {
+      isSubAdmin: active,
+      subAdminLoginString: active ? config.PHONE_PANEL_PATH + "?id=" + id : "",
+    };
+  }
+  if (roleType === "country_manager") {
+    return {
+      isCountryManager: active,
+      countryManagerLoginString: active
+        ? config.PHONE_PANEL_PATH + "?id=" + id
+        : "",
+    };
+  }
+  return null;
+}
+
+function clearUserLoginFlags(roleType) {
+  if (roleType === "bd") {
+    return { isBD: false, bdLoginString: "" };
+  }
+  if (roleType === "direct_seller") {
+    return { isReseller: false, resellerLoginString: "" };
+  }
+  if (roleType === "sub_admin") {
+    return { isSubAdmin: false, subAdminLoginString: "" };
+  }
+  if (roleType === "country_manager") {
+    return { isCountryManager: false, countryManagerLoginString: "" };
+  }
+  return null;
+}
+
+const permissionsToObject = (permissions) => {
+  if (!permissions) return { ...DEFAULT_PERMISSIONS };
+  if (permissions instanceof Map) {
+    return Object.fromEntries(permissions.entries());
+  }
+  return { ...DEFAULT_PERMISSIONS, ...permissions };
+};
+
+async function attachAggregates(accounts, roomType) {
+  if (!accounts.length) return [];
+
+  const ids = accounts.map((a) => a._id);
+  const byRole = accounts.reduce((acc, item) => {
+    acc[item.roleType] = acc[item.roleType] || [];
+    acc[item.roleType].push(item);
+    return acc;
+  }, {});
+
+  const cmIds = (byRole.country_manager || []).map((a) => a._id);
+  const subIds = (byRole.sub_admin || []).map((a) => a._id);
+  const bdIds = (byRole.bd || []).map((a) => a._id);
+  const dsIds = (byRole.direct_seller || []).map((a) => a._id);
+
+  const [
+    subByParent,
+    bdByParent,
+    agencyByBd,
+    dsByParent,
+    coinSellerByParent,
+  ] = await Promise.all([
+    cmIds.length
+      ? ManagementAccount.aggregate([
+          {
+            $match: {
+              roleType: "sub_admin",
+              parent: { $in: cmIds },
+              isActive: true,
+              ...(roomType === undefined ? {} : { roomType }),
+            },
+          },
+          { $group: { _id: "$parent", count: { $sum: 1 } } },
+        ])
+      : [],
+    subIds.length
+      ? ManagementAccount.aggregate([
+          {
+            $match: {
+              roleType: "bd",
+              parent: { $in: subIds },
+              isActive: true,
+              ...(roomType === undefined ? {} : { roomType }),
+            },
+          },
+          { $group: { _id: "$parent", count: { $sum: 1 } } },
+        ])
+      : [],
+    bdIds.length
+      ? Agency.aggregate([
+          {
+            $match: {
+              bd: { $in: bdIds },
+              isActive: true,
+              ...(roomType === undefined ? {} : { roomType }),
+            },
+          },
+          {
+            $group: {
+              _id: "$bd",
+              count: { $sum: 1 },
+              totalHostCoin: {
+                $sum: {
+                  $cond: [
+                    { $eq: ["$roomType", 1] },
+                    "$currentVoiceHostCoin",
+                    "$currentLiveHostCoin",
+                  ],
+                },
+              },
+            },
+          },
+        ])
+      : [],
+    subIds.length
+      ? ManagementAccount.aggregate([
+          {
+            $match: {
+              roleType: "direct_seller",
+              parent: { $in: subIds },
+              isActive: true,
+            },
+          },
+          { $group: { _id: "$parent", count: { $sum: 1 } } },
+        ])
+      : [],
+    dsIds.length
+      ? CoinSeller.aggregate([
+          {
+            $match: {
+              parentDirectSeller: { $in: dsIds },
+              isActive: true,
+              isDelete: false,
+            },
+          },
+          {
+            $group: {
+              _id: "$parentDirectSeller",
+              count: { $sum: 1 },
+              totalCoin: { $sum: "$coin" },
+            },
+          },
+        ])
+      : [],
+  ]);
+
+  // For CM: also count BD / Agency under their sub-admins
+  let bdUnderCm = [];
+  let agencyUnderCm = [];
+  let dsUnderCm = [];
+  if (cmIds.length) {
+    const allSubs = await ManagementAccount.find({
+      roleType: "sub_admin",
+      parent: { $in: cmIds },
+      isActive: true,
+      ...(roomType === undefined ? {} : { roomType }),
+    }).select("_id parent");
+
+    const subIdsAll = allSubs.map((s) => s._id);
+    const subParentMap = Object.fromEntries(
+      allSubs.map((s) => [String(s._id), String(s.parent)])
+    );
+
+    if (subIdsAll.length) {
+      const [bds, agencies, dss] = await Promise.all([
+        ManagementAccount.find({
+          roleType: "bd",
+          parent: { $in: subIdsAll },
+          isActive: true,
+          ...(roomType === undefined ? {} : { roomType }),
+        }).select("_id parent"),
+        Agency.find({
+          bd: {
+            $in: await ManagementAccount.find({
+              roleType: "bd",
+              parent: { $in: subIdsAll },
+              isActive: true,
+            }).distinct("_id"),
+          },
+          isActive: true,
+          ...(roomType === undefined ? {} : { roomType }),
+        }).select("bd currentLiveHostCoin currentVoiceHostCoin roomType"),
+        ManagementAccount.find({
+          roleType: "direct_seller",
+          parent: { $in: subIdsAll },
+          isActive: true,
+        }).select("_id parent"),
+      ]);
+
+      const bdCountByCm = {};
+      const agencyCountByCm = {};
+      const agencyCoinByCm = {};
+      const dsCountByCm = {};
+
+      for (const bd of bds) {
+        const cmId = subParentMap[String(bd.parent)];
+        if (!cmId) continue;
+        bdCountByCm[cmId] = (bdCountByCm[cmId] || 0) + 1;
+      }
+
+      const bdParentMap = Object.fromEntries(
+        bds.map((b) => [String(b._id), String(b.parent)])
+      );
+      for (const ag of agencies) {
+        const subId = bdParentMap[String(ag.bd)];
+        const cmId = subParentMap[subId];
+        if (!cmId) continue;
+        agencyCountByCm[cmId] = (agencyCountByCm[cmId] || 0) + 1;
+        const coin =
+          ag.roomType === 1
+            ? Number(ag.currentVoiceHostCoin || 0)
+            : Number(ag.currentLiveHostCoin || 0);
+        agencyCoinByCm[cmId] = (agencyCoinByCm[cmId] || 0) + coin;
+      }
+
+      for (const ds of dss) {
+        const cmId = subParentMap[String(ds.parent)];
+        if (!cmId) continue;
+        dsCountByCm[cmId] = (dsCountByCm[cmId] || 0) + 1;
+      }
+
+      bdUnderCm = Object.entries(bdCountByCm).map(([_id, count]) => ({
+        _id,
+        count,
+      }));
+      agencyUnderCm = Object.entries(agencyCountByCm).map(([_id, count]) => ({
+        _id,
+        count,
+        totalHostCoin: agencyCoinByCm[_id] || 0,
+      }));
+      dsUnderCm = Object.entries(dsCountByCm).map(([_id, count]) => ({
+        _id,
+        count,
+      }));
+    }
+  }
+
+  // For SubAdmin: agency count under their BDs
+  let agencyUnderSub = [];
+  if (subIds.length) {
+    const bds = await ManagementAccount.find({
+      roleType: "bd",
+      parent: { $in: subIds },
+      isActive: true,
+      ...(roomType === undefined ? {} : { roomType }),
+    }).select("_id parent");
+    const bdIdsLocal = bds.map((b) => b._id);
+    const bdParentMap = Object.fromEntries(
+      bds.map((b) => [String(b._id), String(b.parent)])
+    );
+    if (bdIdsLocal.length) {
+      const agencies = await Agency.find({
+        bd: { $in: bdIdsLocal },
+        isActive: true,
+        ...(roomType === undefined ? {} : { roomType }),
+      }).select("bd currentLiveHostCoin currentVoiceHostCoin roomType");
+
+      const map = {};
+      for (const ag of agencies) {
+        const subId = bdParentMap[String(ag.bd)];
+        if (!subId) continue;
+        if (!map[subId]) {
+          map[subId] = { count: 0, totalHostCoin: 0, totalBdCoin: 0 };
+        }
+        map[subId].count += 1;
+        const coin =
+          ag.roomType === 1
+            ? Number(ag.currentVoiceHostCoin || 0)
+            : Number(ag.currentLiveHostCoin || 0);
+        map[subId].totalHostCoin += coin;
+        map[subId].totalBdCoin += coin;
+      }
+      agencyUnderSub = Object.entries(map).map(([_id, v]) => ({
+        _id,
+        ...v,
+      }));
+    }
+  }
+
+  const toMap = (rows) =>
+    Object.fromEntries(
+      rows.map((r) => [String(r._id), r])
+    );
+
+  const subMap = toMap(subByParent);
+  const bdMap = toMap(bdByParent);
+  const agencyMap = toMap(agencyByBd);
+  const dsMap = toMap(dsByParent);
+  const coinMap = toMap(coinSellerByParent);
+  const cmBdMap = toMap(bdUnderCm);
+  const cmAgencyMap = toMap(agencyUnderCm);
+  const cmDsMap = toMap(dsUnderCm);
+  const subAgencyMap = toMap(agencyUnderSub);
+
+  return accounts.map((raw) => {
+    const item = raw.toObject ? raw.toObject() : raw;
+    const id = String(item._id);
+    const parent = item.parent;
+    const parentObj = parent && parent._id ? parent : null;
+
+    const base = {
+      id: item._id,
+      _id: item._id,
+      name: item.name,
+      profileId: item.profileId,
+      phoneNumber: item.phoneNumber || "",
+      email: item.email || "",
+      country: item.country || "",
+      city: item.city || "",
+      stateProvince: item.stateProvince || "",
+      zipCode: item.zipCode || "",
+      address: item.address || "",
+      image: item.image || null,
+      roleType: item.roleType,
+      roomType: item.roomType,
+      coinLimit: item.coinLimit || 0,
+      walletCoin: item.walletCoin || 0,
+      dollar: item.dollar || 0,
+      permissions: permissionsToObject(item.permissions),
+      isActive: item.isActive !== false,
+      joinedDate: item.joinedDate
+        ? new Date(item.joinedDate).toISOString().split("T")[0]
+        : item.createdAt
+          ? new Date(item.createdAt).toISOString().split("T")[0]
+          : "",
+      parentId: parentObj?._id || parent || null,
+      parentProfileId: parentObj?.profileId || "",
+      parentName: parentObj?.name || "",
+      userId: item.user?._id || item.user || null,
+      uniqueId: item.user?.uniqueId || item.uniqueId || "",
+      user: item.user || null,
+    };
+
+    if (item.roleType === "country_manager") {
+      return {
+        ...base,
+        totalSubAdmin: subMap[id]?.count || 0,
+        totalBd: cmBdMap[id]?.count || 0,
+        totalAgency: cmAgencyMap[id]?.count || 0,
+        totalDirectSeller: cmDsMap[id]?.count || 0,
+        totalCoinSeller: 0,
+        totalDollar: item.dollar || 0,
+        totalSellerCoin: item.walletCoin || 0,
+        totalAgencyCoin: cmAgencyMap[id]?.totalHostCoin || 0,
+      };
+    }
+
+    if (item.roleType === "sub_admin") {
+      return {
+        ...base,
+        superAdminName: base.parentName,
+        superAdminId: base.parentProfileId,
+        totalBd: bdMap[id]?.count || 0,
+        totalAgency: subAgencyMap[id]?.count || 0,
+        totalBdCoin: subAgencyMap[id]?.totalBdCoin || 0,
+        totalAgencyCoin: subAgencyMap[id]?.totalHostCoin || 0,
+        dollar: item.dollar || 0,
+      };
+    }
+
+    if (item.roleType === "bd") {
+      return {
+        ...base,
+        subAdminName: base.parentName,
+        subAdminId: base.parentProfileId,
+        totalAgency: agencyMap[id]?.count || 0,
+        totalAgencyCoin: agencyMap[id]?.totalHostCoin || 0,
+        dollar: item.dollar || 0,
+      };
+    }
+
+    if (item.roleType === "direct_seller") {
+      return {
+        ...base,
+        subAdminName: base.parentName,
+        subAdminId: base.parentProfileId,
+        totalCoinSeller: coinMap[id]?.count || 0,
+        totalSellerCoin: coinMap[id]?.totalCoin || item.walletCoin || 0,
+        dollar: item.dollar || 0,
+      };
+    }
+
+    return base;
+  });
+}
+
+exports.list = async (req, res) => {
+  try {
+    const roleType = req.query.roleType;
+    const roomType =
+      req.query.roomType === undefined || req.query.roomType === ""
+        ? undefined
+        : parseRoomType(req.query.roomType);
+    const search = (req.query.search || "").trim();
+    const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit || "50", 10), 1), 200);
+
+    const filter = { isActive: true };
+    if (roleType) filter.roleType = roleType;
+    if (roomType !== undefined && roleType !== "direct_seller") {
+      filter.roomType = roomType;
+    }
+    if (req.query.parentId) {
+      filter.parent = new mongoose.Types.ObjectId(req.query.parentId);
+    }
+    if (search && search !== "ALL") {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { profileId: { $regex: search, $options: "i" } },
+        { phoneNumber: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const [total, rows] = await Promise.all([
+      ManagementAccount.countDocuments(filter),
+      ManagementAccount.find(filter)
+        .populate("parent", "name profileId roleType")
+        .populate("user", "name image uniqueId")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+    ]);
+
+    const data = await attachAggregates(rows, roomType);
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      data,
+      total,
+      page,
+      limit,
+    });
+  } catch (error) {
+    console.error("managementAccount.list", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.getOne = async (req, res) => {
+  try {
+    const row = await ManagementAccount.findById(req.params.id)
+      .populate("parent", "name profileId roleType")
+      .populate("user", "name image uniqueId");
+    if (!row) {
+      return res.status(200).json({ status: false, message: "Account not found" });
+    }
+    const [data] = await attachAggregates([row], row.roomType);
+    return res.status(200).json({ status: true, message: "Success", data });
+  } catch (error) {
+    console.error("managementAccount.getOne", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.create = async (req, res) => {
+  try {
+    const roleType = req.body.roleType;
+    if (!ROLE_PARENT.hasOwnProperty(roleType)) {
+      return res.status(200).json({ status: false, message: "Invalid roleType" });
+    }
+
+    const roomType = parseRoomType(req.body.roomType, 0);
+    const expectedParentRole = ROLE_PARENT[roleType];
+    let parent = null;
+
+    if (expectedParentRole) {
+      const parentId = req.body.parentId;
+      if (!parentId) {
+        return res
+          .status(200)
+          .json({ status: false, message: "parentId is required" });
+      }
+      parent = await ManagementAccount.findById(parentId);
+      if (!parent || parent.roleType !== expectedParentRole) {
+        return res.status(200).json({
+          status: false,
+          message: `Parent must be a ${expectedParentRole}`,
+        });
+      }
+      if (
+        roleType !== "direct_seller" &&
+        parent.roomType !== roomType
+      ) {
+        return res.status(200).json({
+          status: false,
+          message: "Parent roomType must match",
+        });
+      }
+    }
+
+    if (!req.body.name) {
+      return res.status(200).json({ status: false, message: "name is required" });
+    }
+
+    let profileId = (req.body.profileId || "").trim() || generateProfileId(roleType);
+    const exists = await ManagementAccount.exists({ profileId });
+    if (exists) {
+      profileId = generateProfileId(roleType);
+    }
+
+    let linkedUserId = req.body.userId || null;
+    if (!linkedUserId && req.body.uniqueId) {
+      const User = require("../user/user.model");
+      const linked = await User.findOne({ uniqueId: req.body.uniqueId });
+      if (linked) linkedUserId = linked._id;
+    }
+
+    // If uniqueId was provided but no matching app user, warn so My Profile icon won't appear
+    if (
+      PHONE_SIM_ROLES.includes(roleType) &&
+      req.body.uniqueId &&
+      !linkedUserId
+    ) {
+      return res.status(200).json({
+        status: false,
+        message: `No app user found with uniqueId "${req.body.uniqueId}". Link an app user for My Profile icon.`,
+      });
+    }
+
+    const account = await ManagementAccount.create({
+      roleType,
+      roomType: roleType === "direct_seller" ? 0 : roomType,
+      parent: parent?._id || null,
+      user: linkedUserId,
+      profileId,
+      name: req.body.name.trim(),
+      phoneNumber: req.body.phoneNumber || "",
+      email: req.body.email || "",
+      password: req.body.password || "",
+      country: req.body.country || "",
+      city: req.body.city || "",
+      stateProvince: req.body.stateProvince || "",
+      zipCode: req.body.zipCode || "",
+      address: req.body.address || "",
+      image: req.body.image || "",
+      coinLimit: Number(req.body.coinLimit || 0),
+      walletCoin: Number(req.body.walletCoin || req.body.totalCoin || 0),
+      dollar: Number(req.body.dollar || req.body.totalDollar || 0),
+      permissions: req.body.permissions || DEFAULT_PERMISSIONS,
+      joinedDate: req.body.joinedDate
+        ? new Date(req.body.joinedDate)
+        : new Date(),
+    });
+
+    if (account.user) {
+      const User = require("../user/user.model");
+      const config = require("../../config");
+      const updateData = buildUserLoginFlags(
+        roleType,
+        account._id,
+        true,
+        config
+      );
+      if (updateData) {
+        await User.updateOne({ _id: account.user }, { $set: updateData });
+      }
+    }
+
+    const populated = await ManagementAccount.findById(account._id)
+      .populate("parent", "name profileId roleType")
+      .populate("user", "name image uniqueId");
+    const [data] = await attachAggregates([populated], account.roomType);
+
+    return res.status(200).json({ status: true, message: "Created", data });
+  } catch (error) {
+    console.error("managementAccount.create", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.update = async (req, res) => {
+  try {
+    const account = await ManagementAccount.findById(req.params.id);
+    if (!account) {
+      return res.status(200).json({ status: false, message: "Account not found" });
+    }
+
+    const fields = [
+      "name",
+      "phoneNumber",
+      "email",
+      "password",
+      "country",
+      "city",
+      "stateProvince",
+      "zipCode",
+      "address",
+      "image",
+    ];
+    for (const key of fields) {
+      if (req.body[key] !== undefined) account[key] = req.body[key];
+    }
+    if (req.body.profileId) account.profileId = String(req.body.profileId).trim();
+    if (req.body.coinLimit !== undefined) account.coinLimit = Number(req.body.coinLimit);
+    if (req.body.walletCoin !== undefined || req.body.totalCoin !== undefined) {
+      account.walletCoin = Number(req.body.walletCoin ?? req.body.totalCoin);
+    }
+    if (req.body.dollar !== undefined || req.body.totalDollar !== undefined) {
+      account.dollar = Number(req.body.dollar ?? req.body.totalDollar);
+    }
+    if (req.body.permissions) account.permissions = req.body.permissions;
+    if (req.body.isActive !== undefined) account.isActive = Boolean(req.body.isActive);
+    if (req.body.parentId) {
+      const parent = await ManagementAccount.findById(req.body.parentId);
+      const expected = ROLE_PARENT[account.roleType];
+      if (!parent || parent.roleType !== expected) {
+        return res.status(200).json({
+          status: false,
+          message: `Parent must be a ${expected}`,
+        });
+      }
+      account.parent = parent._id;
+      if (account.roleType !== "direct_seller") {
+        account.roomType = parent.roomType;
+      }
+    }
+    if (req.body.roomType !== undefined && account.roleType !== "direct_seller") {
+      account.roomType = parseRoomType(req.body.roomType);
+    }
+
+    if (req.body.userId !== undefined || req.body.uniqueId !== undefined) {
+      if (req.body.userId) {
+        account.user = req.body.userId;
+      } else if (req.body.uniqueId) {
+        const User = require("../user/user.model");
+        const linked = await User.findOne({ uniqueId: req.body.uniqueId });
+        account.user = linked ? linked._id : null;
+      }
+    }
+
+    await account.save();
+
+    if (account.user) {
+      const User = require("../user/user.model");
+      const config = require("../../config");
+      const updateData = buildUserLoginFlags(
+        account.roleType,
+        account._id,
+        account.isActive,
+        config
+      );
+      if (updateData) {
+        await User.updateOne({ _id: account.user }, { $set: updateData });
+      }
+    }
+
+    const populated = await ManagementAccount.findById(account._id)
+      .populate("parent", "name profileId roleType")
+      .populate("user", "name image uniqueId");
+    const [data] = await attachAggregates([populated], account.roomType);
+    return res.status(200).json({ status: true, message: "Updated", data });
+  } catch (error) {
+    console.error("managementAccount.update", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.remove = async (req, res) => {
+  try {
+    const account = await ManagementAccount.findById(req.params.id);
+    if (!account) {
+      return res.status(200).json({ status: false, message: "Account not found" });
+    }
+
+    const childCount = await ManagementAccount.countDocuments({
+      parent: account._id,
+      isActive: true,
+    });
+    if (childCount > 0) {
+      return res.status(200).json({
+        status: false,
+        message: "Deactivate or reassign child accounts first",
+      });
+    }
+
+    if (account.roleType === "bd") {
+      const agencyCount = await Agency.countDocuments({
+        bd: account._id,
+        isActive: true,
+      });
+      if (agencyCount > 0) {
+        return res.status(200).json({
+          status: false,
+          message: "Reassign agencies under this BD first",
+        });
+      }
+    }
+
+    account.isActive = false;
+    await account.save();
+
+    if (account.user) {
+      const User = require("../user/user.model");
+      const clear = clearUserLoginFlags(account.roleType);
+      if (clear) {
+        await User.updateOne({ _id: account.user }, { $set: clear });
+      }
+    }
+
+    return res.status(200).json({ status: true, message: "Deleted" });
+  } catch (error) {
+    console.error("managementAccount.remove", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.tree = async (req, res) => {
+  try {
+    const id = req.params.id;
+    const account = await ManagementAccount.findById(id);
+    if (!account) {
+      return res.status(200).json({ status: false, message: "Account not found" });
+    }
+
+    const roomType = account.roomType;
+    let children = [];
+
+    if (account.roleType === "country_manager") {
+      children = await ManagementAccount.find({
+        parent: account._id,
+        roleType: "sub_admin",
+        isActive: true,
+        roomType,
+      }).sort({ createdAt: -1 });
+    } else if (account.roleType === "sub_admin") {
+      const [bds, sellers] = await Promise.all([
+        ManagementAccount.find({
+          parent: account._id,
+          roleType: "bd",
+          isActive: true,
+          roomType,
+        }).sort({ createdAt: -1 }),
+        ManagementAccount.find({
+          parent: account._id,
+          roleType: "direct_seller",
+          isActive: true,
+        }).sort({ createdAt: -1 }),
+      ]);
+      children = [...bds, ...sellers];
+    } else if (account.roleType === "bd") {
+      const agencies = await Agency.find({
+        bd: account._id,
+        isActive: true,
+        roomType,
+      })
+        .populate("user", "name image uniqueId")
+        .sort({ createdAt: -1 });
+      children = agencies.map((ag) => ({
+        id: ag._id,
+        _id: ag._id,
+        name: ag.name,
+        profileId: String(ag.agencyCode || ""),
+        roleType: "agency",
+        roomType: ag.roomType,
+        phoneNumber: ag.mobile || "",
+        totalHostCoin:
+          ag.roomType === 1
+            ? ag.currentVoiceHostCoin
+            : ag.currentLiveHostCoin,
+        image: ag.image || ag.user?.image || null,
+      }));
+      return res.status(200).json({
+        status: true,
+        message: "Success",
+        data: { account, children },
+      });
+    } else if (account.roleType === "direct_seller") {
+      // Coin sellers may not have parentSeller yet — return empty list safely
+      children = [];
+    }
+
+    const mapped = await attachAggregates(children, roomType);
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      data: { account, children: mapped },
+    });
+  } catch (error) {
+    console.error("managementAccount.tree", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.parents = async (req, res) => {
+  try {
+    const roleType = req.query.roleType;
+    const roomType = parseRoomType(req.query.roomType, 0);
+    const expected = ROLE_PARENT[roleType];
+    if (!expected) {
+      return res.status(200).json({ status: true, data: [] });
+    }
+    const rows = await ManagementAccount.find({
+      roleType: expected,
+      isActive: true,
+      ...(roleType === "direct_seller" ? {} : { roomType }),
+    })
+      .select("name profileId roleType roomType")
+      .sort({ name: 1 });
+    return res.status(200).json({ status: true, data: rows });
+  } catch (error) {
+    console.error("managementAccount.parents", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};

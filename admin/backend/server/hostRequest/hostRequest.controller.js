@@ -3,9 +3,13 @@ const HostRequest = require("./hostRequest.model");
 //import model
 const User = require("../user/user.model");
 const Agency = require("../agency/agency.model");
+const HostProfile = require("../hostProfile/hostProfile.model");
+const { upsertHostProfile } = require("../hostProfile/hostProfile.service");
 
 const { HOST_PATH } = require("../../config");
 const config = require("../../config");
+
+const parseRoomType = (value) => (Number(value) === 1 ? 1 : 0);
 
 //create host request by particular user
 exports.createRequest = async (req, res) => {
@@ -14,6 +18,7 @@ exports.createRequest = async (req, res) => {
       return res.status(200).json({ status: false, message: "Oops ! Invalid details." });
     }
 
+    const roomType = parseRoomType(req.body.roomType);
     const user = await User.findOne({ _id: req.body.userId });
     if (!user) {
       return res.status(200).json({ status: false, message: "User does not found." });
@@ -23,8 +28,16 @@ exports.createRequest = async (req, res) => {
       return res.status(200).json({ status: false, message: "User is already an agency.cannot be a host" });
     }
 
-    if (user.isHost) {
-      return res.status(200).json({ status: false, message: "User is already a host." });
+    const alreadyHostForRoom = await HostProfile.exists({
+      user: user._id,
+      roomType,
+      isActive: true,
+    });
+    if (alreadyHostForRoom) {
+      return res.status(200).json({
+        status: false,
+        message: `User is already a ${roomType === 1 ? "Voice" : "Live"} host.`,
+      });
     }
 
     if (user.isBlock) {
@@ -34,25 +47,42 @@ exports.createRequest = async (req, res) => {
     const uniqueId = req.body.uniqueId || user.uniqueId || "";
     const country = req.body.country || user.country || "";
 
+    const buildPayload = (agencyCode) => ({
+      user: user._id,
+      name: req.body.name ? req.body.name : "",
+      uniqueId: uniqueId,
+      country: country,
+      bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
+      bio: req.body.bio ? req.body.bio : "",
+      agencyCode: agencyCode || null,
+      type: agencyCode ? 1 : 2,
+      profileImage: req?.files?.profileImage
+        ? (config.baseURL || config.SERVER_PATH) + req?.files?.profileImage[0].path
+        : "",
+      document: req?.files?.document
+        ? (config.baseURL || config.SERVER_PATH) + req?.files?.document[0].path
+        : "",
+      mobile: req.body.mobileNumber || "",
+      roomType,
+      date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+    });
+
     if (req.body.agencyCode) {
-      const agency = await Agency.findOne({ agencyCode: req.body.agencyCode?.trim() });
+      const agency = await Agency.findOne({
+        agencyCode: req.body.agencyCode?.trim(),
+        roomType,
+      });
       if (!agency) {
         return res.status(200).json({
           status: false,
-          message: "agency does not found with that agency code.",
+          message: "agency does not found with that agency code for this room type.",
         });
       }
 
-      if (user.agency !== null) {
-        if (user.agency.toString() !== agency._id.toString()) {
-          return res.status(200).json({
-            status: false,
-            message: "This user has already been designated to a particular agency.",
-          });
-        }
-      }
-
-      const [pendingExistRequest, declinedExistRequest] = await Promise.all([HostRequest.exists({ user: user._id, status: 1 }), HostRequest.exists({ user: user._id, status: 3 })]);
+      const [pendingExistRequest, declinedExistRequest] = await Promise.all([
+        HostRequest.exists({ user: user._id, status: 1, roomType }),
+        HostRequest.findOne({ user: user._id, status: 3, roomType }),
+      ]);
 
       if (pendingExistRequest) {
         return res.status(200).json({
@@ -61,46 +91,20 @@ exports.createRequest = async (req, res) => {
         });
       } else if (declinedExistRequest) {
         await declinedExistRequest.deleteOne();
-
-        await HostRequest.create({
-          user: user._id,
-          name: req.body.name ? req.body.name : "",
-          uniqueId: uniqueId,
-          country: country,
-          bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
-          bio: req.body.bio ? req.body.bio : "",
-          agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
-          type: req.body.agencyCode ? 1 : 2,
-          profileImage: req?.files?.profileImage ? config.baseURL + req?.files?.profileImage[0].path : "",
-          document: req?.files?.document ? config.baseURL + req?.files?.document[0].path : "",
-          mobile: req.body.mobileNumber || "",
-          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-        });
-
+        await HostRequest.create(buildPayload(req.body.agencyCode));
         return res.status(200).json({
           status: true,
           message: "Host request already declined by admin and new request has been created.",
         });
       } else {
-        await HostRequest.create({
-          user: user._id,
-          name: req.body.name ? req.body.name : "",
-          uniqueId: uniqueId,
-          country: country,
-          bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
-          bio: req.body.bio ? req.body.bio : "",
-          agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
-          type: req.body.agencyCode ? 1 : 2,
-          profileImage: req?.files?.profileImage ? config.SERVER_PATH + req?.files?.profileImage[0].path : "",
-          mobile: req.body.mobileNumber || "",
-          document: req?.files?.document ? config.SERVER_PATH + req?.files?.document[0].path : "",
-          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-        });
-
+        await HostRequest.create(buildPayload(req.body.agencyCode));
         return res.status(200).json({ status: true, message: "Host request send to admin." });
       }
     } else {
-      const [pendingExistRequest, declinedExistRequest] = await Promise.all([HostRequest.exists({ user: user._id, status: 1 }), HostRequest.findOne({ user: user._id, status: 3 })]);
+      const [pendingExistRequest, declinedExistRequest] = await Promise.all([
+        HostRequest.exists({ user: user._id, status: 1, roomType }),
+        HostRequest.findOne({ user: user._id, status: 3, roomType }),
+      ]);
 
       if (pendingExistRequest) {
         return res.status(200).json({
@@ -109,45 +113,13 @@ exports.createRequest = async (req, res) => {
         });
       } else if (declinedExistRequest) {
         await declinedExistRequest.deleteOne();
-
-        await HostRequest.create({
-          user: user._id,
-          name: req.body.name ? req.body.name : "",
-          uniqueId: uniqueId,
-          country: country,
-          bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
-          bio: req.body.bio ? req.body.bio : "",
-          agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
-          mobile: req.body.mobileNumber || "",
-          type: req.body.agencyCode ? 1 : 2,
-          profileImage: req?.files?.profileImage ? config.SERVER_PATH + req?.files?.profileImage[0].path : "",
-          document: req?.files?.document ? config.SERVER_PATH + req?.files?.document[0].path : "",
-
-          date: new Date().toLocaleString("en-US", {
-            timeZone: "Asia/Kolkata",
-          }),
-        });
-
+        await HostRequest.create(buildPayload(null));
         return res.status(200).json({
           status: true,
           message: "Host request already declined by admin and new request has been created.",
         });
       } else {
-        await HostRequest.create({
-          user: user._id,
-          name: req.body.name ? req.body.name : "",
-          uniqueId: uniqueId,
-          country: country,
-          bankDetails: req.body.bankDetails ? req.body.bankDetails.trim() : "",
-          bio: req.body.bio ? req.body.bio : "",
-          agencyCode: req.body.agencyCode ? req.body.agencyCode : null,
-          mobile: req.body.mobileNumber || "",
-          type: req.body.agencyCode ? 1 : 2,
-          profileImage: req?.files?.profileImage ? config.SERVER_PATH + req?.files?.profileImage[0].path : "",
-          document: req?.files?.document ? config.SERVER_PATH + req?.files?.document[0].path : "",
-          date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-        });
-
+        await HostRequest.create(buildPayload(null));
         return res.status(200).json({ status: true, message: "Host request send to admin." });
       }
     }
@@ -195,14 +167,19 @@ exports.acceptOrDecline = async (req, res) => {
       return res.status(200).json({ status: false, message: "you are blocked by admin!" });
     }
 
+    const roomType = parseRoomType(
+      req.query.roomType !== undefined ? req.query.roomType : request.roomType
+    );
+
     if (req.query.type === "accept") {
-      const agency = await Agency.findOne({ agencyCode: request.agencyCode || req.query.agencyCode });
+      const agency = await Agency.findOne({
+        agencyCode: request.agencyCode || req.query.agencyCode,
+        roomType,
+      });
 
       if (!agency) {
         return res.status(200).json({ status: false, message: "agency does not found" });
       }
-
-
 
       if (user?.isAgency) {
         await HostRequest.updateOne(
@@ -219,42 +196,58 @@ exports.acceptOrDecline = async (req, res) => {
         return res.status(200).json({ status: false, message: "User is already an agency cannot be a host" });
       }
 
-      if (user?.isHost) {
+      const alreadyHostForRoom = await HostProfile.exists({
+        user: user._id,
+        roomType,
+        isActive: true,
+      });
+      if (alreadyHostForRoom) {
         await HostRequest.updateOne(
           { _id: request._id },
           {
             $set: {
               status: 3,
-              reason: "User is already a host",
+              reason: "User is already a host for this room type",
               date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
             },
           }
         );
 
-        return res.status(200).json({ status: false, message: "User is already a host." });
+        return res.status(200).json({
+          status: false,
+          message: "User is already a host for this room type.",
+        });
       }
 
-      const [updatedRequest, updatedUser] = await Promise.all([
+      const hostLoginString = HOST_PATH + "hostlogin?id=" + request.user;
+
+      await Promise.all([
         HostRequest.updateOne(
           { _id: request._id },
           {
             $set: {
               status: 2,
+              roomType,
               date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
               agencyCode: agency.agencyCode || req.query.agencyCode,
             },
           }
         ),
+        upsertHostProfile({
+          userId: request.user,
+          roomType,
+          agencyId: agency._id,
+          bankDetails: request?.bankDetails || "",
+          hostLoginString,
+          isActive: true,
+        }),
         User.findOneAndUpdate(
           { _id: request.user },
           {
             $set: {
-              isHost: true,
-              hostAgency: agency._id,
               name: request.name,
               bankDetails: request?.bankDetails,
               bio: request.bio,
-              hostLoginString: HOST_PATH + "hostlogin?id=" + request.user,
             },
           }
         ),
@@ -263,6 +256,7 @@ exports.acceptOrDecline = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Host request accepted.",
+        roomType,
       });
     } else if (req.query.type === "decline") {
       await HostRequest.updateOne(
@@ -305,6 +299,9 @@ exports.index = async (req, res) => {
     let typeQuery = {};
     if (req.query.type !== "All") {
       typeQuery.status = parseInt(req.query.type);
+    }
+    if (req.query.roomType !== undefined && req.query.roomType !== "") {
+      typeQuery.roomType = Number(req.query.roomType) === 1 ? 1 : 0;
     }
 
     const [total, request] = await Promise.all([
@@ -386,6 +383,9 @@ exports.getAgencyWise = async (req, res) => {
     let typeQuery = {};
 
     typeQuery.status = parseInt(req.query.type);
+    if (req.query.roomType !== undefined && req.query.roomType !== "") {
+      typeQuery.roomType = Number(req.query.roomType) === 1 ? 1 : 0;
+    }
     const data = await HostRequest.find({
       agencyCode: agency.agencyCode,
       ...typeQuery,

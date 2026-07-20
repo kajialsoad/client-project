@@ -20,9 +20,13 @@ import {
 
 import axios from "axios";
 
-export const getAgency = (start, limit , search) => (dispatch) => {
+export const getAgency = (start, limit , search, roomType) => (dispatch) => {
+  let url = `agency/index?start=${start}&limit=${limit}&search=${search ? search : "ALL"}`;
+  if (roomType !== undefined && roomType !== null && roomType !== "") {
+    url += `&roomType=${roomType}`;
+  }
   apiInstanceFetch
-    .get(`agency/index?start=${start}&limit=${limit}&search=${search ? search : "ALL"}`)
+    .get(url)
     .then((res) => {
       dispatch({ type: GET_AGENCY, payload: res });
     })

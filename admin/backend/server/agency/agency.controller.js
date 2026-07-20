@@ -26,12 +26,16 @@ exports.store = async (req, res) => {
       return res.status(200).json({ status: false, message: "Oops ! Invalid details." });
     }
 
+    const roomType = Number(req.body.roomType) === 1 ? 1 : 0;
+    const ManagementAccount = require("../managementAccount/managementAccount.model");
+
     const [user, agencyUser, agencyCode, agencyName] = await Promise.all([
       User.findOne({ uniqueId: req.body.uniqueId }),
-      Agency.exists({ uniqueId: parseInt(req.body.uniqueId) }),
-      Agency.exists({ agencyCode: parseInt(req.body.agencyCode) }),
+      Agency.exists({ uniqueId: parseInt(req.body.uniqueId), roomType }),
+      Agency.exists({ agencyCode: parseInt(req.body.agencyCode), roomType }),
       Agency.exists({
         name: { $regex: new RegExp(`^${req.body.name.trim()}$`, "i") },
+        roomType,
       }),
     ]);
 
@@ -49,7 +53,7 @@ exports.store = async (req, res) => {
       // deleteFile(req.file);
       return res.status(200).json({
         status: false,
-        message: "agency already exists for that user.",
+        message: "agency already exists for that user in this room type.",
       });
     }
 
@@ -69,6 +73,17 @@ exports.store = async (req, res) => {
       });
     }
 
+    let bdId = req.body.bdId || null;
+    if (bdId) {
+      const bd = await ManagementAccount.findById(bdId);
+      if (!bd || bd.roleType !== "bd" || bd.roomType !== roomType) {
+        return res.status(200).json({
+          status: false,
+          message: "Valid BD for this roomType is required.",
+        });
+      }
+    }
+
     const agency = new Agency();
     agency.name = req.body.name.trim();
     agency.bankDetails = req.body.bankDetails.trim();
@@ -77,11 +92,17 @@ exports.store = async (req, res) => {
     agency.uniqueId = user.uniqueId;
     agency.user = user._id;
     agency.mobile = req.body.mobile;
+    agency.roomType = roomType;
+    agency.bd = bdId;
+    agency.isVerified = req.body.isVerified === false ? false : true;
+    await agency.save();
     agency.loginString = config?.AGENCY_PATH + "?id=" + agency._id;
     await agency.save();
 
-    const [data, updatedUser] = await Promise.all([
-      Agency.findById(agency._id).populate("user", "name userName image"),
+    const [data] = await Promise.all([
+      Agency.findById(agency._id)
+        .populate("user", "name userName image")
+        .populate("bd", "name profileId"),
       User.updateOne(
         { _id: user._id },
         {
@@ -124,9 +145,20 @@ exports.update = async (req, res) => {
 
     agency.name = req.body.name ? req.body.name : agency.name;
     agency.bankDetails = req.body.bankDetails ? req.body.bankDetails.trim() : agency.bankDetails;
+    if (req.body.bdId !== undefined) {
+      agency.bd = req.body.bdId || null;
+    }
+    if (req.body.roomType !== undefined && req.body.roomType !== "") {
+      agency.roomType = Number(req.body.roomType) === 1 ? 1 : 0;
+    }
+    if (req.body.isVerified !== undefined) {
+      agency.isVerified = Boolean(req.body.isVerified);
+    }
     await agency.save();
 
-    const data = await Agency.findById(agency._id).populate("user", "name userName image");
+    const data = await Agency.findById(agency._id)
+      .populate("user", "name userName image")
+      .populate("bd", "name profileId");
 
     return res.status(200).json({ status: true, message: "Success", data: data });
   } catch (error) {
@@ -162,17 +194,44 @@ exports.index = async (req, res) => {
   try {
     const start = req.query.start ? parseInt(req.query.start) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit) : 10;
+    const filter = {};
+    if (req.query.roomType !== undefined && req.query.roomType !== "") {
+      filter.roomType = Number(req.query.roomType) === 1 ? 1 : 0;
+    }
+    if (req.query.bdId) {
+      filter.bd = req.query.bdId;
+    }
+
+    const HostProfile = require("../hostProfile/hostProfile.model");
 
     const [total, agency] = await Promise.all([
-      Agency.countDocuments({}),
-      Agency.find({})
+      Agency.countDocuments(filter),
+      Agency.find(filter)
         .populate("user", "name uniqueId image")
+        .populate("bd", "name profileId")
         .skip((start - 1) * limit)
         .limit(limit)
         .sort({ createdAt: -1 }),
     ]);
 
-    return res.status(200).json({ status: true, message: "Success", total: total, data: agency });
+    const agencyIds = agency.map((a) => a._id);
+    const hostCounts = agencyIds.length
+      ? await HostProfile.aggregate([
+          { $match: { agency: { $in: agencyIds }, isActive: true } },
+          { $group: { _id: "$agency", count: { $sum: 1 } } },
+        ])
+      : [];
+    const hostCountMap = Object.fromEntries(
+      hostCounts.map((h) => [String(h._id), h.count])
+    );
+
+    const data = agency.map((a) => {
+      const obj = a.toObject();
+      obj.totalHost = hostCountMap[String(a._id)] || 0;
+      return obj;
+    });
+
+    return res.status(200).json({ status: true, message: "Success", total: total, data });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ status: false, error: error.message || "Server Error" });
@@ -191,26 +250,51 @@ exports.agencyWiseHost = async (req, res) => {
       return res.status(200).json({ status: false, message: "Agency Id is required." });
     }
 
-    console.log("agencyId", agencyId);
+    const HostProfile = require("../hostProfile/hostProfile.model");
 
-    const [agency, total, agencyWiseHost] = await Promise.all([
-      Agency.findById(agencyId),
-      User.countDocuments({ isHost: true, hostAgency: agencyId }),
-      User.find({ isHost: true, hostAgency: agencyId })
-        .skip((start - 1) * limit)
-        .limit(limit)
-        .sort("rCoin"),
-    ]);
-
+    const agency = await Agency.findById(agencyId);
     if (!agency) {
       return res.status(200).json({ status: false, message: "Agency not Found." });
+    }
+
+    const roomType =
+      req.query.roomType !== undefined && req.query.roomType !== ""
+        ? Number(req.query.roomType) === 1
+          ? 1
+          : 0
+        : agency.roomType;
+
+    const profileFilter = {
+      agency: agencyId,
+      isActive: true,
+      roomType,
+    };
+
+    const [total, profiles] = await Promise.all([
+      HostProfile.countDocuments(profileFilter),
+      HostProfile.find(profileFilter)
+        .populate("user")
+        .skip((start - 1) * limit)
+        .limit(limit)
+        .sort({ createdAt: -1 }),
+    ]);
+
+    // Backward-compatible payload: return user docs (legacy clients expect User list)
+    let agencyWiseHost = profiles.map((p) => p.user).filter(Boolean);
+
+    if (!agencyWiseHost.length) {
+      agencyWiseHost = await User.find({ isHost: true, hostAgency: agencyId })
+        .skip((start - 1) * limit)
+        .limit(limit)
+        .sort("rCoin");
     }
 
     return res.status(200).json({
       status: true,
       message: "Success",
-      total: total,
+      total: total || agencyWiseHost.length,
       data: agencyWiseHost,
+      roomType,
     });
   } catch (error) {
     console.log(error);
@@ -221,7 +305,11 @@ exports.agencyWiseHost = async (req, res) => {
 //get all agency with agency code dropdown when create host request by user (client)
 exports.getAgency = async (req, res) => {
   try {
-    const agency = await Agency.find({ isActive: true }).select("_id name agencyCode");
+    const filter = { isActive: true };
+    if (req.query.roomType !== undefined && req.query.roomType !== "") {
+      filter.roomType = Number(req.query.roomType) === 1 ? 1 : 0;
+    }
+    const agency = await Agency.find(filter).select("_id name agencyCode roomType bd");
 
     return res.status(200).json({ status: true, message: "Success", data: agency });
   } catch (error) {
@@ -430,7 +518,13 @@ exports.createHost = async (req, res) => {
       return res.status(200).json({ status: false, message: "Oops ! Invalid details." });
     }
 
-    const [agency, user] = await Promise.all([Agency.findById(req.query.agencyId), User.findOne({ uniqueId: req.query.userId })]);
+    const { upsertHostProfile } = require("../hostProfile/hostProfile.service");
+    const { HOST_PATH } = require("../../config");
+
+    const [agency, user] = await Promise.all([
+      Agency.findById(req.query.agencyId),
+      User.findOne({ uniqueId: req.query.userId }),
+    ]);
 
     if (!agency) {
       return res.status(200).json({ status: false, message: "agency not found." });
@@ -444,12 +538,6 @@ exports.createHost = async (req, res) => {
       return res.status(200).json({ status: false, message: "User is blocked by admin." });
     }
 
-    // if (user.isHost) {
-    //   return res
-    //     .status(200)
-    //     .json({ status: false, message: "User is already host." });
-    // }
-
     if (user.isAgency) {
       return res.status(200).json({ status: false, message: "User is already an agency." });
     }
@@ -458,9 +546,25 @@ exports.createHost = async (req, res) => {
       return res.status(200).json({ status: false, message: "Agency is not active." });
     }
 
-    await user.save();
+    const roomType = Number(req.query.roomType) === 1 ? 1 : Number(agency.roomType) === 1 ? 1 : 0;
+    if (agency.roomType !== undefined && agency.roomType !== roomType) {
+      return res.status(200).json({
+        status: false,
+        message: "Agency roomType mismatch.",
+      });
+    }
 
-    res.status(200).json({ status: true, message: "Success" });
+    const hostLoginString = (HOST_PATH || "") + "hostlogin?id=" + user._id;
+    await upsertHostProfile({
+      userId: user._id,
+      roomType,
+      agencyId: agency._id,
+      bankDetails: user.bankDetails || "",
+      hostLoginString,
+      isActive: true,
+    });
+
+    res.status(200).json({ status: true, message: "Host created successfully", roomType });
 
     if (user && user.fcmToken && user.fcmToken !== null) {
       const adminPromise = await admin;
@@ -493,13 +597,3 @@ exports.createHost = async (req, res) => {
   }
 };
 
-exports.getAgency = async (req, res) => {
-  try {
-    const agency = await Agency.find({ isActive: true }).select("_id name agencyCode");
-
-    return res.status(200).json({ status: true, message: "Success", data: agency });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({ status: false, error: error.message || "Server Error" });
-  }
-};

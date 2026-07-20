@@ -53,6 +53,11 @@
     <string name="id">"ID: "</string>
     <string name="agency_center_text">Agency Center</string>
     <string name="host_center">Host Center</string>
+    <string name="bd_center_text">BD Center</string>
+    <string name="direct_seller_center_text">Direct Seller Center</string>
+    <string name="coin_seller_center_text">Coin Seller Center</string>
+    <string name="sub_admin_center_text">Sub Admin Center</string>
+    <string name="cm_center_text">Country Manager Center</string>
     <string name="ok">OK</string>
     <string name="history">History</string>
     <string name="recharge">Recharge</string>

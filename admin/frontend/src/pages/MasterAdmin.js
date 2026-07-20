@@ -2,11 +2,27 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { baseURL } from "../util/Config";
 import Male from "../assets/images/male.png";
+import {
+  getSalarySettlements,
+  updateSalarySettlementStatus,
+} from "../store/salary/action";
+import { Toast } from "../util/Toast";
+
+const currentPeriod = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+};
 
 const MasterAdmin = () => {
   const [search, setSearch] = useState("");
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [roomTab, setRoomTab] = useState("live");
+  const [period, setPeriod] = useState(currentPeriod());
+  const [settlements, setSettlements] = useState([]);
+  const [settlementLoading, setSettlementLoading] = useState(false);
+
+  const roomType = roomTab === "live" ? 0 : 1;
 
   const getHeaders = () => ({
     "Content-Type": "application/json",
@@ -20,7 +36,6 @@ const MasterAdmin = () => {
       const res = await fetch(`${baseURL}staff/all`, { headers: getHeaders() });
       const data = await res.json();
       if (data.status) {
-        // Filter staff whose role name is "Master Admin" (case-insensitive)
         const filtered = data.staff.filter(
           (s) => s.role && s.role.toLowerCase().includes("master admin")
         );
@@ -33,9 +48,20 @@ const MasterAdmin = () => {
     }
   }, []);
 
+  const loadSettlements = useCallback(async () => {
+    setSettlementLoading(true);
+    const rows = await getSalarySettlements({ roomType, period });
+    setSettlements(rows || []);
+    setSettlementLoading(false);
+  }, [roomType, period]);
+
   useEffect(() => {
     fetchStaff();
   }, [fetchStaff]);
+
+  useEffect(() => {
+    loadSettlements();
+  }, [loadSettlements]);
 
   const filteredStaff = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -46,6 +72,34 @@ const MasterAdmin = () => {
         item.email.toLowerCase().includes(query)
     );
   }, [staffList, search]);
+
+  const pendingSettlements = settlements.filter(
+    (s) => s.status === "PENDING" || s.status === "APPROVED"
+  );
+
+  const handleApprove = async (item) => {
+    const updated = await updateSalarySettlementStatus(item._id, {
+      status: "APPROVED",
+    });
+    if (updated) loadSettlements();
+  };
+
+  const handlePay = async (item) => {
+    let current = item;
+    if (current.status === "PENDING") {
+      current = await updateSalarySettlementStatus(item._id, {
+        status: "APPROVED",
+      });
+      if (!current) return;
+    }
+    const paid = await updateSalarySettlementStatus(current._id || item._id, {
+      status: "PAID",
+    });
+    if (paid) {
+      Toast("success", "Salary marked as paid");
+      loadSettlements();
+    }
+  };
 
   return (
     <>
@@ -76,74 +130,164 @@ const MasterAdmin = () => {
             </div>
           </div>
 
+          <div className="card mb-4" id="card">
+            <div className="card-header pb-0">
+              <div className="row my-3 align-items-center">
+                <div className="col-12 col-md-6">
+                  <h4 className="text-light m-0">SALARY PAYOUT APPROVALS</h4>
+                  <div className="btn-group mt-2">
+                    <button
+                      className={`btn btn-sm ${roomTab === "live" ? "btn-primary" : "btn-outline-primary"}`}
+                      onClick={() => setRoomTab("live")}
+                    >
+                      Live
+                    </button>
+                    <button
+                      className={`btn btn-sm ${roomTab === "voice" ? "btn-primary" : "btn-outline-primary"}`}
+                      onClick={() => setRoomTab("voice")}
+                    >
+                      Voice
+                    </button>
+                  </div>
+                </div>
+                <div className="col-12 col-md-6 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
+                  <input
+                    type="month"
+                    className="form-control"
+                    style={{ maxWidth: 180 }}
+                    value={period}
+                    onChange={(e) => setPeriod(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="card-body card-overflow pt-0">
+              {settlementLoading ? (
+                <div className="text-center text-muted py-4">Loading settlements...</div>
+              ) : (
+                <table className="table table-striped mt-2 text-center align-middle">
+                  <thead>
+                    <tr>
+                      <th>HOST</th>
+                      <th>PERIOD</th>
+                      <th>GIFT INCOME</th>
+                      <th>SALARY</th>
+                      <th>STATUS</th>
+                      <th>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingSettlements.length ? (
+                      pendingSettlements.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.user?.name || item.userId || "—"}</td>
+                          <td>{item.period}</td>
+                          <td>{Number(item.snapshot?.giftIncome || item.giftIncome || 0).toLocaleString()}</td>
+                          <td className="text-success">
+                            ${Number(item.snapshot?.finalSalary || item.hostSalary || 0).toFixed(2)}
+                          </td>
+                          <td>
+                            <span className="badge bg-warning text-dark">{item.status}</span>
+                          </td>
+                          <td>
+                            <div className="d-flex justify-content-center gap-1">
+                              {item.status === "PENDING" && (
+                                <button
+                                  className="btn btn-sm btn-info"
+                                  onClick={() => handleApprove(item)}
+                                >
+                                  Approve
+                                </button>
+                              )}
+                              <button
+                                className="btn btn-sm btn-success"
+                                onClick={() => handlePay(item)}
+                              >
+                                Pay Now
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="text-center text-muted py-4">
+                          No pending salary payouts for this period
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+
           <div className="card" id="card">
             <div className="card-header pb-0">
               <div className="row my-3">
-                <div className="col-xs-12 col-sm-12 col-md-6 col-lg-8 float-left">
-                  <h4 className="text-light">Master Admin List</h4>
+                <div className="col-12 col-md-6">
+                  <h4 className="text-light">MASTER ADMIN STAFF</h4>
                 </div>
-                <div className="col-xs-12 col-sm-12 col-md-6 col-lg-4 float-right">
-                  <div className="input-group mb-3 border rounded-pill">
+                <div className="col-12 col-md-6">
+                  <div className="input-group border rounded-pill float-end" style={{ maxWidth: "320px" }}>
                     <input
                       type="search"
                       placeholder="Search Master Admin..."
-                      className="form-control bg-none border-0 rounded-pill searchBar"
+                      className="form-control bg-none border-0 rounded-pill searchBar text-white"
+                      value={search}
                       onChange={(e) => setSearch(e.target.value)}
                     />
                     <div className="input-group-prepend border-0">
                       <div className="btn text-danger">
-                        <i className="fas fa-search mt-2"></i>
+                        <i className="fas fa-search mt-1"></i>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
+
             <div className="card-body card-overflow pt-0">
-              <table className="table table-striped mt-2 text-center">
-                <thead>
-                  <tr>
-                    <th>No.</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Created At</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
+              {loading ? (
+                <div className="text-center text-muted py-5">Loading...</div>
+              ) : (
+                <table className="table table-striped mt-2 text-center">
+                  <thead>
                     <tr>
-                      <td colSpan="6" className="text-center py-5 text-light">
-                        Loading...
-                      </td>
+                      <th>Image</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Role</th>
                     </tr>
-                  ) : filteredStaff.length > 0 ? (
-                    filteredStaff.map((staff, index) => (
-                      <tr key={staff.id || index}>
-                        <td>{index + 1}</td>
-                        <td>{staff.name}</td>
-                        <td>{staff.email}</td>
-                        <td>
-                          <span className="badge bg-success text-capitalize">{staff.role}</span>
+                  </thead>
+                  <tbody>
+                    {filteredStaff.length ? (
+                      filteredStaff.map((item) => (
+                        <tr key={item._id}>
+                          <td>
+                            <img
+                              src={item.image || Male}
+                              alt=""
+                              height="50px"
+                              width="50px"
+                              style={{ borderRadius: "10px", objectFit: "cover" }}
+                            />
+                          </td>
+                          <td>{item.name}</td>
+                          <td>{item.email}</td>
+                          <td>{item.role}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="4" className="text-center text-muted py-5">
+                          No Master Admin Found
                         </td>
-                        <td>
-                          <span className={`badge ${staff.isActive ? "bg-success" : "bg-danger"}`}>
-                            {staff.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-                        <td>{staff.created}</td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6" className="text-center text-muted py-5">
-                        No Master Admin Found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </div>

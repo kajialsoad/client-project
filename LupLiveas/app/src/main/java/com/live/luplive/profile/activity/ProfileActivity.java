@@ -64,6 +64,11 @@ public class ProfileActivity extends BaseActivity {
     private static final String ACTION_COIN_SELLER = "coin_seller";
     private static final String ACTION_AGENCY = "agency";
     private static final String ACTION_HOST = "host";
+    private static final String ACTION_BD = "bd";
+    private static final String ACTION_RESELLER = "reseller";
+    private static final String ACTION_COIN_SELLER_CENTER = "coin_seller_center";
+    private static final String ACTION_SUB_ADMIN = "sub_admin";
+    private static final String ACTION_COUNTRY_MANAGER = "country_manager";
     private static final String ACTION_HOST_REQUEST = "host_request";
     private static final String ACTION_STORE = "store";
     private static final String ACTION_VERIFIED_ACCOUNT = "verified_account";
@@ -268,6 +273,10 @@ public class ProfileActivity extends BaseActivity {
         boolean hasRoleBadge = sessionManager.getUser().isAgency()
                 || sessionManager.getUser().isCoinSeller()
                 || sessionManager.getUser().isHost()
+                || sessionManager.getUser().isBD()
+                || sessionManager.getUser().isReseller()
+                || sessionManager.getUser().isSubAdmin()
+                || sessionManager.getUser().isCountryManager()
                 || sessionManager.getUser().isIsVIP();
         binding.lytRoleBadge.setVisibility(hasRoleBadge ? View.VISIBLE : View.GONE);
     }
@@ -300,6 +309,26 @@ public class ProfileActivity extends BaseActivity {
 
             if (user.isHost()) {
                 list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_center), ACTION_HOST));
+            }
+
+            if (user.isBD()) {
+                list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.bd_center_text), ACTION_BD));
+            }
+
+            if (user.isReseller()) {
+                list.add(new ProfileRoot(R.drawable.ic_d_seller_badge, getString(R.string.direct_seller_center_text), ACTION_RESELLER));
+            }
+
+            if (user.isCoinSeller()) {
+                list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.coin_seller_center_text), ACTION_COIN_SELLER_CENTER));
+            }
+
+            if (user.isSubAdmin()) {
+                list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.sub_admin_center_text), ACTION_SUB_ADMIN));
+            }
+
+            if (user.isCountryManager()) {
+                list.add(new ProfileRoot(R.drawable.ic_agency_badge, getString(R.string.cm_center_text), ACTION_COUNTRY_MANAGER));
             }
 
             if (!user.isAgency() && !user.isHost()) {
@@ -366,6 +395,26 @@ public class ProfileActivity extends BaseActivity {
             } else {
                 Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
             }
+        } else if (ACTION_BD.equals(type)) {
+            String bdUrl = user != null ? user.getBdLoginString() : null;
+
+            if (bdUrl != null && !bdUrl.trim().isEmpty()
+                    && !bdUrl.equalsIgnoreCase("null")
+                    && !bdUrl.toLowerCase().contains("invalid")) {
+
+                WebActivity.open(this, getString(R.string.bd_center_text), bdUrl, false);
+
+            } else {
+                Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
+            }
+        } else if (ACTION_RESELLER.equals(type)) {
+            openWebCenter(user.getResellerLoginString(), getString(R.string.direct_seller_center_text));
+        } else if (ACTION_COIN_SELLER_CENTER.equals(type)) {
+            openWebCenter(user.getCoinSellerLoginString(), getString(R.string.coin_seller_center_text));
+        } else if (ACTION_SUB_ADMIN.equals(type)) {
+            openWebCenter(user.getSubAdminLoginString(), getString(R.string.sub_admin_center_text));
+        } else if (ACTION_COUNTRY_MANAGER.equals(type)) {
+            openWebCenter(user.getCountryManagerLoginString(), getString(R.string.cm_center_text));
         } else if (ACTION_WALLET.equals(type)) {
             startActivity(new Intent(this, MyWalletActivity.class));
         } else if (ACTION_MY_INCOME.equals(type)) {
@@ -397,6 +446,16 @@ public class ProfileActivity extends BaseActivity {
         } else if (ACTION_SETTINGS.equals(type)) {
             startActivity(new Intent(ProfileActivity.this, SettingActivity.class));
         } else if (ACTION_VERIFIED_ACCOUNT.equals(type)) {
+            Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openWebCenter(String url, String title) {
+        if (url != null && !url.trim().isEmpty()
+                && !url.equalsIgnoreCase("null")
+                && !url.toLowerCase().contains("invalid")) {
+            WebActivity.open(this, title, url, false);
+        } else {
             Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
         }
     }
