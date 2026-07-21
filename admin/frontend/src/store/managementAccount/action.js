@@ -41,25 +41,23 @@ export const getManagementParents = async (roleType, roomType = 0) => {
 };
 
 export const getManagementTree = async (id) => {
-  // Prefer public phone route when no admin JWT (Android WebView phone-panel)
-  const hasAuth = !!sessionStorage.getItem("TOKEN");
-  const path = hasAuth
-    ? `managementAccount/${id}/tree`
-    : `managementAccount/phone/${id}/tree`;
-  const res = await apiInstanceFetch.get(path);
-  if (!res.status) {
-    // Fallback to the other path once
-    const fallback = hasAuth
-      ? `managementAccount/phone/${id}/tree`
-      : `managementAccount/${id}/tree`;
-    const retry = await apiInstanceFetch.get(fallback);
-    if (!retry.status) {
-      Toast("error", retry.message || res.message || "Failed to load hierarchy");
-      return { account: null, children: [] };
-    }
-    return retry.data || { account: null, children: [] };
+  if (!id || id === "6699a9a9a9a9a9a9a9a9a9a9" || id === "mock_id") {
+    return { account: null, children: [] };
   }
-  return res.data || { account: null, children: [] };
+  try {
+    const hasAuth = !!sessionStorage.getItem("TOKEN");
+    const path = hasAuth
+      ? `managementAccount/${id}/tree`
+      : `managementAccount/phone/${id}/tree`;
+    const res = await apiInstanceFetch.get(path);
+    if (res && res.status) {
+      return res.data || { account: null, children: [] };
+    }
+    return { account: null, children: [] };
+  } catch (err) {
+    console.warn("getManagementTree error:", err.message);
+    return { account: null, children: [] };
+  }
 };
 
 export const createManagementAccount = async (payload) => {

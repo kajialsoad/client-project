@@ -52,8 +52,11 @@ axios.interceptors.response.use(
     
     // Global 401 Error Handling (Token Invalidated)
     if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-      sessionStorage.clear();
-      window.location.href = "/admin/login";
+      const isPublicPhone = window.location.pathname.includes("phone-panel");
+      if (!isPublicPhone) {
+        sessionStorage.clear();
+        window.location.href = "/admin/login";
+      }
     }
 
     store.dispatch({ type: CLOSE_SPINNER_PROGRESS });

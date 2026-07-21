@@ -86,8 +86,11 @@ function handleErrors(response) {
   if (!response.ok) {
     if (response.status === 401) {
       // Token is invalid/expired (e.g. password changed)
-      sessionStorage.clear();
-      window.location.href = "/admin/login";
+      const isPublicPhone = window.location.pathname.includes("phone-panel");
+      if (!isPublicPhone) {
+        sessionStorage.clear();
+        window.location.href = "/admin/login";
+      }
     }
     throw new Error(`HTTP error! Status: ${response?.status}`);
   }
