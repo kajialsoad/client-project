@@ -6,7 +6,7 @@ const Admin = () => {
   const getAdminSimulatorUrl = () => {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
     const base = isLocal ? "http://localhost:5001" : "https://admin.luplive.com";
-    return `${base}/#/phone-panel?id=${agencyId}`;
+    return `${base}/phone-panel?id=${agencyId}`;
   };
 
   const isMobile = window.innerWidth < 768;
