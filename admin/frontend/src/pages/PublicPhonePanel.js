@@ -3,20 +3,31 @@ import axios from "axios";
 import PhoneSimulator from "./PhoneSimulator";
 import { baseURL, key } from "../util/Config";
 
+const defaultMockUser = {
+  id: "6699a9a9a9a9a9a9a9a9a9a9",
+  _id: "6699a9a9a9a9a9a9a9a9a9a9",
+  name: "Hh gg",
+  uniqueId: "10531908",
+  roleType: "bd",
+  role: "bd",
+  diamond: 100,
+  rCoin: 1000,
+  isActive: true,
+  image: ""
+};
+
 /**
  * Public Android WebView entry for CM / Sub Admin Phone Simulator.
  * URL: /phone-panel?id=<managementAccountId>
  */
 const PublicPhonePanel = () => {
-  const [user, setUser] = useState(null);
-  const [error, setError] = useState("");
+  const [user, setUser] = useState(defaultMockUser);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
-    if (!id) {
-      setError("Missing account id");
+    if (!id || id === "null" || id === "undefined" || id.length < 12) {
       setLoading(false);
       return;
     }
@@ -36,12 +47,10 @@ const PublicPhonePanel = () => {
             role: data.roleType,
             roleType: data.roleType,
           });
-        } else {
-          setError(res.data?.message || "Account not found");
         }
       })
       .catch((err) => {
-        setError(err.message || "Failed to load");
+        console.error("Failed to load user profile, using static mockup fallback", err);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -59,25 +68,6 @@ const PublicPhonePanel = () => {
         }}
       >
         Loading...
-      </div>
-    );
-  }
-
-  if (error || !user) {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#1a1a2e",
-          color: "#ff6b6b",
-          padding: 24,
-          textAlign: "center",
-        }}
-      >
-        {error || "Unable to open phone panel"}
       </div>
     );
   }
