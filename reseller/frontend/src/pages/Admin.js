@@ -1,31 +1,34 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 
 const Admin = () => {
-  const getResellerId = () => {
-    const rawAgency = localStorage.getItem("AGENCY");
-    let agencyObj = null;
-    try {
-      agencyObj = rawAgency ? JSON.parse(rawAgency) : null;
-    } catch (e) {
-      console.error(e);
-    }
-    return localStorage.getItem("resellerId") || agencyObj?._id || agencyObj?.id;
-  };
+  const [simulatorUrl, setSimulatorUrl] = useState("");
 
-  const resellerId = getResellerId();
+  useEffect(() => {
+    const getResellerId = () => {
+      const rawAgency = localStorage.getItem("AGENCY");
+      let agencyObj = null;
+      try {
+        agencyObj = rawAgency ? JSON.parse(rawAgency) : null;
+      } catch (e) {
+        console.error(e);
+      }
+      return localStorage.getItem("resellerId") || agencyObj?._id || agencyObj?.id;
+    };
 
-  const getAdminSimulatorUrl = () => {
+    const resellerId = getResellerId();
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
     const base = isLocal ? "http://localhost:5001" : "https://admin.luplive.com";
-    return `${base}/phone-panel?id=${resellerId}`;
-  };
+    setSimulatorUrl(`${base}/phone-panel?id=${resellerId}`);
+  }, []);
+
+  if (!simulatorUrl) return null;
 
   const isMobile = window.innerWidth < 768;
 
   if (isMobile) {
     return (
       <iframe
-        src={getAdminSimulatorUrl()}
+        src={simulatorUrl}
         style={{
           width: "100vw",
           height: "100vh",
@@ -54,7 +57,7 @@ const Admin = () => {
       }}
     >
       <iframe
-        src={getAdminSimulatorUrl()}
+        src={simulatorUrl}
         style={{
           width: "360px",
           height: "740px",
