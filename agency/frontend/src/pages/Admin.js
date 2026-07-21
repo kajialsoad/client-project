@@ -1,7 +1,18 @@
 import React from "react";
 
 const Admin = () => {
-  const agencyId = localStorage.getItem("agencyId");
+  const getAgencyId = () => {
+    const rawAgency = localStorage.getItem("AGENCY");
+    let agencyObj = null;
+    try {
+      agencyObj = rawAgency ? JSON.parse(rawAgency) : null;
+    } catch (e) {
+      console.error(e);
+    }
+    return localStorage.getItem("agencyId") || agencyObj?._id || agencyObj?.id;
+  };
+
+  const agencyId = getAgencyId();
 
   const getAdminSimulatorUrl = () => {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
