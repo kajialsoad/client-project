@@ -408,6 +408,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [kycSelfieFileObj, setKycSelfieFileObj] = useState(null);
   const [kycStatus, setKycStatus] = useState("");
   const [kycSubmitting, setKycSubmitting] = useState(false);
+  // Coin request (Buy / Sell / Recharge) state
+  const [coinReqAmount, setCoinReqAmount] = useState("");
+  const [coinReqHistory, setCoinReqHistory] = useState([]);
+  const [coinReqSubmitting, setCoinReqSubmitting] = useState(false);
 
   useEffect(() => {
     setPhoneScreen("grid");
@@ -499,6 +503,61 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       .catch(() => setKycStatus(""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
+
+  // Coin request screen -> type mapping
+  const coinReqType =
+    phoneScreen === "buyCoin"
+      ? "BUY"
+      : phoneScreen === "sellCoin"
+      ? "SELL"
+      : phoneScreen === "rechargeCoin"
+      ? "RECHARGE"
+      : null;
+
+  // Load coin-request history when a Buy/Sell/Recharge screen opens.
+  useEffect(() => {
+    if (!coinReqType) return;
+    const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    if (!uid) return;
+    setCoinReqAmount("");
+    apiInstanceFetch
+      .get(`coinRequest/myRequests?userId=${uid}&type=${coinReqType}`)
+      .then((res) => setCoinReqHistory(res && res.status ? res.data || [] : []))
+      .catch(() => setCoinReqHistory([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  const submitCoinRequest = async () => {
+    const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    const amount = Number(coinReqAmount);
+    if (!uid) { Toast("error", "User not found."); return; }
+    if (!amount || amount <= 0) { Toast("error", "Enter a valid amount."); return; }
+    try {
+      setCoinReqSubmitting(true);
+      const rate = Number(effectiveUser.rCoinForCashOut || 20);
+      const res = await apiInstanceFetch.post("coinRequest/create", {
+        userId: uid,
+        roleType: effectiveUser.roleType || effectiveUser.role || "",
+        type: coinReqType,
+        amount,
+        dollarAmount: Number((amount / rate).toFixed(2)),
+      });
+      if (res && res.status) {
+        Toast("success", "Request submitted successfully.");
+        setCoinReqAmount("");
+        const list = await apiInstanceFetch.get(
+          `coinRequest/myRequests?userId=${uid}&type=${coinReqType}`
+        );
+        setCoinReqHistory(list && list.status ? list.data || [] : []);
+      } else {
+        Toast("error", (res && res.message) || "Request failed");
+      }
+    } catch (err) {
+      Toast("error", "Request failed");
+    } finally {
+      setCoinReqSubmitting(false);
+    }
+  };
 
   const handleSimulatorBack = () => {
     if (overlayUser) {
@@ -1462,11 +1521,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <div style={{ textAlign: "left" }}>
                           <label style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", marginBottom: "4px", display: "block" }}>Number of Coins</label>
                           <input
-                            type="text"
+                            type="number"
                             placeholder="Enter amount..."
                             className="form-control"
+                            value={coinReqAmount}
+                            onChange={(e) => setCoinReqAmount(e.target.value)}
                             style={{ fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #dcdde1" }}
-                            disabled
                           />
                         </div>
 
@@ -1485,6 +1545,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
 
                         <div className="text-end">
                           <button
+                            onClick={submitCoinRequest}
+                            disabled={coinReqSubmitting}
                             className="btn text-white"
                             style={{
                               backgroundColor: "#2ecc71",
@@ -1493,10 +1555,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               fontWeight: "700",
                               padding: "6px 14px",
                               fontSize: "11px",
-                              cursor: "default"
                             }}
                           >
-                            Send Request
+                            {coinReqSubmitting ? "Sending..." : "Send Request"}
                           </button>
                         </div>
                       </div>
@@ -1521,22 +1582,30 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               </tr>
                             </thead>
                             <tbody>
-                              <tr style={{ borderBottom: "1px solid #f1f2f6" }}>
-                                <td className="ps-0" style={{ padding: "8px 4px" }}>Jul 04, 2026 12:19 AM</td>
-                                <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>1,000,000 Coins</td>
-                                <td style={{ padding: "8px 4px" }}>
-                                  <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: "#fff3cd", color: "#856404", fontWeight: "800", border: "1px solid #ffeeba", borderRadius: "4px", display: "inline-block" }}>Pending</span>
-                                </td>
-                                <td className="pe-0 text-muted" style={{ padding: "8px 4px", fontSize: "9px" }}>Request sent to Master admin</td>
-                              </tr>
-                              <tr style={{ borderBottom: "none" }}>
-                                <td className="ps-0" style={{ padding: "8px 4px" }}>Jul 04, 2026 12:19 AM</td>
-                                <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>1,000,000 Coins</td>
-                                <td style={{ padding: "8px 4px" }}>
-                                  <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: "#d4edda", color: "#155724", fontWeight: "800", border: "1px solid #c3e6cb", borderRadius: "4px", display: "inline-block" }}>Approved</span>
-                                </td>
-                                <td className="pe-0 text-muted" style={{ padding: "8px 4px", fontSize: "9px" }}>Request sent to Master admin</td>
-                              </tr>
+                              {coinReqHistory.length === 0 ? (
+                                <tr>
+                                  <td colSpan="4" className="text-center text-muted" style={{ padding: "12px 4px", fontSize: "10px" }}>No requests found.</td>
+                                </tr>
+                              ) : (
+                                coinReqHistory.map((r) => {
+                                  const st = (r.status || "PENDING").toUpperCase();
+                                  const badge = st === "APPROVED"
+                                    ? { bg: "#d4edda", color: "#155724", border: "#c3e6cb" }
+                                    : st === "REJECTED"
+                                    ? { bg: "#f8d7da", color: "#a71d2a", border: "#f5c6cb" }
+                                    : { bg: "#fff3cd", color: "#856404", border: "#ffeeba" };
+                                  return (
+                                    <tr key={r._id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                      <td className="ps-0" style={{ padding: "8px 4px" }}>{new Date(r.createdAt).toLocaleString()}</td>
+                                      <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>{Number(r.amount || 0).toLocaleString()} Coins</td>
+                                      <td style={{ padding: "8px 4px" }}>
+                                        <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: badge.bg, color: badge.color, fontWeight: "800", border: `1px solid ${badge.border}`, borderRadius: "4px", display: "inline-block" }}>{st}</span>
+                                      </td>
+                                      <td className="pe-0 text-muted" style={{ padding: "8px 4px", fontSize: "9px" }}>{r.reviewNote || r.note || "-"}</td>
+                                    </tr>
+                                  );
+                                })
+                              )}
                             </tbody>
                           </table>
                         </div>

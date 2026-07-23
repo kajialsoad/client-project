@@ -226,6 +226,10 @@ route.use("/salaryProgress", salaryPublicRoute);
 const kycRoute = require("./server/kyc/kyc.route");
 route.use("/kyc", kycRoute);
 
+// Coin requests (Buy / Sell / Recharge) from phone panel + admin review
+const coinRequestRoute = require("./server/coinRequest/coinRequest.route");
+route.use("/coinRequest", coinRequestRoute);
+
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 
