@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const CoinRequest = require("./coinRequest.model");
+const CoinSeller = require("../coinSeller/coinSeller.model");
+const CoinSellerHistory = require("../coinSellerHistory/coinSellerhistory.model");
 
 const TYPES = ["BUY", "SELL", "RECHARGE"];
 
@@ -100,10 +102,49 @@ exports.updateStatus = async (req, res) => {
     if (!request) {
       return res.status(200).json({ status: false, message: "Request not found" });
     }
+
+    const wasApproved = request.status === "APPROVED";
     request.status = status;
     request.reviewNote = req.body.reviewNote ?? request.reviewNote;
     request.reviewedAt = new Date();
     await request.save();
+
+    // Client flow: when Master Admin APPROVES a BUY request (after receiving
+    // external payment), auto-credit the coins to the seller's CoinSeller pool.
+    // Guarded so approving an already-approved request never double-credits.
+    if (request.type === "BUY" && status === "APPROVED" && !wasApproved) {
+      try {
+        const amount = Math.abs(Number(request.amount) || 0);
+        if (amount > 0 && request.user) {
+          const coinSeller = await CoinSeller.findOne({
+            user: request.user,
+            isDelete: false,
+          });
+          if (coinSeller) {
+            await Promise.all([
+              CoinSeller.updateOne(
+                { _id: coinSeller._id },
+                { $inc: { coin: amount } }
+              ),
+              CoinSellerHistory.create({
+                coinSeller: coinSeller._id,
+                coin: amount,
+                isIncome: true,
+                date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+              }),
+            ]);
+          } else {
+            console.warn(
+              "coinRequest.updateStatus: no CoinSeller pool for user",
+              String(request.user)
+            );
+          }
+        }
+      } catch (creditError) {
+        console.error("coinRequest BUY auto-credit error", creditError);
+      }
+    }
+
     return res.status(200).json({
       status: true,
       message: `Request marked as ${status}`,
