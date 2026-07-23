@@ -3,6 +3,7 @@ import {Link} from "react-router-dom";
 import {Toast} from "../util/Toast";
 import { getManagementTree, createManagementAccount } from "../store/managementAccount/action";
 import { apiInstanceFetch } from "../util/api";
+import { baseURL, key } from "../util/Config";
 import axios from "axios";
 
 const phoneFrameStyle = {
@@ -401,6 +402,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [kycFrontFile, setKycFrontFile] = useState("");
   const [kycBackFile, setKycBackFile] = useState("");
   const [kycSelfieFile, setKycSelfieFile] = useState("");
+  // Actual File objects for upload + current KYC status
+  const [kycFrontFileObj, setKycFrontFileObj] = useState(null);
+  const [kycBackFileObj, setKycBackFileObj] = useState(null);
+  const [kycSelfieFileObj, setKycSelfieFileObj] = useState(null);
+  const [kycStatus, setKycStatus] = useState("");
+  const [kycSubmitting, setKycSubmitting] = useState(false);
 
   useEffect(() => {
     setPhoneScreen("grid");
@@ -464,6 +471,32 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       })
       .catch(() => setSalaryData({ live: null, voice: null }))
       .finally(() => setSalaryLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  // Load the user's existing KYC (prefill + status) when the KYC screen opens.
+  useEffect(() => {
+    if (phoneScreen !== "kycVerification") return;
+    const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    if (!uid) return;
+    apiInstanceFetch
+      .get(`kyc/myKyc?userId=${uid}`)
+      .then((res) => {
+        if (res && res.status && res.data) {
+          const k = res.data;
+          setKycStatus(k.status || "");
+          if (k.fullName) setKycFullName(k.fullName);
+          if (k.dob) setKycDob(k.dob);
+          if (k.nationality) setKycNationality(k.nationality);
+          if (k.idType) setKycIdType(k.idType);
+          if (k.idNumber) setKycIdNumber(k.idNumber);
+          if (k.phone) setKycPhoneNumber(k.phone);
+          if (k.address) setKycAddress(k.address);
+        } else {
+          setKycStatus("");
+        }
+      })
+      .catch(() => setKycStatus(""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
 
@@ -3737,8 +3770,24 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         maxHeight: "560px",
                         overflowY: "auto"
                       }} className="phone-screen-scroll">
-                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "16px" }}>KYC Verification</h6>
-                        
+                        <div className="d-flex justify-content-between align-items-center" style={{ marginBottom: "16px" }}>
+                          <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", margin: 0 }}>KYC Verification</h6>
+                          {kycStatus && (
+                            <span style={{
+                              fontSize: "9px",
+                              fontWeight: "800",
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              border: "1px solid",
+                              ...(kycStatus === "APPROVED"
+                                ? { color: "#1e7e34", background: "#d4edda", borderColor: "#c3e6cb" }
+                                : kycStatus === "REJECTED"
+                                ? { color: "#a71d2a", background: "#f8d7da", borderColor: "#f5c6cb" }
+                                : { color: "#856404", background: "#fff3cd", borderColor: "#ffeeba" }),
+                            }}>{kycStatus}</span>
+                          )}
+                        </div>
+
                         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                           {/* Row 1: Full Name & Date of Birth */}
                           <div className="row g-2">
@@ -3829,7 +3878,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Upload ID Front</label>
                               <input
                                 type="file"
-                                onChange={(e) => setKycFrontFile(e.target.files[0]?.name || "")}
+                                accept="image/*"
+                                onChange={(e) => { setKycFrontFileObj(e.target.files[0] || null); setKycFrontFile(e.target.files[0]?.name || ""); }}
                                 style={{ fontSize: "8px", width: "100%" }}
                               />
                               {kycFrontFile && <div style={{ fontSize: "7px", color: "#2ecc71", marginTop: "2px" }}>Selected: {kycFrontFile}</div>}
@@ -3838,7 +3888,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Upload ID Back</label>
                               <input
                                 type="file"
-                                onChange={(e) => setKycBackFile(e.target.files[0]?.name || "")}
+                                accept="image/*"
+                                onChange={(e) => { setKycBackFileObj(e.target.files[0] || null); setKycBackFile(e.target.files[0]?.name || ""); }}
                                 style={{ fontSize: "8px", width: "100%" }}
                               />
                               {kycBackFile && <div style={{ fontSize: "7px", color: "#2ecc71", marginTop: "2px" }}>Selected: {kycBackFile}</div>}
@@ -3850,7 +3901,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Selfie with ID</label>
                             <input
                               type="file"
-                              onChange={(e) => setKycSelfieFile(e.target.files[0]?.name || "")}
+                              accept="image/*"
+                              onChange={(e) => { setKycSelfieFileObj(e.target.files[0] || null); setKycSelfieFile(e.target.files[0]?.name || ""); }}
                               style={{ fontSize: "8px", width: "100%" }}
                             />
                             {kycSelfieFile && <div style={{ fontSize: "7px", color: "#2ecc71", marginTop: "2px" }}>Selected: {kycSelfieFile}</div>}
@@ -3870,6 +3922,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                 setKycFrontFile("");
                                 setKycBackFile("");
                                 setKycSelfieFile("");
+                                setKycFrontFileObj(null);
+                                setKycBackFileObj(null);
+                                setKycSelfieFileObj(null);
                                 Toast("success", "KYC fields reset successfully.");
                               }}
                               className="btn btn-secondary btn-sm"
@@ -3878,18 +3933,55 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               Reset
                             </button>
                             <button
-                              onClick={() => {
+                              disabled={kycSubmitting}
+                              onClick={async () => {
                                 if (!kycFullName || !kycIdNumber || !kycPhoneNumber) {
                                   Toast("error", "Please fill in all required fields (Name, ID, Phone).");
                                   return;
                                 }
-                                Toast("success", "KYC documents submitted successfully!");
-                                setPhoneScreen("grid");
+                                const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+                                if (!uid) {
+                                  Toast("error", "User not found.");
+                                  return;
+                                }
+                                try {
+                                  setKycSubmitting(true);
+                                  const fd = new FormData();
+                                  fd.append("userId", uid);
+                                  fd.append("fullName", kycFullName);
+                                  fd.append("dob", kycDob || "");
+                                  fd.append("nationality", kycNationality || "");
+                                  fd.append("idType", kycIdType || "");
+                                  fd.append("idNumber", kycIdNumber);
+                                  fd.append("phone", kycPhoneNumber);
+                                  fd.append("address", kycAddress || "");
+                                  if (kycFrontFileObj) fd.append("idFrontImage", kycFrontFileObj);
+                                  if (kycBackFileObj) fd.append("idBackImage", kycBackFileObj);
+                                  if (kycSelfieFileObj) fd.append("selfieImage", kycSelfieFileObj);
+
+                                  const resp = await fetch(`${baseURL}kyc/submit`, {
+                                    method: "POST",
+                                    headers: { key },
+                                    body: fd,
+                                  });
+                                  const json = await resp.json();
+                                  if (json && json.status) {
+                                    setKycStatus(json.data?.status || "PENDING");
+                                    Toast("success", "KYC documents submitted successfully!");
+                                    setPhoneScreen("grid");
+                                  } else {
+                                    Toast("error", json?.message || "KYC submit failed");
+                                  }
+                                } catch (err) {
+                                  Toast("error", "KYC submit failed");
+                                } finally {
+                                  setKycSubmitting(false);
+                                }
                               }}
                               className="btn btn-primary btn-sm"
                               style={{ fontSize: "10px", fontWeight: "700", padding: "6px 12px", borderRadius: "6px", backgroundColor: "#3867d6" }}
                             >
-                              SUBMIT KYC
+                              {kycSubmitting ? "SUBMITTING..." : "SUBMIT KYC"}
                             </button>
                           </div>
                         </div>

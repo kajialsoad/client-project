@@ -222,6 +222,10 @@ route.use("/salary", salaryRoute);
 const salaryPublicRoute = require("./server/salary/salary.public.route");
 route.use("/salaryProgress", salaryPublicRoute);
 
+// KYC verification (submit from app + admin review)
+const kycRoute = require("./server/kyc/kyc.route");
+route.use("/kyc", kycRoute);
+
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 
