@@ -3719,30 +3719,27 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       }}>
                         <div className="d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid #f1f2f6", paddingBottom: "8px" }}>
                           <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>Linked Bank Account</span>
-                          <span style={{ fontSize: "8px", color: "#2ecc71", backgroundColor: "#e8fdf0", padding: "2px 6px", borderRadius: "4px", fontWeight: "700" }}>
-                            <span style={{ display: "inline-block", width: "4px", height: "4px", borderRadius: "50%", backgroundColor: "#2ecc71", marginRight: "4px" }}></span>
-                            Active
-                          </span>
+                          {effectiveUser.bankDetails ? (
+                            <span style={{ fontSize: "8px", color: "#2ecc71", backgroundColor: "#e8fdf0", padding: "2px 6px", borderRadius: "4px", fontWeight: "700" }}>
+                              <span style={{ display: "inline-block", width: "4px", height: "4px", borderRadius: "50%", backgroundColor: "#2ecc71", marginRight: "4px" }}></span>
+                              Active
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: "8px", color: "#856404", backgroundColor: "#fff3cd", padding: "2px 6px", borderRadius: "4px", fontWeight: "700" }}>
+                              Not Linked
+                            </span>
+                          )}
                         </div>
 
-                        <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "10px" }}>
-                          <div className="d-flex justify-content-between">
-                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Bank Name:</span>
-                            <span style={{ color: "#2f3542", fontWeight: "700" }}>Islamic Bank Bangladesh PLC</span>
+                        {effectiveUser.bankDetails ? (
+                          <div style={{ fontSize: "10px", color: "#2f3542", fontWeight: "600", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                            {effectiveUser.bankDetails}
                           </div>
-                          <div className="d-flex justify-content-between">
-                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Account Holder:</span>
-                            <span style={{ color: "#2f3542", fontWeight: "700" }}>Vikas Kumar</span>
+                        ) : (
+                          <div style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600", textAlign: "center", padding: "8px 0" }}>
+                            No bank account linked yet.
                           </div>
-                          <div className="d-flex justify-content-between">
-                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Account No:</span>
-                            <span style={{ color: "#2f3542", fontWeight: "700" }}>xxxx xxxx xxxx 8472</span>
-                          </div>
-                          <div className="d-flex justify-content-between">
-                            <span style={{ color: "#747d8c", fontWeight: "600" }}>Branch:</span>
-                            <span style={{ color: "#2f3542", fontWeight: "700" }}>Dhaka Main Branch</span>
-                          </div>
-                        </div>
+                        )}
                       </div>
                     </div>
                   )}

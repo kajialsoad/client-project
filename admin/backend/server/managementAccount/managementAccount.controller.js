@@ -536,7 +536,7 @@ exports.getOne = async (req, res) => {
     // the Phone Simulator can render the host's profile (Income, Salary, etc.).
     if (mongoose.isValidObjectId(req.params.id)) {
       const hostUser = await User.findById(req.params.id)
-        .select("name image uniqueId isHost diamond rCoin hostAgency")
+        .select("name image uniqueId isHost diamond rCoin hostAgency bankDetails")
         .populate("hostAgency", "name uniqueId image")
         .lean();
       if (hostUser) {
