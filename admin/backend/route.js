@@ -218,6 +218,10 @@ route.use("/agencyRedeem", agencyRedeemRoute);
 const salaryRoute = require("./server/salary/salary.route");
 route.use("/salary", salaryRoute);
 
+// App-facing (host self) salary progress — key-protected, not admin-only.
+const salaryPublicRoute = require("./server/salary/salary.public.route");
+route.use("/salaryProgress", salaryPublicRoute);
+
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 

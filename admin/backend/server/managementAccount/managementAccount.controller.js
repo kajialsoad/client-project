@@ -2,6 +2,19 @@ const mongoose = require("mongoose");
 const ManagementAccount = require("./managementAccount.model");
 const Agency = require("../agency/agency.model");
 const CoinSeller = require("../coinSeller/coinSeller.model");
+const User = require("../user/user.model");
+const Setting = require("../setting/setting.model");
+
+// Authoritative rCoin -> Dollar rate (admin configurable). Default 20 rCoin = $1.
+const getRCoinToDollarRate = async () => {
+  try {
+    const setting = await Setting.findOne().select("rCoinForCashOut").lean();
+    const rate = Number(setting?.rCoinForCashOut);
+    return rate > 0 ? rate : 20;
+  } catch (e) {
+    return 20;
+  }
+};
 
 const ROLE_PARENT = {
   country_manager: null,
@@ -510,11 +523,48 @@ exports.getOne = async (req, res) => {
     const row = await ManagementAccount.findById(req.params.id)
       .populate("parent", "name profileId roleType")
       .populate("user", "name image uniqueId");
-    if (!row) {
-      return res.status(200).json({ status: false, message: "Account not found" });
+    if (row) {
+      const [data] = await attachAggregates([row], row.roomType);
+      const rCoinForCashOut = await getRCoinToDollarRate();
+      return res
+        .status(200)
+        .json({ status: true, message: "Success", data: { ...data, rCoinForCashOut } });
     }
-    const [data] = await attachAggregates([row], row.roomType);
-    return res.status(200).json({ status: true, message: "Success", data });
+
+    // Fallback: the id may belong to a Host (a regular User with isHost=true).
+    // The Host web panel opens /phone-panel?id=<hostId>, so resolve it here so
+    // the Phone Simulator can render the host's profile (Income, Salary, etc.).
+    if (mongoose.isValidObjectId(req.params.id)) {
+      const hostUser = await User.findById(req.params.id)
+        .select("name image uniqueId isHost diamond rCoin hostAgency")
+        .populate("hostAgency", "name uniqueId image")
+        .lean();
+      if (hostUser) {
+        const rCoinForCashOut = await getRCoinToDollarRate();
+        return res.status(200).json({
+          status: true,
+          message: "Success",
+          data: {
+            _id: hostUser._id,
+            id: hostUser._id,
+            name: hostUser.name,
+            uniqueId: hostUser.uniqueId,
+            image: hostUser.image || "",
+            roleType: "host",
+            role: "host",
+            isHost: true,
+            diamond: hostUser.diamond || 0,
+            rCoin: hostUser.rCoin || 0,
+            hostAgency: hostUser.hostAgency || null,
+            isActive: true,
+            rCoinForCashOut,
+            raw: { isHost: true, _id: hostUser._id },
+          },
+        });
+      }
+    }
+
+    return res.status(200).json({ status: false, message: "Account not found" });
   } catch (error) {
     console.error("managementAccount.getOne", error);
     return res.status(500).json({ status: false, message: error.message });

@@ -128,17 +128,17 @@ public class BottomSheetRoomReward {
             long totalCoins = response.optLong("roomTotalCoins", 0);
             int percentage = response.optInt("roomRewardPercentage", 20);
 
-            tvTotalEarnings.setText(formatCoin(totalReward));
-            tvAchievement.setText(formatCoin(totalReward));
+            tvTotalEarnings.setText(formatCoin(totalReward) + " (" + formatDollar(totalReward) + ")");
+            tvAchievement.setText(formatCoin(totalReward) + " (" + formatDollar(totalReward) + ")");
             long thisWeek = response.optLong("roomRewardThisWeek", 0);
-            tvThisWeek.setText(formatCoin(thisWeek));
+            tvThisWeek.setText(formatCoin(thisWeek) + " (" + formatDollar(thisWeek) + ")");
 
             // Set detail claim card values
             tvTotalRoomCoinsSpent.setText(String.valueOf(totalCoins));
             tvCommissionRate.setText(percentage + "%");
-            tvTotalShareEarned.setText(String.valueOf(totalReward));
-            tvAlreadyClaimed.setText(String.valueOf(alreadyClaimed));
-            tvCurrentlyClaimable.setText(String.valueOf(claimable));
+            tvTotalShareEarned.setText(totalReward + " coins (" + formatDollar(totalReward) + ")");
+            tvAlreadyClaimed.setText(alreadyClaimed + " coins (" + formatDollar(alreadyClaimed) + ")");
+            tvCurrentlyClaimable.setText(claimable + " coins (" + formatDollar(claimable) + ")");
 
             // Enable/disable claim button
             btnClaimReward.setEnabled(claimable > 0);
@@ -213,6 +213,11 @@ public class BottomSheetRoomReward {
             return String.format("%.0fK", amount / 1000.0);
         }
         return String.valueOf(amount);
+    }
+
+    private String formatDollar(long coins) {
+        double dollars = coins / 100.0;
+        return String.format(java.util.Locale.US, "$%.2f", dollars);
     }
 
     public void dismiss() {

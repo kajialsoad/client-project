@@ -240,6 +240,40 @@ exports.listHostProgress = async (req, res) => {
   }
 };
 
+// App-facing: a host fetches their OWN Live + Voice salary progress in one call.
+// Used by the in-app Host Salary dashboard (coins + $ side by side, Live/Voice split).
+exports.getMyProgress = async (req, res) => {
+  try {
+    const userId = req.query.userId || req.body.userId;
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({ status: false, message: "Invalid user id" });
+    }
+    const user = await User.findById(userId)
+      .select("name username uniqueId image rCoin isHost hostAgency")
+      .lean();
+    if (!user) {
+      return res.status(404).json({ status: false, message: "User not found" });
+    }
+
+    const period = req.query.period;
+    const [live, voice] = await Promise.all([
+      calculateProgress({ userId, roomType: 0, period }),
+      calculateProgress({ userId, roomType: 1, period }),
+    ]);
+
+    return res.json({
+      status: true,
+      data: {
+        user,
+        live,
+        voice,
+      },
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 exports.getHostProgress = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.userId)) {

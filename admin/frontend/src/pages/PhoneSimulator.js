@@ -106,6 +106,9 @@ const circleIconStyle = (color) => ({
 const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   // Simulator states
   const [phoneScreen, setPhoneScreen] = useState("grid");
+  // Host salary (Live + Voice) progress shown inside the simulator
+  const [salaryData, setSalaryData] = useState(null);
+  const [salaryLoading, setSalaryLoading] = useState(false);
   // Nested open: BD My Profile → Agency button → open that agency's Android-like portal
   const [overlayUser, setOverlayUser] = useState(null);
   const effectiveUser = overlayUser || user;
@@ -440,7 +443,29 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     setKycFrontFile("");
     setKycBackFile("");
     setKycSelfieFile("");
+    setSalaryData(null);
   }, [user?.id, user?._id, user?.profileId]);
+
+  // Fetch host Live + Voice salary progress when the Salary screen opens.
+  useEffect(() => {
+    if (phoneScreen !== "salary") return;
+    const hostId =
+      effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    if (!hostId) return;
+    setSalaryLoading(true);
+    apiInstanceFetch
+      .get(`salaryProgress/myProgress?userId=${hostId}`)
+      .then((res) => {
+        if (res && res.status && res.data) {
+          setSalaryData(res.data);
+        } else {
+          setSalaryData({ live: null, voice: null });
+        }
+      })
+      .catch(() => setSalaryData({ live: null, voice: null }))
+      .finally(() => setSalaryLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
 
   const handleSimulatorBack = () => {
     if (overlayUser) {
@@ -963,6 +988,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
+                          {/* Salary (Host only) — Live + Voice, coins + $ */}
+                          {isHost && (
+                          <div className="col-4">
+                            <div
+                              onClick={() => setPhoneScreen("salary")}
+                              style={gridItemStyle(true)}
+                              title="Click to view Salary (Live + Voice)"
+                            >
+                              <div style={circleIconStyle("#20bf6b")}>
+                                <i className="fas fa-money-bill-wave"></i>
+                              </div>
+                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Salary</span>
+                            </div>
+                          </div>
+                          )}
+
                           {/* Platform Policy */}
                           <div className="col-4">
                             <div
@@ -1009,6 +1050,59 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       </>
                   )}
 
+                  {phoneScreen === "salary" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>MY SALARY</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "12px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "10px" }}></i> Back
+                        </button>
+                      </div>
+
+                      {salaryLoading && (
+                        <div style={{ textAlign: "center", color: "#747d8c", fontSize: "12px", padding: "10px" }}>Loading...</div>
+                      )}
+
+                      {[
+                        { title: "Live Room", color: "linear-gradient(135deg, #8e2de2, #4a00e0)", p: salaryData?.live },
+                        { title: "Voice Room", color: "linear-gradient(135deg, #2193b0, #6dd5ed)", p: salaryData?.voice },
+                      ].map((sec, idx) => (
+                        <div key={idx} style={{ backgroundColor: "#ffffff", borderRadius: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", overflow: "hidden" }}>
+                          <div style={{ background: sec.color, padding: "12px 16px", color: "#fff", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontWeight: "800", fontSize: "13px" }}>{sec.title}</span>
+                            <span style={{ fontWeight: "800", fontSize: "14px" }}>${Number(sec.p?.estimatedSalary || 0).toFixed(2)}</span>
+                          </div>
+                          <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                            {[
+                              ["Gift Income", `${Number(sec.p?.giftIncome || 0).toLocaleString()}  ($${(Number(sec.p?.giftIncome || 0) / Number(effectiveUser.rCoinForCashOut || 20)).toFixed(2)})`],
+                              ["Gift Target", `${Number(sec.p?.giftIncome || 0).toLocaleString()} / ${Number(sec.p?.giftTarget || 0).toLocaleString()} (${Math.round(Number(sec.p?.giftProgressPercent || 0))}%)`],
+                              ["Today Hours", `${Number(sec.p?.todayHours || 0)}h / ${Number(sec.p?.requiredHoursPerDay || 0)}h`],
+                              ["Monthly Hours", `${Number(sec.p?.totalHours || 0)}h`],
+                              ["Active Days", `${Number(sec.p?.completedDays || 0)} / ${Number(sec.p?.requiredDaysPerMonth || 0)}`],
+                              ["Extra Hours", `${Number(sec.p?.extraHours || 0)}h`],
+                              ["Estimated Salary", `$${Number(sec.p?.estimatedSalary || 0).toFixed(2)}`],
+                              ["Status", sec.p?.eligible ? "Eligible" : ((sec.p?.settlementStatus && sec.p?.settlementStatus !== "NOT_CREATED") ? sec.p?.settlementStatus : "In Progress")],
+                            ].map((row, i) => (
+                              <div key={i} className="d-flex justify-content-between align-items-center">
+                                <span style={{ fontSize: "11px", color: "#747d8c", fontWeight: "600" }}>{row[0]}</span>
+                                <span style={{ fontSize: "11px", color: "#2f3542", fontWeight: "700" }}>{row[1]}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+
+                      <p style={{ margin: 0, fontSize: "10px", color: "#747d8c", textAlign: "center", lineHeight: "1.4" }}>
+                        Live and Voice salary are calculated separately.
+                      </p>
+                    </div>
+                  )}
+
                   {phoneScreen === "income" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                       {/* Header */}
@@ -1042,13 +1136,27 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             <i className="fas fa-credit-card" style={{ opacity: 0.8, fontSize: "14px" }}></i>
                           </div>
                           <h3 className="m-0 mt-1 font-weight-bold" style={{ fontSize: "24px" }}>
-                            0.00
+                            {Number(
+                              effectiveUser.walletCoin ??
+                                effectiveUser.rCoin ??
+                                0
+                            ).toLocaleString()}
                           </h3>
+                          {(effectiveUser.dollar !== undefined ||
+                            effectiveUser.rCoin !== undefined) && (
+                            <span style={{ fontSize: "11px", opacity: 0.85 }}>
+                              ${Number(
+                                effectiveUser.dollar ??
+                                  (Number(effectiveUser.rCoin || 0) /
+                                    Number(effectiveUser.rCoinForCashOut || 20))
+                              ).toFixed(2)}
+                            </span>
+                          )}
                         </div>
                         <div className="d-flex justify-content-between align-items-end mt-3">
                           <div>
                             <span style={{ fontSize: "9px", opacity: 0.7, display: "block" }}>Card Holder</span>
-                            <span style={{ fontSize: "12px", fontWeight: "700" }}>{user.name}</span>
+                            <span style={{ fontSize: "12px", fontWeight: "700" }}>{effectiveUser.name || user.name}</span>
                           </div>
                           <div className="text-end">
                             <span style={{ fontSize: "9px", opacity: 0.7, display: "block" }}>Account No</span>

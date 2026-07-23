@@ -32,6 +32,9 @@ public class WebActivity extends BaseActivity {
     private boolean loadingFinished = true;
     private boolean redirect = false;
     private boolean isToolbar = false;
+    // Guards to prevent 401 / auth redirect loops (Req 7)
+    private int authRetryCount = 0;
+    private static final int MAX_AUTH_RETRY = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -120,6 +123,36 @@ public class WebActivity extends BaseActivity {
             handler.proceed();
         }
 
+        // Req 7: Detect 401/403 on the main document and break redirect loops.
+        // The panels authenticate via an ID injected into localStorage. If that
+        // ID is missing/expired the SPA can bounce between login <-> home
+        // endlessly. We retry once (re-injecting the ID) and then stop.
+        @Override
+        public void onReceivedHttpError(WebView view,
+                                        android.webkit.WebResourceRequest request,
+                                        android.webkit.WebResourceResponse errorResponse) {
+            super.onReceivedHttpError(view, request, errorResponse);
+            if (request == null || !request.isForMainFrame() || errorResponse == null) {
+                return;
+            }
+            int statusCode = errorResponse.getStatusCode();
+            String failingUrl = request.getUrl() != null ? request.getUrl().toString() : "";
+            android.util.Log.w("WebActivity", "HTTP " + statusCode + " on " + failingUrl);
+
+            if (statusCode == 401 || statusCode == 403) {
+                if (authRetryCount < MAX_AUTH_RETRY) {
+                    authRetryCount++;
+                    // Re-inject credentials from the original deep link and reload once.
+                    reinjectCredentialsAndReload(view);
+                } else {
+                    binding.pd.setVisibility(View.GONE);
+                    Toast.makeText(WebActivity.this,
+                            getString(R.string.link_not_available),
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String urlNewString) {
             android.util.Log.d("WebActivity", "Navigating to: " + urlNewString);
@@ -150,6 +183,12 @@ public class WebActivity extends BaseActivity {
             if (!redirect) loadingFinished = true;
             binding.pd.setVisibility(View.GONE);
             redirect = false;
+
+            // Req 7: reaching an authenticated panel page means auth succeeded,
+            // so clear the retry guard for any future 401 within this session.
+            if (url != null && (url.contains("homePage") || url.contains("phone-panel"))) {
+                authRetryCount = 0;
+            }
             
             // Extract and inject ID into localStorage based on URL
             if (url.contains("agency.luplive.com")) {
@@ -281,6 +320,26 @@ public class WebActivity extends BaseActivity {
         }
     }
     
+    // Req 7: Re-load the original deep link so credentials get re-injected by
+    // onPageFinished. Called at most MAX_AUTH_RETRY times to avoid loops.
+    private void reinjectCredentialsAndReload(WebView view) {
+        if (website == null || website.trim().isEmpty()) {
+            return;
+        }
+        android.util.Log.d("WebActivity", "Re-injecting credentials and reloading: " + website);
+        // Reset SPA one-shot reload guards so redirects fire again after re-auth.
+        view.evaluateJavascript(
+                "(function(){ try {" +
+                "  window.__agencyIdReloaded = false;" +
+                "  window.__bdIdReloaded = false;" +
+                "  window.__hostIdReloaded = false;" +
+                "  window.__resellerIdReloaded = false;" +
+                "  window.__coinSellerIdReloaded = false;" +
+                "} catch(e){} })();",
+                null);
+        view.loadUrl(website);
+    }
+
     // Helper method to extract ID from URL (works for both agency and host)
     private String extractIdFromUrl(String url) {
         if (url == null || !url.contains("?id=")) {
