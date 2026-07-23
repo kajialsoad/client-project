@@ -26,7 +26,29 @@
 
 ---
 
-## B. Phone Simulator screens — status
+## UPDATE (latest) — status after full dynamic pass
+
+Now DYNAMIC (per-user real data, deployed via git):
+- Income ($/coins), Salary (Live/Voice), Member hierarchy (Sub Admin→BD→Agency→Host, Direct Seller, Team Members), Host applications
+- **KYC** (submit + status + admin review endpoints: `/kyc`)
+- **Bank Account** (bankDetails)
+- **Buy / Sell / Recharge Coin** (`/coinRequest` — create + history + admin review)
+- **Platform Policy** (real salary level rules via `/salaryProgress/rules`)
+- rCoin↔$ conversion (admin `rCoinForCashOut` rate)
+
+Still a static catalog preview (not per-user data, needs dedicated rewrite):
+- **Send Gift** — hardcoded category catalog; making it dynamic needs a full rewrite (dynamic GiftCategory tabs + real gift images from `/gift/all`) + a send action. Recommended as separate, tested work (not per-user critical).
+- **Setting** — a "Leave the Agency" action (no dynamic data needed).
+
+New backend endpoints added this pass:
+- `GET /salaryProgress/myProgress`, `GET /salaryProgress/rules`
+- `POST /kyc/submit`, `GET /kyc/myKyc`, `GET /kyc`, `GET /kyc/:id`, `PATCH /kyc/:id/status`, `DELETE /kyc/:id`
+- `POST /coinRequest/create`, `GET /coinRequest/myRequests`, `GET /coinRequest`, `PATCH /coinRequest/:id/status`
+- `managementAccount/phone/:id` now resolves host users + returns `rCoinForCashOut`, `bankDetails`
+
+---
+
+## B. Phone Simulator screens — status (original)
 
 | # | Screen (`phoneScreen`) | Status | Data source / What's needed | Req |
 |---|------------------------|--------|-----------------------------|-----|
