@@ -240,6 +240,23 @@ exports.listHostProgress = async (req, res) => {
   }
 };
 
+// App-facing: public list of enabled salary level rules (for the level/target
+// reference table shown in the phone panel). Key protected, not admin-only.
+exports.publicRules = async (req, res) => {
+  try {
+    const query = { enabled: true };
+    if (req.query.roomType !== undefined) {
+      query.roomType = parseRoomType(req.query.roomType);
+    }
+    const rules = await SalaryRule.find(query)
+      .sort({ roomType: 1, giftTarget: 1 })
+      .lean();
+    return res.json({ status: true, data: rules });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 // App-facing: a host fetches their OWN Live + Voice salary progress in one call.
 // Used by the in-app Host Salary dashboard (coins + $ side by side, Live/Voice split).
 exports.getMyProgress = async (req, res) => {
