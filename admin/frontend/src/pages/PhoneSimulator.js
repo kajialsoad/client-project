@@ -414,6 +414,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [coinReqSubmitting, setCoinReqSubmitting] = useState(false);
   // Salary level rules for the Platform Policy reference table
   const [policyLevels, setPolicyLevels] = useState([]);
+  // Real gift catalog (categories + gifts) for the Send Gift screen
+  const [giftCatalog, setGiftCatalog] = useState([]);
+  const [giftCatIndex, setGiftCatIndex] = useState(0);
 
   useEffect(() => {
     setPhoneScreen("grid");
@@ -526,6 +529,20 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       .get(`coinRequest/myRequests?userId=${uid}&type=${coinReqType}`)
       .then((res) => setCoinReqHistory(res && res.status ? res.data || [] : []))
       .catch(() => setCoinReqHistory([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  // Load the real gift catalog when the Send Gift screen opens.
+  useEffect(() => {
+    if (phoneScreen !== "sendGift") return;
+    apiInstanceFetch
+      .get("gift/all")
+      .then((res) => {
+        const cats = (res && (res.gift || res.data)) || [];
+        setGiftCatalog(Array.isArray(cats) ? cats : []);
+        setGiftCatIndex(0);
+      })
+      .catch(() => setGiftCatalog([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
 
@@ -3272,31 +3289,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                     </div>
                   )}
                   {phoneScreen === "sendGift" && (() => {
-                    const giftsData = {
-                      headFrames: [
-                        { id: 1, name: "Neon Glow", price: 85, icon: "fas fa-circle-notch fa-spin text-primary" },
-                        { id: 2, name: "Golden Ring", price: 120, icon: "fas fa-circle text-warning" }
-                      ],
-                      animation: [
-                        { id: 3, name: "Star Sparkle", price: 250, icon: "fas fa-star text-info fa-pulse" },
-                        { id: 4, name: "Fire Blast", price: 500, icon: "fas fa-fire text-danger" }
-                      ],
-                      medals: [
-                        { id: 5, name: "Top Contributor", price: 150, icon: "fas fa-award text-success" },
-                        { id: 6, name: "Supernova", price: 300, icon: "fas fa-trophy text-warning" }
-                      ],
-                      profileTheme: [
-                        { id: 7, name: "Dark Nebula", price: 450, icon: "fas fa-image text-secondary" },
-                        { id: 8, name: "Vibrant Aurora", price: 999, icon: "fas fa-paint-brush text-danger" }
-                      ]
-                    };
-
-                    const activeCategoryName = {
-                      headFrames: "Head Frame Gifts",
-                      animation: "Animation Gifts",
-                      medals: "Medal Gifts",
-                      profileTheme: "Profile Theme Gifts"
-                    }[giftCategory] || "Gifts";
+                    // Build the 4-tab structure from the real gift catalog so the
+                    // existing UI stays intact but shows real categories + gifts.
+                    const cats = giftCatalog || [];
+                    const keys = ["headFrames", "animation", "medals", "profileTheme"];
+                    const giftsData = { headFrames: [], animation: [], medals: [], profileTheme: [] };
+                    const catNameByKey = {};
+                    cats.slice(0, 4).forEach((c, i) => {
+                      giftsData[keys[i]] = (c.gift || []).map((g) => ({
+                        id: g._id,
+                        name: c.name,
+                        price: g.coin,
+                        image: g.image,
+                      }));
+                      catNameByKey[keys[i]] = c.name;
+                    });
+                    const activeCategoryName = catNameByKey[giftCategory] || "Gifts";
 
                     const currentGifts = giftsData[giftCategory] || [];
 
@@ -3356,7 +3364,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   transition: "all 0.2s"
                                 }}
                               >
-                                <span>Head Frames</span>
+                                <span>{catNameByKey.headFrames || "Category 1"}</span>
                                 <span style={{ backgroundColor: giftCategory === "headFrames" ? "#3867d6" : "#747d8c", color: "#ffffff", borderRadius: "50%", padding: "1px 4px", fontSize: "7px", opacity: giftCategory === "headFrames" ? 1 : 0.8 }}>
                                   {giftsData.headFrames.length}
                                 </span>
@@ -3384,7 +3392,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   borderTop: "1px solid #f1f2f6"
                                 }}
                               >
-                                <span>Animation</span>
+                                <span>{catNameByKey.animation || "Category 2"}</span>
                                 <span style={{ backgroundColor: giftCategory === "animation" ? "#3867d6" : "#747d8c", color: "#ffffff", borderRadius: "50%", padding: "1px 4px", fontSize: "7px", opacity: giftCategory === "animation" ? 1 : 0.8 }}>
                                   {giftsData.animation.length}
                                 </span>
@@ -3412,7 +3420,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   borderTop: "1px solid #f1f2f6"
                                 }}
                               >
-                                <span>Medals</span>
+                                <span>{catNameByKey.medals || "Category 3"}</span>
                                 <span style={{ backgroundColor: giftCategory === "medals" ? "#3867d6" : "#747d8c", color: "#ffffff", borderRadius: "50%", padding: "1px 4px", fontSize: "7px", opacity: giftCategory === "medals" ? 1 : 0.8 }}>
                                   {giftsData.medals.length}
                                 </span>
@@ -3440,7 +3448,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   borderTop: "1px solid #f1f2f6"
                                 }}
                               >
-                                <span>Profile Theme</span>
+                                <span>{catNameByKey.profileTheme || "Category 4"}</span>
                                 <span style={{ backgroundColor: giftCategory === "profileTheme" ? "#3867d6" : "#747d8c", color: "#ffffff", borderRadius: "50%", padding: "1px 4px", fontSize: "7px", opacity: giftCategory === "profileTheme" ? 1 : 0.8 }}>
                                   {giftsData.profileTheme.length}
                                 </span>
@@ -3499,7 +3507,16 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                     alignItems: "center",
                                     justifyContent: "center"
                                   }}>
-                                    <i className={gift.icon} style={{ fontSize: "22px" }}></i>
+                                    {gift.image ? (
+                                      <img
+                                        src={`${baseURL}${gift.image}`}
+                                        alt=""
+                                        style={{ width: "36px", height: "36px", objectFit: "contain", borderRadius: "6px" }}
+                                        onError={(e) => { e.target.style.display = "none"; }}
+                                      />
+                                    ) : (
+                                      <i className="fas fa-gift text-primary" style={{ fontSize: "22px" }}></i>
+                                    )}
                                   </div>
 
                                   {/* Price Label */}
