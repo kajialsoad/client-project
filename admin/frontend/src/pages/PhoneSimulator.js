@@ -1660,13 +1660,37 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                 <th className="border-0" style={{ padding: "4px" }}>Requester</th>
                                 <th className="border-0" style={{ padding: "4px" }}>Role</th>
                                 <th className="border-0" style={{ padding: "4px" }}>Requested Amount</th>
-                                <th className="pe-0 border-0" style={{ padding: "4px" }}>Actions</th>
+                                <th className="pe-0 border-0" style={{ padding: "4px" }}>Status</th>
                               </tr>
                             </thead>
+                            <tbody>
+                              {coinReqHistory.length === 0 ? (
+                                <tr>
+                                  <td colSpan="5" className="text-center text-muted" style={{ padding: "16px 4px", fontSize: "11px" }}>No coin requests.</td>
+                                </tr>
+                              ) : (
+                                coinReqHistory.map((r) => {
+                                  const st = (r.status || "PENDING").toUpperCase();
+                                  const badge = st === "APPROVED"
+                                    ? { bg: "#d4edda", color: "#155724", border: "#c3e6cb" }
+                                    : st === "REJECTED"
+                                    ? { bg: "#f8d7da", color: "#a71d2a", border: "#f5c6cb" }
+                                    : { bg: "#fff3cd", color: "#856404", border: "#ffeeba" };
+                                  return (
+                                    <tr key={r._id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                      <td className="ps-0" style={{ padding: "8px 4px" }}>{new Date(r.createdAt).toLocaleDateString()}</td>
+                                      <td style={{ fontWeight: "700", color: "#2f3542", padding: "8px 4px" }}>{effectiveUser.name || "-"}</td>
+                                      <td style={{ color: "#747d8c", padding: "8px 4px" }}>{r.roleType || effectiveUser.roleType || "-"}</td>
+                                      <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>{Number(r.amount || 0).toLocaleString()}</td>
+                                      <td className="pe-0" style={{ padding: "8px 4px" }}>
+                                        <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: badge.bg, color: badge.color, fontWeight: "800", border: `1px solid ${badge.border}`, borderRadius: "4px", display: "inline-block" }}>{st}</span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              )}
+                            </tbody>
                           </table>
-                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
-                            <span style={{ fontSize: "11px", fontWeight: "600", opacity: 0.6 }}>No pending coin requests.</span>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -1721,22 +1745,30 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               </tr>
                             </thead>
                             <tbody>
-                              <tr style={{ borderBottom: "1px solid #f1f2f6" }}>
-                                <td className="ps-0" style={{ padding: "8px 4px" }}>Jul 04, 2026 12:19 AM</td>
-                                <td style={{ fontWeight: "700", color: "#2f3542", padding: "8px 4px" }}>#7829103</td>
-                                <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>10,000 Coins</td>
-                                <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
-                                  <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: "#d4edda", color: "#155724", fontWeight: "800", border: "1px solid #c3e6cb", borderRadius: "4px", display: "inline-block" }}>Success</span>
-                                </td>
-                              </tr>
-                              <tr style={{ borderBottom: "none" }}>
-                                <td className="ps-0" style={{ padding: "8px 4px" }}>Jul 03, 2026 09:30 PM</td>
-                                <td style={{ fontWeight: "700", color: "#2f3542", padding: "8px 4px" }}>#9038291</td>
-                                <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>5,000 Coins</td>
-                                <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
-                                  <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: "#d4edda", color: "#155724", fontWeight: "800", border: "1px solid #c3e6cb", borderRadius: "4px", display: "inline-block" }}>Success</span>
-                                </td>
-                              </tr>
+                              {coinReqHistory.length === 0 ? (
+                                <tr>
+                                  <td colSpan="4" className="text-center text-muted" style={{ padding: "12px 4px", fontSize: "10px" }}>No recharge history.</td>
+                                </tr>
+                              ) : (
+                                coinReqHistory.map((r) => {
+                                  const st = (r.status || "PENDING").toUpperCase();
+                                  const badge = st === "APPROVED"
+                                    ? { bg: "#d4edda", color: "#155724", border: "#c3e6cb", label: "Success" }
+                                    : st === "REJECTED"
+                                    ? { bg: "#f8d7da", color: "#a71d2a", border: "#f5c6cb", label: "Rejected" }
+                                    : { bg: "#fff3cd", color: "#856404", border: "#ffeeba", label: "Pending" };
+                                  return (
+                                    <tr key={r._id} style={{ borderBottom: "1px solid #f1f2f6" }}>
+                                      <td className="ps-0" style={{ padding: "8px 4px" }}>{new Date(r.createdAt).toLocaleString()}</td>
+                                      <td style={{ fontWeight: "700", color: "#2f3542", padding: "8px 4px" }}>{effectiveUser.uniqueId ? "#" + effectiveUser.uniqueId : "-"}</td>
+                                      <td style={{ color: "#3867d6", fontWeight: "700", padding: "8px 4px" }}>{Number(r.amount || 0).toLocaleString()} Coins</td>
+                                      <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
+                                        <span style={{ fontSize: "9px", padding: "3px 8px", backgroundColor: badge.bg, color: badge.color, fontWeight: "800", border: `1px solid ${badge.border}`, borderRadius: "4px", display: "inline-block" }}>{badge.label}</span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              )}
                             </tbody>
                           </table>
                         </div>
