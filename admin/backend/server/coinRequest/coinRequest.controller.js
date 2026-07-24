@@ -109,39 +109,57 @@ exports.updateStatus = async (req, res) => {
     request.reviewedAt = new Date();
     await request.save();
 
-    // Client flow: when Master Admin APPROVES a BUY request (after receiving
-    // external payment), auto-credit the coins to the seller's CoinSeller pool.
-    // Guarded so approving an already-approved request never double-credits.
-    if (request.type === "BUY" && status === "APPROVED" && !wasApproved) {
+    // When Master Admin APPROVES a request, auto-adjust the seller's CoinSeller
+    // pool. BUY/RECHARGE add coins (after external payment), SELL deducts coins
+    // (cash-out). Guarded so re-approving never double-adjusts.
+    if (status === "APPROVED" && !wasApproved && request.user) {
       try {
         const amount = Math.abs(Number(request.amount) || 0);
-        if (amount > 0 && request.user) {
+        if (amount > 0) {
           const coinSeller = await CoinSeller.findOne({
             user: request.user,
             isDelete: false,
           });
-          if (coinSeller) {
-            await Promise.all([
-              CoinSeller.updateOne(
-                { _id: coinSeller._id },
-                { $inc: { coin: amount } }
-              ),
-              CoinSellerHistory.create({
-                coinSeller: coinSeller._id,
-                coin: amount,
-                isIncome: true,
-                date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-              }),
-            ]);
-          } else {
+          const nowDate = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+          if (!coinSeller) {
             console.warn(
               "coinRequest.updateStatus: no CoinSeller pool for user",
               String(request.user)
             );
+          } else if (request.type === "SELL") {
+            // Deduct from pool only if the seller has enough coins.
+            const upd = await CoinSeller.updateOne(
+              { _id: coinSeller._id, coin: { $gte: amount } },
+              { $inc: { coin: -amount } }
+            );
+            if (upd.modifiedCount > 0) {
+              await CoinSellerHistory.create({
+                coinSeller: coinSeller._id,
+                coin: amount,
+                isIncome: false,
+                date: nowDate,
+              });
+            } else {
+              request.reviewNote =
+                (request.reviewNote ? request.reviewNote + " | " : "") +
+                "Auto-deduct skipped: insufficient seller balance";
+              await request.save();
+            }
+          } else {
+            // BUY or RECHARGE -> credit the pool.
+            await Promise.all([
+              CoinSeller.updateOne({ _id: coinSeller._id }, { $inc: { coin: amount } }),
+              CoinSellerHistory.create({
+                coinSeller: coinSeller._id,
+                coin: amount,
+                isIncome: true,
+                date: nowDate,
+              }),
+            ]);
           }
         }
       } catch (creditError) {
-        console.error("coinRequest BUY auto-credit error", creditError);
+        console.error("coinRequest auto-balance error", creditError);
       }
     }
 
