@@ -18,7 +18,6 @@ dependencyResolutionManagement {
         mavenCentral()
         maven { url = 'https://storage.zego.im/maven' }
         maven { url = 'https://jitpack.io' }
-        maven { url = "https://jcenter.bintray.com" }
         maven {
             url = "https://sdk.developer.deepar.ai/maven-android-repository/releases/"
         }

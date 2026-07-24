@@ -248,7 +248,7 @@ dependencies {
     // Other libraries
     // implementation 'com.github.boybeak:GifMaker:c30ada12c1'  // Removed: conflicts with local :gifmakerlib module
     implementation 'com.github.Dimezis:BlurView:version-2.0.6'
-    implementation 'io.branch.sdk.android:library:4.+'
+    implementation 'io.branch.sdk.android:library:4.4.0'
     api 'com.arthenica:smart-exception-java:0.2.1'
     implementation 'com.github.joeShuff:VerticalSlider:0.2.1'
     implementation 'com.googlecode.mp4parser:isoparser:1.1.7'
