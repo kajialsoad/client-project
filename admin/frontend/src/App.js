@@ -90,10 +90,8 @@ function App() {
             {/* Registration and Code Update (if needed) */}
             <Route path="/registration" element={<Registration />} />
             <Route path="/code" element={<UpdateCode />} />
-            {/* Android WebView: role Phone Simulator (opened with ?id=...) */}
+            {/* Android WebView: CM / Sub Admin Phone Simulator */}
             <Route path="/phone-panel" element={<PublicPhonePanel />} />
-            {/* Same panel reached by user ID + password login */}
-            <Route path="/portal" element={<PublicPhonePanel />} />
 
             <Route element={<AuthRouter />}>
               <Route path="/admin/*" element={<Admin />} />

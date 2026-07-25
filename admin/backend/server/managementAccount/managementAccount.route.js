@@ -2,38 +2,12 @@ const express = require("express");
 const controller = require("./managementAccount.controller");
 const adminMiddleware = require("../middleware/admin.middleware");
 const checkAccessWithKey = require("../../checkAccess");
-const portalAuth = require("../portalAuth/portalAuth.controller");
 
 const router = express.Router();
 
-/**
- * Phone-panel profile (Android WebView / My Profile).
- *
- * When the caller presents a portal session token we verify the account really
- * owns the requested panel, so a signed-in user cannot read another account's
- * panel by editing the id. Requests without a token keep working on the app key
- * alone for backward compatibility with already-installed app builds.
- */
-const portalOwnershipIfAuthenticated = (req, res, next) => {
-  const header = req.get("Authorization");
-  if (!header) return next();
-  return portalAuth.requirePortalAuth(req, res, () =>
-    portalAuth.assertOwnsPanel(req, res, next)
-  );
-};
-
-router.get(
-  "/phone/:id",
-  checkAccessWithKey(),
-  portalOwnershipIfAuthenticated,
-  controller.getOne
-);
-router.get(
-  "/phone/:id/tree",
-  checkAccessWithKey(),
-  portalOwnershipIfAuthenticated,
-  controller.tree
-);
+// Public phone-panel profile (Android WebView / My Profile) — key only, no admin JWT
+router.get("/phone/:id", checkAccessWithKey(), controller.getOne);
+router.get("/phone/:id/tree", checkAccessWithKey(), controller.tree);
 
 router.use(adminMiddleware, checkAccessWithKey());
 
