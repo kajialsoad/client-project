@@ -709,6 +709,32 @@ exports.updateFcmToken = async (req, res) => {
   }
 };
 
+// Rewrites a stored portal login URL so its origin always matches the currently
+// configured portal base, while keeping the original path and query (?id=...).
+// Returns "" for empty/invalid values so the app shows "link not available"
+// instead of trying to load an unreachable address.
+const rebasePortalUrl = (storedUrl, configuredBase) => {
+  const raw = (storedUrl || "").trim();
+  if (!raw || raw.toLowerCase() === "null" || raw.toLowerCase() === "undefined") {
+    return "";
+  }
+  if (!configuredBase) return raw;
+
+  try {
+    const stored = new URL(raw);
+    const base = new URL(configuredBase);
+    if (stored.origin === base.origin) return raw;
+
+    // Preserve the base path (e.g. "/") plus whatever path the record carried.
+    const basePath = base.pathname.endsWith("/") ? base.pathname : `${base.pathname}/`;
+    const storedPath = stored.pathname.replace(/^\/+/, "");
+    return `${base.origin}${basePath}${storedPath}${stored.search}`;
+  } catch (err) {
+    // Not a parseable absolute URL — leave it untouched rather than guessing.
+    return raw;
+  }
+};
+
 //get profile of user who login
 exports.getProfile = async (req, res) => {
   try {
@@ -725,6 +751,15 @@ exports.getProfile = async (req, res) => {
     let data = {
       ...user?._doc,
       svgaImage: user?.liveJoinSvga?.image,
+      // Portal URLs are stored in the DB at creation time, so records made on a
+      // dev machine keep pointing at a LAN address (e.g. 192.168.x.x:5002) and
+      // fail to load in the app's WebView. Rebase them onto the configured
+      // portal host at read time so old records stay usable.
+      agencyLoginString: rebasePortalUrl(user?.agencyLoginString, config.AGENCY_PATH),
+      hostLoginString: rebasePortalUrl(user?.hostLoginString, config.HOST_PATH),
+      bdLoginString: rebasePortalUrl(user?.bdLoginString, config.BD_PATH),
+      coinSellerLoginString: rebasePortalUrl(user?.coinSellerLoginString, config.COINSELLER_PATH),
+      resellerLoginString: rebasePortalUrl(user?.resellerLoginString, config.RESELLER_PATH),
     };
 
     return res.status(200).json({ status: true, message: "Success", user: data });
