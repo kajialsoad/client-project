@@ -20,6 +20,12 @@ const coinRequestSchema = new mongoose.Schema(
     },
     amount: { type: Number, default: 0, min: 0 }, // coins
     dollarAmount: { type: Number, default: 0, min: 0 },
+    // RECHARGE: target user who will receive the coins (seller → receiver)
+    receiverUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     note: { type: String, default: "", trim: true },
     status: {
       type: String,

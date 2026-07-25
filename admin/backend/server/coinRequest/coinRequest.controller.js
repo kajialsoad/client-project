@@ -21,12 +21,22 @@ exports.create = async (req, res) => {
       return res.status(200).json({ status: false, message: "amount must be greater than 0" });
     }
 
+    // RECHARGE: optional receiver; if missing, defaults to seller's own pool.
+    let receiverUserId = null;
+    if (type === "RECHARGE" && req.body.receiverUserId) {
+      if (!mongoose.isValidObjectId(req.body.receiverUserId)) {
+        return res.status(200).json({ status: false, message: "Invalid receiverUserId" });
+      }
+      receiverUserId = req.body.receiverUserId;
+    }
+
     const doc = await CoinRequest.create({
       user: userId,
       roleType: req.body.roleType || "",
       type,
       amount,
       dollarAmount: Number(req.body.dollarAmount) || 0,
+      receiverUserId,
       note: (req.body.note || "").trim(),
       status: "PENDING",
     });
@@ -145,8 +155,31 @@ exports.updateStatus = async (req, res) => {
                 "Auto-deduct skipped: insufficient seller balance";
               await request.save();
             }
+          } else if (request.type === "RECHARGE" && request.receiverUserId) {
+            // RECHARGE with receiver: deduct from seller pool, credit receiver's rCoin.
+            const User = require("../user/user.model");
+            const upd = await CoinSeller.updateOne(
+              { _id: coinSeller._id, coin: { $gte: amount } },
+              { $inc: { coin: -amount } }
+            );
+            if (upd.modifiedCount > 0) {
+              await Promise.all([
+                User.updateOne({ _id: request.receiverUserId }, { $inc: { rCoin: amount } }),
+                CoinSellerHistory.create({
+                  coinSeller: coinSeller._id,
+                  coin: amount,
+                  isIncome: false,
+                  date: nowDate,
+                }),
+              ]);
+            } else {
+              request.reviewNote =
+                (request.reviewNote ? request.reviewNote + " | " : "") +
+                "RECHARGE blocked: insufficient seller balance";
+              await request.save();
+            }
           } else {
-            // BUY or RECHARGE -> credit the pool.
+            // BUY or RECHARGE without receiver -> credit the seller's pool.
             await Promise.all([
               CoinSeller.updateOne({ _id: coinSeller._id }, { $inc: { coin: amount } }),
               CoinSellerHistory.create({
