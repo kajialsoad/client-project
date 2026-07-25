@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { warning, success } from "../../util/Toast";
+import { Toast } from "../../util/Toast";
 import axios from "axios";
 import dayjs from "dayjs";
 
@@ -28,10 +28,10 @@ const KycReview = () => {
         setKycs(body.data || []);
         setTotal(body.total || 0);
       } else {
-        warning(body.message || "Failed to load KYC submissions");
+        Toast("error", body.message || "Failed to load KYC submissions");
       }
     } catch (error) {
-      warning(error.message || "Error loading KYC submissions");
+      Toast("error", error.message || "Error loading KYC submissions");
     } finally {
       setLoading(false);
     }
@@ -43,33 +43,33 @@ const KycReview = () => {
       const res = await axios.patch(`kyc/${id}/status`, { status: "APPROVED" });
       const body = res?.data ?? res;
       if (body.status) {
-        success("KYC approved");
+        Toast("success", "KYC approved");
         fetchKycs();
       } else {
-        warning(body.message || "Approval failed");
+        Toast("error", body.message || "Approval failed");
       }
     } catch (error) {
-      warning(error.message || "Error approving KYC");
+      Toast("error", error.message || "Error approving KYC");
     }
   };
 
   const handleReject = async (id) => {
     const note = prompt("Rejection reason (required):");
     if (!note || !note.trim()) {
-      warning("Please provide a rejection reason");
+      Toast("error", "Please provide a rejection reason");
       return;
     }
     try {
       const res = await axios.patch(`kyc/${id}/status`, { status: "REJECTED", note });
       const body = res?.data ?? res;
       if (body.status) {
-        success("KYC rejected");
+        Toast("success", "KYC rejected");
         fetchKycs();
       } else {
-        warning(body.message || "Rejection failed");
+        Toast("error", body.message || "Rejection failed");
       }
     } catch (error) {
-      warning(error.message || "Error rejecting KYC");
+      Toast("error", error.message || "Error rejecting KYC");
     }
   };
 
@@ -78,13 +78,13 @@ const KycReview = () => {
       const res = await axios.patch(`kyc/${id}/status`, { status: newStatus });
       const body = res?.data ?? res;
       if (body.status) {
-        success(`Status changed to ${newStatus}`);
+        Toast("success", `Status changed to ${newStatus}`);
         fetchKycs();
       } else {
-        warning(body.message || "Status change failed");
+        Toast("error", body.message || "Status change failed");
       }
     } catch (error) {
-      warning(error.message || "Error changing status");
+      Toast("error", error.message || "Error changing status");
     }
   };
 
@@ -95,10 +95,10 @@ const KycReview = () => {
       if (body.status && body.data) {
         setSelectedKyc(body.data);
       } else {
-        warning("Failed to load KYC details");
+        Toast("error", "Failed to load KYC details");
       }
     } catch (error) {
-      warning(error.message || "Error loading KYC details");
+      Toast("error", error.message || "Error loading KYC details");
     }
   };
 

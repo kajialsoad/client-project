@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { warning, success } from "../../util/Toast";
+import { Toast } from "../../util/Toast";
 import axios from "axios";
 import dayjs from "dayjs";
 
@@ -29,10 +29,10 @@ const CoinRequestReview = () => {
         setRequests(body.data || []);
         setTotal(body.total || 0);
       } else {
-        warning(body.message || "Failed to load requests");
+        Toast("error", body.message || "Failed to load requests");
       }
     } catch (error) {
-      warning(error.message || "Error loading coin requests");
+      Toast("error", error.message || "Error loading coin requests");
     } finally {
       setLoading(false);
     }
@@ -44,13 +44,13 @@ const CoinRequestReview = () => {
       const res = await axios.patch(`coinRequest/${id}/status`, { status: "APPROVED" });
       const body = res?.data ?? res;
       if (body.status) {
-        success("Request approved and balance adjusted");
+        Toast("success", "Request approved and balance adjusted");
         fetchRequests();
       } else {
-        warning(body.message || "Approval failed");
+        Toast("error", body.message || "Approval failed");
       }
     } catch (error) {
-      warning(error.message || "Error approving request");
+      Toast("error", error.message || "Error approving request");
     }
   };
 
@@ -60,13 +60,13 @@ const CoinRequestReview = () => {
       const res = await axios.patch(`coinRequest/${id}/status`, { status: "REJECTED", reviewNote: note || "" });
       const body = res?.data ?? res;
       if (body.status) {
-        success("Request rejected");
+        Toast("success", "Request rejected");
         fetchRequests();
       } else {
-        warning(body.message || "Rejection failed");
+        Toast("error", body.message || "Rejection failed");
       }
     } catch (error) {
-      warning(error.message || "Error rejecting request");
+      Toast("error", error.message || "Error rejecting request");
     }
   };
 
@@ -75,13 +75,13 @@ const CoinRequestReview = () => {
       const res = await axios.patch(`coinRequest/${id}/status`, { status: newStatus });
       const body = res?.data ?? res;
       if (body.status) {
-        success(`Status changed to ${newStatus}`);
+        Toast("success", `Status changed to ${newStatus}`);
         fetchRequests();
       } else {
-        warning(body.message || "Status change failed");
+        Toast("error", body.message || "Status change failed");
       }
     } catch (error) {
-      warning(error.message || "Error changing status");
+      Toast("error", error.message || "Error changing status");
     }
   };
 
