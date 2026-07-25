@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primary action button for the user ID / password login form. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="#C238C8"
+        android:startColor="#7B2FF7"
+        android:type="linear" />
+    <corners android:radius="25dp" />
+</shape>

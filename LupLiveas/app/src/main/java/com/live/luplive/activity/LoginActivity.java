@@ -46,6 +46,10 @@ public class LoginActivity extends BaseActivity {
     // === NEW: simple counter to keep loader up across multiple async steps ===
     private int pendingOps = 0;
 
+    // User ID + password form state
+    private static final int MIN_PASSWORD_LENGTH = 6;
+    private boolean isSignupMode = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
@@ -57,7 +61,110 @@ public class LoginActivity extends BaseActivity {
         initListener();
     }
 
+    /** Switches the form between "Login" and "Sign Up" without leaving the screen. */
+    private void applyAuthMode() {
+        binding.etName.setVisibility(isSignupMode ? android.view.View.VISIBLE : android.view.View.GONE);
+        binding.etUserId.setVisibility(isSignupMode ? android.view.View.GONE : android.view.View.VISIBLE);
+        binding.btnPasswordAction.setText(isSignupMode ? R.string.auth_sign_up : R.string.auth_login);
+        binding.btnAuthModeToggle.setText(
+                isSignupMode ? R.string.auth_switch_to_login : R.string.auth_switch_to_signup);
+    }
+
+    /** Validates the form, then signs in or registers with user ID + password. */
+    private void submitPasswordAuth() {
+        String password = binding.etPassword.getText().toString().trim();
+        if (password.isEmpty()) {
+            Toast.makeText(this, R.string.auth_enter_password, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        JsonObject json = new JsonObject();
+
+        if (isSignupMode) {
+            String name = binding.etName.getText().toString().trim();
+            if (name.isEmpty()) {
+                Toast.makeText(this, R.string.auth_enter_name, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (password.length() < MIN_PASSWORD_LENGTH) {
+                Toast.makeText(this, R.string.auth_password_too_short, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            json.addProperty("name", name);
+        } else {
+            String userId = binding.etUserId.getText().toString().trim();
+            if (userId.isEmpty()) {
+                Toast.makeText(this, R.string.auth_enter_user_id, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            json.addProperty("uniqueId", userId);
+        }
+
+        json.addProperty("password", password);
+        json.addProperty("country", sessionManager.getStringValue(Const.COUNTRY));
+        json.addProperty("ip", sessionManager.getStringValue(Const.IPADDRESS));
+        json.addProperty("identity", androidId);
+
+        beginBlockingLoading();
+        resetPending();
+        ensureFcmTokenThen(() -> sendPasswordAuth(json));
+    }
+
+    private void sendPasswordAuth(JsonObject json) {
+        pendingOps++;
+        json.addProperty("fcmToken", fcmToken != null ? fcmToken : "");
+
+        final boolean wasSignup = isSignupMode;
+        Call<UserRoot> call = wasSignup
+                ? RetrofitBuilder.create().passwordSignup(json)
+                : RetrofitBuilder.create().passwordLogin(json);
+
+        call.enqueue(new Callback<UserRoot>() {
+            @Override
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                if (response.isSuccessful() && response.body() != null
+                        && response.body().isStatus() && response.body().getUser() != null) {
+                    UserRoot.User user = response.body().getUser();
+                    sessionManager.saveUser(user);
+
+                    // Show the generated ID once, since it is what they log in with.
+                    if (wasSignup) {
+                        Toast.makeText(LoginActivity.this,
+                                getString(R.string.auth_your_user_id_is, String.valueOf(user.getUniqueId())),
+                                Toast.LENGTH_LONG).show();
+                    }
+                    proceedToNextStepWithBlockingLoader();
+                    endOneOpAndMaybeDismiss();
+                } else {
+                    String message = response.body() != null && response.body().getMessage() != null
+                            ? response.body().getMessage()
+                            : getString(R.string.something_went_wrong_text);
+                    Toast.makeText(LoginActivity.this, message, Toast.LENGTH_SHORT).show();
+                    endOneOpAndMaybeDismiss();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                Log.e(TAG, "Password auth failed: " + t.getLocalizedMessage(), t);
+                Toast.makeText(LoginActivity.this,
+                        getString(R.string.unexpected_error_occurred_please_try_again),
+                        Toast.LENGTH_SHORT).show();
+                endOneOpAndMaybeDismiss();
+            }
+        });
+    }
+
     private void initListener() {
+        applyAuthMode();
+
+        binding.btnAuthModeToggle.setOnClickListener(v -> {
+            isSignupMode = !isSignupMode;
+            applyAuthMode();
+        });
+
+        binding.btnPasswordAction.setOnClickListener(v -> submitPasswordAuth());
+
         binding.btnQuickLogin.setOnClickListener(view -> {
             beginBlockingLoading(); // show loader once at the start
             resetPending();
@@ -165,6 +272,7 @@ public class LoginActivity extends BaseActivity {
                         sessionManager.saveUser(userRoot.getUser());
                         // proceed but keep loader until live-status check finishes / we navigate
                         proceedToNextStepWithBlockingLoader();
+                        endOneOpAndMaybeDismiss();
                     } else {
                         Log.w(TAG, "API responded with failure status or missing user object.");
                         Toast.makeText(LoginActivity.this,
@@ -303,10 +411,14 @@ public class LoginActivity extends BaseActivity {
         if (binding == null) return;
         binding.btnQuickLogin.setEnabled(enabled);
         binding.btnGoogleLogin.setEnabled(enabled);
+        binding.btnPasswordAction.setEnabled(enabled);
+        binding.btnAuthModeToggle.setEnabled(enabled);
         // optional: dim buttons while disabled
         float alpha = enabled ? 1f : 0.6f;
         binding.btnQuickLogin.setAlpha(alpha);
         binding.btnGoogleLogin.setAlpha(alpha);
+        binding.btnPasswordAction.setAlpha(alpha);
+        binding.btnAuthModeToggle.setAlpha(alpha);
         // if you have other clickable views, disable them here as well
     }
 }

@@ -86,6 +86,21 @@
     <string name="please_describe_your_issue_here">Please Describe your issue here..</string>
     <string name="unable_to_report">Unable to Report..\n</string>
     <string name="something_went_wrong_text">Something went wrong</string>
+
+    <!-- User ID + password login / sign up -->
+    <string name="auth_user_id_hint">User ID</string>
+    <string name="auth_password_hint">Password</string>
+    <string name="auth_name_hint">Your name</string>
+    <string name="auth_login">Login</string>
+    <string name="auth_sign_up">Sign Up</string>
+    <string name="auth_switch_to_signup">New here? Create an account</string>
+    <string name="auth_switch_to_login">Already have an ID? Login</string>
+    <string name="auth_or_continue_with">or continue with</string>
+    <string name="auth_enter_user_id">Please enter your user ID</string>
+    <string name="auth_enter_password">Please enter your password</string>
+    <string name="auth_enter_name">Please enter your name</string>
+    <string name="auth_password_too_short">Password must be at least 6 characters</string>
+    <string name="auth_your_user_id_is">Your user ID is %1$s. Please save it to log in later.</string>
     <string name="block_this_user">Block This User</string>
     <string name="yes">Yes</string>
     <string name="type_message_first">Type message first</string>

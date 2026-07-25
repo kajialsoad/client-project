@@ -87,47 +87,110 @@ const publicUser = (user, roles) => ({
   id: user._id,
   name: user.name,
   uniqueId: user.uniqueId,
+  identity: user.identity || "",
   image: user.image || "",
   email: user.email || "",
+  gender: user.gender || "",
+  username: user.username || "",
   rCoin: user.rCoin || 0,
   diamond: user.diamond || 0,
   roles,
 });
 
 /**
- * Sign up: sets a portal password on an existing app account.
- * Accounts are created in the app, so this claims an account rather than
- * creating one — preventing duplicate/orphan identities.
+ * Sign up from the app: creates a brand-new account with a password and returns
+ * its generated user ID, which is what the member logs in with afterwards.
  */
 exports.signup = async (req, res) => {
   try {
-    const uniqueId = Number(req.body.uniqueId);
     const password = String(req.body.password || "");
     const confirmPassword = String(req.body.confirmPassword ?? password);
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+
+    if (!name) return fail(res, "Please enter your name");
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      return fail(res, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+    }
+    if (password !== confirmPassword) return fail(res, "Passwords do not match");
+
+    if (email) {
+      const emailTaken = await User.findOne({ email }).select("_id").lean();
+      if (emailTaken) {
+        return fail(res, "An account already exists with this email. Please log in.");
+      }
+    }
+
+    // Reserve a user ID that is not already taken.
+    let uniqueId;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const candidate = Math.floor(Math.random() * 1005101) + 10000000;
+      // eslint-disable-next-line no-await-in-loop
+      const exists = await User.exists({ uniqueId: candidate });
+      if (!exists) {
+        uniqueId = candidate;
+        break;
+      }
+    }
+    if (!uniqueId) return fail(res, "Could not allocate a user ID. Please try again.");
+
+    const user = new User();
+    user.name = name;
+    user.uniqueId = uniqueId;
+    user.email = email;
+    user.identity = String(req.body.identity || "").trim() || `pwd-${uniqueId}`;
+    user.fcmToken = String(req.body.fcmToken || "").trim();
+    user.gender = String(req.body.gender || "").trim();
+    user.age = Number(req.body.age) || 18;
+    user.country = String(req.body.country || "").trim();
+    user.ip = String(req.body.ip || "").trim();
+    user.loginType = 3; // password based
+    user.portalPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    user.portalPasswordChangedAt = new Date();
+    user.analyticDate = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+
+    const randomChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let referralCode = "";
+    for (let i = 0; i < 8; i += 1) {
+      referralCode += randomChars.charAt(Math.floor(Math.random() * randomChars.length));
+    }
+    user.referralCode = referralCode;
+
+    await user.save();
+
+    const roles = await resolveRoles(user._id);
+    return ok(res, {
+      message: "Account created successfully",
+      token: signPortalToken(user),
+      user: publicUser(user, roles),
+    });
+  } catch (error) {
+    console.error("portalAuth.signup", error);
+    return fail(res, error.message || "Server error", 500);
+  }
+};
+
+/** Sets or resets the password of an existing account (ID + email verified). */
+exports.claimAccount = async (req, res) => {
+  try {
+    const uniqueId = Number(req.body.uniqueId);
+    const password = String(req.body.password || "");
+    const claimedEmail = String(req.body.email || "").trim().toLowerCase();
 
     if (!uniqueId) return fail(res, "Your user ID is required");
     if (password.length < MIN_PASSWORD_LENGTH) {
       return fail(res, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
     }
-    if (password !== confirmPassword) return fail(res, "Passwords do not match");
 
     const user = await User.findOne({ uniqueId }).select(
       "+portalPassword name uniqueId image email rCoin diamond isBlock"
     );
     if (!user) return fail(res, "No account found with that user ID");
     if (user.isBlock) return fail(res, "You are blocked by admin");
-    if (user.portalPassword) {
-      return fail(res, "A password is already set for this ID. Please log in instead.");
-    }
 
-    // Verify ownership with a detail only the account holder should know,
-    // so anyone who merely knows a public user ID cannot claim the account.
-    const claimedEmail = String(req.body.email || "").trim().toLowerCase();
+    // Only the real owner can set a password on an existing account.
     if (!user.email) {
-      return fail(
-        res,
-        "This account has no email on file. Please contact support to set a password."
-      );
+      return fail(res, "This account has no email on file. Please contact support.");
     }
     if (claimedEmail !== String(user.email).trim().toLowerCase()) {
       return fail(res, "The email does not match this user ID");
@@ -139,12 +202,12 @@ exports.signup = async (req, res) => {
 
     const roles = await resolveRoles(user._id);
     return ok(res, {
-      message: "Password created successfully",
+      message: "Password set successfully",
       token: signPortalToken(user),
       user: publicUser(user, roles),
     });
   } catch (error) {
-    console.error("portalAuth.signup", error);
+    console.error("portalAuth.claimAccount", error);
     return fail(res, error.message || "Server error", 500);
   }
 };
@@ -159,7 +222,7 @@ exports.login = async (req, res) => {
     }
 
     const user = await User.findOne({ uniqueId }).select(
-      "+portalPassword name uniqueId image email rCoin diamond isBlock"
+      "+portalPassword name uniqueId identity username gender image email rCoin diamond isBlock"
     );
 
     // Same message for unknown ID and wrong password: don't reveal which IDs exist.
@@ -187,7 +250,7 @@ exports.login = async (req, res) => {
 exports.me = async (req, res) => {
   try {
     const user = await User.findById(req.portalUserId).select(
-      "name uniqueId image email rCoin diamond isBlock"
+      "name uniqueId identity username gender image email rCoin diamond isBlock"
     );
     if (!user) return fail(res, "Account not found");
     if (user.isBlock) return fail(res, "You are blocked by admin");

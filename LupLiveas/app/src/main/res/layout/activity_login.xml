@@ -82,6 +82,101 @@
                     android:layout_marginBottom="@dimen/_20sdp"
                     android:orientation="vertical">
 
+                    <!-- User ID + password sign in / sign up -->
+                    <EditText
+                        android:id="@+id/etName"
+                        android:layout_width="380dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_auth_field"
+                        android:fontFamily="@font/alight"
+                        android:hint="@string/auth_name_hint"
+                        android:importantForAutofill="no"
+                        android:inputType="textPersonName"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:textColor="@color/white"
+                        android:textColorHint="#99FFFFFF"
+                        android:textSize="14dp"
+                        android:visibility="gone"
+                        tools:ignore="RtlSymmetry" />
+
+                    <EditText
+                        android:id="@+id/etUserId"
+                        android:layout_width="380dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginBottom="10dp"
+                        android:autofillHints="username"
+                        android:background="@drawable/bg_auth_field"
+                        android:fontFamily="@font/alight"
+                        android:hint="@string/auth_user_id_hint"
+                        android:inputType="number"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:textColor="@color/white"
+                        android:textColorHint="#99FFFFFF"
+                        android:textSize="14dp"
+                        tools:ignore="RtlSymmetry" />
+
+                    <EditText
+                        android:id="@+id/etPassword"
+                        android:layout_width="380dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginBottom="12dp"
+                        android:autofillHints="password"
+                        android:background="@drawable/bg_auth_field"
+                        android:fontFamily="@font/alight"
+                        android:hint="@string/auth_password_hint"
+                        android:inputType="textPassword"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:textColor="@color/white"
+                        android:textColorHint="#99FFFFFF"
+                        android:textSize="14dp"
+                        tools:ignore="RtlSymmetry" />
+
+                    <TextView
+                        android:id="@+id/btnPasswordAction"
+                        android:layout_width="380dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center_horizontal"
+                        android:background="@drawable/bg_auth_primary"
+                        android:fontFamily="@font/alight"
+                        android:gravity="center"
+                        android:text="@string/auth_login"
+                        android:textColor="@color/white"
+                        android:textSize="16dp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnAuthModeToggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="@font/alight"
+                        android:gravity="center"
+                        android:padding="6dp"
+                        android:text="@string/auth_switch_to_signup"
+                        android:textColor="@color/white"
+                        android:textSize="13dp" />
+
+                    <TextView
+                        android:layout_width="380dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="14dp"
+                        android:alpha=".6"
+                        android:fontFamily="@font/alight"
+                        android:gravity="center"
+                        android:text="@string/auth_or_continue_with"
+                        android:textColor="@color/white"
+                        android:textSize="12dp" />
+
                     <ImageView
                         android:id="@+id/btnQuickLogin"
                         android:layout_width="380dp"
