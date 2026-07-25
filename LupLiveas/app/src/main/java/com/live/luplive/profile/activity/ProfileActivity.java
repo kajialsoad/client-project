@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -77,6 +78,15 @@ public class ProfileActivity extends BaseActivity {
     private static final String ACTION_MY_REELS = "my_reels";
     private static final String ACTION_LEVEL = "level";
     private static final String ACTION_SETTINGS = "settings";
+
+    // Production portal roots. Stored values may be old dev/LAN addresses;
+    // click handlers always rebuild their origin from these trusted roots.
+    private static final String AGENCY_PORTAL_URL = "https://agency.luplive.com/";
+    private static final String HOST_PORTAL_URL = "https://host.luplive.com/";
+    private static final String BD_PORTAL_URL = "https://bd.luplive.com/";
+    private static final String RESELLER_PORTAL_URL = "https://reseller.luplive.com/";
+    private static final String COIN_SELLER_PORTAL_URL = "https://coinseller.luplive.com/";
+
     ActivityProfileBinding binding;
     private SessionManager sessionManager;
     private UserApiCall userApiCall;
@@ -372,45 +382,27 @@ public class ProfileActivity extends BaseActivity {
         }
 
         if (ACTION_AGENCY.equals(type)) {
-            String agencyUrl = user != null ? user.getAgencyLoginString() : null;
-
-            if (agencyUrl != null && !agencyUrl.trim().isEmpty()
-                    && !agencyUrl.equalsIgnoreCase("null")
-                    && !agencyUrl.toLowerCase().contains("invalid")) {
-
-                WebActivity.open(this, getString(R.string.agency_menu), agencyUrl, false);
-
-            } else {
-                Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
-            }
+            openWebCenter(
+                    user.getAgencyLoginString(),
+                    getString(R.string.agency_menu),
+                    AGENCY_PORTAL_URL
+            );
         } else if (ACTION_HOST.equals(type)) {
-            String hostUrl = user != null ? user.getHostLoginString() : null;
-
-            if (hostUrl != null && !hostUrl.trim().isEmpty()
-                    && !hostUrl.equalsIgnoreCase("null")
-                    && !hostUrl.toLowerCase().contains("invalid")) {
-
-                WebActivity.open(this, getString(R.string.host_menu), hostUrl, false);
-
-            } else {
-                Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
-            }
+            openWebCenter(
+                    user.getHostLoginString(),
+                    getString(R.string.host_menu),
+                    HOST_PORTAL_URL
+            );
         } else if (ACTION_BD.equals(type)) {
-            String bdUrl = user != null ? user.getBdLoginString() : null;
-
-            if (bdUrl != null && !bdUrl.trim().isEmpty()
-                    && !bdUrl.equalsIgnoreCase("null")
-                    && !bdUrl.toLowerCase().contains("invalid")) {
-
-                WebActivity.open(this, getString(R.string.bd_center_text), bdUrl, false);
-
-            } else {
-                Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
-            }
+            openWebCenter(
+                    user.getBdLoginString(),
+                    getString(R.string.bd_center_text),
+                    BD_PORTAL_URL
+            );
         } else if (ACTION_RESELLER.equals(type)) {
-            openWebCenter(user.getResellerLoginString(), getString(R.string.direct_seller_center_text));
+            openWebCenter(user.getResellerLoginString(), getString(R.string.direct_seller_center_text), RESELLER_PORTAL_URL);
         } else if (ACTION_COIN_SELLER_CENTER.equals(type)) {
-            openWebCenter(user.getCoinSellerLoginString(), getString(R.string.coin_seller_center_text));
+            openWebCenter(user.getCoinSellerLoginString(), getString(R.string.coin_seller_center_text), COIN_SELLER_PORTAL_URL);
         } else if (ACTION_SUB_ADMIN.equals(type)) {
             openWebCenter(user.getSubAdminLoginString(), getString(R.string.sub_admin_center_text));
         } else if (ACTION_COUNTRY_MANAGER.equals(type)) {
@@ -451,12 +443,49 @@ public class ProfileActivity extends BaseActivity {
     }
 
     private void openWebCenter(String url, String title) {
-        if (url != null && !url.trim().isEmpty()
-                && !url.equalsIgnoreCase("null")
-                && !url.toLowerCase().contains("invalid")) {
-            WebActivity.open(this, title, url, false);
+        openWebCenter(url, title, null);
+    }
+
+    /**
+     * Opens a role portal using a trusted production origin. This makes portal
+     * links resilient to records created while a developer used a LAN URL such
+     * as http://192.168.0.100:5002/?id=..., while retaining its path and ID.
+     */
+    private void openWebCenter(String url, String title, String trustedPortalBase) {
+        String safeUrl = normalizePortalUrl(url, trustedPortalBase);
+        if (safeUrl != null && !safeUrl.trim().isEmpty()
+                && !safeUrl.equalsIgnoreCase("null")
+                && !safeUrl.toLowerCase().contains("invalid")) {
+            WebActivity.open(this, title, safeUrl, false);
         } else {
             Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private String normalizePortalUrl(String storedUrl, String trustedPortalBase) {
+        if (storedUrl == null || storedUrl.trim().isEmpty()
+                || storedUrl.equalsIgnoreCase("null") || trustedPortalBase == null) {
+            return storedUrl;
+        }
+
+        try {
+            Uri stored = Uri.parse(storedUrl.trim());
+            Uri trustedBase = Uri.parse(trustedPortalBase);
+            String path = stored.getEncodedPath();
+            if (path == null || path.trim().isEmpty()) {
+                path = "/";
+            }
+
+            // Always use the configured portal scheme/host and preserve only
+            // the original portal route + query (e.g. /?id=<accountId>).
+            return trustedBase.buildUpon()
+                    .encodedPath(path)
+                    .encodedQuery(stored.getEncodedQuery())
+                    .build()
+                    .toString();
+        } catch (Exception ignored) {
+            // Invalid legacy URL: do not open an unknown external origin.
+            return "";
         }
     }
 

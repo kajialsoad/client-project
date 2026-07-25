@@ -531,6 +531,45 @@ exports.getOne = async (req, res) => {
         .json({ status: true, message: "Success", data: { ...data, rCoinForCashOut } });
     }
 
+    // Fallback: the id may belong to an Agency. The Agency web panel opens
+    // /phone-panel?id=<agencyId> (Agency._id, not a User/ManagementAccount id),
+    // so resolve it here so the Phone Simulator shows the real agency profile
+    // (Income, host list, redeem, etc.) instead of the static mock user.
+    if (mongoose.isValidObjectId(req.params.id)) {
+      const agency = await Agency.findById(req.params.id)
+        .select(
+          "name image uniqueId agencyCode roomType rCoin currentCoin totalCoin bankDetails isActive user"
+        )
+        .lean();
+      if (agency) {
+        const rCoinForCashOut = await getRCoinToDollarRate();
+        return res.status(200).json({
+          status: true,
+          message: "Success",
+          data: {
+            _id: agency._id,
+            id: agency._id,
+            name: agency.name,
+            uniqueId: agency.uniqueId,
+            agencyCode: agency.agencyCode,
+            image: agency.image || "",
+            roleType: "agency",
+            role: "agency",
+            isAgency: true,
+            roomType: agency.roomType || 0,
+            rCoin: agency.rCoin || 0,
+            diamond: agency.currentCoin || 0,
+            totalCoin: agency.totalCoin || 0,
+            bankDetails: agency.bankDetails || "",
+            isActive: agency.isActive !== false,
+            userId: agency.user || null,
+            rCoinForCashOut,
+            raw: { isAgency: true, _id: agency._id },
+          },
+        });
+      }
+    }
+
     // Fallback: the id may belong to a Host (a regular User with isHost=true).
     // The Host web panel opens /phone-panel?id=<hostId>, so resolve it here so
     // the Phone Simulator can render the host's profile (Income, Salary, etc.).
