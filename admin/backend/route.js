@@ -230,6 +230,10 @@ route.use("/kyc", kycRoute);
 const coinRequestRoute = require("./server/coinRequest/coinRequest.route");
 route.use("/coinRequest", coinRequestRoute);
 
+// Portal login / sign up (user ID + password) for role panels
+const portalAuthRoute = require("./server/portalAuth/portalAuth.route");
+route.use("/portalAuth", portalAuthRoute);
+
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 

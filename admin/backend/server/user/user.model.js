@@ -81,6 +81,11 @@ const userSchema = new mongoose.Schema(
 
     isVIP: { type: Boolean, default: false },
 
+    // Portal password (bcrypt hash) used for uniqueId + password portal login.
+    // `select: false` so it is never returned by ordinary profile queries.
+    portalPassword: { type: String, default: "", select: false },
+    portalPasswordChangedAt: { type: Date, default: null, select: false },
+
     bankDetails: { type: String, default: "" }, //only for host
     isHost: { type: Boolean, default: false },
     hostAgency: { type: mongoose.Schema.Types.ObjectId, ref: "Agency", default: null },
