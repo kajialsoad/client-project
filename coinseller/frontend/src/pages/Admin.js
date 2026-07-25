@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 
 const Admin = () => {
   const [simulatorUrl, setSimulatorUrl] = useState("");
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const getCoinSellerId = () => {
@@ -16,10 +17,38 @@ const Admin = () => {
     };
 
     const coinSellerId = getCoinSellerId();
+    if (!coinSellerId || coinSellerId === "null" || coinSellerId === "undefined") {
+      setLoadError(true);
+      return;
+    }
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
     const base = isLocal ? "http://localhost:5001" : "https://admin.luplive.com";
-    setSimulatorUrl(`${base}/phone-panel?id=${coinSellerId}`);
+    setSimulatorUrl(`${base}/phone-panel?id=${encodeURIComponent(coinSellerId)}`);
   }, []);
+
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#0F1219",
+          color: "#fff",
+          textAlign: "center",
+          padding: "24px",
+        }}
+      >
+        <h2 style={{ fontSize: "18px", marginBottom: "8px" }}>Session expired</h2>
+        <p style={{ fontSize: "13px", opacity: 0.75, maxWidth: "320px" }}>
+          Your seller session could not be found. Please open the Coin Seller Center again from the app.
+        </p>
+      </div>
+    );
+  }
 
   if (!simulatorUrl) return null;
 

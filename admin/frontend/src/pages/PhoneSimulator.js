@@ -124,6 +124,27 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     return String(effectiveUser.profileId || "").toUpperCase();
   }, [effectiveUser.profileId]);
 
+  // Human-readable account identifier. Prefer the role's profileId (BD123...),
+  // then the app-facing uniqueId (10125369). The raw Mongo _id is a last resort
+  // only, since it is meaningless to the account holder.
+  const displayAccountId = useMemo(() => {
+    if (effectiveUser.profileId) {
+      return String(effectiveUser.profileId).substring(0, 12);
+    }
+    const uniqueId =
+      effectiveUser.uniqueId ?? effectiveUser.raw?.uniqueId ?? "";
+    if (uniqueId !== "" && uniqueId !== null) {
+      return String(uniqueId);
+    }
+    return effectiveUser.id || effectiveUser._id || "";
+  }, [
+    effectiveUser.profileId,
+    effectiveUser.uniqueId,
+    effectiveUser.raw,
+    effectiveUser.id,
+    effectiveUser._id,
+  ]);
+
   const isBDOrSubAdmin = useMemo(() => {
     return (
       roleKey === "bd" ||
@@ -785,7 +806,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         />
                         <div style={{ flex: 1 }}>
                           <h5 style={{ margin: 0, fontWeight: "700", fontSize: "16px" }}>{effectiveUser.name}</h5>
-                          <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>User ID: #{effectiveUser.profileId ? String(effectiveUser.profileId).substring(0, 12) : effectiveUser.id}</p>
+                          <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>User ID: #{displayAccountId}</p>
                           <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
                             <span style={{ fontSize: "10px", padding: "2px 8px", backgroundColor: "#f1f2f6", borderRadius: "10px", fontWeight: "600", color: "#2f3542", display: "inline-flex", alignItems: "center" }}>
                               <i className="fas fa-user-tag text-primary" style={{ fontSize: "8px", marginRight: "3px" }}></i>{getUserRoleLabel()}

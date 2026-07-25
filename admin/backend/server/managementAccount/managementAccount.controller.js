@@ -540,19 +540,25 @@ exports.getOne = async (req, res) => {
         .select(
           "name image uniqueId agencyCode roomType rCoin currentCoin totalCoin bankDetails isActive user"
         )
+        .populate("user", "name image uniqueId")
         .lean();
       if (agency) {
         const rCoinForCashOut = await getRCoinToDollarRate();
+        // The Agency document's `name`/`image` are an admin-set label, so prefer
+        // the linked account holder's own profile for display. `uniqueId` is the
+        // app-facing readable ID the agent recognises.
+        const owner = agency.user || null;
         return res.status(200).json({
           status: true,
           message: "Success",
           data: {
             _id: agency._id,
             id: agency._id,
-            name: agency.name,
-            uniqueId: agency.uniqueId,
+            name: owner?.name || agency.name,
+            agencyName: agency.name,
+            uniqueId: owner?.uniqueId || agency.uniqueId,
             agencyCode: agency.agencyCode,
-            image: agency.image || "",
+            image: owner?.image || agency.image || "",
             roleType: "agency",
             role: "agency",
             isAgency: true,
@@ -565,6 +571,47 @@ exports.getOne = async (req, res) => {
             userId: agency.user || null,
             rCoinForCashOut,
             raw: { isAgency: true, _id: agency._id },
+          },
+        });
+      }
+    }
+
+    // Fallback: the id may belong to a CoinSeller. The CoinSeller portal opens
+    // /phone-panel?id=<coinSellerId>, so resolve it to the seller's own profile
+    // and coin pool instead of leaving the panel on its mock user.
+    if (mongoose.isValidObjectId(req.params.id)) {
+      const coinSeller = await CoinSeller.findOne({
+        _id: req.params.id,
+        isDelete: false,
+      })
+        .select("uniqueId coin spendCoin mobileNumber isActive user")
+        .populate("user", "name image uniqueId bankDetails")
+        .lean();
+      if (coinSeller) {
+        const rCoinForCashOut = await getRCoinToDollarRate();
+        const owner = coinSeller.user || null;
+        return res.status(200).json({
+          status: true,
+          message: "Success",
+          data: {
+            _id: coinSeller._id,
+            id: coinSeller._id,
+            name: owner?.name || "Coin Seller",
+            uniqueId: owner?.uniqueId || coinSeller.uniqueId,
+            image: owner?.image || "",
+            roleType: "coinseller",
+            role: "coinseller",
+            isCoinSeller: true,
+            // Sellable stock lives on the CoinSeller pool, not the user wallet.
+            rCoin: coinSeller.coin || 0,
+            diamond: coinSeller.coin || 0,
+            spendCoin: coinSeller.spendCoin || 0,
+            mobileNumber: coinSeller.mobileNumber || "",
+            bankDetails: owner?.bankDetails || "",
+            isActive: coinSeller.isActive !== false,
+            userId: coinSeller.user?._id || coinSeller.user || null,
+            rCoinForCashOut,
+            raw: { isCoinSeller: true, _id: coinSeller._id },
           },
         });
       }
@@ -595,6 +642,7 @@ exports.getOne = async (req, res) => {
             diamond: hostUser.diamond || 0,
             rCoin: hostUser.rCoin || 0,
             hostAgency: hostUser.hostAgency || null,
+            bankDetails: hostUser.bankDetails || "",
             isActive: true,
             rCoinForCashOut,
             raw: { isHost: true, _id: hostUser._id },

@@ -3,31 +3,24 @@ import axios from "axios";
 import PhoneSimulator from "./PhoneSimulator";
 import { baseURL, key } from "../util/Config";
 
-const defaultMockUser = {
-  id: "6699a9a9a9a9a9a9a9a9a9a9",
-  _id: "6699a9a9a9a9a9a9a9a9a9a9",
-  name: "Hh gg",
-  uniqueId: "10531908",
-  roleType: "bd",
-  role: "bd",
-  diamond: 100,
-  rCoin: 1000,
-  isActive: true,
-  image: ""
-};
-
 /**
- * Public Android WebView entry for CM / Sub Admin Phone Simulator.
- * URL: /phone-panel?id=<managementAccountId>
+ * Public Android WebView entry for role portals (Agency / Host / CM / Sub Admin
+ * / BD / Direct Seller / Coin Seller) Phone Simulator.
+ * URL: /phone-panel?id=<accountId>
+ *
+ * Never substitutes placeholder data: if the account cannot be resolved the
+ * panel surfaces the error instead of silently showing someone else's profile.
  */
 const PublicPhonePanel = () => {
-  const [user, setUser] = useState(defaultMockUser);
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
     if (!id || id === "null" || id === "undefined" || id.length < 12) {
+      setError("No account ID was provided in the link.");
       setLoading(false);
       return;
     }
@@ -47,10 +40,13 @@ const PublicPhonePanel = () => {
             role: data.roleType,
             roleType: data.roleType,
           });
+        } else {
+          setError(res.data?.message || "This account could not be found.");
         }
       })
       .catch((err) => {
-        console.error("Failed to load user profile, using static mockup fallback", err);
+        console.error("Failed to load account profile", err);
+        setError("Could not load your profile. Please check your connection and try again.");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -68,6 +64,48 @@ const PublicPhonePanel = () => {
         }}
       >
         Loading...
+      </div>
+    );
+  }
+
+  if (error || !user) {
+    return (
+      <div
+        role="alert"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#1a1a2e",
+          color: "#fff",
+          padding: "24px",
+          textAlign: "center",
+        }}
+      >
+        <div style={{ fontSize: "40px", marginBottom: "12px" }}>⚠️</div>
+        <h2 style={{ fontSize: "18px", margin: "0 0 8px" }}>Profile unavailable</h2>
+        <p style={{ fontSize: "13px", opacity: 0.75, margin: 0, maxWidth: "320px" }}>
+          {error || "This account could not be found."}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{
+            marginTop: "20px",
+            padding: "10px 22px",
+            borderRadius: "22px",
+            border: "none",
+            background: "#3867d6",
+            color: "#fff",
+            fontWeight: 600,
+            fontSize: "13px",
+            cursor: "pointer",
+          }}
+        >
+          Retry
+        </button>
       </div>
     );
   }
