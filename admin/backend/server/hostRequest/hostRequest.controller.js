@@ -428,3 +428,172 @@ exports.myRequests = async (req, res) => {
     });
   }
 };
+
+/**
+ * Agency invites a user to become its host, using the app user ID.
+ * Nothing changes for the user until they accept it from their own panel.
+ */
+exports.invite = async (req, res) => {
+  try {
+    const agencyId = req.body.agencyId;
+    const uniqueId = String(req.body.uniqueId || "").trim();
+    if (!agencyId || !uniqueId) {
+      return res.status(200).json({ status: false, message: "Agency and user ID are required." });
+    }
+
+    const agency = await Agency.findById(agencyId).select("agencyCode roomType isActive name");
+    if (!agency || agency.isActive === false) {
+      return res.status(200).json({ status: false, message: "Agency not found." });
+    }
+
+    const roomType = parseRoomType(
+      req.body.roomType !== undefined ? req.body.roomType : agency.roomType
+    );
+    if (roomType !== agency.roomType) {
+      return res
+        .status(200)
+        .json({ status: false, message: "Room type must match the agency." });
+    }
+
+    const user = await User.findOne({ uniqueId: Number(uniqueId) }).select(
+      "name uniqueId country image isBlock isAgency"
+    );
+    if (!user) {
+      return res
+        .status(200)
+        .json({ status: false, message: `No app user found with the ID ${uniqueId}.` });
+    }
+    if (user.isBlock) {
+      return res.status(200).json({ status: false, message: "This user is blocked by admin." });
+    }
+    if (user.isAgency) {
+      return res
+        .status(200)
+        .json({ status: false, message: "This user is an agency and cannot be a host." });
+    }
+
+    const alreadyHost = await HostProfile.exists({ user: user._id, roomType, isActive: true });
+    if (alreadyHost) {
+      return res.status(200).json({
+        status: false,
+        message: `This user is already a ${roomType === 1 ? "Voice" : "Live"} host.`,
+      });
+    }
+
+    const pending = await HostRequest.exists({ user: user._id, status: 1, roomType });
+    if (pending) {
+      return res
+        .status(200)
+        .json({ status: false, message: "This user already has a pending host request." });
+    }
+
+    const request = await HostRequest.create({
+      user: user._id,
+      name: user.name || "",
+      uniqueId: String(user.uniqueId || ""),
+      country: user.country || "",
+      profileImage: user.image || "",
+      agencyCode: String(agency.agencyCode || ""),
+      mobile: String(req.body.mobileNumber || "").trim(),
+      type: 1,
+      status: 1,
+      origin: "agency_invite",
+      roomType,
+      date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+    });
+
+    return res.status(200).json({
+      status: true,
+      message: `Invitation sent to ${user.name || uniqueId}.`,
+      data: request,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: false,
+      message: error.message || "Internal Server Error",
+    });
+  }
+};
+
+/** The invited user accepts or declines an agency's host invitation. */
+exports.respondToInvite = async (req, res) => {
+  try {
+    const { requestId, userId } = req.query;
+    const type = String(req.query.type || "accept").toLowerCase();
+    if (!requestId || !userId) {
+      return res.status(200).json({ status: false, message: "Oops! Invalid details!" });
+    }
+
+    const request = await HostRequest.findById(requestId);
+    if (!request) {
+      return res.status(200).json({ status: false, message: "Invitation not found." });
+    }
+    if (String(request.user) !== String(userId)) {
+      return res
+        .status(403)
+        .json({ status: false, message: "This invitation does not belong to you." });
+    }
+    if (request.origin !== "agency_invite") {
+      return res
+        .status(200)
+        .json({ status: false, message: "This request is not an invitation." });
+    }
+    if (request.status !== 1) {
+      return res.status(200).json({ status: false, message: "This invitation was already answered." });
+    }
+
+    if (type === "decline") {
+      request.status = 3;
+      request.reason = "Declined by user";
+      request.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+      await request.save();
+      return res.status(200).json({ status: true, message: "Invitation declined." });
+    }
+
+    const roomType = parseRoomType(request.roomType);
+    const agency = await Agency.findOne({ agencyCode: request.agencyCode, roomType });
+    if (!agency) {
+      return res.status(200).json({ status: false, message: "Agency no longer exists." });
+    }
+
+    const alreadyHost = await HostProfile.exists({ user: request.user, roomType, isActive: true });
+    if (alreadyHost) {
+      return res.status(200).json({
+        status: false,
+        message: "You are already a host for this room type.",
+      });
+    }
+
+    await Promise.all([
+      upsertHostProfile({
+        userId: request.user,
+        roomType,
+        agencyId: agency._id,
+        bankDetails: request.bankDetails || "",
+        hostLoginString: HOST_PATH + "hostlogin?id=" + request.user,
+        isActive: true,
+      }),
+      HostRequest.updateOne(
+        { _id: request._id },
+        {
+          $set: {
+            status: 2,
+            date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+          },
+        }
+      ),
+    ]);
+
+    return res.status(200).json({
+      status: true,
+      message: `You are now a host of ${agency.name || "the agency"}.`,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: false,
+      message: error.message || "Internal Server Error",
+    });
+  }
+};

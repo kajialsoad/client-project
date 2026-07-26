@@ -234,6 +234,10 @@ route.use("/coinRequest", coinRequestRoute);
 const portalAuthRoute = require("./server/portalAuth/portalAuth.route");
 route.use("/portalAuth", portalAuthRoute);
 
+// Role applications (Apply Hub, upline inboxes, direct add, admin oversight)
+const roleApplicationRoute = require("./server/roleApplication/roleApplication.route");
+route.use("/roleApplication", roleApplicationRoute);
+
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 

@@ -63,6 +63,7 @@ import CoinSeller from './CoinSeller';
 import CoinSellerHistory from '../component/table/CoinSellerHistory';
 import CoinRequestReview from '../component/table/CoinRequestReview';
 import KycReview from '../component/table/KycReview';
+import RoleApplicationReview from '../component/table/RoleApplicationReview';
 import AllSettlement from '../component/table/settlement/AllSettlement';
 import SettlementPending from '../component/table/settlement/SettlementPending';
 import SettlementSolved from '../component/table/settlement/SettlementSolved';
@@ -396,6 +397,7 @@ const Admin = () => {
               />
               <Route path="/coinRequestReview" element={<AdminOnlyRoute element={<CoinRequestReview />} />} />
               <Route path="/kycReview" element={<AdminOnlyRoute element={<KycReview />} />} />
+              <Route path="/roleApplications" element={<AdminOnlyRoute element={<RoleApplicationReview />} />} />
               <Route
                 path="/userRedeemRequest"
                 element={<StaffPermissionRoute element={<UserRedeemRequest />} modulePath="admin/userRedeemRequest" />}

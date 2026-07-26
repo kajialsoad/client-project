@@ -588,6 +588,278 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
 
+  // ---------------------------------------------------------------------------
+  // Apply Hub / role applications (Phase 1-3)
+  // ---------------------------------------------------------------------------
+  const [applyRole, setApplyRole] = useState("agency"); // agency | bd | sub_admin
+  const [applyCode, setApplyCode] = useState("");
+  const [applyPhone, setApplyPhone] = useState("");
+  const [applyCountry, setApplyCountry] = useState("");
+  const [applyBank, setApplyBank] = useState("");
+  const [applyExperience, setApplyExperience] = useState("");
+  const [applyRoomType, setApplyRoomType] = useState(0);
+  const [applySubmitting, setApplySubmitting] = useState(false);
+  const [myApplications, setMyApplications] = useState([]);
+  const [myInvites, setMyInvites] = useState([]);
+
+  // Upline inbox + direct add
+  const [inboxList, setInboxList] = useState([]);
+  const [inboxBusyId, setInboxBusyId] = useState(null);
+  const [assignUserId, setAssignUserId] = useState("");
+  const [assignLookup, setAssignLookup] = useState(null);
+  const [assignPhone, setAssignPhone] = useState("");
+  const [assignBank, setAssignBank] = useState("");
+  const [assignAgencyCode, setAssignAgencyCode] = useState("");
+  const [assignBusy, setAssignBusy] = useState(false);
+
+  // Agency host invite by user ID
+  const [inviteUserId, setInviteUserId] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
+
+  const accountMongoId = effectiveUser?._id || effectiveUser?.id;
+  const appUserId =
+    effectiveUser?.raw?.userId ||
+    effectiveUser?.userId ||
+    effectiveUser?.raw?._id ||
+    effectiveUser?._id ||
+    effectiveUser?.id;
+
+  /** Role this panel can add directly one level below itself. */
+  const assignableRole = useMemo(() => {
+    if (isCountryManager) return "sub_admin";
+    if (roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB"))
+      return "bd";
+    if (isBD) return "agency";
+    return null;
+  }, [isCountryManager, isBD, roleKey, profileIdUpper]);
+
+  const loadMyApplications = () => {
+    if (!appUserId) return;
+    apiInstanceFetch
+      .get(`roleApplication/mine?userId=${appUserId}`)
+      .then((res) => setMyApplications(res && res.status ? res.data || [] : []))
+      .catch(() => setMyApplications([]));
+    apiInstanceFetch
+      .get(`hostRequest/myRequests?userId=${appUserId}`)
+      .then((res) => {
+        const rows = res && res.status ? res.data || [] : [];
+        setMyHostApplications(rows);
+        setMyInvites(rows.filter((r) => r.origin === "agency_invite" && r.status === 1));
+      })
+      .catch(() => setMyInvites([]));
+  };
+
+  useEffect(() => {
+    if (phoneScreen !== "applyHub") return;
+    setApplyCountry(effectiveUser.country || effectiveUser.raw?.country || "");
+    loadMyApplications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  useEffect(() => {
+    if (phoneScreen !== "requestInbox") return;
+    if (!accountMongoId) return;
+    apiInstanceFetch
+      .get(`roleApplication/inbox?accountId=${accountMongoId}`)
+      .then((res) => setInboxList(res && res.status ? res.data || [] : []))
+      .catch(() => setInboxList([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  const submitRoleApplication = async () => {
+    if (!appUserId) {
+      Toast("error", "User not found.");
+      return;
+    }
+    if (applyRole === "agency" && !applyBank.trim()) {
+      Toast("error", "Bank details are required for an agency application.");
+      return;
+    }
+    if (!applyPhone.trim()) {
+      Toast("error", "Please enter your mobile number.");
+      return;
+    }
+    try {
+      setApplySubmitting(true);
+      const res = await apiInstanceFetch.post("roleApplication/create", {
+        userId: appUserId,
+        targetRole: applyRole,
+        referralCode: applyCode.trim(),
+        roomType: applyRoomType,
+        name: effectiveUser.name || "",
+        uniqueId: String(effectiveUser.uniqueId || ""),
+        phoneNumber: applyPhone.trim(),
+        country: applyCountry.trim(),
+        bankDetails: applyBank.trim(),
+        experience: applyExperience.trim(),
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Application submitted.");
+        setApplyCode("");
+        setApplyExperience("");
+        loadMyApplications();
+      } else {
+        Toast("error", (res && res.message) || "Application failed");
+      }
+    } catch (err) {
+      Toast("error", "Application failed");
+    } finally {
+      setApplySubmitting(false);
+    }
+  };
+
+  const respondToInvite = async (requestId, type) => {
+    try {
+      const res = await axios.patch(
+        `hostRequest/respondToInvite?requestId=${requestId}&userId=${appUserId}&type=${type}`
+      );
+      const body = res?.data ?? res;
+      if (!body.status) {
+        Toast("error", body.message || "Action failed");
+        return;
+      }
+      Toast(type === "accept" ? "success" : "warning", body.message);
+      loadMyApplications();
+    } catch (err) {
+      Toast("error", "Action failed");
+    }
+  };
+
+  const activateAssignment = async (requestId, type) => {
+    try {
+      const res = await axios.patch(
+        `roleApplication/activate?requestId=${requestId}&userId=${appUserId}&type=${type}`
+      );
+      const body = res?.data ?? res;
+      if (!body.status) {
+        Toast("error", body.message || "Action failed");
+        return;
+      }
+      Toast(type === "accept" ? "success" : "warning", body.message);
+      loadMyApplications();
+    } catch (err) {
+      Toast("error", "Action failed");
+    }
+  };
+
+  const decideApplication = async (requestId, type) => {
+    try {
+      setInboxBusyId(requestId);
+      const res = await axios.patch(
+        `roleApplication/decide?requestId=${requestId}&accountId=${accountMongoId}&type=${type}` +
+          (type === "decline" ? "&reason=Rejected" : "")
+      );
+      const body = res?.data ?? res;
+      if (!body.status) {
+        Toast("error", body.message || "Action failed");
+        return;
+      }
+      Toast(type === "accept" ? "success" : "warning", body.message);
+      const list = await apiInstanceFetch.get(
+        `roleApplication/inbox?accountId=${accountMongoId}`
+      );
+      setInboxList(list && list.status ? list.data || [] : []);
+    } catch (err) {
+      Toast("error", "Action failed");
+    } finally {
+      setInboxBusyId(null);
+    }
+  };
+
+  const lookupAssignUser = async () => {
+    if (!assignUserId.trim()) {
+      Toast("error", "Enter a user ID to search.");
+      return;
+    }
+    try {
+      const res = await apiInstanceFetch.get(
+        `roleApplication/lookupUser?uniqueId=${assignUserId.trim()}`
+      );
+      if (res && res.status) {
+        setAssignLookup(res.data);
+      } else {
+        setAssignLookup(null);
+        Toast("error", (res && res.message) || "User not found");
+      }
+    } catch (err) {
+      setAssignLookup(null);
+      Toast("error", "User not found");
+    }
+  };
+
+  const submitDirectAssign = async () => {
+    if (!assignableRole) return;
+    if (!accountMongoId) {
+      Toast("error", "Account not found.");
+      return;
+    }
+    if (!assignUserId.trim()) {
+      Toast("error", "Enter the user ID.");
+      return;
+    }
+    if (assignableRole === "agency" && !assignBank.trim()) {
+      Toast("error", "Bank details are required to add an agency.");
+      return;
+    }
+    try {
+      setAssignBusy(true);
+      const res = await apiInstanceFetch.post("roleApplication/directAssign", {
+        accountId: accountMongoId,
+        targetRole: assignableRole,
+        uniqueId: assignUserId.trim(),
+        roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
+        phoneNumber: assignPhone.trim(),
+        bankDetails: assignBank.trim(),
+        agencyCode: assignAgencyCode.trim(),
+        name: assignLookup?.name || "",
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Added.");
+        setAssignUserId("");
+        setAssignLookup(null);
+        setAssignPhone("");
+        setAssignBank("");
+        setAssignAgencyCode("");
+      } else {
+        Toast("error", (res && res.message) || "Could not add this user");
+      }
+    } catch (err) {
+      Toast("error", "Could not add this user");
+    } finally {
+      setAssignBusy(false);
+    }
+  };
+
+  const sendHostInvite = async () => {
+    if (!inviteUserId.trim()) {
+      Toast("error", "Enter the user ID to invite.");
+      return;
+    }
+    const agencyMongoId = resolveAgencyMongoId();
+    if (!agencyMongoId) {
+      Toast("error", "Agency not found.");
+      return;
+    }
+    try {
+      setInviteBusy(true);
+      const res = await apiInstanceFetch.post("hostRequest/invite", {
+        agencyId: agencyMongoId,
+        uniqueId: inviteUserId.trim(),
+        roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Invitation sent.");
+        setInviteUserId("");
+      } else {
+        Toast("error", (res && res.message) || "Could not send the invitation");
+      }
+    } catch (err) {
+      Toast("error", "Could not send the invitation");
+    } finally {
+      setInviteBusy(false);
+    }
+  };
+
   // Load this account's real host applications when the Host Apply screen opens.
   useEffect(() => {
     if (phoneScreen !== "hostApply") return;
@@ -1195,6 +1467,70 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                    <i className="fas fa-file-signature"></i>
                                  </div>
                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Apply</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Apply Hub — any account can apply for a higher role */}
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("applyHub")}
+                               style={gridItemStyle(true)}
+                               title="Apply to become Agency / BD / Sub Admin"
+                             >
+                               <div style={circleIconStyle("#e84393")}>
+                                 <i className="fas fa-hand-paper"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Apply Hub</span>
+                             </div>
+                           </div>
+
+                           {/* Requests inbox — BD reviews agency applications */}
+                           {isBD && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("requestInbox")}
+                                 style={gridItemStyle(true)}
+                                 title="Applications waiting for your decision"
+                               >
+                                 <div style={circleIconStyle("#0984e3")}>
+                                   <i className="fas fa-inbox"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Requests</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Direct add one level below (BD→Agency, Sub Admin→BD, CM→Sub Admin) */}
+                           {assignableRole && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("directAssign")}
+                                 style={gridItemStyle(true)}
+                                 title="Add a member using their app user ID"
+                               >
+                                 <div style={circleIconStyle("#00b894")}>
+                                   <i className="fas fa-user-check"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>
+                                   Add {assignableRole === "agency" ? "Agency" : assignableRole === "bd" ? "BD" : "Sub Admin"}
+                                 </span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Invite a host by user ID (Agency only) */}
+                           {isAgency && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("inviteHost")}
+                                 style={gridItemStyle(true)}
+                                 title="Invite a user to become your host"
+                               >
+                                 <div style={circleIconStyle("#6c5ce7")}>
+                                   <i className="fas fa-paper-plane"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Invite Host</span>
                                </div>
                              </div>
                            )}
@@ -3805,6 +4141,464 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </table>
                           </div>
                         )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "applyHub" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>APPLY HUB</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Pending invitations that need this user's activation */}
+                      {(myInvites.length > 0 ||
+                        myApplications.some((a) => a.origin === "direct_assign" && a.status === 1)) && (
+                        <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                          <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Waiting for your confirmation</h6>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                            {myInvites.map((inv) => (
+                              <div key={inv._id} style={{ padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                <div style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>
+                                  Host invitation · Agency {inv.agencyCode}
+                                </div>
+                                <div style={{ fontSize: "9px", color: "#a4b0be", fontWeight: "600", marginBottom: "8px" }}>
+                                  {inv.roomType === 1 ? "Voice Room" : "Live Room"}
+                                </div>
+                                <div className="d-flex gap-2">
+                                  <button onClick={() => respondToInvite(inv._id, "accept")} className="btn btn-success btn-sm" style={{ fontSize: "10px", fontWeight: "700", borderRadius: "6px" }}>Accept</button>
+                                  <button onClick={() => respondToInvite(inv._id, "decline")} className="btn btn-outline-danger btn-sm" style={{ fontSize: "10px", fontWeight: "700", borderRadius: "6px" }}>Decline</button>
+                                </div>
+                              </div>
+                            ))}
+                            {myApplications
+                              .filter((a) => a.origin === "direct_assign" && a.status === 1)
+                              .map((a) => (
+                                <div key={a._id} style={{ padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                  <div style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>
+                                    {String(a.targetRole).replace("_", " ")} role added by {a.assignedBy?.profileId || "your upline"}
+                                  </div>
+                                  <div style={{ fontSize: "9px", color: "#a4b0be", fontWeight: "600", marginBottom: "8px" }}>
+                                    {a.roomType === 1 ? "Voice Room" : "Live Room"} · activate to start
+                                  </div>
+                                  <div className="d-flex gap-2">
+                                    <button onClick={() => activateAssignment(a._id, "accept")} className="btn btn-success btn-sm" style={{ fontSize: "10px", fontWeight: "700", borderRadius: "6px" }}>Activate</button>
+                                    <button onClick={() => activateAssignment(a._id, "decline")} className="btn btn-outline-danger btn-sm" style={{ fontSize: "10px", fontWeight: "700", borderRadius: "6px" }}>Decline</button>
+                                  </div>
+                                </div>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Application form */}
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Become a partner</h6>
+
+                        <div className="d-flex gap-2 mb-3">
+                          {[
+                            { key: "agency", label: "Agency" },
+                            { key: "bd", label: "BD" },
+                            { key: "sub_admin", label: "Sub Admin" },
+                          ].map((r) => (
+                            <button
+                              key={r.key}
+                              onClick={() => setApplyRole(r.key)}
+                              className="btn btn-sm flex-fill"
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: "700",
+                                borderRadius: "8px",
+                                border: "1px solid #dfe4ea",
+                                backgroundColor: applyRole === r.key ? "#3867d6" : "#ffffff",
+                                color: applyRole === r.key ? "#ffffff" : "#2f3542",
+                              }}
+                            >
+                              {r.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                          <div>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>
+                              {applyRole === "agency" ? "BD ID (optional)" : "Referral ID (optional)"}
+                            </label>
+                            <input
+                              type="text"
+                              value={applyCode}
+                              onChange={(e) => setApplyCode(e.target.value)}
+                              placeholder={applyRole === "agency" ? "e.g. BDXXXX01" : "leave empty to send to admin"}
+                              style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            />
+                            <div style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600", marginTop: "3px" }}>
+                              {applyRole === "agency"
+                                ? "With a BD ID the request goes to that BD. Without it, it goes to the admin."
+                                : "BD and Sub Admin applications are reviewed by the admin."}
+                            </div>
+                          </div>
+
+                          <div className="row g-2">
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Mobile number</label>
+                              <input
+                                type="tel"
+                                value={applyPhone}
+                                onChange={(e) => setApplyPhone(e.target.value)}
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              />
+                            </div>
+                            <div className="col-6">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Country</label>
+                              <input
+                                type="text"
+                                value={applyCountry}
+                                onChange={(e) => setApplyCountry(e.target.value)}
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Room type</label>
+                            <select
+                              value={applyRoomType}
+                              onChange={(e) => setApplyRoomType(Number(e.target.value))}
+                              style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            >
+                              <option value={0}>Live Room</option>
+                              <option value={1}>Voice Room</option>
+                            </select>
+                          </div>
+
+                          {applyRole === "agency" && (
+                            <div>
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Bank details</label>
+                              <textarea
+                                value={applyBank}
+                                onChange={(e) => setApplyBank(e.target.value)}
+                                rows={2}
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              />
+                            </div>
+                          )}
+
+                          {applyRole !== "agency" && (
+                            <div>
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Experience / note</label>
+                              <textarea
+                                value={applyExperience}
+                                onChange={(e) => setApplyExperience(e.target.value)}
+                                rows={2}
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              />
+                            </div>
+                          )}
+
+                          <button
+                            disabled={applySubmitting}
+                            onClick={submitRoleApplication}
+                            className="btn btn-primary btn-sm mt-1"
+                            style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
+                          >
+                            {applySubmitting ? "Submitting..." : "Submit application"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Live status of every application this user made */}
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>My applications</h6>
+                        {myApplications.length === 0 && myHostApplications.length === 0 ? (
+                          <p style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600", textAlign: "center", margin: "8px 0" }}>No applications yet.</p>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            {[
+                              ...myApplications.map((a) => ({
+                                id: a._id,
+                                role: String(a.targetRole).replace("_", " "),
+                                where: a.reviewer?.profileId || "Master Admin",
+                                roomType: a.roomType,
+                                status: a.status,
+                                origin: a.origin,
+                                when: a.createdAt,
+                              })),
+                              ...myHostApplications.map((h) => ({
+                                id: h._id,
+                                role: "host",
+                                where: h.agencyCode ? `Agency ${h.agencyCode}` : "Master Admin",
+                                roomType: h.roomType,
+                                status: h.status,
+                                origin: h.origin === "agency_invite" ? "invite" : "user_apply",
+                                when: h.date || h.createdAt,
+                              })),
+                            ].map((row) => {
+                              const label =
+                                row.status === 2
+                                  ? "Accepted"
+                                  : row.status === 3
+                                  ? "Rejected"
+                                  : row.where === "Master Admin"
+                                  ? "Under Review by Master Admin"
+                                  : "Pending";
+                              return (
+                                <div key={row.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "9px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                  <div style={{ display: "flex", flexDirection: "column" }}>
+                                    <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542", textTransform: "capitalize" }}>{row.role}</span>
+                                    <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>
+                                      {row.where} · {row.roomType === 1 ? "Voice" : "Live"}
+                                      {row.origin === "direct_assign" || row.origin === "invite" ? " · invitation" : ""}
+                                    </span>
+                                  </div>
+                                  <span style={{
+                                    fontSize: "8.5px",
+                                    fontWeight: "800",
+                                    padding: "4px 7px",
+                                    borderRadius: "6px",
+                                    textAlign: "center",
+                                    backgroundColor: row.status === 2 ? "#55efc4" : row.status === 3 ? "#ff7675" : "#ffeaa7",
+                                    color: row.status === 2 ? "#00b894" : row.status === 3 ? "#ffffff" : "#d63031",
+                                  }}>
+                                    {label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "requestInbox" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>REQUESTS</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", minHeight: "220px" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>
+                          Applications ({inboxList.filter((r) => r.status === 1).length} pending)
+                        </h6>
+                        {inboxList.length === 0 ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "150px" }}>
+                            <i className="fas fa-inbox mb-2" style={{ fontSize: "26px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6 }}>No applications yet.</span>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                            {inboxList.map((r) => (
+                              <div key={r._id} style={{ padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                <div className="d-flex justify-content-between align-items-start gap-2">
+                                  <div style={{ display: "flex", flexDirection: "column" }}>
+                                    <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>{r.user?.name || "User"}</span>
+                                    <span style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>User ID: {r.user?.uniqueId}</span>
+                                    <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>
+                                      {String(r.targetRole).replace("_", " ")} · {r.roomType === 1 ? "Voice" : "Live"}
+                                      {r.details?.phoneNumber ? ` · ${r.details.phoneNumber}` : ""}
+                                    </span>
+                                  </div>
+                                  <span style={{
+                                    fontSize: "8.5px",
+                                    fontWeight: "800",
+                                    padding: "3px 7px",
+                                    borderRadius: "6px",
+                                    backgroundColor: r.status === 2 ? "#55efc4" : r.status === 3 ? "#ff7675" : "#ffeaa7",
+                                    color: r.status === 2 ? "#00b894" : r.status === 3 ? "#ffffff" : "#d63031",
+                                  }}>
+                                    {r.status === 2 ? "Accepted" : r.status === 3 ? "Rejected" : "Pending"}
+                                  </span>
+                                </div>
+                                {r.status === 1 && (
+                                  <div className="d-flex gap-2 mt-2">
+                                    <button
+                                      disabled={inboxBusyId === r._id}
+                                      onClick={() => decideApplication(r._id, "accept")}
+                                      className="btn btn-success btn-sm"
+                                      style={{ fontSize: "10px", fontWeight: "700", borderRadius: "6px" }}
+                                    >
+                                      Accept
+                                    </button>
+                                    <button
+                                      disabled={inboxBusyId === r._id}
+                                      onClick={() => decideApplication(r._id, "decline")}
+                                      className="btn btn-outline-danger btn-sm"
+                                      style={{ fontSize: "10px", fontWeight: "700", borderRadius: "6px" }}
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "directAssign" && assignableRole && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>
+                          ADD {assignableRole === "agency" ? "AGENCY" : assignableRole === "bd" ? "BD" : "SUB ADMIN"}
+                        </span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Search by user ID</h6>
+
+                        <div className="d-flex gap-2 align-items-end mb-2">
+                          <div style={{ flex: 1 }}>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>User ID</label>
+                            <input
+                              type="text"
+                              value={assignUserId}
+                              onChange={(e) => { setAssignUserId(e.target.value); setAssignLookup(null); }}
+                              placeholder="e.g. 10125369"
+                              style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            />
+                          </div>
+                          <button onClick={lookupAssignUser} className="btn btn-primary btn-sm" style={{ fontSize: "10px", fontWeight: "700", borderRadius: "8px" }}>
+                            Search
+                          </button>
+                        </div>
+
+                        {assignLookup && (
+                          <div className="d-flex align-items-center gap-2 mb-2" style={{ padding: "8px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                            {assignLookup.image ? (
+                              <img src={assignLookup.image} alt="" style={{ width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover" }} />
+                            ) : (
+                              <div style={{ width: "28px", height: "28px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "10px" }}>
+                                {String(assignLookup.name || "?").charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div style={{ display: "flex", flexDirection: "column" }}>
+                              <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542" }}>{assignLookup.name}</span>
+                              <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>ID: {assignLookup.uniqueId}</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {assignableRole === "agency" && (
+                          <>
+                            <div className="row g-2 mb-2">
+                              <div className="col-6">
+                                <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Mobile</label>
+                                <input
+                                  type="tel"
+                                  value={assignPhone}
+                                  onChange={(e) => setAssignPhone(e.target.value)}
+                                  style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                                />
+                              </div>
+                              <div className="col-6">
+                                <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Agency code (optional)</label>
+                                <input
+                                  type="text"
+                                  value={assignAgencyCode}
+                                  onChange={(e) => setAssignAgencyCode(e.target.value)}
+                                  placeholder="auto"
+                                  style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                                />
+                              </div>
+                            </div>
+                            <div className="mb-2">
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Bank details</label>
+                              <textarea
+                                value={assignBank}
+                                onChange={(e) => setAssignBank(e.target.value)}
+                                rows={2}
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {assignableRole !== "agency" && (
+                          <div className="mb-2">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Mobile (optional)</label>
+                            <input
+                              type="tel"
+                              value={assignPhone}
+                              onChange={(e) => setAssignPhone(e.target.value)}
+                              style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            />
+                          </div>
+                        )}
+
+                        <div style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600", marginBottom: "8px" }}>
+                          {assignableRole === "agency"
+                            ? "The agency starts working only after the user activates it from their own panel."
+                            : "This role starts working immediately after you add it."}
+                        </div>
+
+                        <button
+                          disabled={assignBusy}
+                          onClick={submitDirectAssign}
+                          className="btn btn-success btn-sm w-100"
+                          style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
+                        >
+                          {assignBusy ? "Adding..." : `Add ${assignableRole === "agency" ? "Agency" : assignableRole === "bd" ? "BD" : "Sub Admin"}`}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "inviteHost" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>INVITE HOST</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Invite by user ID</h6>
+                        <input
+                          type="text"
+                          value={inviteUserId}
+                          onChange={(e) => setInviteUserId(e.target.value)}
+                          placeholder="e.g. 10125369"
+                          style={{ width: "100%", padding: "8px 12px", fontSize: "11px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542", marginBottom: "10px" }}
+                        />
+                        <div style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600", marginBottom: "10px" }}>
+                          The user sees this invitation in their own Apply Hub and becomes your host only after accepting it.
+                        </div>
+                        <button
+                          disabled={inviteBusy}
+                          onClick={sendHostInvite}
+                          className="btn btn-primary btn-sm w-100"
+                          style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
+                        >
+                          {inviteBusy ? "Sending..." : "Send invitation"}
+                        </button>
                       </div>
                     </div>
                   )}

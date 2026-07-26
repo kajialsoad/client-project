@@ -30,4 +30,10 @@ route.get("/requestGetByAgency", checkAccessWithSecretKey(), HostRequestControll
 //host applications of one user (in-app Host Apply screen)
 route.get("/myRequests", checkAccessWithSecretKey(), HostRequestController.myRequests);
 
+//agency invites a user to become its host (by app user ID)
+route.post("/invite", checkAccessWithSecretKey(), HostRequestController.invite);
+
+//invited user accepts or declines the agency invitation
+route.patch("/respondToInvite", checkAccessWithSecretKey(), HostRequestController.respondToInvite);
+
 module.exports = route;
