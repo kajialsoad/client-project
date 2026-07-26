@@ -400,3 +400,31 @@ exports.getAgencyWise = async (req, res) => {
     });
   }
 };
+
+// Host applications belonging to one user (used by the in-app Host Apply screen)
+exports.myRequests = async (req, res) => {
+  try {
+    const userId = req.query.userId;
+    if (!userId) {
+      return res.status(200).json({ status: false, message: "Oops! Invalid details!" });
+    }
+
+    const query = { user: userId };
+    if (req.query.roomType !== undefined && req.query.roomType !== "") {
+      query.roomType = Number(req.query.roomType) === 1 ? 1 : 0;
+    }
+
+    const data = await HostRequest.find(query)
+      .select("agencyCode status roomType date name uniqueId createdAt")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({ status: true, data });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: false,
+      message: error.message || "Internal Server Error",
+    });
+  }
+};

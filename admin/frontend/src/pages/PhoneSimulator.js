@@ -407,15 +407,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     isCountryManager,
   ]);
   const [agentIdInput, setAgentIdInput] = useState("");
+  // Host Apply (own applications) — real hostRequest records, not local state
+  const [myHostApplications, setMyHostApplications] = useState([]);
+  const [hostApplyMobile, setHostApplyMobile] = useState("");
+  const [hostApplyRoomType, setHostApplyRoomType] = useState(0);
+  const [hostApplySubmitting, setHostApplySubmitting] = useState(false);
 
   const [sendGiftUserId, setSendGiftUserId] = useState("");
   const [sendingGiftId, setSendingGiftId] = useState(null);
   const [giftCategory, setGiftCategory] = useState("headFrames");
 
-  // KYC States
-  const [kycFullName, setKycFullName] = useState("John Doe");
+  // KYC States — prefilled from the real account, never with sample names.
+  const [kycFullName, setKycFullName] = useState(effectiveUser.name || "");
   const [kycDob, setKycDob] = useState("");
-  const [kycNationality, setKycNationality] = useState("Bangladeshi");
+  const [kycNationality, setKycNationality] = useState(
+    effectiveUser.country || effectiveUser.raw?.country || ""
+  );
   const [kycIdType, setKycIdType] = useState("National ID");
   const [kycIdNumber, setKycIdNumber] = useState("");
   const [kycPhoneNumber, setKycPhoneNumber] = useState("");
@@ -470,9 +477,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     setGiftCategory("headFrames");
     setAgentIdInput("");
     setHostApplications([]);
-    setKycFullName("John Doe");
+    setKycFullName(user?.name || "");
     setKycDob("");
-    setKycNationality("Bangladeshi");
+    setKycNationality(user?.country || user?.raw?.country || "");
     setKycIdType("National ID");
     setKycIdNumber("");
     setKycPhoneNumber("");
@@ -523,7 +530,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
           if (k.phone) setKycPhoneNumber(k.phone);
           if (k.address) setKycAddress(k.address);
         } else {
+          // No KYC on file yet: start from this account's own details.
           setKycStatus("");
+          setKycFullName(effectiveUser.name || "");
+          setKycNationality(effectiveUser.country || effectiveUser.raw?.country || "");
         }
       })
       .catch(() => setKycStatus(""));
@@ -577,6 +587,61 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       .catch(() => setPolicyLevels([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
+
+  // Load this account's real host applications when the Host Apply screen opens.
+  useEffect(() => {
+    if (phoneScreen !== "hostApply") return;
+    const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    if (!uid) return;
+    apiInstanceFetch
+      .get(`hostRequest/myRequests?userId=${uid}`)
+      .then((res) =>
+        setMyHostApplications(res && res.status ? res.data || [] : [])
+      )
+      .catch(() => setMyHostApplications([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  const submitHostApply = async () => {
+    const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    if (!uid) {
+      Toast("error", "User not found.");
+      return;
+    }
+    if (!agentIdInput.trim()) {
+      Toast("error", "Please enter a valid Agent ID");
+      return;
+    }
+    if (!hostApplyMobile.trim()) {
+      Toast("error", "Please enter your mobile number");
+      return;
+    }
+    try {
+      setHostApplySubmitting(true);
+      const res = await apiInstanceFetch.post("hostRequest/createRequest", {
+        userId: uid,
+        name: effectiveUser.name || "",
+        uniqueId: String(effectiveUser.uniqueId || effectiveUser.raw?.uniqueId || ""),
+        mobileNumber: hostApplyMobile.trim(),
+        agencyCode: agentIdInput.trim(),
+        roomType: hostApplyRoomType,
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Application submitted successfully!");
+        setAgentIdInput("");
+        const list = await apiInstanceFetch.get(
+          `hostRequest/myRequests?userId=${uid}`
+        );
+        setMyHostApplications(list && list.status ? list.data || [] : []);
+      } else {
+        Toast("error", (res && res.message) || "Application failed");
+      }
+    } catch (err) {
+      Toast("error", "Application failed");
+    } finally {
+      setHostApplySubmitting(false);
+    }
+  };
 
   const submitCoinRequest = async () => {
     const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
@@ -799,11 +864,30 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                     <>
                       {/* User Profile Header Card */}
                       <div style={headerCardStyle}>
-                        <img
-                          src={effectiveUser.image || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80"}
-                          alt={effectiveUser.name}
-                          style={avatarStyle}
-                        />
+                        {effectiveUser.image ? (
+                          <img
+                            src={effectiveUser.image}
+                            alt={effectiveUser.name}
+                            style={avatarStyle}
+                          />
+                        ) : (
+                          // No stock photo stand-in: show the account's own initial.
+                          <div
+                            style={{
+                              ...avatarStyle,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              backgroundColor: "#dfe4ea",
+                              color: "#57606f",
+                              fontWeight: 800,
+                              fontSize: "18px",
+                            }}
+                            aria-label={effectiveUser.name || "Account"}
+                          >
+                            {String(effectiveUser.name || "?").charAt(0).toUpperCase()}
+                          </div>
+                        )}
                         <div style={{ flex: 1 }}>
                           <h5 style={{ margin: 0, fontWeight: "700", fontSize: "16px" }}>{effectiveUser.name}</h5>
                           <p style={{ margin: 0, fontSize: "11px", color: "#747d8c", fontWeight: "500" }}>User ID: #{displayAccountId}</p>
@@ -850,9 +934,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           {/* Bank Account */}
                           <div className="col-4">
                             <div
-                              onClick={() => setPhoneScreen("kycVerification")}
+                              onClick={() => setPhoneScreen("bankAccount")}
                               style={gridItemStyle(true)}
-                              title="Click to view KYC Verification details"
+                              title="Click to view the linked bank account"
                             >
                               <div style={circleIconStyle("#54a0ff")}>
                                 <i className="fas fa-university"></i>
@@ -2540,6 +2624,46 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           />
                         </div>
 
+                        {/* Mobile number + room type: both are required by the host request API */}
+                        <div style={{ marginBottom: "16px" }}>
+                          <input
+                            type="tel"
+                            placeholder="Your mobile number"
+                            value={hostApplyMobile}
+                            onChange={(e) => setHostApplyMobile(e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "10px 14px",
+                              fontSize: "12px",
+                              borderRadius: "10px",
+                              border: "1px solid #ced4da",
+                              backgroundColor: "#ffffff",
+                              color: "#2f3542",
+                              fontWeight: "600"
+                            }}
+                          />
+                        </div>
+
+                        <div style={{ marginBottom: "16px" }}>
+                          <select
+                            value={hostApplyRoomType}
+                            onChange={(e) => setHostApplyRoomType(Number(e.target.value))}
+                            style={{
+                              width: "100%",
+                              padding: "10px 14px",
+                              fontSize: "12px",
+                              borderRadius: "10px",
+                              border: "1px solid #ced4da",
+                              backgroundColor: "#ffffff",
+                              color: "#2f3542",
+                              fontWeight: "600"
+                            }}
+                          >
+                            <option value={0}>Live Room Host</option>
+                            <option value={1}>Voice Room Host</option>
+                          </select>
+                        </div>
+
                         {/* Notice Alert Box */}
                         <div style={{
                           backgroundColor: "#e8f4fd",
@@ -2556,23 +2680,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         {/* Action Buttons */}
                         <div className="text-end">
                           <button
-                            onClick={() => {
-                              if (!agentIdInput.trim()) {
-                                Toast("error", "Please enter a valid Agent ID");
-                                return;
-                              }
-                              // Create application
-                              const newApp = {
-                                id: Date.now(),
-                                userId: user.profileId || "regular_user_1",
-                                agentId: agentIdInput.trim(),
-                                status: "Pending",
-                                timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
-                              };
-                              setHostApplications(prev => [newApp, ...prev]);
-                              setAgentIdInput("");
-                              Toast("success", "Application submitted successfully!");
-                            }}
+                            disabled={hostApplySubmitting}
+                            onClick={submitHostApply}
                             className="btn btn-primary d-inline-flex align-items-center justify-content-center"
                             style={{
                               backgroundImage: "linear-gradient(135deg, #e84393 0%, #ff7675 100%)",
@@ -2584,7 +2693,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               boxShadow: "0 4px 10px rgba(232, 67, 147, 0.3)"
                             }}
                           >
-                            Apply
+                            {hostApplySubmitting ? "Applying..." : "Apply"}
                           </button>
                         </div>
                       </div>
@@ -2598,29 +2707,40 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         border: "1px solid #f1f2f6"
                       }}>
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Application Status</h6>
-                        {hostApplications.filter(app => app.userId === (user.profileId || "regular_user_1")).length === 0 ? (
+                        {myHostApplications.length === 0 ? (
                           <p style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600", textAlign: "center", margin: "10px 0" }}>No applications found.</p>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                            {hostApplications.filter(app => app.userId === (user.profileId || "regular_user_1")).map(app => (
-                              <div key={app.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                            {myHostApplications.map((app) => {
+                              // hostRequest.status -> 1 Pending, 2 Accepted, 3 Rejected
+                              const label =
+                                app.status === 2
+                                  ? "Accepted"
+                                  : app.status === 3
+                                  ? "Rejected"
+                                  : "Pending";
+                              return (
+                              <div key={app._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
                                 <div style={{ display: "flex", flexDirection: "column" }}>
-                                  <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>Agent ID: {app.agentId}</span>
-                                  <span style={{ fontSize: "9px", color: "#a4b0be", fontWeight: "600" }}>Applied: {app.timestamp}</span>
+                                  <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>Agent ID: {app.agencyCode || "Admin"}</span>
+                                  <span style={{ fontSize: "9px", color: "#a4b0be", fontWeight: "600" }}>
+                                    {app.roomType === 1 ? "Voice Room" : "Live Room"} · Applied: {app.date || ""}
+                                  </span>
                                 </div>
                                 <span style={{
                                   fontSize: "9px",
                                   fontWeight: "800",
                                   padding: "4px 8px",
                                   borderRadius: "6px",
-                                  backgroundColor: app.status === "Pending" ? "#ffeaa7" : app.status === "Accepted" ? "#55efc4" : "#ff7675",
-                                  color: app.status === "Pending" ? "#d63031" : app.status === "Accepted" ? "#00b894" : "#ffffff",
+                                  backgroundColor: label === "Pending" ? "#ffeaa7" : label === "Accepted" ? "#55efc4" : "#ff7675",
+                                  color: label === "Pending" ? "#d63031" : label === "Accepted" ? "#00b894" : "#ffffff",
                                   marginLeft: "auto"
                                 }}>
-                                  {app.status}
+                                  {label}
                                 </span>
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -4048,9 +4168,11 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           <div className="d-flex justify-content-end gap-2 mt-2">
                             <button
                               onClick={() => {
-                                setKycFullName("John Doe");
+                                setKycFullName(effectiveUser.name || "");
                                 setKycDob("");
-                                setKycNationality("Bangladeshi");
+                                setKycNationality(
+                                  effectiveUser.country || effectiveUser.raw?.country || ""
+                                );
                                 setKycIdType("National ID");
                                 setKycIdNumber("");
                                 setKycPhoneNumber("");

@@ -27,4 +27,7 @@ route.patch("/addAgency",  HostRequestController.addAgency);
 
 route.get("/requestGetByAgency", checkAccessWithSecretKey(), HostRequestController.getAgencyWise);
 
+//host applications of one user (in-app Host Apply screen)
+route.get("/myRequests", checkAccessWithSecretKey(), HostRequestController.myRequests);
+
 module.exports = route;
