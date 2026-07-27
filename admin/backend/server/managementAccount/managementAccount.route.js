@@ -1,8 +1,10 @@
 const express = require("express");
+const jwt = require("jsonwebtoken");
 const controller = require("./managementAccount.controller");
 const adminMiddleware = require("../middleware/admin.middleware");
 const checkAccessWithKey = require("../../checkAccess");
 const portalAuth = require("../portalAuth/portalAuth.controller");
+const config = require("../../config");
 
 const router = express.Router();
 
@@ -14,12 +16,30 @@ const router = express.Router();
  * panel by editing the id. Requests without a token keep working on the app key
  * alone for backward compatibility with already-installed app builds.
  */
+/**
+ * Only enforces portal ownership when the Authorization header is actually a
+ * portal session token. The admin frontend (staff/admin JWT) and the app's
+ * own key-only calls also reach this route with either no header or a
+ * different token type; those must fall through to the app-key check instead
+ * of being rejected as an invalid portal session.
+ */
 const portalOwnershipIfAuthenticated = (req, res, next) => {
-  const header = req.get("Authorization");
-  if (!header) return next();
-  return portalAuth.requirePortalAuth(req, res, () =>
-    portalAuth.assertOwnsPanel(req, res, next)
-  );
+  const header = req.get("Authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : header;
+  if (!token) return next();
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, config.JWT_SECRET);
+  } catch (e) {
+    // Not a valid portal token (e.g. an admin/staff JWT) — let the app-key
+    // check on this route decide access instead of failing here.
+    return next();
+  }
+  if (!decoded || decoded.type !== "portal") return next();
+
+  req.portalUserId = decoded._id;
+  return portalAuth.assertOwnsPanel(req, res, next);
 };
 
 router.get(
