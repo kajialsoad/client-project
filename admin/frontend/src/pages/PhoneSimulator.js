@@ -733,6 +733,36 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       Toast("error", "Please enter your mobile number.");
       return;
     }
+    if (applyRole === "host") {
+      if (!applyCode.trim()) {
+        Toast("error", "Please enter the Agent ID (agency code).");
+        return;
+      }
+      try {
+        setApplySubmitting(true);
+        const uid = appUserId;
+        const res = await apiInstanceFetch.post("hostRequest/createRequest", {
+          userId: uid,
+          name: effectiveUser.name || "",
+          uniqueId: String(effectiveUser.uniqueId || ""),
+          mobileNumber: applyPhone.trim(),
+          agencyCode: applyCode.trim(),
+          roomType: applyRoomType,
+        });
+        if (res && res.status) {
+          Toast("success", res.message || "Application submitted successfully!");
+          setApplyCode("");
+          loadMyApplications();
+        } else {
+          Toast("error", (res && res.message) || "Application failed");
+        }
+      } catch (err) {
+        Toast("error", "Application failed");
+      } finally {
+        setApplySubmitting(false);
+      }
+      return;
+    }
     try {
       setApplySubmitting(true);
       const res = await apiInstanceFetch.post("roleApplication/create", {
@@ -1242,8 +1272,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           </div>
 
-                          {/* Broadcast Data — management permission, not for plain users */}
-                          {!isRegularUser && (
+                          {/* Broadcast Data — every account, including plain users */}
                           <div className="col-4">
                             <div
                               onClick={() => togglePermission("broadcastData")}
@@ -1257,7 +1286,6 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Broadcast Data</span>
                             </div>
                           </div>
-                          )}
 
                           {/* Bank Account */}
                           <div className="col-4">
@@ -1278,8 +1306,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       {/* Remaining 12 Grid Cards */}
                       <div style={gridCardStyle}>
                         <div className="row g-2">
-                          {/* Invite Member — management permission only */}
-                          {!isRegularUser && (
+                          {/* Invite Member — every account, including plain users */}
                           <div className="col-4">
                             <div onClick={() => togglePermission("inviteMember")} style={gridItemStyle(adminPerms.inviteMember)}>
                               <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.inviteMember ? '#2ecc71' : '#e74c3c' }}></span>
@@ -1289,7 +1316,6 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Invite Member</span>
                             </div>
                           </div>
-                          )}
 
                           {/* Buy Coin — coin chain roles only */}
                           {(isCoinSeller || isDirectSeller) && (
@@ -1499,8 +1525,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                          {/* Team Members — only roles that actually have a team */}
-                          {!isRegularUser && !isHost && (
+                          {/* Team Members — not for a host, who has no team of its own */}
+                          {!isHost && (
                           <div className="col-4">
                             <div
                               onClick={() => setPhoneScreen("teamMembers")}
@@ -1515,23 +1541,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           )}
 
-                           {/* Host Apply (Regular User Only) */}
-                           {isRegularUser && (
-                             <div className="col-4">
-                               <div
-                                 onClick={() => setPhoneScreen("hostApply")}
-                                 style={gridItemStyle(true)}
-                                 title="Click to apply to join an agency as a host"
-                               >
-                                 <div style={circleIconStyle("#ff4757")}>
-                                   <i className="fas fa-file-signature"></i>
-                                 </div>
-                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Apply</span>
-                               </div>
-                             </div>
-                           )}
-
-                           {/* Apply Hub — any account can apply for a higher role */}
+                           {/* Apply Hub — any account can apply for a higher role (also covers Host Apply) */}
                            <div className="col-4">
                              <div
                                onClick={() => setPhoneScreen("applyHub")}
@@ -4264,6 +4274,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
 
                         <div className="d-flex gap-2 mb-3">
                           {[
+                            { key: "host", label: "Host" },
                             { key: "agency", label: "Agency" },
                             { key: "bd", label: "BD" },
                             { key: "sub_admin", label: "Sub Admin" },
@@ -4289,17 +4300,29 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                           <div>
                             <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>
-                              {applyRole === "agency" ? "BD ID (optional)" : "Referral ID (optional)"}
+                              {applyRole === "host"
+                                ? "Agent ID (agency code)"
+                                : applyRole === "agency"
+                                ? "BD ID (optional)"
+                                : "Referral ID (optional)"}
                             </label>
                             <input
                               type="text"
                               value={applyCode}
                               onChange={(e) => setApplyCode(e.target.value)}
-                              placeholder={applyRole === "agency" ? "e.g. BDXXXX01" : "leave empty to send to admin"}
+                              placeholder={
+                                applyRole === "host"
+                                  ? "e.g. 1042"
+                                  : applyRole === "agency"
+                                  ? "e.g. BDXXXX01"
+                                  : "leave empty to send to admin"
+                              }
                               style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
                             />
                             <div style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600", marginTop: "3px" }}>
-                              {applyRole === "agency"
+                              {applyRole === "host"
+                                ? "The request goes to that agency's Requests inbox."
+                                : applyRole === "agency"
                                 ? "With a BD ID the request goes to that BD. Without it, it goes to the admin."
                                 : "BD and Sub Admin applications are reviewed by the admin."}
                             </div>
@@ -4350,7 +4373,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {applyRole !== "agency" && (
+                          {applyRole !== "agency" && applyRole !== "host" && (
                             <div>
                               <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Experience / note</label>
                               <textarea
