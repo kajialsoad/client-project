@@ -617,35 +617,67 @@ exports.getOne = async (req, res) => {
       }
     }
 
-    // Fallback: the id may belong to a Host (a regular User with isHost=true).
-    // The Host web panel opens /phone-panel?id=<hostId>, so resolve it here so
-    // the Phone Simulator can render the host's profile (Income, Salary, etc.).
+    // Fallback: the id belongs to an app User. This covers the Host panel
+    // (/phone-panel?id=<hostId>) and any plain user opened from admin, so the
+    // role is taken from the user's own flags instead of being assumed.
     if (mongoose.isValidObjectId(req.params.id)) {
-      const hostUser = await User.findById(req.params.id)
-        .select("name image uniqueId isHost diamond rCoin hostAgency bankDetails")
+      const appUser = await User.findById(req.params.id)
+        .select(
+          "name image uniqueId country isBlock isHost isAgency isCoinSeller isBD isReseller isSubAdmin isCountryManager diamond rCoin hostAgency agency bankDetails"
+        )
         .populate("hostAgency", "name uniqueId image")
         .lean();
-      if (hostUser) {
+      if (appUser) {
         const rCoinForCashOut = await getRCoinToDollarRate();
+        const roleType = appUser.isHost
+          ? "host"
+          : appUser.isAgency
+          ? "agency"
+          : appUser.isCoinSeller
+          ? "coinseller"
+          : appUser.isBD
+          ? "bd"
+          : appUser.isSubAdmin
+          ? "sub_admin"
+          : appUser.isCountryManager
+          ? "country_manager"
+          : appUser.isReseller
+          ? "direct_seller"
+          : "user";
+
         return res.status(200).json({
           status: true,
           message: "Success",
           data: {
-            _id: hostUser._id,
-            id: hostUser._id,
-            name: hostUser.name,
-            uniqueId: hostUser.uniqueId,
-            image: hostUser.image || "",
-            roleType: "host",
-            role: "host",
-            isHost: true,
-            diamond: hostUser.diamond || 0,
-            rCoin: hostUser.rCoin || 0,
-            hostAgency: hostUser.hostAgency || null,
-            bankDetails: hostUser.bankDetails || "",
-            isActive: true,
+            _id: appUser._id,
+            id: appUser._id,
+            name: appUser.name,
+            uniqueId: appUser.uniqueId,
+            image: appUser.image || "",
+            country: appUser.country || "",
+            roleType,
+            role: roleType,
+            isHost: Boolean(appUser.isHost),
+            isAgency: Boolean(appUser.isAgency),
+            isCoinSeller: Boolean(appUser.isCoinSeller),
+            diamond: appUser.diamond || 0,
+            rCoin: appUser.rCoin || 0,
+            hostAgency: appUser.hostAgency || null,
+            bankDetails: appUser.bankDetails || "",
+            isActive: appUser.isBlock !== true,
             rCoinForCashOut,
-            raw: { isHost: true, _id: hostUser._id },
+            raw: {
+              _id: appUser._id,
+              uniqueId: appUser.uniqueId,
+              country: appUser.country || "",
+              isHost: Boolean(appUser.isHost),
+              isAgency: Boolean(appUser.isAgency),
+              isCoinSeller: Boolean(appUser.isCoinSeller),
+              isBD: Boolean(appUser.isBD),
+              isSubAdmin: Boolean(appUser.isSubAdmin),
+              isCountryManager: Boolean(appUser.isCountryManager),
+              agency: appUser.agency || null,
+            },
           },
         });
       }

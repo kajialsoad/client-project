@@ -112,7 +112,55 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [salaryLoading, setSalaryLoading] = useState(false);
   // Nested open: BD My Profile → Agency button → open that agency's Android-like portal
   const [overlayUser, setOverlayUser] = useState(null);
-  const effectiveUser = overlayUser || user;
+
+  /**
+   * Callers hand over very different shapes: the admin tables pass their own row
+   * objects (totalCoin / id), while the Android WebView passes the resolved
+   * panel profile. To keep every screen dynamic we always re-read the
+   * authoritative profile from the same endpoint the app uses and merge it over
+   * whatever was passed in.
+   */
+  const [resolvedProfile, setResolvedProfile] = useState(null);
+
+  useEffect(() => {
+    const id = user?._id || user?.id || user?.raw?._id;
+    setResolvedProfile(null);
+    if (!id) return;
+    apiInstanceFetch
+      .get(`managementAccount/phone/${id}`)
+      .then((res) => {
+        if (res && res.status && res.data) setResolvedProfile(res.data);
+      })
+      .catch(() => setResolvedProfile(null));
+  }, [user?._id, user?.id, user?.raw?._id]);
+
+  const mergedUser = useMemo(() => {
+    const raw = user?.raw || {};
+    const base = {
+      ...raw,
+      ...user,
+      _id: user?._id || user?.id || raw?._id,
+      id: user?.id || user?._id || raw?._id,
+      uniqueId: user?.uniqueId ?? raw?.uniqueId,
+      country: user?.country ?? raw?.country ?? "",
+      bankDetails: user?.bankDetails ?? raw?.bankDetails ?? "",
+      // Admin tables label the wallet columns differently.
+      rCoin: user?.rCoin ?? raw?.rCoin ?? user?.totalSellerCoin,
+      diamond: user?.diamond ?? raw?.diamond ?? user?.totalCoin,
+      raw,
+    };
+    if (!resolvedProfile) return base;
+    return {
+      ...base,
+      ...resolvedProfile,
+      // A caller that states the role (e.g. the BD table) wins over inference.
+      role: user?.role || resolvedProfile.role,
+      roleType: user?.roleType || resolvedProfile.roleType,
+      raw: { ...raw, ...(resolvedProfile.raw || {}) },
+    };
+  }, [user, resolvedProfile]);
+
+  const effectiveUser = overlayUser || mergedUser;
 
   const roleKey = useMemo(() => {
     return String(
@@ -198,6 +246,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       roleKey === "superadmin" ||
       profileIdUpper.startsWith("CM") ||
       profileIdUpper.startsWith("SUP")
+    );
+  }, [roleKey, profileIdUpper]);
+
+  const isSubAdminRole = useMemo(() => {
+    return (
+      roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB")
     );
   }, [roleKey, profileIdUpper]);
 
@@ -1188,7 +1242,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           </div>
 
-                          {/* Broadcast Data */}
+                          {/* Broadcast Data — management permission, not for plain users */}
+                          {!isRegularUser && (
                           <div className="col-4">
                             <div
                               onClick={() => togglePermission("broadcastData")}
@@ -1202,6 +1257,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Broadcast Data</span>
                             </div>
                           </div>
+                          )}
 
                           {/* Bank Account */}
                           <div className="col-4">
@@ -1222,7 +1278,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       {/* Remaining 12 Grid Cards */}
                       <div style={gridCardStyle}>
                         <div className="row g-2">
-                          {/* Invite Member */}
+                          {/* Invite Member — management permission only */}
+                          {!isRegularUser && (
                           <div className="col-4">
                             <div onClick={() => togglePermission("inviteMember")} style={gridItemStyle(adminPerms.inviteMember)}>
                               <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.inviteMember ? '#2ecc71' : '#e74c3c' }}></span>
@@ -1232,9 +1289,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Invite Member</span>
                             </div>
                           </div>
+                          )}
 
-                          {/* Buy Coin */}
-                          {!isBDOrSubAdmin && !isAgency && !isHost && (
+                          {/* Buy Coin — coin chain roles only */}
+                          {(isCoinSeller || isDirectSeller) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("buyCoin")}
@@ -1249,8 +1307,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Sell Coin */}
-                          {!isBDOrSubAdmin && !isAgency && !isHost && (
+                          {/* Sell Coin — coin chain roles only */}
+                          {(isCoinSeller || isDirectSeller) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("sellCoin")}
@@ -1265,8 +1323,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Recharge Coin */}
-                          {!isBDOrSubAdmin && !isAgency && !isHost && (
+                          {/* Recharge Coin — coin chain roles only */}
+                          {(isCoinSeller || isDirectSeller) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("rechargeCoin")}
@@ -1281,8 +1339,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Sub Admin */}
-                          {!isBDOrSubAdmin && !isCoinSeller && !isDirectSeller && !isAgency && !isHost && (
+                          {/* Sub Admin — Country Manager only */}
+                          {isCountryManager && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("subAdmin")}
@@ -1297,8 +1355,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* BD Members */}
-                          {!isCoinSeller && !isDirectSeller && !isBD && !isAgency && !isHost && (
+                          {/* BD Members — Sub Admin and Country Manager */}
+                          {(isSubAdminRole || isCountryManager) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("bdMembers")}
@@ -1313,8 +1371,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Agency — My Profile button → list → click agency opens Agency phone (Android-like) */}
-                          {!isCoinSeller && !isDirectSeller && !isAgency && !isHost && (
+                          {/* Agency list — BD and above (tap an agency to open its panel) */}
+                          {(isBD || isSubAdminRole || isCountryManager) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("agencyMember")}
@@ -1329,8 +1387,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Direct Seller */}
-                          {!isBD && !isAgency && !isHost && (
+                          {/* Direct Seller — Sub Admin, Country Manager and the coin chain */}
+                          {(isSubAdminRole || isCountryManager || isDirectSeller || isCoinSeller) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("directSeller")}
@@ -1409,8 +1467,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                           {/* Send Gift */}
-                           {!isCoinSeller && !isDirectSeller && !isBD && !isAgency && !isHost && (
+                           {/* Send Gift — management roles only */}
+                           {(isCountryManager || isSubAdminRole) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("sendGift")}
@@ -1441,7 +1499,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                          {/* Team Members */}
+                          {/* Team Members — only roles that actually have a team */}
+                          {!isRegularUser && !isHost && (
                           <div className="col-4">
                             <div
                               onClick={() => setPhoneScreen("teamMembers")}
@@ -1454,6 +1513,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Team Members</span>
                             </div>
                           </div>
+                          )}
 
                            {/* Host Apply (Regular User Only) */}
                            {isRegularUser && (
