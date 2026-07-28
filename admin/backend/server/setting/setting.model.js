@@ -77,6 +77,11 @@ const settingSchema = new mongoose.Schema(
     privateKey: { type: Object, default: {} }, //firebase.json handle notification
 
     agencyCommission: { type: Number, default: 15 },
+    // Real-time room gift commission for the hierarchy above the agency.
+    // Default 0 so no money moves until an admin configures it.
+    bdCommission: { type: Number, default: 0 },
+    subAdminCommission: { type: Number, default: 0 },
+    countryManagerCommission: { type: Number, default: 0 },
     minRcoinForCashOutAgency: { type: Number, default: 500 },
     locationApiKey: { type: String, default: "LOCATION API KEY" },
     callReceiverPercent: { type: Number, default: 0 }, //coin earn by call receiver

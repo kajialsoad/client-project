@@ -11,6 +11,7 @@ const ChatTopic = require("./server/chatTopic/chatTopic.model");
 const LiveStreamingHistory = require("./server/liveStreamingHistory/liveStreamingHistory.model");
 const PkGiftHistory = require("./server/pkGiftHistory/pkGiftHistory.model");
 const Agency = require("./server/agency/agency.model");
+const { distributeGiftCommission } = require("./server/commission/commission.service");
 const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
@@ -1355,6 +1356,20 @@ io.on("connect", async (socket) => {
             .catch((agencyError) => {
               console.error("agency reward save error", agencyError);
             });
+
+          // BD / Sub Admin / Country Manager slices of the same gift. Runs
+          // alongside the agency credit and never blocks the gift itself.
+          distributeGiftCommission({
+            hostUserId: receiverUser._id,
+            roomType,
+            coinAmount: parseInt(perReceiverCoin),
+            reference: `${data?.liveStreamingId || "room"}:${receiverUser._id}:${Date.now()}:${Math.random()
+              .toString(36)
+              .slice(2, 8)}`,
+            settingJSON,
+          }).catch((commissionError) => {
+            console.error("gift commission distribution error", commissionError);
+          });
         } else {
           receiverUser.rCoin += receiverUserDiamond;
         }
@@ -3813,6 +3828,17 @@ io.on("connect", async (socket) => {
           agencyWallet.save(),
         ]);
       }
+
+      // Same hierarchy slices for chat gifts.
+      distributeGiftCommission({
+        hostUserId: receiver._id,
+        roomType: 0,
+        coinAmount: totalGiftCost,
+        reference: `chat:${newChat._id}:${receiver._id}`,
+        settingJSON,
+      }).catch((commissionError) => {
+        console.error("chat gift commission distribution error", commissionError);
+      });
     } else {
       userUpdates.push(User.updateOne({ _id: receiver._id }, { $inc: { rCoin: totalGiftCost } }));
     }

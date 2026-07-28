@@ -670,6 +670,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [inviteUserId, setInviteUserId] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
 
+  // Hierarchy earnings (gift commission + salary share) and coin transfer
+  const [earnings, setEarnings] = useState(null);
+  const [sendCoinUserId, setSendCoinUserId] = useState("");
+  const [sendCoinAmount, setSendCoinAmount] = useState("");
+  const [sendCoinBusy, setSendCoinBusy] = useState(false);
+
   const accountMongoId = effectiveUser?._id || effectiveUser?.id;
   const appUserId =
     effectiveUser?.raw?.userId ||
@@ -719,6 +725,62 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       .catch(() => setInboxList([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
+
+  /** True for the hierarchy roles that hold a commission wallet. */
+  const hasRoleWallet = useMemo(
+    () => isBD || isSubAdminRole || isCountryManager || isDirectSeller,
+    [isBD, isSubAdminRole, isCountryManager, isDirectSeller]
+  );
+
+  const loadEarnings = () => {
+    if (!accountMongoId) return;
+    apiInstanceFetch
+      .get(`roleEarning/myEarnings?accountId=${accountMongoId}`)
+      .then((res) => setEarnings(res && res.status ? res.data : null))
+      .catch(() => setEarnings(null));
+  };
+
+  useEffect(() => {
+    if (phoneScreen !== "roleEarnings" && phoneScreen !== "sendCoin") return;
+    loadEarnings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen]);
+
+  const submitSendCoin = async () => {
+    if (!accountMongoId) {
+      Toast("error", "Account not found.");
+      return;
+    }
+    if (!sendCoinUserId.trim()) {
+      Toast("error", "Enter the user ID.");
+      return;
+    }
+    const amount = Number(sendCoinAmount);
+    if (!amount || amount <= 0) {
+      Toast("error", "Enter a valid amount.");
+      return;
+    }
+    try {
+      setSendCoinBusy(true);
+      const res = await apiInstanceFetch.post("roleEarning/transferCoin", {
+        accountId: accountMongoId,
+        uniqueId: sendCoinUserId.trim(),
+        amount,
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Coins sent.");
+        setSendCoinUserId("");
+        setSendCoinAmount("");
+        loadEarnings();
+      } else {
+        Toast("error", (res && res.message) || "Transfer failed");
+      }
+    } catch (err) {
+      Toast("error", "Transfer failed");
+    } finally {
+      setSendCoinBusy(false);
+    }
+  };
 
   const submitRoleApplication = async () => {
     if (!appUserId) {
@@ -1585,6 +1647,38 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>
                                    Add {assignableRole === "agency" ? "Agency" : assignableRole === "bd" ? "BD" : "Sub Admin"}
                                  </span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Commission earnings wallet (BD / Sub Admin / CM / Direct Seller) */}
+                           {hasRoleWallet && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("roleEarnings")}
+                                 style={gridItemStyle(true)}
+                                 title="Gift commission and salary share credited to you"
+                               >
+                                 <div style={circleIconStyle("#20bf6b")}>
+                                   <i className="fas fa-hand-holding-usd"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Earnings</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Send coins from the role wallet to an app user */}
+                           {hasRoleWallet && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("sendCoin")}
+                                 style={gridItemStyle(true)}
+                                 title="Send coins to a user by user ID"
+                               >
+                                 <div style={circleIconStyle("#f39c12")}>
+                                   <i className="fas fa-paper-plane"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send Coin</span>
                                </div>
                              </div>
                            )}
@@ -4644,6 +4738,137 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
                         >
                           {assignBusy ? "Adding..." : `Add ${assignableRole === "agency" ? "Agency" : assignableRole === "bd" ? "BD" : "Sub Admin"}`}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "roleEarnings" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>EARNINGS</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      <div style={{ backgroundColor: "#20bf6b", borderRadius: "16px", padding: "16px", color: "#fff" }}>
+                        <div style={{ fontSize: "10px", opacity: 0.85, fontWeight: "700" }}>WALLET BALANCE</div>
+                        <div style={{ fontSize: "24px", fontWeight: "800" }}>
+                          {Number(earnings?.totals?.walletCoin || 0).toLocaleString()}
+                        </div>
+                        <div style={{ fontSize: "10px", opacity: 0.85, fontWeight: "600" }}>
+                          Total earned {Number(earnings?.totals?.total || 0).toLocaleString()} coins
+                        </div>
+                      </div>
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <div className="row g-2">
+                          <div className="col-6">
+                            <div style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Gift commission</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800", color: "#2f3542" }}>
+                              {Number(earnings?.totals?.giftCommission || 0).toLocaleString()}
+                            </div>
+                          </div>
+                          <div className="col-6">
+                            <div style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Salary share</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800", color: "#2f3542" }}>
+                              {Number(earnings?.totals?.salaryShare || 0).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", minHeight: "180px" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Recent credits</h6>
+                        {!earnings?.rows?.length ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
+                            <i className="fas fa-receipt mb-2" style={{ fontSize: "24px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6, textAlign: "center", maxWidth: "210px" }}>
+                              No commission yet. Room gifts and paid salaries will appear here.
+                            </span>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            {earnings.rows.map((row) => (
+                              <div key={row._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                <div style={{ display: "flex", flexDirection: "column" }}>
+                                  <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542" }}>
+                                    {row.source === "GIFT" ? "Room gift" : "Salary share"}
+                                    {row.sharePercent ? ` · ${row.sharePercent}%` : ""}
+                                  </span>
+                                  <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>
+                                    {row.hostUser?.name ? `Host ${row.hostUser.name}` : "—"} · {row.roomType === 1 ? "Voice" : "Live"}
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "800", color: "#20bf6b" }}>
+                                  +{Number(row.coin || 0).toLocaleString()}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "sendCoin" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>SEND COIN</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <div style={{ fontSize: "10px", color: "#747d8c", fontWeight: "700", marginBottom: "10px" }}>
+                          Available: {Number(earnings?.totals?.walletCoin || 0).toLocaleString()} coins
+                          {earnings?.account?.coinLimit
+                            ? ` · per-transfer limit ${Number(earnings.account.coinLimit).toLocaleString()}`
+                            : ""}
+                        </div>
+
+                        <div className="mb-2">
+                          <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>User ID</label>
+                          <input
+                            type="text"
+                            value={sendCoinUserId}
+                            onChange={(e) => setSendCoinUserId(e.target.value)}
+                            placeholder="e.g. 10125369"
+                            style={{ width: "100%", padding: "8px 10px", fontSize: "11px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                          />
+                        </div>
+
+                        <div className="mb-2">
+                          <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Coins</label>
+                          <input
+                            type="number"
+                            value={sendCoinAmount}
+                            onChange={(e) => setSendCoinAmount(e.target.value)}
+                            style={{ width: "100%", padding: "8px 10px", fontSize: "11px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                          />
+                        </div>
+
+                        <div style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600", marginBottom: "10px" }}>
+                          The amount leaves your wallet and lands in the user's coin balance right away.
+                        </div>
+
+                        <button
+                          disabled={sendCoinBusy}
+                          onClick={submitSendCoin}
+                          className="btn btn-warning btn-sm w-100"
+                          style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
+                        >
+                          {sendCoinBusy ? "Sending..." : "Send coins"}
                         </button>
                       </div>
                     </div>

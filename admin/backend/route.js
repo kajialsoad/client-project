@@ -238,6 +238,11 @@ route.use("/portalAuth", portalAuthRoute);
 const roleApplicationRoute = require("./server/roleApplication/roleApplication.route");
 route.use("/roleApplication", roleApplicationRoute);
 
+// Hierarchy commission earnings + coin transfer from a role wallet.
+// Mounted as /roleEarning because /commission already serves commissionRate.
+const roleEarningRoute = require("./server/commission/commission.route");
+route.use("/roleEarning", roleEarningRoute);
+
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 

@@ -11,6 +11,7 @@ const {
   parseRoomType,
   startWorkSession,
 } = require("./salary.service");
+const { payoutSettlement } = require("../commission/commission.service");
 
 const sendError = (res, error) => {
   const statusCode = error.statusCode || 500;
@@ -476,17 +477,37 @@ exports.updateSettlementStatus = async (req, res) => {
         message: `Cannot move settlement from ${settlement.status} to ${nextStatus}`,
       });
     }
-    settlement.status = nextStatus;
     settlement.note = req.body.note ?? settlement.note;
     settlement.paymentReference =
       req.body.paymentReference ?? settlement.paymentReference;
     if (nextStatus === "APPROVED") settlement.approvedAt = new Date();
-    if (nextStatus === "PAID") settlement.paidAt = new Date();
+
+    // Marking PAID must actually move the money. The payout runs first so a
+    // failure leaves the settlement in APPROVED instead of being flagged paid
+    // with nothing credited. Each credit is idempotent, so a retry is safe.
+    let payout = null;
+    if (nextStatus === "PAID") {
+      try {
+        payout = await payoutSettlement(settlement);
+      } catch (payoutError) {
+        console.error("salary.payoutSettlement", payoutError);
+        return res.status(500).json({
+          status: false,
+          message:
+            "Could not credit the salary payout, so the settlement was left unpaid: " +
+            (payoutError.message || "unknown error"),
+        });
+      }
+      settlement.paidAt = new Date();
+    }
+
+    settlement.status = nextStatus;
     await settlement.save();
     return res.json({
       status: true,
       message: `Settlement marked as ${nextStatus}`,
       data: settlement,
+      payout,
     });
   } catch (error) {
     return sendError(res, error);
