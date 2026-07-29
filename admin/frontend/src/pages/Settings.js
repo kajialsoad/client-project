@@ -49,6 +49,10 @@ const Setting = (props) => {
   const [agoraKey, setAgoraKey] = useState('');
   const [agoraCertificate, setAgoraCertificate] = useState('');
   const [agencyCommission, setAgencyCommission] = useState('');
+  // Room gift commission for the hierarchy above the agency (0 = pay nothing).
+  const [bdCommission, setBdCommission] = useState(0);
+  const [subAdminCommission, setSubAdminCommission] = useState(0);
+  const [countryManagerCommission, setCountryManagerCommission] = useState(0);
   const [maxSecondForVideo, setMaxSecondForVideo] = useState(0);
   const [privacyPolicyLink, setPrivacyPolicyLink] = useState('');
   const [privacyPolicyText, setPrivacyPolicyText] = useState('');
@@ -301,6 +305,9 @@ const Setting = (props) => {
       setCurrency(setting.currency);
       setRCoinForCaseOut(setting.rCoinForCashOut);
       setAgencyCommission(setting?.agencyCommission);
+      setBdCommission(setting?.bdCommission ?? 0);
+      setSubAdminCommission(setting?.subAdminCommission ?? 0);
+      setCountryManagerCommission(setting?.countryManagerCommission ?? 0);
       setRCoinForDiamond(setting.rCoinForDiamond);
       setGooglePlaySwitch(setting.googlePlaySwitch);
       setStripeSwitch(setting.stripeSwitch);
@@ -524,6 +531,9 @@ const Setting = (props) => {
       minRcoinForCaseOut: minRCoinForCaseOut,
       gameCoin: gameCoinArray,
       agencyCommission,
+      bdCommission: Number(bdCommission) || 0,
+      subAdminCommission: Number(subAdminCommission) || 0,
+      countryManagerCommission: Number(countryManagerCommission) || 0,
       pkEndTime,
       vipDiamond,
       privateKey,
@@ -2214,6 +2224,56 @@ const Setting = (props) => {
                           )}
                         </div>
                       )}
+                    </div>
+
+                    {/* Room gift commission for the chain above the agency.
+                        Leave at 0 to pay nothing to that level. */}
+                    <div className="col-6">
+                      <label htmlFor="bdCommission" className="form-label mt-2">
+                        BD Commission (%)
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="bdCommission"
+                        min="0"
+                        max="100"
+                        placeholder="Enter BD Commission"
+                        value={bdCommission}
+                        onChange={(e) => setBdCommission(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="col-6">
+                      <label htmlFor="subAdminCommission" className="form-label mt-2">
+                        Sub Admin Commission (%)
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="subAdminCommission"
+                        min="0"
+                        max="100"
+                        placeholder="Enter Sub Admin Commission"
+                        value={subAdminCommission}
+                        onChange={(e) => setSubAdminCommission(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="col-6">
+                      <label htmlFor="countryManagerCommission" className="form-label mt-2">
+                        Country Manager Commission (%)
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control"
+                        id="countryManagerCommission"
+                        min="0"
+                        max="100"
+                        placeholder="Enter Country Manager Commission"
+                        value={countryManagerCommission}
+                        onChange={(e) => setCountryManagerCommission(e.target.value)}
+                      />
                     </div>
 
                     <div className="col-6">

@@ -142,6 +142,18 @@ exports.update = async (req, res) => {
     }
 
     setting.agencyCommission = req.body.agencyCommission ? req.body.agencyCommission : setting.agencyCommission;
+
+    // Real-time room gift commission for the chain above the agency. These use
+    // `!== undefined` so an admin can deliberately set them back to 0.
+    if (req.body.bdCommission !== undefined) {
+      setting.bdCommission = Number(req.body.bdCommission) || 0;
+    }
+    if (req.body.subAdminCommission !== undefined) {
+      setting.subAdminCommission = Number(req.body.subAdminCommission) || 0;
+    }
+    if (req.body.countryManagerCommission !== undefined) {
+      setting.countryManagerCommission = Number(req.body.countryManagerCommission) || 0;
+    }
     setting.minRcoinForCashOutAgency = req.body?.minRcoinForCashOutAgency ? parseInt(req.body?.minRcoinForCashOutAgency) : setting.minRcoinForCashOutAgency;
 
     setting.femaleRandomCallRate = req.body?.femaleRandomCallRate ? parseInt(req.body?.femaleRandomCallRate) : setting.femaleRandomCallRate;
