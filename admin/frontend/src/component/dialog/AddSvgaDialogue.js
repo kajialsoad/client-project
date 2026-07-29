@@ -405,7 +405,7 @@ const AddSvgaDialogue = (props) => {
                         className="form-control"
                         type="file"
                         required=""
-                        accept=".svga, .gift"
+                        accept=".svga,.webp,.webm,.mov,.mp4,.mp3,.wav,.png,.jpg,.jpeg,.gif,video/webm,video/mp4,video/quicktime,audio/mpeg"
                         onChange={handleInputImage}
                       />
                       {errors.image && (

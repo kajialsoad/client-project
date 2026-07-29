@@ -286,7 +286,7 @@ const GiftPage = (props) => {
                     <>
                       <ReactDropzone
                         onDrop={(acceptedFiles) => onPreviewDrop(acceptedFiles)}
-                        accept="image/*"
+                        accept="image/*,.svga,.webp,.webm,.mov,.mp4,.mp3,.wav,video/webm,video/mp4,video/quicktime,audio/mpeg"
                       >
                         {({ getRootProps, getInputProps }) => (
                           <section>

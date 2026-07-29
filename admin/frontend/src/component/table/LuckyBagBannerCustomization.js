@@ -266,7 +266,7 @@ const LuckyBagBannerCustomization = () => {
                     <input
                       type="file"
                       className="form-control"
-                      accept="image/*,.svga"
+                      accept="image/*,.svga,.webp,.webm,.mov,.mp4,video/webm,video/mp4,video/quicktime"
                       onChange={handleBannerFileChange}
                       disabled={!canEdit}
                     />

@@ -180,14 +180,17 @@ const BroadcastGiftDialog = (props) => {
                 </div>
 
                 <div className="form-group mt-4">
-                  <label className="mb-2 text-gray">Broadcast Gift Image</label>
+                  <label className="mb-2 text-gray">Broadcast Gift Asset (AE Alpha Video / SVGA / WebP / Image)</label>
                   <input
                     type="file"
                     className="form-control form-control-sm"
-                    accept="image/jpg ,image/jpeg ,image/png"
+                    accept=".svga,.webp,.webm,.mov,.mp4,.mp3,.wav,.png,.jpg,.jpeg,.gif,video/webm,video/mp4,video/quicktime,image/png,image/jpeg,image/webp,image/gif"
                     required=""
                     onChange={HandleInputImage}
                   />
+                  <small className="text-muted mt-1 d-block" style={{ fontSize: "11px" }}>
+                    Supported: AE Alpha Video (.webm, .mov, .mp4), .svga, .webp, .mp3, .png, .jpg
+                  </small>
                   {errors.image && (
                     <div className="ml-2 mt-1">
                       <div className="pl-1 text__left">

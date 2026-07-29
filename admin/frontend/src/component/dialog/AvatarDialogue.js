@@ -319,7 +319,7 @@ const AvatarDialogue = (props) => {
                     <input
                       type="file"
                       className="form-control form-control-sm"
-                      accept=".gif"
+                      accept=".svga,.webp,.webm,.mov,.mp4,.mp3,.wav,.png,.jpg,.jpeg,.gif,video/webm,video/mp4,video/quicktime,audio/mpeg,image/*"
                       required=""
                       onChange={HandleInputImage}
                     />
@@ -366,7 +366,7 @@ const AvatarDialogue = (props) => {
                           onDrop={(acceptedFiles) =>
                             onPreviewDrop(acceptedFiles)
                           }
-                          accept="image/*"
+                          accept="image/*,.svga,.webp,.webm,.mov,.mp4,.mp3,.wav,video/webm,video/mp4,video/quicktime,audio/mpeg"
                         >
                           {({ getRootProps, getInputProps }) => (
                             <section>

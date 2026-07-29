@@ -3,7 +3,7 @@ import { baseURL } from "./Config";
 const EXTENSION_REGEX = /\.([a-z0-9]+)(?:[?#].*)?$/i;
 
 export const RELATION_MEDIA_ACCEPT =
-  ".svga,.webp,.gif,.png,.jpg,.jpeg,image/png,image/jpeg,image/webp,image/gif";
+  ".svga,.webp,.webm,.mov,.mp4,.mp3,.wav,.gif,.png,.jpg,.jpeg,video/webm,video/mp4,video/quicktime,audio/mpeg,image/png,image/jpeg,image/webp,image/gif";
 
 export const isMediaPayload = (value) =>
   !!value && typeof value === "object" && !Array.isArray(value);

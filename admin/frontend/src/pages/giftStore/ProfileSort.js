@@ -2,40 +2,100 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Toast } from "../../util/Toast";
 
+const detectFileType = (urlOrFileName) => {
+  if (!urlOrFileName) return "UNKNOWN";
+  const ext = urlOrFileName.split(".").pop().toLowerCase();
+  if (ext === "svga") return "SVGA ANIMATION";
+  if (ext === "webp") return "ANIMATED WEBP";
+  if (ext === "webm" || ext === "mov" || ext === "mp4") return "ALPHA VIDEO (Transparent 6-10s)";
+  if (ext === "mp3" || ext === "wav" || ext === "aac") return "AUDIO (6-10s)";
+  if (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif") return "IMAGE";
+  return ext.toUpperCase();
+};
+
 const ProfileSort = () => {
   const [search, setSearch] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSendModalOpen, setIsSendModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
-  
+  const [uploadMode, setUploadMode] = useState("file");
+
   const [sendForm, setSendForm] = useState({
     profileId: "",
-    duration: 30
+    duration: 7
   });
 
   const [newItemForm, setNewItemForm] = useState({
     name: "",
     imageUrl: "",
-    validity: "30 Days"
+    fileName: "",
+    assetType: "SVGA",
+    validity: "7 Days"
   });
 
   const [data, setData] = useState([
     {
       id: 1,
-      name: "Top Ranking Badge",
-      image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=80&q=80",
-      validity: "30 Days"
+      name: "Top Profile Highlight",
+      image: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=80&q=80",
+      assetType: "SVGA",
+      validity: "7 Days"
     },
     {
       id: 2,
-      name: "VIP Crown",
-      image: "https://images.unsplash.com/photo-1549490349-8643362247b5?auto=format&fit=crop&w=80&q=80",
-      validity: "Lifetime"
+      name: "Diamond Profile Sort",
+      image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=80&q=80",
+      assetType: "WEBP",
+      validity: "30 Days"
     }
   ]);
 
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const fileExt = file.name.split(".").pop().toLowerCase();
+    const type = detectFileType(file.name);
+
+    if (file.size > 25 * 1024 * 1024) {
+      Toast("error", "File size exceeds 25MB limit.");
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+
+    if (fileExt === "mp4" || fileExt === "webm" || fileExt === "mov") {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.onloadedmetadata = () => {
+        window.URL.revokeObjectURL(video.src);
+        if (video.duration > 10.5) {
+          Toast("error", `Video duration is ${Math.round(video.duration)}s. Maximum allowed video gift duration is 10 seconds!`);
+          return;
+        }
+        setNewItemForm((prev) => ({
+          ...prev,
+          imageUrl: objectUrl,
+          fileName: file.name,
+          assetType: `MP4 VIDEO (${Math.round(video.duration)}s)`
+        }));
+        Toast("success", `MP4 Video gift (${Math.round(video.duration)} seconds) selected successfully!`);
+      };
+      video.src = objectUrl;
+      return;
+    }
+
+    setNewItemForm((prev) => ({
+      ...prev,
+      imageUrl: objectUrl,
+      fileName: file.name,
+      assetType: type
+    }));
+    Toast("success", `File ${file.name} (${type}) selected successfully!`);
+  };
+
   const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this Profile Sort?")) {
+    if (window.confirm("Are you sure you want to delete this Profile Sort effect?")) {
       setData((prev) => prev.filter((item) => item.id !== id));
       Toast("success", "Profile Sort deleted successfully!");
     }
@@ -44,18 +104,19 @@ const ProfileSort = () => {
   const handleCreateSubmit = (e) => {
     e.preventDefault();
     if (!newItemForm.name || !newItemForm.imageUrl) {
-      Toast("error", "Please fill in all fields.");
+      Toast("error", "Please select a file or enter an image URL.");
       return;
     }
     const newItem = {
       id: Date.now(),
       name: newItemForm.name,
       image: newItemForm.imageUrl,
+      assetType: newItemForm.assetType || detectFileType(newItemForm.imageUrl),
       validity: newItemForm.validity
     };
     setData((prev) => [...prev, newItem]);
     setIsCreateModalOpen(false);
-    setNewItemForm({ name: "", imageUrl: "", validity: "30 Days" });
+    setNewItemForm({ name: "", imageUrl: "", fileName: "", assetType: "SVGA", validity: "7 Days" });
     Toast("success", "Profile Sort created successfully!");
   };
 
@@ -65,9 +126,9 @@ const ProfileSort = () => {
       Toast("error", "Please enter User Profile ID.");
       return;
     }
-    Toast("success", `Sent ${selectedItem.name} sort style to User ID: ${sendForm.profileId} for ${sendForm.duration} days!`);
+    Toast("success", `Sent ${selectedItem?.name} to User ID: ${sendForm.profileId} for ${sendForm.duration} days!`);
     setIsSendModalOpen(false);
-    setSendForm({ profileId: "", duration: 30 });
+    setSendForm({ profileId: "", duration: 7 });
   };
 
   const filteredData = data.filter((item) =>
@@ -113,7 +174,7 @@ const ProfileSort = () => {
             <div className="card-header pb-0 bg-transparent border-0 pt-4">
               <div className="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3">
                 <h4 style={{ margin: 0, fontWeight: "700", color: "#2f3542", fontSize: "16px", textTransform: "uppercase" }}>
-                  GIFT STORE : PROFILE-SORT
+                  GIFT STORE : PROFILE SORT
                 </h4>
                 <div className="d-flex gap-2 align-items-center w-100" style={{ maxWidth: "400px" }}>
                   <input
@@ -136,7 +197,8 @@ const ProfileSort = () => {
                 <thead>
                   <tr style={{ color: "#747d8c", fontSize: "11px", fontWeight: "700", borderBottom: "1px solid #f1f2f6" }}>
                     <th className="py-3 border-0">NAME</th>
-                    <th className="py-3 border-0">IMAGE</th>
+                    <th className="py-3 border-0">ASSET</th>
+                    <th className="py-3 border-0">TYPE</th>
                     <th className="py-3 border-0">VALIDITY</th>
                     <th className="py-3 border-0">ACTION</th>
                   </tr>
@@ -144,21 +206,30 @@ const ProfileSort = () => {
                 <tbody>
                   {filteredData.length > 0 ? (
                     filteredData.map((item) => (
-                      <tr key={item.id} style={{ backgroundColor: "#ffffff", borderBottom: "1px solid #f8f9fa" }}>
-                        <td className="py-3 font-weight-bold">{item.name}</td>
-                        <td className="py-3">
+                      <tr key={item.id} style={{ backgroundColor: "#f8fafc", borderRadius: "8px" }}>
+                        <td className="fw-bold text-dark">{item.name}</td>
+                        <td>
                           <img
                             src={item.image}
                             alt={item.name}
                             style={{ width: "45px", height: "45px", borderRadius: "8px", objectFit: "cover" }}
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = "https://via.placeholder.com/45?text=Asset";
+                            }}
                           />
                         </td>
-                        <td className="py-3 text-muted">{item.validity}</td>
-                        <td className="py-3">
+                        <td>
+                          <span className="badge bg-purple px-2 py-1" style={{ backgroundColor: "#9b5de5", fontSize: "11px" }}>
+                            {item.assetType || detectFileType(item.image)}
+                          </span>
+                        </td>
+                        <td>{item.validity}</td>
+                        <td>
                           <div className="d-flex justify-content-center gap-2">
                             <button
-                              className="btn btn-sm btn-primary px-3"
-                              style={{ borderRadius: "6px", fontWeight: "600" }}
+                              className="btn btn-sm btn-primary"
+                              style={{ backgroundColor: "#38ef7d", borderColor: "#38ef7d", color: "#000", fontWeight: "600" }}
                               onClick={() => {
                                 setSelectedItem(item);
                                 setIsSendModalOpen(true);
@@ -167,11 +238,10 @@ const ProfileSort = () => {
                               Send
                             </button>
                             <button
-                              className="btn btn-sm btn-danger d-flex align-items-center justify-content-center"
-                              style={{ width: "32px", height: "32px", borderRadius: "6px" }}
+                              className="btn btn-sm btn-danger"
                               onClick={() => handleDelete(item.id)}
                             >
-                              <i className="fas fa-trash-alt"></i>
+                              <i className="bi bi-trash"></i> Delete
                             </button>
                           </div>
                         </td>
@@ -179,8 +249,8 @@ const ProfileSort = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="4" className="text-center text-muted py-5">
-                        No Profile Sort Found
+                      <td colSpan="5" className="text-center py-4 text-muted">
+                        No Profile Sort items found.
                       </td>
                     </tr>
                   )}
@@ -206,7 +276,7 @@ const ProfileSort = () => {
           zIndex: 99999,
           padding: "15px"
         }}>
-          <div className="card" style={{ width: "100%", maxWidth: "500px", background: "#ffffff", borderRadius: "12px" }}>
+          <div className="card" style={{ width: "100%", maxWidth: "520px", background: "#ffffff", borderRadius: "12px" }}>
             <div className="card-header d-flex justify-content-between align-items-center" style={{ borderBottom: "1px solid #f1f2f6" }}>
               <h5 className="m-0 font-weight-bold">Create Profile Sort</h5>
               <button type="button" className="btn-close" onClick={() => setIsCreateModalOpen(false)}></button>
@@ -214,25 +284,86 @@ const ProfileSort = () => {
             <form onSubmit={handleCreateSubmit}>
               <div className="card-body">
                 <div className="mb-3">
-                  <label className="form-label text-muted">Sort Name</label>
+                  <label className="form-label text-muted">Item Name</label>
                   <input
                     type="text"
                     className="form-control"
+                    placeholder="Enter item name..."
                     value={newItemForm.name}
                     onChange={(e) => setNewItemForm({ ...newItemForm, name: e.target.value })}
                     required
                   />
                 </div>
+
                 <div className="mb-3">
-                  <label className="form-label text-muted">Image URL</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={newItemForm.imageUrl}
-                    onChange={(e) => setNewItemForm({ ...newItemForm, imageUrl: e.target.value })}
-                    required
-                  />
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <label className="form-label text-muted m-0">Asset File (SVGA / WebP / MP4 / MP3 / Image)</label>
+                    <div className="btn-group btn-group-sm">
+                      <button
+                        type="button"
+                        className={`btn ${uploadMode === "file" ? "btn-primary" : "btn-outline-secondary"}`}
+                        onClick={() => setUploadMode("file")}
+                        style={uploadMode === "file" ? { backgroundColor: "#9b5de5", borderColor: "#9b5de5" } : {}}
+                      >
+                        Upload File
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn ${uploadMode === "url" ? "btn-primary" : "btn-outline-secondary"}`}
+                        onClick={() => setUploadMode("url")}
+                        style={uploadMode === "url" ? { backgroundColor: "#9b5de5", borderColor: "#9b5de5" } : {}}
+                      >
+                        Enter URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {uploadMode === "file" ? (
+                    <div>
+                      <input
+                        type="file"
+                        className="form-control"
+                        accept=".svga,.webp,.mp4,.webm,.mov,.mp3,.wav,.aac,.png,.jpg,.jpeg,.gif"
+                        onChange={handleFileUpload}
+                      />
+                      <small className="text-muted mt-1 d-block" style={{ fontSize: "11px" }}>
+                        Supported formats: <strong>.svga, .webp, .mp4, .mp3 (Max 6 seconds duration)</strong>, .png, .jpg
+                      </small>
+                    </div>
+                  ) : (
+                    <div>
+                      <input
+                        type="url"
+                        className="form-control"
+                        placeholder="https://example.com/profilesort.svga"
+                        value={newItemForm.imageUrl}
+                        onChange={(e) => {
+                          const url = e.target.value;
+                          setNewItemForm({
+                            ...newItemForm,
+                            imageUrl: url,
+                            assetType: detectFileType(url)
+                          });
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {newItemForm.imageUrl && (
+                    <div className="mt-2 p-2 rounded d-flex align-items-center justify-content-between" style={{ backgroundColor: "#f1f5f9" }}>
+                      <div className="d-flex align-items-center gap-2">
+                        <span className="badge bg-purple" style={{ backgroundColor: "#9b5de5" }}>
+                          {newItemForm.assetType}
+                        </span>
+                        <span className="small text-truncate" style={{ maxWidth: "260px" }}>
+                          {newItemForm.fileName || newItemForm.imageUrl}
+                        </span>
+                      </div>
+                      <small className="text-success fw-bold">Ready</small>
+                    </div>
+                  )}
                 </div>
+
                 <div className="mb-3">
                   <label className="form-label text-muted">Validity Duration</label>
                   <select
@@ -241,6 +372,7 @@ const ProfileSort = () => {
                     onChange={(e) => setNewItemForm({ ...newItemForm, validity: e.target.value })}
                   >
                     <option value="7 Days">7 Days</option>
+                    <option value="10 Days">10 Days</option>
                     <option value="30 Days">30 Days</option>
                     <option value="Lifetime">Lifetime</option>
                   </select>
@@ -282,7 +414,7 @@ const ProfileSort = () => {
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="Enter Profile ID..."
+                    placeholder="Enter Profile ID (e.g. 10600994)..."
                     value={sendForm.profileId}
                     onChange={(e) => setSendForm({ ...sendForm, profileId: e.target.value })}
                     required
@@ -301,7 +433,7 @@ const ProfileSort = () => {
               </div>
               <div className="card-footer d-flex justify-content-end gap-2" style={{ borderTop: "1px solid #f1f2f6" }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setIsSendModalOpen(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>Send</button>
+                <button type="submit" className="btn btn-primary" style={{ backgroundColor: "#9b5de5", borderColor: "#9b5de5" }}>Send to User</button>
               </div>
             </form>
           </div>
