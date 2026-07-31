@@ -487,6 +487,15 @@ const Navbar = () => {
             </li>
           )}
 
+          {canView(staffPerms, 'admin/liveuser') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Broadcast Data">
+              <Link to="/admin/broadcastData" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="radio"></i></span>
+                Broadcast Data
+              </Link>
+            </li>
+          )}
+
           {canViewAny(staffPerms, ['admin/giftCategory', 'admin/gift', 'admin/luckyGiftCoin', 'admin/luckyGiftCoinSlab']) && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Gift" className="pointer-cursor">
               <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>

@@ -180,6 +180,10 @@ route.use("/sticker", StickerRoute);
 const PkGiftHistoryRoute = require("./server/pkGiftHistory/pkGiftHistory.route");
 route.use("/pkGiftHistory", PkGiftHistoryRoute);
 
+//giftHistory route (Broadcast Data)
+const GiftHistoryRoute = require("./server/giftHistory/giftHistory.route");
+route.use("/giftHistory", GiftHistoryRoute);
+
 //follower route
 const FollowerRoute = require("./server/follower/follower.route");
 route.use("/follower", FollowerRoute);

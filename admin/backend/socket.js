@@ -12,6 +12,7 @@ const LiveStreamingHistory = require("./server/liveStreamingHistory/liveStreamin
 const PkGiftHistory = require("./server/pkGiftHistory/pkGiftHistory.model");
 const Agency = require("./server/agency/agency.model");
 const { distributeGiftCommission } = require("./server/commission/commission.service");
+const { recordRoomGift } = require("./server/giftHistory/giftHistory.service");
 const FansRanking = require("./server/fansRanking/fansRanking.model");
 const Setting = require("./server/setting/setting.model");
 const Gift = require("./server/gift/gift.model");
@@ -1407,6 +1408,22 @@ io.on("connect", async (socket) => {
 
         io.in(data.liveStreamingId).emit("gift", giftPayload, senderUser, receiverUser, data?.senderUserName);
         io.in(data.liveStreamingId).emit("totalRoomCoins", totalReceivedCoins);
+
+        // Broadcast Data: record this gift transaction for role-scoped
+        // gift/earning history. Fire-and-forget so it never blocks the gift.
+        recordRoomGift({
+          roomId: data.liveStreamingId,
+          roomType,
+          senderUser,
+          receiverUser,
+          gift: giftExist,
+          giftCount,
+          giftAmount: perReceiverCoin,
+          receiverEarning: receiverUserDiamond,
+          rCoinForCashOut: settingJSON?.rCoinForCashOut,
+        }).catch((giftHistoryError) => {
+          console.error("recordRoomGift async error", giftHistoryError);
+        });
 
         if (roomLevelChanged && liveUser && data.liveStreamingId) {
           emitRoomSeatState(io, data.liveStreamingId, liveUser);

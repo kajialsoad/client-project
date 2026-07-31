@@ -346,6 +346,15 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   // Host Apply / Record states
   const [hostApplications, setHostApplications] = useState([]);
 
+  // Broadcast Data (Gift & Earning history) states
+  const [broadcastRange, setBroadcastRange] = useState("today");
+  const [broadcastRoomType, setBroadcastRoomType] = useState("all"); // all | 0 (Live) | 1 (Voice)
+  const [broadcastFrom, setBroadcastFrom] = useState("");
+  const [broadcastTo, setBroadcastTo] = useState("");
+  const [broadcastData, setBroadcastData] = useState([]);
+  const [broadcastSummary, setBroadcastSummary] = useState(null);
+  const [broadcastLoading, setBroadcastLoading] = useState(false);
+
   // Load hierarchy + pending host requests from APIs when opening simulator for management roles
   useEffect(() => {
     setOverlayUser(null);
@@ -630,6 +639,50 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       .catch(() => setGiftCatalog([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
+
+  // Resolve the id the Broadcast Data query should be scoped to for this role.
+  const broadcastAccountId = useMemo(() => {
+    if (isAgency) return resolveAgencyMongoId();
+    return effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveUser, isAgency]);
+
+  // Load Broadcast Data (gift & earning history) for the selected date range.
+  useEffect(() => {
+    if (phoneScreen !== "broadcastData") return;
+    if (!broadcastAccountId) return;
+
+    const params = new URLSearchParams();
+    params.set("role", roleKey || "user");
+    params.set("accountId", String(broadcastAccountId));
+    params.set("range", broadcastRange);
+    if (broadcastRoomType === "0" || broadcastRoomType === "1") {
+      params.set("roomType", broadcastRoomType);
+    }
+    if (broadcastRange === "custom") {
+      if (broadcastFrom) params.set("fromDate", broadcastFrom);
+      if (broadcastTo) params.set("toDate", broadcastTo);
+    }
+
+    setBroadcastLoading(true);
+    apiInstanceFetch
+      .get(`giftHistory/broadcastData?${params.toString()}`)
+      .then((res) => {
+        if (res && res.status) {
+          setBroadcastData(Array.isArray(res.data) ? res.data : []);
+          setBroadcastSummary(res.summary || null);
+        } else {
+          setBroadcastData([]);
+          setBroadcastSummary(null);
+        }
+      })
+      .catch(() => {
+        setBroadcastData([]);
+        setBroadcastSummary(null);
+      })
+      .finally(() => setBroadcastLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen, broadcastAccountId, roleKey, broadcastRange, broadcastRoomType, broadcastFrom, broadcastTo]);
 
   // Load salary level rules when the Platform Policy screen opens.
   useEffect(() => {
@@ -1334,14 +1387,13 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           </div>
 
-                          {/* Broadcast Data — every account, including plain users */}
+                          {/* Broadcast Data — gift & earning history (role-scoped) */}
                           <div className="col-4">
                             <div
-                              onClick={() => togglePermission("broadcastData")}
-                              style={gridItemStyle(adminPerms.broadcastData)}
-                              title="Click to toggle permission"
+                              onClick={() => setPhoneScreen("broadcastData")}
+                              style={gridItemStyle(true)}
+                              title="Click to view Gift & Earning history"
                             >
-                              <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.broadcastData ? '#2ecc71' : '#e74c3c' }}></span>
                               <div style={circleIconStyle("#3498db")}>
                                 <i className="fas fa-broadcast-tower"></i>
                               </div>
@@ -4808,6 +4860,219 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                 <span style={{ fontSize: "11px", fontWeight: "800", color: "#20bf6b" }}>
                                   +{Number(row.coin || 0).toLocaleString()}
                                 </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {phoneScreen === "broadcastData" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      {/* Header */}
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>BROADCAST DATA</span>
+                        <button
+                          onClick={() => setPhoneScreen("grid")}
+                          className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+                          style={{ fontSize: "11px", fontWeight: "700" }}
+                        >
+                          <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+                        </button>
+                      </div>
+
+                      {/* Date range presets */}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                        {[
+                          { key: "today", label: "Today" },
+                          { key: "yesterday", label: "Yesterday" },
+                          { key: "last7", label: "Last 7 Days" },
+                          { key: "last30", label: "Last 30 Days" },
+                          { key: "thismonth", label: "This Month" },
+                          { key: "prevmonth", label: "Previous Month" },
+                          { key: "custom", label: "Custom" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.key}
+                            onClick={() => setBroadcastRange(opt.key)}
+                            style={{
+                              fontSize: "9.5px",
+                              fontWeight: "700",
+                              padding: "5px 9px",
+                              borderRadius: "20px",
+                              border: "none",
+                              cursor: "pointer",
+                              backgroundColor: broadcastRange === opt.key ? "#3498db" : "#eef1f5",
+                              color: broadcastRange === opt.key ? "#ffffff" : "#57606f",
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Custom date range inputs */}
+                      {broadcastRange === "custom" && (
+                        <div className="row g-2">
+                          <div className="col-6">
+                            <label style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "700" }}>From</label>
+                            <input
+                              type="date"
+                              value={broadcastFrom}
+                              onChange={(e) => setBroadcastFrom(e.target.value)}
+                              style={{ width: "100%", padding: "6px 8px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-6">
+                            <label style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "700" }}>To</label>
+                            <input
+                              type="date"
+                              value={broadcastTo}
+                              onChange={(e) => setBroadcastTo(e.target.value)}
+                              style={{ width: "100%", padding: "6px 8px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Room type filter */}
+                      <div style={{ display: "flex", gap: "6px" }}>
+                        {[
+                          { key: "all", label: "All Rooms" },
+                          { key: "1", label: "Voice Room" },
+                          { key: "0", label: "Live Room" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.key}
+                            onClick={() => setBroadcastRoomType(opt.key)}
+                            style={{
+                              flex: 1,
+                              fontSize: "9.5px",
+                              fontWeight: "700",
+                              padding: "6px 4px",
+                              borderRadius: "8px",
+                              border: "none",
+                              cursor: "pointer",
+                              backgroundColor: broadcastRoomType === opt.key ? "#2f3542" : "#eef1f5",
+                              color: broadcastRoomType === opt.key ? "#ffffff" : "#57606f",
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Summary section */}
+                      <div style={{ background: "linear-gradient(135deg, #3498db, #2c6fbf)", borderRadius: "16px", padding: "14px", color: "#fff" }}>
+                        <div style={{ fontSize: "9px", opacity: 0.85, fontWeight: "700", marginBottom: "8px" }}>SUMMARY</div>
+                        <div className="row g-2">
+                          <div className="col-4">
+                            <div style={{ fontSize: "8px", opacity: 0.8, fontWeight: "600" }}>Gift Received</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800" }}>{Number(broadcastSummary?.totalGiftReceived || 0).toLocaleString()}</div>
+                          </div>
+                          <div className="col-4">
+                            <div style={{ fontSize: "8px", opacity: 0.8, fontWeight: "600" }}>Gift Sent</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800" }}>{Number(broadcastSummary?.totalGiftSent || 0).toLocaleString()}</div>
+                          </div>
+                          <div className="col-4">
+                            <div style={{ fontSize: "8px", opacity: 0.8, fontWeight: "600" }}>Gift Value</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800" }}>{Number(broadcastSummary?.totalGiftValue || 0).toLocaleString()}</div>
+                          </div>
+                          <div className="col-4">
+                            <div style={{ fontSize: "8px", opacity: 0.8, fontWeight: "600" }}>Dollar Earned</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800" }}>${Number(broadcastSummary?.totalDollarEarned || 0).toLocaleString()}</div>
+                          </div>
+                          <div className="col-4">
+                            <div style={{ fontSize: "8px", opacity: 0.8, fontWeight: "600" }}>Voice Earning</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800" }}>{Number(broadcastSummary?.totalVoiceRoomEarning || 0).toLocaleString()}</div>
+                          </div>
+                          <div className="col-4">
+                            <div style={{ fontSize: "8px", opacity: 0.8, fontWeight: "600" }}>Live Earning</div>
+                            <div style={{ fontSize: "14px", fontWeight: "800" }}>{Number(broadcastSummary?.totalLiveRoomEarning || 0).toLocaleString()}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Transactions list */}
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "12px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", minHeight: "180px" }}>
+                        <div className="d-flex justify-content-between align-items-center mb-2">
+                          <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", margin: 0 }}>Gift Transactions</h6>
+                          {broadcastData?.length ? (
+                            <span style={{ fontSize: "9px", color: "#a4b0be", fontWeight: "600" }}>{broadcastData.length} record(s)</span>
+                          ) : null}
+                        </div>
+
+                        {broadcastLoading ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
+                            <i className="fas fa-spinner fa-spin mb-2" style={{ fontSize: "22px", opacity: 0.4 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6 }}>Loading transactions...</span>
+                          </div>
+                        ) : !broadcastData?.length ? (
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
+                            <i className="fas fa-gift mb-2" style={{ fontSize: "24px", opacity: 0.3 }}></i>
+                            <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6, textAlign: "center", maxWidth: "210px" }}>
+                              No gift transactions in this period. Try a wider date range or a different room type.
+                            </span>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            {broadcastData.map((row) => (
+                              <div key={row._id} style={{ padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                <div className="d-flex justify-content-between align-items-start">
+                                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                    {row.giftImage ? (
+                                      <img src={row.giftImage} alt={row.giftName} style={{ width: "30px", height: "30px", borderRadius: "6px", objectFit: "cover" }} />
+                                    ) : (
+                                      <div style={{ width: "30px", height: "30px", borderRadius: "6px", backgroundColor: "#e9edf2", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                        <i className="fas fa-gift" style={{ fontSize: "12px", color: "#a4b0be" }}></i>
+                                      </div>
+                                    )}
+                                    <div style={{ display: "flex", flexDirection: "column" }}>
+                                      <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542" }}>
+                                        {row.giftName || "Gift"}{row.giftCount > 1 ? ` ×${row.giftCount}` : ""}
+                                      </span>
+                                      <span
+                                        style={{
+                                          fontSize: "8px",
+                                          fontWeight: "700",
+                                          color: row.roomType === 1 ? "#8854d0" : "#eb3b5a",
+                                        }}
+                                      >
+                                        {row.roomTypeLabel}{row.roomId ? ` · Room ${row.roomId}` : ""}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div style={{ textAlign: "right" }}>
+                                    <div style={{ fontSize: "11px", fontWeight: "800", color: "#f39c12" }}>
+                                      {Number(row.giftAmount || 0).toLocaleString()}
+                                    </div>
+                                    <div style={{ fontSize: "9px", fontWeight: "800", color: "#20bf6b" }}>
+                                      +${Number(row.dollarEarning || 0).toFixed(2)}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div style={{ marginTop: "8px", borderTop: "1px dashed #dfe4ea", paddingTop: "7px", display: "flex", flexDirection: "column", gap: "3px" }}>
+                                  <div className="d-flex justify-content-between">
+                                    <span style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600" }}>Sender</span>
+                                    <span style={{ fontSize: "8.5px", color: "#2f3542", fontWeight: "700" }}>
+                                      {row.senderName || "—"}{row.senderUserId ? ` (${row.senderUserId})` : ""}
+                                    </span>
+                                  </div>
+                                  <div className="d-flex justify-content-between">
+                                    <span style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600" }}>Receiver</span>
+                                    <span style={{ fontSize: "8.5px", color: "#2f3542", fontWeight: "700" }}>
+                                      {row.receiverName || "—"}{row.receiverUserId ? ` (${row.receiverUserId})` : ""}
+                                    </span>
+                                  </div>
+                                  <div className="d-flex justify-content-between">
+                                    <span style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600" }}>Date &amp; Time</span>
+                                    <span style={{ fontSize: "8.5px", color: "#2f3542", fontWeight: "700" }}>
+                                      {row.date}{row.time ? ` · ${row.time}` : ""}
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
                             ))}
                           </div>
