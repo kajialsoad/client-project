@@ -125,7 +125,7 @@ function runLocal(command, cwd, label) {
         stdio: 'inherit',
         env: {
             ...process.env,
-            NODE_OPTIONS: '--max-old-space-size=4096',
+            NODE_OPTIONS: '--max-old-space-size=8192',
             GENERATE_SOURCEMAP: 'false'
         }
     });
