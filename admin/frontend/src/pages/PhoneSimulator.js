@@ -354,6 +354,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [broadcastData, setBroadcastData] = useState([]);
   const [broadcastSummary, setBroadcastSummary] = useState(null);
   const [broadcastLoading, setBroadcastLoading] = useState(false);
+  // "Broadcast Data Enable" switch for this account (persisted server-side).
+  const [broadcastEnabled, setBroadcastEnabled] = useState(true);
+  const [broadcastToggleBusy, setBroadcastToggleBusy] = useState(false);
 
   // Load hierarchy + pending host requests from APIs when opening simulator for management roles
   useEffect(() => {
@@ -669,6 +672,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       .get(`giftHistory/broadcastData?${params.toString()}`)
       .then((res) => {
         if (res && res.status) {
+          // Server is the source of truth for the enable switch.
+          if (res.enabled !== undefined) setBroadcastEnabled(res.enabled !== false);
           setBroadcastData(Array.isArray(res.data) ? res.data : []);
           setBroadcastSummary(res.summary || null);
         } else {
@@ -682,7 +687,50 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       })
       .finally(() => setBroadcastLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phoneScreen, broadcastAccountId, roleKey, broadcastRange, broadcastRoomType, broadcastFrom, broadcastTo]);
+  }, [phoneScreen, broadcastAccountId, roleKey, broadcastRange, broadcastRoomType, broadcastFrom, broadcastTo, broadcastEnabled]);
+
+  // Read the persisted "Broadcast Data Enable" switch when the screen opens.
+  useEffect(() => {
+    if (phoneScreen !== "broadcastData") return;
+    if (!broadcastAccountId) return;
+
+    const params = new URLSearchParams();
+    params.set("role", roleKey || "user");
+    params.set("accountId", String(broadcastAccountId));
+
+    apiInstanceFetch
+      .get(`giftHistory/broadcastAccess?${params.toString()}`)
+      .then((res) => {
+        if (res && res.status) setBroadcastEnabled(res.enabled !== false);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phoneScreen, broadcastAccountId, roleKey]);
+
+  // Flip the switch for this account and persist it.
+  const toggleBroadcastEnabled = async () => {
+    if (!broadcastAccountId || broadcastToggleBusy) return;
+    const next = !broadcastEnabled;
+    setBroadcastToggleBusy(true);
+    try {
+      const res = await axios.post("giftHistory/broadcastAccess", {
+        role: roleKey || "user",
+        accountId: String(broadcastAccountId),
+        enabled: next,
+      });
+      const body = res?.data ?? res;
+      if (body?.status) {
+        setBroadcastEnabled(body.enabled !== false);
+        Toast("success", body.message || "Updated");
+      } else {
+        Toast("error", body?.message || "Could not update Broadcast Data access");
+      }
+    } catch (error) {
+      Toast("error", error?.message || "Could not update Broadcast Data access");
+    } finally {
+      setBroadcastToggleBusy(false);
+    }
+  };
 
   // Load salary level rules when the Platform Policy screen opens.
   useEffect(() => {
@@ -4882,6 +4930,74 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         </button>
                       </div>
 
+                      {/* Account banner — whose broadcast data this is */}
+                      <div style={{ backgroundColor: "#2f3542", borderRadius: "12px", padding: "12px 14px", color: "#ffffff" }}>
+                        <div className="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div style={{ fontSize: "12px", fontWeight: "800" }}>{effectiveUser.name || "—"}</div>
+                            <div style={{ fontSize: "9px", color: "#a4b0be", marginTop: "2px" }}>
+                              User ID: #{displayAccountId}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: "9px",
+                              fontWeight: "800",
+                              borderRadius: "6px",
+                              padding: "4px 8px",
+                              backgroundColor: broadcastEnabled ? "#2ecc71" : "#eb3b5a",
+                              color: "#ffffff",
+                            }}
+                          >
+                            {broadcastEnabled ? "ENABLED" : "DISABLED"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Broadcast Data Enable switch */}
+                      <button
+                        onClick={toggleBroadcastEnabled}
+                        disabled={broadcastToggleBusy}
+                        className="btn btn-sm w-100 d-flex align-items-center justify-content-center gap-2"
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: "800",
+                          borderRadius: "10px",
+                          padding: "9px 0",
+                          border: "none",
+                          backgroundColor: broadcastEnabled ? "#eb3b5a" : "#20bf6b",
+                          color: "#ffffff",
+                        }}
+                      >
+                        <i className={`fas ${broadcastEnabled ? "fa-toggle-on" : "fa-toggle-off"}`}></i>
+                        {broadcastToggleBusy
+                          ? "Saving..."
+                          : broadcastEnabled
+                          ? "Disable Broadcast Data"
+                          : "Enable Broadcast Data"}
+                      </button>
+
+                      {!broadcastEnabled ? (
+                        <div
+                          style={{
+                            backgroundColor: "#ffffff",
+                            borderRadius: "16px",
+                            padding: "22px 16px",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+                            textAlign: "center",
+                          }}
+                        >
+                          <i className="fas fa-ban mb-2" style={{ fontSize: "26px", color: "#eb3b5a", opacity: 0.6 }}></i>
+                          <div style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>
+                            Broadcast Data is disabled
+                          </div>
+                          <div style={{ fontSize: "9px", color: "#747d8c", fontWeight: "600", marginTop: "4px" }}>
+                            Gift &amp; earning history is hidden for this account. Tap “Enable Broadcast Data” to turn it back on.
+                          </div>
+                        </div>
+                      ) : (
+                      <>
+
                       {/* Date range presets */}
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                         {[
@@ -5078,6 +5194,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                         )}
                       </div>
+                      </>
+                      )}
                     </div>
                   )}
 

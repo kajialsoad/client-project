@@ -11,4 +11,8 @@ router.get("/broadcastData", checkAccessWithKey(), GiftHistoryController.broadca
 // Admin-wide, real-time Broadcast Data feed across ALL users (no role scope).
 router.get("/allBroadcastData", checkAccessWithKey(), GiftHistoryController.allBroadcastData);
 
+// Per-account "Broadcast Data Enable" switch.
+router.get("/broadcastAccess", checkAccessWithKey(), GiftHistoryController.getBroadcastAccess);
+router.post("/broadcastAccess", checkAccessWithKey(), GiftHistoryController.setBroadcastAccess);
+
 module.exports = router;

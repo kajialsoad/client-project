@@ -1,6 +1,46 @@
 const mongoose = require("mongoose");
 
 const GiftHistory = require("./giftHistory.model");
+const BroadcastAccess = require("./broadcastAccess.model");
+
+/**
+ * Normalises the incoming role string to the keys used by the access switch.
+ */
+const normalizeRole = (role) => {
+  const key = String(role || "").toLowerCase();
+  switch (key) {
+    case "agency":
+      return "agency";
+    case "bd":
+      return "bd";
+    case "sub_admin":
+    case "subadmin":
+      return "sub_admin";
+    case "country_manager":
+    case "countrymanager":
+    case "superadmin":
+    case "manager":
+      return "country_manager";
+    case "host":
+      return "host";
+    default:
+      return "user";
+  }
+};
+
+/**
+ * Reads the Broadcast Data switch for an account. Missing document => enabled.
+ */
+const isBroadcastEnabled = async (role, accountId) => {
+  if (!mongoose.isValidObjectId(accountId)) return true;
+  const doc = await BroadcastAccess.findOne({
+    role: normalizeRole(role),
+    accountId: new mongoose.Types.ObjectId(accountId),
+  })
+    .select("enabled")
+    .lean();
+  return doc ? doc.enabled !== false : true;
+};
 
 /**
  * Resolves a date window from a named preset or an explicit custom range.
@@ -128,6 +168,21 @@ exports.broadcastData = async (req, res) => {
         .json({ status: false, message: "Valid role and accountId are required." });
     }
 
+    // Honour the per-account "Broadcast Data Enable" switch.
+    const enabled = await isBroadcastEnabled(role, accountId);
+    if (!enabled) {
+      return res.status(200).json({
+        status: true,
+        message: "Broadcast Data is disabled for this account.",
+        enabled: false,
+        summary: null,
+        data: [],
+        total: 0,
+        page,
+        limit,
+      });
+    }
+
     // Common narrowing shared by every match (room-type + date window).
     const filters = {};
     if (roomType === "0" || roomType === "1") {
@@ -216,6 +271,7 @@ exports.broadcastData = async (req, res) => {
     return res.status(200).json({
       status: true,
       message: "Success",
+      enabled: true,
       summary,
       data,
       total,
@@ -224,6 +280,78 @@ exports.broadcastData = async (req, res) => {
     });
   } catch (error) {
     console.error("giftHistory.broadcastData", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+/**
+ * GET /giftHistory/broadcastAccess?role=&accountId=
+ *
+ * Reads the "Broadcast Data Enable" switch for one account.
+ */
+exports.getBroadcastAccess = async (req, res) => {
+  try {
+    const { role, accountId } = req.query;
+    if (!mongoose.isValidObjectId(accountId)) {
+      return res
+        .status(200)
+        .json({ status: false, message: "Valid accountId is required." });
+    }
+
+    const enabled = await isBroadcastEnabled(role, accountId);
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      role: normalizeRole(role),
+      accountId: String(accountId),
+      enabled,
+    });
+  } catch (error) {
+    console.error("giftHistory.getBroadcastAccess", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+/**
+ * POST /giftHistory/broadcastAccess
+ * Body: { role, accountId, enabled }
+ *
+ * Turns Broadcast Data on/off for one account.
+ */
+exports.setBroadcastAccess = async (req, res) => {
+  try {
+    const { role, accountId, enabled } = req.body || {};
+    if (!mongoose.isValidObjectId(accountId)) {
+      return res
+        .status(200)
+        .json({ status: false, message: "Valid accountId is required." });
+    }
+
+    const nextEnabled = enabled === true || enabled === "true" || enabled === 1;
+    const roleKey = normalizeRole(role);
+
+    const doc = await BroadcastAccess.findOneAndUpdate(
+      { role: roleKey, accountId: new mongoose.Types.ObjectId(accountId) },
+      {
+        $set: {
+          enabled: nextEnabled,
+          updatedBy: String(req.body.updatedBy || "admin"),
+        },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    ).lean();
+
+    return res.status(200).json({
+      status: true,
+      message: nextEnabled
+        ? "Broadcast Data enabled."
+        : "Broadcast Data disabled.",
+      role: roleKey,
+      accountId: String(accountId),
+      enabled: doc?.enabled !== false,
+    });
+  } catch (error) {
+    console.error("giftHistory.setBroadcastAccess", error);
     return res.status(500).json({ status: false, message: error.message });
   }
 };
