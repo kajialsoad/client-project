@@ -1641,7 +1641,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       </li>
                       <li className="breadcrumb-item">
                         <span className="text-danger cursor-pointer" onClick={handleSimulatorBack}>
-                          Country Manager
+                          {getUserRoleLabel()}
                         </span>
                       </li>
                       <li className="breadcrumb-item active" aria-current="page">
@@ -1775,8 +1775,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           </div>
 
-                          {/* Buy Coin — coin chain roles only */}
-                          {(isCoinSeller || isDirectSeller) && (
+                          {/* Buy Coin — coin chain + Country Manager */}
+                          {(isCoinSeller || isDirectSeller || isCountryManager) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("buyCoin")}
@@ -1791,8 +1791,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Sell Coin — coin chain roles only */}
-                          {(isCoinSeller || isDirectSeller) && (
+                          {/* Sell Coin — coin chain + Country Manager */}
+                          {(isCoinSeller || isDirectSeller || isCountryManager) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("sellCoin")}
@@ -1807,8 +1807,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Recharge Coin — coin chain roles only */}
-                          {(isCoinSeller || isDirectSeller) && (
+                          {/* Recharge Coin — coin chain + Country Manager */}
+                          {(isCoinSeller || isDirectSeller || isCountryManager) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("rechargeCoin")}
@@ -1887,8 +1887,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                          {/* Add Coin Seller (Visible only for Coin Seller) */}
-                          {isCoinSeller && (
+                          {/* Add Coin Seller — Coin Seller + Country Manager */}
+                          {(isCoinSeller || isCountryManager) && (
                             <div className="col-4">
                               <div
                                 onClick={() => setPhoneScreen("addCoinSeller")}
@@ -1903,8 +1903,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                             </div>
                           )}
 
-                           {/* Add Sub Seller (Direct Seller Only) */}
-                           {isDirectSeller && (
+                           {/* Add Sub Seller — Direct Seller + Country Manager */}
+                           {(isDirectSeller || isCountryManager) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("addSubSeller")}
@@ -1919,8 +1919,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                           {/* Send to Sub Seller (Direct Seller Only) */}
-                           {isDirectSeller && (
+                           {/* Send to Sub Seller — Direct Seller + Country Manager */}
+                           {(isDirectSeller || isCountryManager) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("sendToSubSeller")}
@@ -1935,8 +1935,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                           {/* Send to User (Direct Seller Only) */}
-                           {isDirectSeller && (
+                           {/* Send to User — Direct Seller + Country Manager */}
+                           {(isDirectSeller || isCountryManager) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("sendToUser")}

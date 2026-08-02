@@ -125,7 +125,8 @@ function runLocal(command, cwd, label) {
         stdio: 'inherit',
         env: {
             ...process.env,
-            NODE_OPTIONS: '--max-old-space-size=8192',
+            // Keep heap modest — 8GB fails on low pagefile Windows hosts.
+            NODE_OPTIONS: '--max-old-space-size=3072',
             GENERATE_SOURCEMAP: 'false'
         }
     });
@@ -291,6 +292,11 @@ async function buildFrontends() {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('  STEP 1: BUILD LATEST LOCAL FRONTENDS (SKIPPING NPM INSTALL)');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+
+    if (process.env.SKIP_FRONTEND_BUILD === '1') {
+        console.log('SKIP_FRONTEND_BUILD=1 — using existing local build folders.');
+        return;
+    }
 
     for (const frontend of FRONTENDS) {
         if (!fs.existsSync(path.join(frontend.localDir, 'package.json'))) {
