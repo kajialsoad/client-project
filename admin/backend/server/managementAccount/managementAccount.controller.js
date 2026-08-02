@@ -520,9 +520,16 @@ exports.list = async (req, res) => {
 
 exports.getOne = async (req, res) => {
   try {
-    const row = await ManagementAccount.findById(req.params.id)
+    let row = await ManagementAccount.findById(req.params.id)
       .populate("parent", "name profileId roleType")
       .populate("user", "name image uniqueId");
+
+    if (!row && mongoose.isValidObjectId(req.params.id)) {
+      row = await ManagementAccount.findOne({ user: req.params.id })
+        .populate("parent", "name profileId roleType")
+        .populate("user", "name image uniqueId");
+    }
+
     if (row) {
       const [data] = await attachAggregates([row], row.roomType);
       const rCoinForCashOut = await getRCoinToDollarRate();
@@ -945,7 +952,10 @@ exports.remove = async (req, res) => {
 exports.tree = async (req, res) => {
   try {
     const id = req.params.id;
-    const account = await ManagementAccount.findById(id);
+    let account = await ManagementAccount.findById(id);
+    if (!account && mongoose.isValidObjectId(id)) {
+      account = await ManagementAccount.findOne({ user: id });
+    }
     if (!account) {
       return res.status(200).json({ status: false, message: "Account not found" });
     }

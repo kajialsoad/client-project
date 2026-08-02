@@ -307,9 +307,14 @@ exports.directAssign = async (req, res) => {
     }
     if (!uniqueId) return fail(res, "Please enter the user ID");
 
-    const assigner = await ManagementAccount.findById(accountId).select(
+    let assigner = await ManagementAccount.findById(accountId).select(
       "roleType roomType isActive"
     );
+    if (!assigner && mongoose.isValidObjectId(accountId)) {
+      assigner = await ManagementAccount.findOne({ user: accountId }).select(
+        "roleType roomType isActive"
+      );
+    }
     if (!assigner || assigner.isActive === false) {
       return fail(res, "Your account was not found or is inactive");
     }
@@ -407,7 +412,18 @@ exports.inbox = async (req, res) => {
       return fail(res, "A valid account is required");
     }
 
-    const filter = { reviewer: accountId, origin: "user_apply" };
+    let reviewerAccount = await ManagementAccount.findById(accountId);
+    if (!reviewerAccount) {
+      reviewerAccount = await ManagementAccount.findOne({ user: accountId });
+    }
+
+    const reviewerIds = [accountId];
+    if (reviewerAccount) {
+      reviewerIds.push(String(reviewerAccount._id));
+      if (reviewerAccount.user) reviewerIds.push(String(reviewerAccount.user));
+    }
+
+    const filter = { reviewer: { $in: reviewerIds }, origin: "user_apply" };
     if (req.query.status) filter.status = Number(req.query.status);
 
     const data = await RoleApplication.find(filter)
@@ -440,7 +456,18 @@ exports.decide = async (req, res) => {
     if (!mongoose.isValidObjectId(accountId)) {
       return fail(res, "A valid reviewer account is required", 403);
     }
-    if (String(application.reviewer || "") !== String(accountId)) {
+
+    let reviewerAccount = await ManagementAccount.findById(accountId);
+    if (!reviewerAccount) {
+      reviewerAccount = await ManagementAccount.findOne({ user: accountId });
+    }
+
+    const validReviewerIds = [
+      String(accountId),
+      ...(reviewerAccount ? [String(reviewerAccount._id), String(reviewerAccount.user || "")] : [])
+    ];
+
+    if (!validReviewerIds.includes(String(application.reviewer || ""))) {
       return fail(res, "You cannot decide on this request.", 403);
     }
 
