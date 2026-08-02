@@ -5,6 +5,7 @@ import { getManagementTree } from "../store/managementAccount/action";
 import { apiInstanceFetch } from "../util/api";
 import { baseURL, key } from "../util/Config";
 import axios from "axios";
+import CmGiftStorePanel from "../component/phone/CmGiftStorePanel";
 
 const phoneFrameStyle = {
   width: "360px",
@@ -1946,6 +1947,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                    <i className="fas fa-coins"></i>
                                  </div>
                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send to User</span>
+                               </div>
+                             </div>
+                           )}
+
+                           {/* Gift Store — Country Manager only (moved from Admin sidebar) */}
+                           {isCountryManager && (
+                             <div className="col-4">
+                               <div
+                                 onClick={() => setPhoneScreen("cmGiftStore")}
+                                 style={gridItemStyle(true)}
+                                 title="Country Manager Gift Store"
+                               >
+                                 <div style={circleIconStyle("#9b5de5")}>
+                                   <i className="fas fa-store"></i>
+                                 </div>
+                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Gift Store</span>
                                </div>
                              </div>
                            )}
@@ -4358,6 +4375,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       </div>
                     </div>
                   )}
+                  {phoneScreen === "cmGiftStore" && isCountryManager && (
+                    <CmGiftStorePanel onBack={() => setPhoneScreen("grid")} />
+                  )}
+
                   {phoneScreen === "sendGift" && (() => {
                     // Build the 4-tab structure from the real gift catalog so the
                     // existing UI stays intact but shows real categories + gifts.

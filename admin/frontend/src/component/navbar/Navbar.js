@@ -380,48 +380,6 @@ const Navbar = () => {
             </li>
           )}
 
-          {canView(staffPerms, 'admin/gift') && (
-            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Country Manager Gift Store" className="pointer-cursor">
-              <a href="#!" onClick={preventAnchorNavigation} className="add-collapse-margin" style={{ marginLeft: 0 }}>
-                <span className="sidenav__icon"><i className="fas fa-gift"></i></span>
-                Country Manager Gift Store
-                <i className="fas fa-chevron-right dropdown-icon"></i>
-              </a>
-              <ul className="">
-                <li>
-                  <Link to="/admin/giftStore/headFrame" className="nav-link">
-                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                    Head Frame
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin/giftStore/antiEffect" className="nav-link">
-                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                    Anti Effect
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin/giftStore/medal" className="nav-link">
-                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                    Medal
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin/giftStore/chatBubble" className="nav-link">
-                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                    Chat Bubble
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin/giftStore/profileSort" className="nav-link">
-                    <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '13px' }}></i>
-                    Profile Sort
-                  </Link>
-                </li>
-              </ul>
-            </li>
-          )}
-
           {canView(staffPerms, 'admin/userRedeemRequest') && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Redeem" className="pointer-cursor">
               <Link to="/admin/userRedeemRequest" className="nav-link">
