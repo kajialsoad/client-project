@@ -939,6 +939,145 @@ exports.update = async (req, res) => {
   }
 };
 
+/** Shared deactivate used by Admin delete and User App panel unassign. */
+async function deactivateManagementAccount(account) {
+  const childCount = await ManagementAccount.countDocuments({
+    parent: account._id,
+    isActive: true,
+  });
+  if (childCount > 0) {
+    return { ok: false, message: "Deactivate or reassign child accounts first" };
+  }
+
+  if (account.roleType === "bd") {
+    const agencyCount = await Agency.countDocuments({
+      bd: account._id,
+      isActive: true,
+    });
+    if (agencyCount > 0) {
+      return { ok: false, message: "Reassign agencies under this BD first" };
+    }
+  }
+
+  if (account.roleType === "direct_seller") {
+    const sellerCount = await CoinSeller.countDocuments({
+      parentDirectSeller: account._id,
+      isActive: true,
+      isDelete: false,
+    });
+    if (sellerCount > 0) {
+      return { ok: false, message: "Remove coin sellers under this Direct Seller first" };
+    }
+  }
+
+  if (account.roleType === "country_manager") {
+    const directAgency = await Agency.countDocuments({
+      countryManager: account._id,
+      isActive: true,
+    });
+    if (directAgency > 0) {
+      return { ok: false, message: "Remove agencies under this Country Manager first" };
+    }
+  }
+
+  account.isActive = false;
+  await account.save();
+
+  if (account.user) {
+    const clear = clearUserLoginFlags(account.roleType);
+    if (clear) {
+      await User.updateOne({ _id: account.user }, { $set: clear });
+    }
+  }
+
+  return { ok: true };
+}
+
+async function deactivateAgencyRecord(agency) {
+  if (agency.isActive === false) {
+    return { ok: false, message: "This agency is already inactive" };
+  }
+  agency.isActive = false;
+  await agency.save();
+  if (agency.user) {
+    await User.updateOne(
+      { _id: agency.user },
+      {
+        $set: {
+          isAgency: false,
+          agencyLoginString: "",
+          agency: null,
+          agencyCode: null,
+        },
+      }
+    );
+  }
+  return { ok: true };
+}
+
+async function deactivateCoinSellerRecord(seller) {
+  if (seller.isDelete || seller.isActive === false) {
+    return { ok: false, message: "This coin seller is already inactive" };
+  }
+  seller.isActive = false;
+  seller.isDelete = true;
+  await seller.save();
+  if (seller.user) {
+    await User.updateOne(
+      { _id: seller.user },
+      { $set: { isCoinSeller: false, coinSellerLoginString: "" } }
+    );
+  }
+  return { ok: true };
+}
+
+async function resolvePanelAssigner(accountId) {
+  let assigner = await ManagementAccount.findById(accountId);
+  if (!assigner && mongoose.isValidObjectId(accountId)) {
+    assigner = await ManagementAccount.findOne({ user: accountId });
+  }
+  if (assigner && assigner.isActive !== false) {
+    return { kind: "management", account: assigner };
+  }
+
+  const agency = await Agency.findById(accountId);
+  if (agency && agency.isActive !== false) {
+    return { kind: "agency", account: agency };
+  }
+
+  const seller = await CoinSeller.findById(accountId);
+  if (seller && seller.isDelete !== true && seller.isActive !== false) {
+    return { kind: "coinseller", account: seller };
+  }
+
+  return null;
+}
+
+async function cmOwnsManagementMember(cmId, member) {
+  if (String(member.parent) === String(cmId)) return true;
+  if (!member.parent) return false;
+  const parent = await ManagementAccount.findById(member.parent)
+    .select("roleType parent isActive")
+    .lean();
+  return Boolean(
+    parent &&
+      parent.isActive !== false &&
+      parent.roleType === "sub_admin" &&
+      String(parent.parent) === String(cmId)
+  );
+}
+
+async function cmOwnsAgency(cmId, agency) {
+  if (String(agency.countryManager || "") === String(cmId)) return true;
+  if (!agency.bd) return false;
+  const bd = await ManagementAccount.findById(agency.bd)
+    .select("roleType parent isActive")
+    .lean();
+  if (!bd || bd.isActive === false) return false;
+  if (String(bd.parent) === String(cmId)) return true;
+  return cmOwnsManagementMember(cmId, bd);
+}
+
 exports.remove = async (req, res) => {
   try {
     const account = await ManagementAccount.findById(req.params.id);
@@ -946,44 +1085,224 @@ exports.remove = async (req, res) => {
       return res.status(200).json({ status: false, message: "Account not found" });
     }
 
-    const childCount = await ManagementAccount.countDocuments({
-      parent: account._id,
-      isActive: true,
-    });
-    if (childCount > 0) {
-      return res.status(200).json({
-        status: false,
-        message: "Deactivate or reassign child accounts first",
-      });
-    }
-
-    if (account.roleType === "bd") {
-      const agencyCount = await Agency.countDocuments({
-        bd: account._id,
-        isActive: true,
-      });
-      if (agencyCount > 0) {
-        return res.status(200).json({
-          status: false,
-          message: "Reassign agencies under this BD first",
-        });
-      }
-    }
-
-    account.isActive = false;
-    await account.save();
-
-    if (account.user) {
-      const User = require("../user/user.model");
-      const clear = clearUserLoginFlags(account.roleType);
-      if (clear) {
-        await User.updateOne({ _id: account.user }, { $set: clear });
-      }
+    const result = await deactivateManagementAccount(account);
+    if (!result.ok) {
+      return res.status(200).json({ status: false, message: result.message });
     }
 
     return res.status(200).json({ status: true, message: "Deleted" });
   } catch (error) {
     console.error("managementAccount.remove", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+/**
+ * User App / phone-panel: upline removes a team member by User App portal.
+ * Same deactivate rules as Admin Panel delete (children must be cleared first).
+ *
+ * body: { accountId, memberId, memberType?, roomType? }
+ * memberType: management | agency | coinseller | host  (auto-detected if omitted)
+ */
+exports.panelUnassign = async (req, res) => {
+  try {
+    const accountId = req.body.accountId;
+    const memberId = req.body.memberId;
+    let memberType = String(req.body.memberType || "").trim().toLowerCase();
+    const roomType = parseRoomType(req.body.roomType, 0);
+
+    if (!mongoose.isValidObjectId(accountId) || !mongoose.isValidObjectId(memberId)) {
+      return res.status(200).json({
+        status: false,
+        message: "A valid account and member are required",
+      });
+    }
+
+    const assignerCtx = await resolvePanelAssigner(accountId);
+    if (!assignerCtx) {
+      return res.status(200).json({
+        status: false,
+        message: "Your account was not found or is inactive",
+      });
+    }
+
+    // Auto-detect member type when the client does not send one.
+    if (!memberType) {
+      if (await ManagementAccount.exists({ _id: memberId })) memberType = "management";
+      else if (await Agency.exists({ _id: memberId })) memberType = "agency";
+      else if (await CoinSeller.exists({ _id: memberId })) memberType = "coinseller";
+      else memberType = "host";
+    }
+
+    if (memberType === "management") {
+      const member = await ManagementAccount.findById(memberId);
+      if (!member || member.isActive === false) {
+        return res.status(200).json({ status: false, message: "Member not found" });
+      }
+      if (assignerCtx.kind !== "management") {
+        return res.status(200).json({
+          status: false,
+          message: "You cannot remove this management member.",
+        });
+      }
+      const assigner = assignerCtx.account;
+      const directChild = String(member.parent || "") === String(assigner._id);
+      const cmOwned =
+        assigner.roleType === "country_manager" &&
+        (await cmOwnsManagementMember(assigner._id, member));
+      if (!directChild && !cmOwned) {
+        return res.status(200).json({
+          status: false,
+          message: "This member is not in your team.",
+        });
+      }
+
+      const result = await deactivateManagementAccount(member);
+      if (!result.ok) {
+        return res.status(200).json({ status: false, message: result.message });
+      }
+      return res.status(200).json({
+        status: true,
+        message: "Member removed from your team.",
+      });
+    }
+
+    if (memberType === "agency") {
+      const agency = await Agency.findById(memberId);
+      if (!agency) {
+        return res.status(200).json({ status: false, message: "Agency not found" });
+      }
+      let allowed = false;
+      if (assignerCtx.kind === "management") {
+        const assigner = assignerCtx.account;
+        if (assigner.roleType === "bd" && String(agency.bd || "") === String(assigner._id)) {
+          allowed = true;
+        } else if (
+          assigner.roleType === "country_manager" &&
+          (await cmOwnsAgency(assigner._id, agency))
+        ) {
+          allowed = true;
+        } else if (assigner.roleType === "sub_admin") {
+          // Agency under one of this Sub Admin's BDs
+          const bd = agency.bd
+            ? await ManagementAccount.findById(agency.bd).select("parent roleType").lean()
+            : null;
+          allowed = Boolean(
+            bd &&
+              bd.roleType === "bd" &&
+              String(bd.parent || "") === String(assigner._id)
+          );
+        }
+      }
+      if (!allowed) {
+        return res.status(200).json({
+          status: false,
+          message: "This agency is not in your team.",
+        });
+      }
+      const result = await deactivateAgencyRecord(agency);
+      if (!result.ok) {
+        return res.status(200).json({ status: false, message: result.message });
+      }
+      return res.status(200).json({
+        status: true,
+        message: "Agency removed from your team.",
+      });
+    }
+
+    if (memberType === "coinseller") {
+      const seller = await CoinSeller.findById(memberId);
+      if (!seller || seller.isDelete) {
+        return res.status(200).json({ status: false, message: "Coin seller not found" });
+      }
+      let allowed = false;
+      if (assignerCtx.kind === "management") {
+        const assigner = assignerCtx.account;
+        if (
+          assigner.roleType === "direct_seller" &&
+          String(seller.parentDirectSeller || "") === String(assigner._id)
+        ) {
+          allowed = true;
+        } else if (assigner.roleType === "sub_admin" || assigner.roleType === "country_manager") {
+          // Allow if the seller's Direct Seller sits under this upline.
+          if (seller.parentDirectSeller) {
+            const ds = await ManagementAccount.findById(seller.parentDirectSeller)
+              .select("parent roleType")
+              .lean();
+            if (ds && ds.roleType === "direct_seller") {
+              if (String(ds.parent || "") === String(assigner._id)) allowed = true;
+              else if (
+                assigner.roleType === "country_manager" &&
+                (await cmOwnsManagementMember(assigner._id, ds))
+              ) {
+                allowed = true;
+              }
+            }
+          }
+        }
+      } else if (assignerCtx.kind === "coinseller") {
+        allowed =
+          String(seller.parentDirectSeller || "") ===
+            String(assignerCtx.account.parentDirectSeller || "") &&
+          String(seller._id) !== String(assignerCtx.account._id);
+      }
+      if (!allowed) {
+        return res.status(200).json({
+          status: false,
+          message: "This coin seller is not in your team.",
+        });
+      }
+      const result = await deactivateCoinSellerRecord(seller);
+      if (!result.ok) {
+        return res.status(200).json({ status: false, message: result.message });
+      }
+      return res.status(200).json({
+        status: true,
+        message: "Coin seller removed from your team.",
+      });
+    }
+
+    if (memberType === "host") {
+      if (assignerCtx.kind !== "agency") {
+        return res.status(200).json({
+          status: false,
+          message: "Only an Agency can remove a host.",
+        });
+      }
+      const { deactivateHostProfile } = require("../hostProfile/hostProfile.service");
+      const HostProfile = require("../hostProfile/hostProfile.model");
+
+      // memberId may be HostProfile._id or User._id
+      let hostUserId = memberId;
+      let profile = await HostProfile.findById(memberId);
+      if (profile) {
+        hostUserId = profile.user;
+      } else {
+        profile = await HostProfile.findOne({
+          user: memberId,
+          roomType,
+          isActive: true,
+        });
+      }
+      if (!profile) {
+        return res.status(200).json({ status: false, message: "Host not found" });
+      }
+      if (String(profile.agency || "") !== String(assignerCtx.account._id)) {
+        return res.status(200).json({
+          status: false,
+          message: "This host is not in your agency.",
+        });
+      }
+      await deactivateHostProfile(hostUserId, profile.roomType ?? roomType);
+      return res.status(200).json({
+        status: true,
+        message: "Host removed from your agency.",
+      });
+    }
+
+    return res.status(200).json({ status: false, message: "Invalid member type" });
+  } catch (error) {
+    console.error("managementAccount.panelUnassign", error);
     return res.status(500).json({ status: false, message: error.message });
   }
 };

@@ -55,6 +55,13 @@ router.get(
   controller.tree
 );
 
+/** User App portal: remove/unassign a team member (app key, no admin JWT). */
+router.post(
+  "/phone/unassign",
+  checkAccessWithKey(),
+  controller.panelUnassign
+);
+
 router.use(adminMiddleware, checkAccessWithKey());
 
 const staffAnyManagement = (req, res, next) => {

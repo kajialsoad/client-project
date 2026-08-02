@@ -326,6 +326,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [agencyBank, setAgencyBank] = useState("");
   const [agencyList, setAgencyList] = useState([]);
   const [memberAddBusy, setMemberAddBusy] = useState(false);
+  const [memberRemoveBusyId, setMemberRemoveBusyId] = useState(null);
   const [directSellerUserId, setDirectSellerUserId] = useState("");
   const [directSellerList, setDirectSellerList] = useState([]);
   const [coinSellerUserId, setCoinSellerUserId] = useState("");
@@ -931,6 +932,124 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     }
     Toast("error", (res && res.message) || "Could not add this user");
     return null;
+  };
+
+  const resolveMemberType = (member) => {
+    const role = String(member?.role || member?.raw?.roleType || "").toLowerCase();
+    if (role.includes("agency")) return "agency";
+    if (role.includes("coin") || role.includes("sub seller")) return "coinseller";
+    if (role.includes("host")) return "host";
+    return "management";
+  };
+
+  const refreshHostMembers = async () => {
+    const agencyMongoId = resolveAgencyMongoId();
+    if (!agencyMongoId) return;
+    const roomType = effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0;
+    try {
+      const hostsRes = await apiInstanceFetch.get(
+        `agency/agencyWiseHost?agencyId=${agencyMongoId}&start=1&limit=100&roomType=${roomType}`
+      );
+      if (hostsRes?.status) {
+        setHostMemberList(
+          (hostsRes.data || []).map((h) => ({
+            id: h._id,
+            userId: String(h.uniqueId || h.name || ""),
+            role: "Host Member",
+            totalCoin: Number(h.rCoin || h.currentCoin || 0),
+            totalDollar: Number(((h.rCoin || 0) / 20).toFixed(2)),
+            name: h.name,
+            image: h.image,
+          }))
+        );
+      }
+    } catch (err) {
+      /* ignore refresh errors */
+    }
+  };
+
+  /** User App portal remove/unassign — same deactivate rules as Admin Panel. */
+  const panelUnassignMember = async ({ memberId, memberType, label }) => {
+    if (!accountMongoId) {
+      Toast("error", "Account not found.");
+      return false;
+    }
+    if (!memberId) {
+      Toast("error", "Member not found.");
+      return false;
+    }
+    const display = label || "this member";
+    if (
+      !window.confirm(
+        `Remove ${display} from your team?\n\nTheir role access will be revoked immediately.`
+      )
+    ) {
+      return false;
+    }
+    try {
+      setMemberRemoveBusyId(String(memberId));
+      const res = await apiInstanceFetch.post("managementAccount/phone/unassign", {
+        accountId: accountMongoId,
+        memberId,
+        memberType: memberType || "management",
+        roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Member removed.");
+        if (memberType === "host") {
+          await refreshHostMembers();
+        } else {
+          await refreshHierarchyLists();
+          // Optimistic local list cleanup so UI updates even if tree is momentarily stale.
+          const idStr = String(memberId);
+          const drop = (list) => list.filter((m) => String(m.id) !== idStr);
+          setSubAdminList(drop);
+          setBdMembersList(drop);
+          setAgencyList(drop);
+          setDirectSellerList(drop);
+          setCoinSellerList(drop);
+          setSubSellerList(drop);
+        }
+        return true;
+      }
+      Toast("error", (res && res.message) || "Could not remove this member");
+      return false;
+    } catch (err) {
+      Toast("error", "Could not remove this member");
+      return false;
+    } finally {
+      setMemberRemoveBusyId(null);
+    }
+  };
+
+  const renderRemoveButton = (member, memberType) => {
+    const id = member?.id || member?._id;
+    const busy = String(memberRemoveBusyId || "") === String(id);
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={(e) => {
+          e.stopPropagation();
+          panelUnassignMember({
+            memberId: id,
+            memberType: memberType || resolveMemberType(member),
+            label: member.userId || member.name || member.profileId || "member",
+          });
+        }}
+        className="btn btn-outline-danger btn-sm"
+        style={{
+          fontSize: "9px",
+          fontWeight: "700",
+          borderRadius: "6px",
+          padding: "2px 8px",
+          whiteSpace: "nowrap",
+        }}
+        title="Remove from team"
+      >
+        {busy ? "..." : "Remove"}
+      </button>
+    );
   };
 
   /** Public phone-panel safe assign — uses roleApplication/directAssign (app key). */
@@ -2797,7 +2916,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -2805,13 +2925,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || "SA").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "management")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -2927,7 +3048,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -2935,13 +3057,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || "BD").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "management")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -3086,7 +3209,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3105,7 +3229,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role || "Agency"}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId || m.profileId}</td>
                                     <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "agency")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -3214,7 +3339,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3222,13 +3348,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || "CS").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "coinseller")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -3366,7 +3493,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3374,13 +3502,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || "H").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "host")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -3825,7 +3954,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3833,13 +3963,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || "DS").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "management")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -3947,7 +4078,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>TOTAL COIN</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLAR</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3955,13 +4087,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {m.userId.substring(0, 2).toUpperCase()}
+                                        {String(m.userId || "SS").substring(0, 2).toUpperCase()}
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()}.00</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "coinseller")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -4577,7 +4710,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                   <th style={{ padding: "4px" }}>ROLE</th>
                                   <th style={{ padding: "4px" }}>USER ID</th>
                                   <th style={{ padding: "4px" }}>COIN / ROOM LEVEL</th>
-                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>TOTAL DOLLARS</th>
+                                  <th style={{ padding: "4px" }}>TOTAL DOLLARS</th>
+                                  <th className="pe-0 text-end" style={{ padding: "4px" }}>ACTION</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -4586,15 +4720,18 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
                                       <div className="d-flex align-items-center gap-2">
                                         <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                          {m.userId.substring(0, 2).toUpperCase()}
+                                          {String(m.userId || "TM").substring(0, 2).toUpperCase()}
                                         </div>
                                         <span style={{ fontWeight: "700", color: "#2f3542" }}>{m.userId}</span>
                                       </div>
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{m.totalCoin.toLocaleString()} / {m.roomLevel}</td>
-                                    <td className="pe-0 text-end" style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${m.totalDollar.toFixed(2)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()} / {m.roomLevel}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
+                                    <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
+                                      {renderRemoveButton(m, resolveMemberType(m))}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
