@@ -5,6 +5,7 @@ const User = require("../user/user.model");
 const CoinSellerHistory = require("../coinSellerHistory/coinSellerhistory.model");
 const Wallet = require("../wallet/wallet.model");
 const Block = require("../block/block.model");
+const ManagementAccount = require("../managementAccount/managementAccount.model");
 
 //private key
 const admin = require("../../util/privateKey");
@@ -63,6 +64,117 @@ exports.create = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
+    return res.status(500).json({
+      status: false,
+      message: error.message || "Internal Server Error",
+    });
+  }
+};
+
+/**
+ * User App / phone-panel: Direct Seller (or Sub Admin / CM) adds a Coin Seller
+ * by app User ID. App-key protected — no admin JWT required.
+ */
+exports.panelCreate = async (req, res) => {
+  try {
+    const accountId = req.body.accountId || req.query.accountId;
+    const uniqueId = String(req.body.uniqueId || req.query.uniqueId || "").trim();
+    const mobileNumber = String(req.body.mobileNumber || req.query.mobileNumber || "").trim();
+
+    if (!mongoose.isValidObjectId(accountId)) {
+      return res.status(200).json({ status: false, message: "A valid parent account is required" });
+    }
+    if (!uniqueId) {
+      return res.status(200).json({ status: false, message: "Please enter the user ID" });
+    }
+
+    let parent = await ManagementAccount.findById(accountId).select("roleType isActive");
+    if (!parent && mongoose.isValidObjectId(accountId)) {
+      parent = await ManagementAccount.findOne({ user: accountId }).select("roleType isActive");
+    }
+
+    // Coin Seller portal: nest new sellers under the same Direct Seller parent.
+    let parentDirectSeller = null;
+    if (!parent) {
+      const callerSeller = await CoinSeller.findById(accountId).select(
+        "parentDirectSeller isActive isDelete"
+      );
+      if (callerSeller && callerSeller.isDelete !== true && callerSeller.isActive !== false) {
+        parentDirectSeller = callerSeller.parentDirectSeller || null;
+        parent = { roleType: "coinseller", isActive: true, _id: callerSeller._id };
+      }
+    }
+
+    if (!parent || parent.isActive === false) {
+      return res.status(200).json({ status: false, message: "Your account was not found or is inactive" });
+    }
+    if (
+      !["direct_seller", "sub_admin", "country_manager", "coinseller"].includes(
+        parent.roleType
+      )
+    ) {
+      return res.status(200).json({
+        status: false,
+        message: "Only Direct Seller, Sub Admin, Country Manager or Coin Seller can add a Coin Seller.",
+      });
+    }
+
+    const user = await User.findOne({ uniqueId: Number(uniqueId) }).select(
+      "name uniqueId image isBlock isCoinSeller"
+    );
+    if (!user) {
+      return res.status(200).json({ status: false, message: `No app user found with the ID ${uniqueId}.` });
+    }
+    if (user.isBlock) {
+      return res.status(200).json({ status: false, message: "This user is blocked by admin" });
+    }
+
+    const existing = await CoinSeller.findOne({
+      $or: [{ uniqueId: user.uniqueId }, { user: user._id }],
+      isDelete: false,
+    });
+    if (existing) {
+      return res.status(200).json({
+        status: false,
+        message: "This user is already a Coin Seller.",
+      });
+    }
+
+    if (parent.roleType === "direct_seller") {
+      parentDirectSeller = parent._id;
+    }
+
+    const coinSeller = await CoinSeller.create({
+      user: user._id,
+      uniqueId: user.uniqueId,
+      coin: 0,
+      mobileNumber,
+      parentDirectSeller,
+    });
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          isCoinSeller: true,
+          coinSellerLoginString:
+            require("../../config").COINSELLER_PATH + "?id=" + coinSeller._id,
+        },
+      }
+    );
+
+    const data = await CoinSeller.findById(coinSeller._id).populate(
+      "user",
+      "name image uniqueId"
+    );
+
+    return res.status(200).json({
+      status: true,
+      message: `${user.name || uniqueId} is now a Coin Seller.`,
+      data,
+    });
+  } catch (error) {
+    console.log("coinSeller.panelCreate", error);
     return res.status(500).json({
       status: false,
       message: error.message || "Internal Server Error",

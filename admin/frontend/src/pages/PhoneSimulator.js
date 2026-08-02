@@ -1,7 +1,7 @@
 import React, {useState, useMemo, useEffect} from "react";
 import {Link} from "react-router-dom";
 import {Toast} from "../util/Toast";
-import { getManagementTree, createManagementAccount } from "../store/managementAccount/action";
+import { getManagementTree } from "../store/managementAccount/action";
 import { apiInstanceFetch } from "../util/api";
 import { baseURL, key } from "../util/Config";
 import axios from "axios";
@@ -322,7 +322,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [bdMembersUserId, setBdMembersUserId] = useState("");
   const [bdMembersList, setBdMembersList] = useState([]);
   const [agencyUserId, setAgencyUserId] = useState("");
+  const [agencyPhone, setAgencyPhone] = useState("");
+  const [agencyBank, setAgencyBank] = useState("");
   const [agencyList, setAgencyList] = useState([]);
+  const [memberAddBusy, setMemberAddBusy] = useState(false);
   const [directSellerUserId, setDirectSellerUserId] = useState("");
   const [directSellerList, setDirectSellerList] = useState([]);
   const [coinSellerUserId, setCoinSellerUserId] = useState("");
@@ -384,10 +387,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
           if (!children?.length) return;
           const mapped = children.map((c) => ({
             id: c.id || c._id,
-            userId: c.profileId || c.name,
+            userId: String(c.uniqueId || c.profileId || c.name || ""),
             role: c.roleType || c.role || "Member",
-            totalCoin: c.totalAgencyCoin || c.totalSellerCoin || c.walletCoin || 0,
-            totalDollar: c.dollar || 0,
+            totalCoin: Number(
+              c.totalAgencyCoin || c.totalSellerCoin || c.totalHostCoin || c.walletCoin || 0
+            ),
+            totalDollar: Number(c.dollar || 0),
             name: c.name,
             profileId: c.profileId,
             roomType: c.roomType,
@@ -395,12 +400,30 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
             raw: c,
           }));
           if (isCountryManager || currentRole === "country_manager" || currentRole === "superadmin") {
-            setSubAdminList(mapped);
+            setSubAdminList(mapped.filter((m) => m.role === "sub_admin"));
+            setBdMembersList(mapped.filter((m) => m.role === "bd"));
+            setAgencyList(
+              mapped
+                .filter((m) => m.role === "agency")
+                .map((m) => ({ ...m, role: "Agency" }))
+            );
+            setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
           } else if (currentRole === "sub_admin" || currentRole === "subadmin") {
             setBdMembersList(mapped.filter((m) => m.role === "bd"));
             setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
           } else if (isBD || currentRole === "bd") {
             setAgencyList(mapped);
+          } else if (isDirectSeller || currentRole === "direct_seller" || currentRole === "directseller") {
+            const sellers = mapped
+              .filter((m) => m.role === "coinseller" || m.role === "coin_seller")
+              .map((m) => ({
+                ...m,
+                role: "Coin Seller",
+                userId: String(m.raw?.uniqueId || m.userId || m.profileId || ""),
+                totalCoin: Number(m.totalCoin || m.raw?.totalSellerCoin || 0),
+              }));
+            setSubSellerList(sellers);
+            setCoinSellerList(sellers);
           }
         });
       }
@@ -471,6 +494,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     isBD,
     isBDOrSubAdmin,
     isCountryManager,
+    isDirectSeller,
   ]);
   const [agentIdInput, setAgentIdInput] = useState("");
   // Host Apply (own applications) — real hostRequest records, not local state
@@ -766,6 +790,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   const [assignBank, setAssignBank] = useState("");
   const [assignAgencyCode, setAssignAgencyCode] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
+  /** CM can pick Sub Admin / BD / Agency; other roles keep a fixed target. */
+  const [assignTargetRole, setAssignTargetRole] = useState("sub_admin");
 
   // Agency host invite by user ID
   const [inviteUserId, setInviteUserId] = useState("");
@@ -785,14 +811,167 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     effectiveUser?._id ||
     effectiveUser?.id;
 
-  /** Role this panel can add directly one level below itself. */
-  const assignableRole = useMemo(() => {
-    if (isCountryManager) return "sub_admin";
+  /** Roles this panel is allowed to add via User ID (User App portal). */
+  const assignableRoles = useMemo(() => {
+    if (isCountryManager) return ["sub_admin", "bd", "agency", "direct_seller"];
     if (roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB"))
-      return "bd";
-    if (isBD) return "agency";
-    return null;
+      return ["bd", "direct_seller"];
+    if (isBD) return ["agency"];
+    return [];
   }, [isCountryManager, isBD, roleKey, profileIdUpper]);
+
+  const assignableRole = useMemo(() => {
+    if (!assignableRoles.length) return null;
+    if (assignableRoles.length > 1) {
+      return assignableRoles.includes(assignTargetRole)
+        ? assignTargetRole
+        : assignableRoles[0];
+    }
+    return assignableRoles[0];
+  }, [assignableRoles, assignTargetRole]);
+
+  const roleOptionLabel = (role) => {
+    if (role === "agency") return "Agency";
+    if (role === "bd") return "BD Admin";
+    if (role === "sub_admin") return "Sub Admin";
+    if (role === "direct_seller") return "Direct Seller";
+    return role;
+  };
+
+  const mapTreeChildren = (children = []) =>
+    children.map((c) => ({
+      id: c.id || c._id,
+      userId: String(c.uniqueId || c.profileId || c.name || ""),
+      role: c.roleType || c.role || "Member",
+      totalCoin: Number(c.totalAgencyCoin || c.totalSellerCoin || c.totalHostCoin || c.walletCoin || 0),
+      totalDollar: Number(c.dollar || 0),
+      name: c.name,
+      profileId: c.profileId,
+      roomType: c.roomType,
+      image: c.image,
+      raw: c,
+    }));
+
+  const refreshHierarchyLists = async () => {
+    if (!accountMongoId) return;
+    const tree = await getManagementTree(accountMongoId);
+    const mapped = mapTreeChildren(tree.children || []);
+    if (isCountryManager) {
+      setSubAdminList(mapped.filter((m) => m.role === "sub_admin"));
+      setBdMembersList(mapped.filter((m) => m.role === "bd"));
+      setAgencyList(
+        mapped
+          .filter((m) => m.role === "agency")
+          .map((m) => ({
+            ...m,
+            role: "Agency",
+            userId: m.raw?.uniqueId || m.profileId || m.userId,
+          }))
+      );
+      setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
+      return;
+    }
+    if (isSubAdminRole) {
+      setBdMembersList(mapped.filter((m) => m.role === "bd"));
+      setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
+      return;
+    }
+    if (isBD) {
+      setAgencyList(mapped);
+      return;
+    }
+    if (isDirectSeller) {
+      const sellers = mapped
+        .filter((m) => m.role === "coinseller" || m.role === "coin_seller")
+        .map((m) => ({
+          ...m,
+          role: "Coin Seller",
+          userId: String(m.raw?.uniqueId || m.userId || m.profileId || ""),
+          totalCoin: Number(m.totalCoin || m.raw?.totalSellerCoin || 0),
+        }));
+      setSubSellerList(sellers);
+      setCoinSellerList(sellers);
+    }
+  };
+
+  const panelCreateCoinSeller = async (uniqueId) => {
+    if (!accountMongoId) {
+      Toast("error", "Account not found.");
+      return null;
+    }
+    if (!uniqueId || !String(uniqueId).trim()) {
+      Toast("error", "Enter the user ID.");
+      return null;
+    }
+    const res = await apiInstanceFetch.post("coinSeller/panelCreate", {
+      accountId: accountMongoId,
+      uniqueId: String(uniqueId).trim(),
+    });
+    if (res && res.status) {
+      Toast("success", res.message || "Coin Seller added.");
+      await refreshHierarchyLists();
+      if (res.data) {
+        const row = {
+          id: res.data._id,
+          userId: String(res.data.uniqueId || res.data.user?.uniqueId || ""),
+          role: "Coin Seller",
+          totalCoin: Number(res.data.coin || 0),
+          totalDollar: 0,
+          name: res.data.user?.name || res.data.name,
+          image: res.data.user?.image || "",
+        };
+        setCoinSellerList((prev) =>
+          prev.some((p) => String(p.id) === String(row.id)) ? prev : [row, ...prev]
+        );
+        setSubSellerList((prev) =>
+          prev.some((p) => String(p.id) === String(row.id)) ? prev : [row, ...prev]
+        );
+      }
+      return res;
+    }
+    Toast("error", (res && res.message) || "Could not add this user");
+    return null;
+  };
+
+  /** Public phone-panel safe assign — uses roleApplication/directAssign (app key). */
+  const panelDirectAssign = async ({
+    targetRole,
+    uniqueId,
+    phoneNumber = "",
+    bankDetails = "",
+    agencyCode = "",
+    name = "",
+  }) => {
+    if (!accountMongoId) {
+      Toast("error", "Account not found.");
+      return null;
+    }
+    if (!uniqueId || !String(uniqueId).trim()) {
+      Toast("error", "Enter the user ID.");
+      return null;
+    }
+    if (targetRole === "agency" && !String(bankDetails || "").trim()) {
+      Toast("error", "Bank details are required to add an agency.");
+      return null;
+    }
+    const res = await apiInstanceFetch.post("roleApplication/directAssign", {
+      accountId: accountMongoId,
+      targetRole,
+      uniqueId: String(uniqueId).trim(),
+      roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
+      phoneNumber: String(phoneNumber || "").trim(),
+      bankDetails: String(bankDetails || "").trim(),
+      agencyCode: String(agencyCode || "").trim(),
+      name: String(name || "").trim(),
+    });
+    if (res && res.status) {
+      Toast("success", res.message || "Added.");
+      await refreshHierarchyLists();
+      return res;
+    }
+    Toast("error", (res && res.message) || "Could not add this user");
+    return null;
+  };
 
   const loadMyApplications = () => {
     if (!appUserId) return;
@@ -1036,39 +1215,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
 
   const submitDirectAssign = async () => {
     if (!assignableRole) return;
-    if (!accountMongoId) {
-      Toast("error", "Account not found.");
-      return;
-    }
-    if (!assignUserId.trim()) {
-      Toast("error", "Enter the user ID.");
-      return;
-    }
-    if (assignableRole === "agency" && !assignBank.trim()) {
-      Toast("error", "Bank details are required to add an agency.");
-      return;
-    }
     try {
       setAssignBusy(true);
-      const res = await apiInstanceFetch.post("roleApplication/directAssign", {
-        accountId: accountMongoId,
+      const res = await panelDirectAssign({
         targetRole: assignableRole,
-        uniqueId: assignUserId.trim(),
-        roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
-        phoneNumber: assignPhone.trim(),
-        bankDetails: assignBank.trim(),
-        agencyCode: assignAgencyCode.trim(),
+        uniqueId: assignUserId,
+        phoneNumber: assignPhone,
+        bankDetails: assignBank,
+        agencyCode: assignAgencyCode,
         name: assignLookup?.name || "",
       });
-      if (res && res.status) {
-        Toast("success", res.message || "Added.");
+      if (res) {
         setAssignUserId("");
         setAssignLookup(null);
         setAssignPhone("");
         setAssignBank("");
         setAssignAgencyCode("");
-      } else {
-        Toast("error", (res && res.message) || "Could not add this user");
       }
     } catch (err) {
       Toast("error", "Could not add this user");
@@ -1468,10 +1630,24 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       {/* Remaining 12 Grid Cards */}
                       <div style={gridCardStyle}>
                         <div className="row g-2">
-                          {/* Invite Member — every account, including plain users */}
+                          {/* Invite Member — uplines open Direct Assign; others open Apply Hub */}
                           <div className="col-4">
-                            <div onClick={() => togglePermission("inviteMember")} style={gridItemStyle(adminPerms.inviteMember)}>
-                              <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: adminPerms.inviteMember ? '#2ecc71' : '#e74c3c' }}></span>
+                            <div
+                              onClick={() => {
+                                if (assignableRoles.length) {
+                                  if (isCountryManager) setAssignTargetRole("sub_admin");
+                                  setPhoneScreen("directAssign");
+                                  return;
+                                }
+                                setPhoneScreen("applyHub");
+                              }}
+                              style={gridItemStyle(true)}
+                              title={
+                                assignableRoles.length
+                                  ? "Add a member by app User ID"
+                                  : "Apply for Agency / BD / Sub Admin"
+                              }
+                            >
                               <div style={circleIconStyle("#1dd1a1")}>
                                 <i className="fas fa-user-plus"></i>
                               </div>
@@ -1733,11 +1909,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                           {/* Direct add one level below (BD→Agency, Sub Admin→BD, CM→Sub Admin) */}
-                           {assignableRole && (
+                           {/* Direct add (BD→Agency, Sub Admin→BD, CM→Sub Admin/BD/Agency) */}
+                           {assignableRoles.length > 0 && (
                              <div className="col-4">
                                <div
-                                 onClick={() => setPhoneScreen("directAssign")}
+                                 onClick={() => {
+                                   if (isCountryManager) setAssignTargetRole("sub_admin");
+                                   setPhoneScreen("directAssign");
+                                 }}
                                  style={gridItemStyle(true)}
                                  title="Add a member using their app user ID"
                                >
@@ -1745,7 +1924,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                    <i className="fas fa-user-check"></i>
                                  </div>
                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>
-                                   Add {assignableRole === "agency" ? "Agency" : assignableRole === "bd" ? "BD" : "Sub Admin"}
+                                   {assignableRoles.length > 1
+                                     ? "Direct Assign"
+                                     : `Add ${roleOptionLabel(assignableRole)}`}
                                  </span>
                                </div>
                              </div>
@@ -2555,41 +2736,34 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
+                              disabled={memberAddBusy}
                               onClick={async () => {
                                 if (!subAdminUserId.trim()) {
-                                  Toast("error", "Please enter a valid User ID / Name");
+                                  Toast("error", "Please enter a valid User ID");
                                   return;
                                 }
-                                const parentId = effectiveUser._id || effectiveUser.id;
-                                if (!parentId) {
-                                  Toast("error", "Open a Country Manager account first");
+                                if (!isCountryManager) {
+                                  Toast("error", "Only a Country Manager can add Sub Admins.");
                                   return;
                                 }
-                                const created = await createManagementAccount({
-                                  roleType: "sub_admin",
-                                  roomType: effectiveUser.roomType ?? 0,
-                                  parentId,
-                                  name: subAdminUserId.trim(),
-                                  phoneNumber: "",
-                                });
-                                if (created) {
-                                  setSubAdminUserId("");
-                                  const tree = await getManagementTree(parentId);
-                                  setSubAdminList(
-                                    (tree.children || []).map((c) => ({
-                                      id: c.id || c._id,
-                                      userId: c.profileId || c.name,
-                                      role: "Sub Admin",
-                                      totalCoin: c.walletCoin || 0,
-                                      totalDollar: c.dollar || 0,
-                                    }))
-                                  );
+                                try {
+                                  setMemberAddBusy(true);
+                                  const created = await panelDirectAssign({
+                                    targetRole: "sub_admin",
+                                    uniqueId: subAdminUserId,
+                                  });
+                                  if (created) setSubAdminUserId("");
+                                } catch (err) {
+                                  Toast("error", "Could not add this user");
+                                } finally {
+                                  setMemberAddBusy(false);
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
                             >
-                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Member
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i>
+                              {memberAddBusy ? "Adding..." : "Add Member"}
                             </button>
                           </div>
                         </div>
@@ -2692,43 +2866,34 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
+                              disabled={memberAddBusy}
                               onClick={async () => {
                                 if (!bdMembersUserId.trim()) {
-                                  Toast("error", "Please enter a valid name");
+                                  Toast("error", "Please enter a valid User ID");
                                   return;
                                 }
-                                const parentId = effectiveUser._id || effectiveUser.id;
-                                if (!parentId) {
-                                  Toast("error", "Open a Sub Admin account first");
+                                if (!isCountryManager && !isSubAdminRole) {
+                                  Toast("error", "Only Sub Admin or Country Manager can add BD.");
                                   return;
                                 }
-                                const created = await createManagementAccount({
-                                  roleType: "bd",
-                                  roomType: effectiveUser.roomType ?? 0,
-                                  parentId,
-                                  name: bdMembersUserId.trim(),
-                                  phoneNumber: "",
-                                });
-                                if (created) {
-                                  setBdMembersUserId("");
-                                  const tree = await getManagementTree(parentId);
-                                  setBdMembersList(
-                                    (tree.children || [])
-                                      .filter((c) => c.roleType === "bd" || c.role === "bd")
-                                      .map((c) => ({
-                                        id: c.id || c._id,
-                                        userId: c.profileId || c.name,
-                                        role: "BD Member",
-                                        totalCoin: c.totalAgencyCoin || 0,
-                                        totalDollar: c.dollar || 0,
-                                      }))
-                                  );
+                                try {
+                                  setMemberAddBusy(true);
+                                  const created = await panelDirectAssign({
+                                    targetRole: "bd",
+                                    uniqueId: bdMembersUserId,
+                                  });
+                                  if (created) setBdMembersUserId("");
+                                } catch (err) {
+                                  Toast("error", "Could not add this user");
+                                } finally {
+                                  setMemberAddBusy(false);
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
                             >
-                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Member
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i>
+                              {memberAddBusy ? "Adding..." : "Add Member"}
                             </button>
                           </div>
                         </div>
@@ -2814,10 +2979,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add New Member</h6>
                         <div className="row g-2">
                           <div className="col-6">
-                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Country Manager ID</label>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Your ID</label>
                             <input
                               type="text"
-                              value={user.profileId || "816548693"}
+                              value={user.profileId || ""}
                               disabled
                               style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", backgroundColor: "#f1f2f6", border: "1px solid #ced4da", borderRadius: "8px", fontWeight: "600", color: "#2f3542" }}
                             />
@@ -2832,18 +2997,62 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#2f3542" }}
                             />
                           </div>
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Mobile</label>
+                            <input
+                              type="tel"
+                              placeholder="Mobile number"
+                              value={agencyPhone}
+                              onChange={(e) => setAgencyPhone(e.target.value)}
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#2f3542" }}
+                            />
+                          </div>
+                          <div className="col-6">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Bank details</label>
+                            <input
+                              type="text"
+                              placeholder="Bank / bKash / Nagad"
+                              value={agencyBank}
+                              onChange={(e) => setAgencyBank(e.target.value)}
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", borderRadius: "8px", border: "1px solid #ced4da", backgroundColor: "#ffffff", color: "#2f3542" }}
+                            />
+                          </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                Toast(
-                                  "error",
-                                  "Create Agency from Admin → User Management → Agency (needs code, mobile, bank)."
-                                );
+                              disabled={memberAddBusy}
+                              onClick={async () => {
+                                if (!agencyUserId.trim()) {
+                                  Toast("error", "Please enter a valid User ID");
+                                  return;
+                                }
+                                if (!isCountryManager && !isBD) {
+                                  Toast("error", "Only BD or Country Manager can add Agency.");
+                                  return;
+                                }
+                                try {
+                                  setMemberAddBusy(true);
+                                  const created = await panelDirectAssign({
+                                    targetRole: "agency",
+                                    uniqueId: agencyUserId,
+                                    phoneNumber: agencyPhone,
+                                    bankDetails: agencyBank,
+                                  });
+                                  if (created) {
+                                    setAgencyUserId("");
+                                    setAgencyPhone("");
+                                    setAgencyBank("");
+                                  }
+                                } catch (err) {
+                                  Toast("error", "Could not add this user");
+                                } finally {
+                                  setMemberAddBusy(false);
+                                }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
                             >
-                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Member
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i>
+                              {memberAddBusy ? "Adding..." : "Add Member"}
                             </button>
                           </div>
                         </div>
@@ -2951,28 +3160,27 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                if (coinSellerUserId.trim()) {
-                                  setCoinSellerList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: coinSellerUserId.trim(),
-                                      role: "Coin Seller",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
-                                  setCoinSellerUserId("");
-                                  Toast("success", "Coin Seller added successfully!");
-                                } else {
+                              disabled={memberAddBusy}
+                              onClick={async () => {
+                                if (!coinSellerUserId.trim()) {
                                   Toast("error", "Please enter a valid User ID");
+                                  return;
+                                }
+                                try {
+                                  setMemberAddBusy(true);
+                                  const created = await panelCreateCoinSeller(coinSellerUserId);
+                                  if (created) setCoinSellerUserId("");
+                                } catch (err) {
+                                  Toast("error", "Could not add this user");
+                                } finally {
+                                  setMemberAddBusy(false);
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
                             >
-                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Seller
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i>
+                              {memberAddBusy ? "Adding..." : "Add Seller"}
                             </button>
                           </div>
                         </div>
@@ -3090,17 +3298,19 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                     effectiveUser.roomType ??
                                     effectiveUser.raw?.roomType ??
                                     0;
-                                  const res = await axios.post(
-                                    `agency/createHost?agencyId=${agencyMongoId}&userId=${encodeURIComponent(
-                                      hostMemberUserId.trim()
-                                    )}&roomType=${roomType}`
+                                  const res = await apiInstanceFetch.post(
+                                    `hostRequest/invite`,
+                                    {
+                                      agencyId: agencyMongoId,
+                                      uniqueId: hostMemberUserId.trim(),
+                                      roomType,
+                                    }
                                   );
-                                  const body = res?.data ?? res;
-                                  if (!body.status) {
-                                    Toast("error", body.message || "Failed to add host");
+                                  if (!res?.status) {
+                                    Toast("error", res?.message || "Failed to invite host");
                                     return;
                                   }
-                                  Toast("success", "Host Member added");
+                                  Toast("success", res.message || "Host invitation sent");
                                   setHostMemberUserId("");
                                   const hostsRes = await apiInstanceFetch.get(
                                     `agency/agencyWiseHost?agencyId=${agencyMongoId}&start=1&limit=100&roomType=${roomType}`
@@ -3117,7 +3327,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                     );
                                   }
                                 } catch (err) {
-                                  Toast("error", err.message || "Failed to add host");
+                                  Toast("error", err.message || "Failed to invite host");
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -3554,47 +3764,34 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
+                              disabled={memberAddBusy}
                               onClick={async () => {
                                 if (!directSellerUserId.trim()) {
-                                  Toast("error", "Please enter a valid name");
+                                  Toast("error", "Please enter a valid User ID");
                                   return;
                                 }
-                                const parentId = effectiveUser._id || effectiveUser.id;
-                                if (!parentId) {
-                                  Toast("error", "Open a Sub Admin account first");
+                                if (!isCountryManager && !isSubAdminRole) {
+                                  Toast("error", "Only Sub Admin or Country Manager can add Direct Seller.");
                                   return;
                                 }
-                                const created = await createManagementAccount({
-                                  roleType: "direct_seller",
-                                  roomType: 0,
-                                  parentId,
-                                  name: directSellerUserId.trim(),
-                                  phoneNumber: "",
-                                });
-                                if (created) {
-                                  setDirectSellerUserId("");
-                                  const tree = await getManagementTree(parentId);
-                                  setDirectSellerList(
-                                    (tree.children || [])
-                                      .filter(
-                                        (c) =>
-                                          c.roleType === "direct_seller" ||
-                                          c.role === "direct_seller"
-                                      )
-                                      .map((c) => ({
-                                        id: c.id || c._id,
-                                        userId: c.profileId || c.name,
-                                        role: "Direct Seller",
-                                        totalCoin: c.totalSellerCoin || 0,
-                                        totalDollar: c.dollar || 0,
-                                      }))
-                                  );
+                                try {
+                                  setMemberAddBusy(true);
+                                  const created = await panelDirectAssign({
+                                    targetRole: "direct_seller",
+                                    uniqueId: directSellerUserId,
+                                  });
+                                  if (created) setDirectSellerUserId("");
+                                } catch (err) {
+                                  Toast("error", "Could not add this user");
+                                } finally {
+                                  setMemberAddBusy(false);
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
                             >
-                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Member
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i>
+                              {memberAddBusy ? "Adding..." : "Add Member"}
                             </button>
                           </div>
                         </div>
@@ -3697,28 +3894,27 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           <div className="col-12 mt-2 text-end">
                             <button
-                              onClick={() => {
-                                if (subSellerUserId.trim()) {
-                                  setSubSellerList(prev => [
-                                    ...prev,
-                                    {
-                                      id: Date.now(),
-                                      userId: subSellerUserId.trim(),
-                                      role: "Sub Seller",
-                                      totalCoin: 0,
-                                      totalDollar: 0
-                                    }
-                                  ]);
-                                  setSubSellerUserId("");
-                                  Toast("success", "Sub Seller added successfully!");
-                                } else {
+                              disabled={memberAddBusy}
+                              onClick={async () => {
+                                if (!subSellerUserId.trim()) {
                                   Toast("error", "Please enter a valid User ID");
+                                  return;
+                                }
+                                try {
+                                  setMemberAddBusy(true);
+                                  const created = await panelCreateCoinSeller(subSellerUserId);
+                                  if (created) setSubSellerUserId("");
+                                } catch (err) {
+                                  Toast("error", "Could not add this user");
+                                } finally {
+                                  setMemberAddBusy(false);
                                 }
                               }}
                               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
                               style={{ fontSize: "11px", fontWeight: "700", borderRadius: "8px", padding: "6px 12px" }}
                             >
-                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i> Add Sub Seller
+                              <i className="fas fa-user-plus" style={{ fontSize: "10px" }}></i>
+                              {memberAddBusy ? "Adding..." : "Add Sub Seller"}
                             </button>
                           </div>
                         </div>
@@ -4728,11 +4924,13 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                     </div>
                   )}
 
-                  {phoneScreen === "directAssign" && assignableRole && (
+                  {phoneScreen === "directAssign" && assignableRoles.length > 0 && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                       <div className="d-flex justify-content-between align-items-center mb-1">
                         <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>
-                          ADD {assignableRole === "agency" ? "AGENCY" : assignableRole === "bd" ? "BD" : "SUB ADMIN"}
+                          {isCountryManager
+                            ? "DIRECT ASSIGN"
+                            : `ADD ${assignableRole === "agency" ? "AGENCY" : assignableRole === "bd" ? "BD" : "SUB ADMIN"}`}
                         </span>
                         <button
                           onClick={() => setPhoneScreen("grid")}
@@ -4745,6 +4943,23 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
 
                       <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Search by user ID</h6>
+
+                        {assignableRoles.length > 1 && (
+                          <div className="mb-2">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Role to assign</label>
+                            <select
+                              value={assignableRole || assignableRoles[0]}
+                              onChange={(e) => setAssignTargetRole(e.target.value)}
+                              style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542", fontWeight: "700" }}
+                            >
+                              {assignableRoles.map((role) => (
+                                <option key={role} value={role}>
+                                  {roleOptionLabel(role)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
 
                         <div className="d-flex gap-2 align-items-end mb-2">
                           <div style={{ flex: 1 }}>
@@ -4837,7 +5052,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           className="btn btn-success btn-sm w-100"
                           style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
                         >
-                          {assignBusy ? "Adding..." : `Add ${assignableRole === "agency" ? "Agency" : assignableRole === "bd" ? "BD" : "Sub Admin"}`}
+                          {assignBusy ? "Adding..." : `Add ${roleOptionLabel(assignableRole)}`}
                         </button>
                       </div>
                     </div>

@@ -18,6 +18,13 @@ const agencySchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    // Set when a Country Manager directly assigns an agency (bd may stay null).
+    countryManager: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ManagementAccount",
+      default: null,
+      index: true,
+    },
     isVerified: { type: Boolean, default: true },
 
     withdrawableCoin: { type: Number, default: 0 },

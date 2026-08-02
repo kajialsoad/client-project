@@ -224,7 +224,7 @@ async function attachAggregates(accounts, roomType) {
       : [],
   ]);
 
-  // For CM: also count BD / Agency under their sub-admins
+  // For CM: count BD / Agency under their sub-admins, plus CM-direct assigns
   let bdUnderCm = [];
   let agencyUnderCm = [];
   let dsUnderCm = [];
@@ -240,6 +240,50 @@ async function attachAggregates(accounts, roomType) {
     const subParentMap = Object.fromEntries(
       allSubs.map((s) => [String(s._id), String(s.parent)])
     );
+
+    const bdCountByCm = {};
+    const agencyCountByCm = {};
+    const agencyCoinByCm = {};
+    const dsCountByCm = {};
+
+    // BDs / agencies / Direct Sellers the CM added directly
+    const [directBds, directAgencies, directSellers] = await Promise.all([
+      ManagementAccount.find({
+        roleType: "bd",
+        parent: { $in: cmIds },
+        isActive: true,
+        ...(roomType === undefined ? {} : { roomType }),
+      }).select("_id parent"),
+      Agency.find({
+        countryManager: { $in: cmIds },
+        isActive: true,
+        ...(roomType === undefined ? {} : { roomType }),
+      }).select("countryManager currentLiveHostCoin currentVoiceHostCoin roomType"),
+      ManagementAccount.find({
+        roleType: "direct_seller",
+        parent: { $in: cmIds },
+        isActive: true,
+      }).select("_id parent"),
+    ]);
+
+    for (const bd of directBds) {
+      const cmId = String(bd.parent);
+      bdCountByCm[cmId] = (bdCountByCm[cmId] || 0) + 1;
+    }
+    for (const ag of directAgencies) {
+      const cmId = String(ag.countryManager);
+      if (!cmId) continue;
+      agencyCountByCm[cmId] = (agencyCountByCm[cmId] || 0) + 1;
+      const coin =
+        ag.roomType === 1
+          ? Number(ag.currentVoiceHostCoin || 0)
+          : Number(ag.currentLiveHostCoin || 0);
+      agencyCoinByCm[cmId] = (agencyCoinByCm[cmId] || 0) + coin;
+    }
+    for (const ds of directSellers) {
+      const cmId = String(ds.parent);
+      dsCountByCm[cmId] = (dsCountByCm[cmId] || 0) + 1;
+    }
 
     if (subIdsAll.length) {
       const [bds, agencies, dss] = await Promise.all([
@@ -267,11 +311,6 @@ async function attachAggregates(accounts, roomType) {
         }).select("_id parent"),
       ]);
 
-      const bdCountByCm = {};
-      const agencyCountByCm = {};
-      const agencyCoinByCm = {};
-      const dsCountByCm = {};
-
       for (const bd of bds) {
         const cmId = subParentMap[String(bd.parent)];
         if (!cmId) continue;
@@ -298,21 +337,21 @@ async function attachAggregates(accounts, roomType) {
         if (!cmId) continue;
         dsCountByCm[cmId] = (dsCountByCm[cmId] || 0) + 1;
       }
-
-      bdUnderCm = Object.entries(bdCountByCm).map(([_id, count]) => ({
-        _id,
-        count,
-      }));
-      agencyUnderCm = Object.entries(agencyCountByCm).map(([_id, count]) => ({
-        _id,
-        count,
-        totalHostCoin: agencyCoinByCm[_id] || 0,
-      }));
-      dsUnderCm = Object.entries(dsCountByCm).map(([_id, count]) => ({
-        _id,
-        count,
-      }));
     }
+
+    bdUnderCm = Object.entries(bdCountByCm).map(([_id, count]) => ({
+      _id,
+      count,
+    }));
+    agencyUnderCm = Object.entries(agencyCountByCm).map(([_id, count]) => ({
+      _id,
+      count,
+      totalHostCoin: agencyCoinByCm[_id] || 0,
+    }));
+    dsUnderCm = Object.entries(dsCountByCm).map(([_id, count]) => ({
+      _id,
+      count,
+    }));
   }
 
   // For SubAdmin: agency count under their BDs
@@ -964,12 +1003,63 @@ exports.tree = async (req, res) => {
     let children = [];
 
     if (account.roleType === "country_manager") {
-      children = await ManagementAccount.find({
-        parent: account._id,
-        roleType: "sub_admin",
-        isActive: true,
-        roomType,
-      }).sort({ createdAt: -1 });
+      const [subs, directBds, cmAgencies, cmSellers] = await Promise.all([
+        ManagementAccount.find({
+          parent: account._id,
+          roleType: "sub_admin",
+          isActive: true,
+          roomType,
+        }).sort({ createdAt: -1 }),
+        ManagementAccount.find({
+          parent: account._id,
+          roleType: "bd",
+          isActive: true,
+          roomType,
+        }).sort({ createdAt: -1 }),
+        Agency.find({
+          countryManager: account._id,
+          isActive: true,
+          roomType,
+        })
+          .populate("user", "name image uniqueId")
+          .sort({ createdAt: -1 }),
+        ManagementAccount.find({
+          parent: account._id,
+          roleType: "direct_seller",
+          isActive: true,
+        }).sort({ createdAt: -1 }),
+      ]);
+      const mappedSubs = await attachAggregates(subs, roomType);
+      const mappedBds = await attachAggregates(directBds, roomType);
+      const mappedSellers = await attachAggregates(cmSellers, roomType);
+      const mappedAgencies = cmAgencies.map((ag) => ({
+        id: ag._id,
+        _id: ag._id,
+        name: ag.name,
+        profileId: String(ag.agencyCode || ""),
+        uniqueId: ag.uniqueId || ag.user?.uniqueId || "",
+        roleType: "agency",
+        roomType: ag.roomType,
+        phoneNumber: ag.mobile || "",
+        totalHostCoin:
+          ag.roomType === 1
+            ? ag.currentVoiceHostCoin
+            : ag.currentLiveHostCoin,
+        totalAgencyCoin:
+          ag.roomType === 1
+            ? ag.currentVoiceHostCoin
+            : ag.currentLiveHostCoin,
+        dollar: 0,
+        image: ag.image || ag.user?.image || null,
+      }));
+      return res.status(200).json({
+        status: true,
+        message: "Success",
+        data: {
+          account,
+          children: [...mappedSubs, ...mappedBds, ...mappedAgencies, ...mappedSellers],
+        },
+      });
     } else if (account.roleType === "sub_admin") {
       const [bds, sellers] = await Promise.all([
         ManagementAccount.find({
@@ -1013,8 +1103,34 @@ exports.tree = async (req, res) => {
         data: { account, children },
       });
     } else if (account.roleType === "direct_seller") {
-      // Coin sellers may not have parentSeller yet — return empty list safely
-      children = [];
+      const sellers = await CoinSeller.find({
+        parentDirectSeller: account._id,
+        isActive: true,
+        isDelete: false,
+      })
+        .populate("user", "name image uniqueId")
+        .sort({ createdAt: -1 })
+        .lean();
+      return res.status(200).json({
+        status: true,
+        message: "Success",
+        data: {
+          account,
+          children: sellers.map((cs) => ({
+            id: cs._id,
+            _id: cs._id,
+            name: cs.user?.name || "Coin Seller",
+            profileId: String(cs.uniqueId || ""),
+            uniqueId: cs.uniqueId || cs.user?.uniqueId || "",
+            roleType: "coinseller",
+            phoneNumber: cs.mobileNumber || "",
+            totalSellerCoin: cs.coin || 0,
+            walletCoin: cs.coin || 0,
+            dollar: 0,
+            image: cs.user?.image || null,
+          })),
+        },
+      });
     }
 
     const mapped = await attachAggregates(children, roomType);

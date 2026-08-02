@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 // Roles a normal app user can apply for from the Phone Simulator Apply Hub.
 // "host" keeps its own legacy collection (HostRequest); the rest live here.
-const TARGET_ROLES = ["agency", "bd", "sub_admin"];
+const TARGET_ROLES = ["agency", "bd", "sub_admin", "direct_seller"];
 
 const roleApplicationSchema = new mongoose.Schema(
   {

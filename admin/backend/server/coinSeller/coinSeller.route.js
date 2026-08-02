@@ -22,5 +22,7 @@ route.patch("/coinByCoinSeller", checkAccessWithSecretKey(), CoinSellerControlle
 route.get("/",                   checkAccessWithSecretKey(), CoinSellerController.index);
 route.get("/getCoinSellerUser",  checkAccessWithSecretKey(), CoinSellerController.getCoinSellerUser);
 route.get("/profile",            checkAccessWithSecretKey(), CoinSellerController.getById);
+// Phone-panel: Direct Seller / Sub Admin / CM adds Coin Seller by User ID
+route.post("/panelCreate", checkAccessWithSecretKey(), CoinSellerController.panelCreate);
 
 module.exports = route;

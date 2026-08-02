@@ -7,7 +7,7 @@ const HostProfile = require("../hostProfile/hostProfile.model");
 const User = require("../user/user.model");
 const config = require("../../config");
 
-const TARGET_ROLES = ["agency", "bd", "sub_admin"];
+const TARGET_ROLES = ["agency", "bd", "sub_admin", "direct_seller"];
 
 /**
  * Review routing agreed with the client:
@@ -15,12 +15,20 @@ const TARGET_ROLES = ["agency", "bd", "sub_admin"];
  * - bd/sub_admin-> always go to the master admin queue (no middle layer)
  *
  * Direct add from an upline panel:
- * - BD adds an agency        -> the user must activate it first
- * - Sub Admin adds a BD      -> created immediately
- * - Country Manager adds a Sub Admin -> created immediately
+ * - BD adds an agency              -> the user must activate it first
+ * - Sub Admin adds BD / Direct Seller -> created immediately
+ * - Country Manager adds Sub Admin / BD / Direct Seller immediately,
+ *   or Agency (needs activation)
  */
 const REVIEWER_ROLE = { agency: "bd" };
-const ASSIGNER_ROLE = { agency: "bd", bd: "sub_admin", sub_admin: "country_manager" };
+const ASSIGNER_ROLE = {
+  agency: "bd",
+  bd: "sub_admin",
+  sub_admin: "country_manager",
+  direct_seller: "sub_admin",
+};
+/** Country Manager may also assign these from the User App portal. */
+const CM_EXTRA_ASSIGN_ROLES = ["bd", "agency", "direct_seller"];
 const NEEDS_USER_ACTIVATION = ["agency"];
 
 const ok = (res, payload) => res.status(200).json({ status: true, ...payload });
@@ -48,6 +56,12 @@ function buildUserLoginFlags(roleType, accountId) {
   }
   if (roleType === "sub_admin") {
     return { isSubAdmin: true, subAdminLoginString: config.PHONE_PANEL_PATH + "?id=" + id };
+  }
+  if (roleType === "direct_seller") {
+    return {
+      isReseller: true,
+      resellerLoginString: config.RESELLER_PATH + "?id=" + id,
+    };
   }
   return null;
 }
@@ -82,7 +96,13 @@ const assertEligible = async (user, targetRole, roomType) => {
 };
 
 /** Creates the real Agency record once an agency request is approved/activated. */
-const createAgencyRecord = async ({ user, roomType, bdAccountId, details }) => {
+const createAgencyRecord = async ({
+  user,
+  roomType,
+  bdAccountId,
+  countryManagerId,
+  details,
+}) => {
   let agencyCode = Number(details?.agencyCode);
   if (!agencyCode) {
     // Allocate a free code for this room type.
@@ -111,6 +131,7 @@ const createAgencyRecord = async ({ user, roomType, bdAccountId, details }) => {
   agency.mobile = String(details?.phoneNumber || "").trim();
   agency.roomType = roomType;
   agency.bd = bdAccountId || null;
+  agency.countryManager = countryManagerId || null;
   agency.isVerified = true;
   await agency.save();
 
@@ -141,7 +162,7 @@ const createManagementRecord = async ({ user, roleType, roomType, parentId, deta
 
   const account = await ManagementAccount.create({
     roleType,
-    roomType,
+    roomType: roleType === "direct_seller" ? 0 : roomType,
     parent: parentId || null,
     user: user._id,
     profileId,
@@ -171,10 +192,21 @@ const materialise = async (application) => {
   if (blocked) throw new Error(blocked);
 
   if (application.targetRole === "agency") {
+    let assignerRole = null;
+    if (application.assignedBy) {
+      const assigner = await ManagementAccount.findById(application.assignedBy)
+        .select("roleType")
+        .lean();
+      assignerRole = assigner?.roleType || null;
+    }
+    const assignedByCm = assignerRole === "country_manager";
     const agency = await createAgencyRecord({
       user,
       roomType: application.roomType,
-      bdAccountId: application.reviewer || application.assignedBy,
+      bdAccountId: assignedByCm
+        ? null
+        : application.reviewer || application.assignedBy,
+      countryManagerId: assignedByCm ? application.assignedBy : null,
       details: application.details,
     });
     application.createdAgency = agency._id;
@@ -228,7 +260,10 @@ exports.create = async (req, res) => {
 
     if (!mongoose.isValidObjectId(userId)) return fail(res, "A valid user is required");
     if (!TARGET_ROLES.includes(targetRole)) {
-      return fail(res, "Invalid role. Choose agency, bd or sub_admin.");
+      return fail(res, "Invalid role. Choose agency, bd, sub_admin or direct_seller.");
+    }
+    if (targetRole === "direct_seller") {
+      return fail(res, "Direct Seller cannot be requested from Apply Hub.");
     }
 
     const user = await User.findById(userId).select(
@@ -291,7 +326,8 @@ exports.create = async (req, res) => {
 /**
  * An upline adds a user from its own panel.
  * BD -> agency waits for the user to activate it; Sub Admin -> BD and
- * Country Manager -> Sub Admin take effect immediately.
+ * Country Manager -> Sub Admin / BD take effect immediately.
+ * Country Manager -> Agency also waits for the user to activate it.
  */
 exports.directAssign = async (req, res) => {
   try {
@@ -303,7 +339,7 @@ exports.directAssign = async (req, res) => {
       return fail(res, "A valid management account is required");
     }
     if (!TARGET_ROLES.includes(targetRole)) {
-      return fail(res, "Invalid role. Choose agency, bd or sub_admin.");
+      return fail(res, "Invalid role. Choose agency, bd, sub_admin or direct_seller.");
     }
     if (!uniqueId) return fail(res, "Please enter the user ID");
 
@@ -318,7 +354,12 @@ exports.directAssign = async (req, res) => {
     if (!assigner || assigner.isActive === false) {
       return fail(res, "Your account was not found or is inactive");
     }
-    if (assigner.roleType !== ASSIGNER_ROLE[targetRole]) {
+
+    const isNaturalAssigner = assigner.roleType === ASSIGNER_ROLE[targetRole];
+    const isCmExtraAssign =
+      assigner.roleType === "country_manager" &&
+      CM_EXTRA_ASSIGN_ROLES.includes(targetRole);
+    if (!isNaturalAssigner && !isCmExtraAssign) {
       return fail(
         res,
         `Only a ${roleLabel(ASSIGNER_ROLE[targetRole])} can add a ${roleLabel(targetRole)}.`
@@ -326,7 +367,11 @@ exports.directAssign = async (req, res) => {
     }
 
     const roomType = parseRoomType(req.body.roomType, assigner.roomType);
-    if (targetRole !== "sub_admin" && roomType !== assigner.roomType) {
+    if (
+      targetRole !== "sub_admin" &&
+      targetRole !== "direct_seller" &&
+      roomType !== assigner.roomType
+    ) {
       return fail(res, "Room type must match your own room type.");
     }
 
@@ -348,13 +393,18 @@ exports.directAssign = async (req, res) => {
       return fail(res, "This user already has a pending request for this role.");
     }
 
+    // Agency reviewer is the BD that owns the inbox. CM-assigned agencies have
+    // no BD reviewer — they activate from the user's own panel instead.
+    const agencyReviewer =
+      targetRole === "agency" && assigner.roleType === "bd" ? assigner._id : null;
+
     const application = new RoleApplication({
       user: user._id,
       targetRole,
       roomType,
       origin: "direct_assign",
       assignedBy: assigner._id,
-      reviewer: targetRole === "agency" ? assigner._id : null,
+      reviewer: agencyReviewer,
       details: collectDetails(req.body, user),
     });
 
