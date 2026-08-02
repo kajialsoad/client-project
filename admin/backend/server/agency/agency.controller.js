@@ -28,11 +28,12 @@ exports.store = async (req, res) => {
 
     const roomType = Number(req.body.roomType) === 1 ? 1 : 0;
     const ManagementAccount = require("../managementAccount/managementAccount.model");
+    const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
 
     const [user, agencyUser, agencyCode, agencyName] = await Promise.all([
-      User.findOne({ uniqueId: req.body.uniqueId }),
-      Agency.exists({ uniqueId: parseInt(req.body.uniqueId), roomType }),
-      Agency.exists({ agencyCode: parseInt(req.body.agencyCode), roomType }),
+      findUserByUniqueId(req.body.uniqueId),
+      Agency.exists({ uniqueId: parseInt(req.body.uniqueId, 10), roomType }),
+      Agency.exists({ agencyCode: parseInt(req.body.agencyCode, 10), roomType }),
       Agency.exists({
         name: { $regex: new RegExp(`^${req.body.name.trim()}$`, "i") },
         roomType,
@@ -521,9 +522,10 @@ exports.createHost = async (req, res) => {
     const { upsertHostProfile } = require("../hostProfile/hostProfile.service");
     const { HOST_PATH } = require("../../config");
 
+    const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
     const [agency, user] = await Promise.all([
       Agency.findById(req.query.agencyId),
-      User.findOne({ uniqueId: req.query.userId }),
+      findUserByUniqueId(req.query.userId),
     ]);
 
     if (!agency) {

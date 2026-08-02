@@ -6,6 +6,7 @@ const Agency = require("../agency/agency.model");
 const HostProfile = require("../hostProfile/hostProfile.model");
 const User = require("../user/user.model");
 const config = require("../../config");
+const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
 
 const TARGET_ROLES = ["agency", "bd", "sub_admin", "direct_seller"];
 
@@ -375,7 +376,8 @@ exports.directAssign = async (req, res) => {
       return fail(res, "Room type must match your own room type.");
     }
 
-    const user = await User.findOne({ uniqueId: Number(uniqueId) }).select(
+    const user = await findUserByUniqueId(
+      uniqueId,
       "name uniqueId image country isBlock"
     );
     if (!user) return fail(res, `No app user found with the ID ${uniqueId}.`);
@@ -657,9 +659,11 @@ exports.lookupUser = async (req, res) => {
     const uniqueId = String(req.query.uniqueId || "").trim();
     if (!uniqueId) return fail(res, "Please enter a user ID");
 
-    const user = await User.findOne({ uniqueId: Number(uniqueId) })
-      .select("name uniqueId image country isBlock isAgency isHost")
-      .lean();
+    const user = await findUserByUniqueId(
+      uniqueId,
+      "name uniqueId image country isBlock isAgency isHost",
+      { lean: true }
+    );
     if (!user) return fail(res, `No app user found with the ID ${uniqueId}.`);
 
     return ok(res, { data: user });

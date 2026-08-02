@@ -784,8 +784,8 @@ exports.create = async (req, res) => {
 
     let linkedUserId = req.body.userId || null;
     if (!linkedUserId && req.body.uniqueId) {
-      const User = require("../user/user.model");
-      const linked = await User.findOne({ uniqueId: req.body.uniqueId });
+      const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
+      const linked = await findUserByUniqueId(req.body.uniqueId, "_id");
       if (linked) linkedUserId = linked._id;
     }
 
@@ -906,8 +906,8 @@ exports.update = async (req, res) => {
       if (req.body.userId) {
         account.user = req.body.userId;
       } else if (req.body.uniqueId) {
-        const User = require("../user/user.model");
-        const linked = await User.findOne({ uniqueId: req.body.uniqueId });
+        const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
+        const linked = await findUserByUniqueId(req.body.uniqueId, "_id");
         account.user = linked ? linked._id : null;
       }
     }

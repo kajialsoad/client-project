@@ -4,6 +4,7 @@ const CommissionLedger = require("./commissionLedger.model");
 const ManagementAccount = require("../managementAccount/managementAccount.model");
 const User = require("../user/user.model");
 const Wallet = require("../wallet/wallet.model");
+const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
 
 const ok = (res, payload) => res.status(200).json({ status: true, ...payload });
 const fail = (res, message, code = 200) =>
@@ -91,7 +92,8 @@ exports.transferCoinToUser = async (req, res) => {
       return fail(res, "Insufficient wallet balance for this transfer");
     }
 
-    const receiver = await User.findOne({ uniqueId: Number(uniqueId) }).select(
+    const receiver = await findUserByUniqueId(
+      uniqueId,
       "name uniqueId diamond isBlock"
     );
     if (!receiver) return fail(res, `No app user found with the ID ${uniqueId}.`);

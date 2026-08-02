@@ -31,7 +31,10 @@ const PublicPhonePanel = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
-    if (!id || id === "null" || id === "undefined" || id.length < 12) {
+    // Management / Agency / CoinSeller panel ids are Mongo ObjectIds (24 hex).
+    // Do not reject by a vague "length < 12" rule — that blocked some valid links.
+    const isMongoObjectId = /^[a-fA-F0-9]{24}$/.test(String(id || ""));
+    if (!id || id === "null" || id === "undefined" || !isMongoObjectId) {
       setError("No account ID was provided in the link.");
       setLoading(false);
       return;

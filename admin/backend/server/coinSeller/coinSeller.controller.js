@@ -6,6 +6,7 @@ const CoinSellerHistory = require("../coinSellerHistory/coinSellerhistory.model"
 const Wallet = require("../wallet/wallet.model");
 const Block = require("../block/block.model");
 const ManagementAccount = require("../managementAccount/managementAccount.model");
+const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
 
 //private key
 const admin = require("../../util/privateKey");
@@ -23,7 +24,15 @@ exports.create = async (req, res) => {
       });
     }
 
-    let [user, coinSeller] = await Promise.all([User.findOne({ uniqueId: req.query.uniqueId }), CoinSeller.findOne({ uniqueId: req.query.uniqueId })]);
+    let [user, coinSeller] = await Promise.all([
+      findUserByUniqueId(req.query.uniqueId),
+      CoinSeller.findOne({
+        $or: [
+          { uniqueId: Number(req.query.uniqueId) },
+          { uniqueId: String(req.query.uniqueId || "").trim() },
+        ],
+      }),
+    ]);
 
     if (!user) {
       return res.status(200).json({ status: false, message: "User does not found." });
@@ -119,7 +128,8 @@ exports.panelCreate = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ uniqueId: Number(uniqueId) }).select(
+    const user = await findUserByUniqueId(
+      uniqueId,
       "name uniqueId image isBlock isCoinSeller"
     );
     if (!user) {

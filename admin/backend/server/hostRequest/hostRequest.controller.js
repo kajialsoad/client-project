@@ -8,6 +8,7 @@ const { upsertHostProfile } = require("../hostProfile/hostProfile.service");
 
 const { HOST_PATH } = require("../../config");
 const config = require("../../config");
+const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
 
 const parseRoomType = (value) => (Number(value) === 1 ? 1 : 0);
 
@@ -455,7 +456,8 @@ exports.invite = async (req, res) => {
         .json({ status: false, message: "Room type must match the agency." });
     }
 
-    const user = await User.findOne({ uniqueId: Number(uniqueId) }).select(
+    const user = await findUserByUniqueId(
+      uniqueId,
       "name uniqueId country image isBlock isAgency"
     );
     if (!user) {
