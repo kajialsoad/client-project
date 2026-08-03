@@ -195,6 +195,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   ]);
 
   const isBDOrSubAdmin = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "bd" ||
       roleKey === "sub_admin" ||
@@ -205,6 +206,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   }, [roleKey, profileIdUpper]);
 
   const isCoinSeller = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "coinseller" ||
       roleKey === "coin_seller" ||
@@ -214,6 +216,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   }, [roleKey, profileIdUpper, effectiveUser.raw]);
 
   const isDirectSeller = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "directseller" ||
       roleKey === "direct_seller" ||
@@ -222,10 +225,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   }, [roleKey, profileIdUpper]);
 
   const isBD = useMemo(() => {
+    if (roleKey === "user") return false;
     return roleKey === "bd" || profileIdUpper.startsWith("BD");
   }, [roleKey, profileIdUpper]);
 
   const isAgency = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "agency" ||
       profileIdUpper.startsWith("AGE") ||
@@ -234,6 +239,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   }, [roleKey, profileIdUpper, effectiveUser.raw]);
 
   const isHost = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "host" ||
       profileIdUpper.startsWith("HST") ||
@@ -242,6 +248,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   }, [roleKey, profileIdUpper, effectiveUser.raw]);
 
   const isCountryManager = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "country_manager" ||
       roleKey === "superadmin" ||
@@ -251,12 +258,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   }, [roleKey, profileIdUpper]);
 
   const isSubAdminRole = useMemo(() => {
+    if (roleKey === "user") return false;
     return (
       roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB")
     );
   }, [roleKey, profileIdUpper]);
 
   const isRegularUser = useMemo(() => {
+    if (roleKey === "user") return true;
     return (
       !isBDOrSubAdmin &&
       !isBD &&
@@ -267,6 +276,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
       !isCountryManager
     );
   }, [
+    roleKey,
     isBDOrSubAdmin,
     isBD,
     isAgency,
@@ -1829,10 +1839,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                       {/* Remaining 12 Grid Cards */}
                       <div style={gridCardStyle}>
                         <div className="row g-2">
-                          {/* Invite Member — uplines open Direct Assign; others open Apply Hub */}
+                          {/* Invite Member — role seats assign; plain users only Apply Hub */}
                           <div className="col-4">
                             <div
                               onClick={() => {
+                                if (isRegularUser) {
+                                  setPhoneScreen("applyHub");
+                                  return;
+                                }
                                 if (assignableRoles.length) {
                                   if (isCountryManager) setAssignTargetRole("sub_admin");
                                   setPhoneScreen("directAssign");
@@ -1842,7 +1856,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               }}
                               style={gridItemStyle(true)}
                               title={
-                                assignableRoles.length
+                                isRegularUser
+                                  ? "Apply for Agency / BD / Sub Admin / Host"
+                                  : assignableRoles.length
                                   ? "Add a member by app User ID"
                                   : "Apply for Agency / BD / Sub Admin"
                               }
@@ -1850,7 +1866,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                               <div style={circleIconStyle("#1dd1a1")}>
                                 <i className="fas fa-user-plus"></i>
                               </div>
-                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Invite Member</span>
+                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>
+                                {isRegularUser ? "Apply Hub" : "Invite Member"}
+                              </span>
                             </div>
                           </div>
 
@@ -2078,8 +2096,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                              </div>
                            )}
 
-                          {/* Team Members — not for a host, who has no team of its own */}
-                          {!isHost && (
+                          {/* Team Members — role seats only; never for plain users */}
+                          {!isHost && !isRegularUser && (
                           <div className="col-4">
                             <div
                               onClick={() => setPhoneScreen("teamMembers")}
@@ -2094,7 +2112,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                           </div>
                           )}
 
-                           {/* Apply Hub — any account can apply for a higher role (also covers Host Apply) */}
+                           {/* Apply Hub — role seats (plain users already have Apply via Invite slot) */}
+                           {!isRegularUser && (
                            <div className="col-4">
                              <div
                                onClick={() => setPhoneScreen("applyHub")}
@@ -2107,6 +2126,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Apply Hub</span>
                              </div>
                            </div>
+                           )}
 
                            {/* Requests inbox — BD reviews agency applications */}
                            {isBD && (

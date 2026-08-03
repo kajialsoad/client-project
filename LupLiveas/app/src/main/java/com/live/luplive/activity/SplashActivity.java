@@ -224,7 +224,7 @@ public class SplashActivity extends BaseActivity {
                 loadedUser = user;
                 if (sessionManager != null) {
                     sessionManager.saveUser(user);
-                    if (!com.live.luplive.RayziUtils.isServiceRunning(SplashActivity.this, com.live.luplive.live.utils.FloatingButtonService.class)) {
+                    if (!com.live.luplive.activity.BaseActivity.isMyServiceRunning(SplashActivity.this)) {
                         sessionManager.saveBooleanValue("isUserKeep", false);
                         sessionManager.saveBooleanValue("isHostKeep", false);
                     }

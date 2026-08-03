@@ -4,10 +4,6 @@ const jwt = require("jsonwebtoken");
 
 const config = require("../../config");
 const User = require("../user/user.model");
-const Agency = require("../agency/agency.model");
-const CoinSeller = require("../coinSeller/coinSeller.model");
-const ManagementAccount = require("../managementAccount/managementAccount.model");
-const HostProfile = require("../hostProfile/hostProfile.model");
 
 const BCRYPT_ROUNDS = 10;
 const TOKEN_TTL = "7d";
@@ -26,60 +22,13 @@ const signPortalToken = (user) =>
 
 /**
  * Collects every portal this account may open, with the id each panel needs.
- * Roles are derived from live records, so revoking a role removes its portal
- * on the next login/refresh without any extra bookkeeping.
+ * Active seats are additive (BD + Country Manager can both appear). Revoking
+ * a seat removes only that portal on the next login/refresh.
  */
 const resolveRoles = async (userId) => {
-  const [agency, coinSeller, managementAccounts, hostProfile] = await Promise.all([
-    Agency.findOne({ user: userId, isActive: true }).select("_id agencyCode roomType").lean(),
-    CoinSeller.findOne({ user: userId, isDelete: false }).select("_id coin").lean(),
-    ManagementAccount.find({ user: userId, isActive: true })
-      .select("_id roleType profileId")
-      .lean(),
-    HostProfile.findOne({ user: userId, isActive: true }).select("_id roomType").lean(),
-  ]);
-
-  const roles = [];
-  if (agency) {
-    roles.push({
-      role: "agency",
-      label: "Agency Center",
-      panelId: String(agency._id),
-      agencyCode: agency.agencyCode,
-      roomType: agency.roomType,
-    });
-  }
-  if (hostProfile) {
-    roles.push({
-      role: "host",
-      label: "Host Center",
-      // The host panel is keyed by the user id, not the profile id.
-      panelId: String(userId),
-      roomType: hostProfile.roomType,
-    });
-  }
-  if (coinSeller) {
-    roles.push({
-      role: "coinseller",
-      label: "Coin Seller Center",
-      panelId: String(coinSeller._id),
-    });
-  }
-  for (const account of managementAccounts) {
-    const labels = {
-      country_manager: "Country Manager Center",
-      sub_admin: "Sub Admin Center",
-      bd: "BD Center",
-      direct_seller: "Direct Seller Center",
-    };
-    roles.push({
-      role: account.roleType,
-      label: labels[account.roleType] || "Management Center",
-      panelId: String(account._id),
-      profileId: account.profileId,
-    });
-  }
-  return roles;
+  const { resolveUserPortalRoles } = require("../../util/resolveUserPortalRoles");
+  const resolved = await resolveUserPortalRoles(userId);
+  return resolved.roles;
 };
 
 const publicUser = (user, roles) => ({

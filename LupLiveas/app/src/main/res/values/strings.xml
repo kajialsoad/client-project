@@ -58,6 +58,8 @@
     <string name="coin_seller_center_text">Coin Seller Center</string>
     <string name="sub_admin_center_text">Sub Admin Center</string>
     <string name="cm_center_text">Country Manager Center</string>
+    <string name="user_panel_text">User Panel</string>
+    <string name="role_panel_access_denied">You do not have access to this panel</string>
     <string name="ok">OK</string>
     <string name="history">History</string>
     <string name="recharge">Recharge</string>

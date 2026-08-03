@@ -915,7 +915,13 @@ public abstract class BaseActivity extends AppCompatActivity {
      * Check if FloatingButtonService is currently running
      */
     public boolean isMyServiceRunning() {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        return isMyServiceRunning(this);
+    }
+
+    public static boolean isMyServiceRunning(Context context) {
+        if (context == null) return false;
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return false;
         for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
             if (FloatingButtonService.class.getName().equals(service.service.getClassName())) {
                 return true;

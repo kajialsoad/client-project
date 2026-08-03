@@ -70,6 +70,7 @@ public class ProfileActivity extends BaseActivity {
     private static final String ACTION_COIN_SELLER_CENTER = "coin_seller_center";
     private static final String ACTION_SUB_ADMIN = "sub_admin";
     private static final String ACTION_COUNTRY_MANAGER = "country_manager";
+    private static final String ACTION_USER_PANEL = "user_panel";
     private static final String ACTION_HOST_REQUEST = "host_request";
     private static final String ACTION_STORE = "store";
     private static final String ACTION_VERIFIED_ACCOUNT = "verified_account";
@@ -86,6 +87,7 @@ public class ProfileActivity extends BaseActivity {
     private static final String BD_PORTAL_URL = "https://bd.luplive.com/";
     private static final String RESELLER_PORTAL_URL = "https://reseller.luplive.com/";
     private static final String COIN_SELLER_PORTAL_URL = "https://coinseller.luplive.com/";
+    private static final String USER_PANEL_URL = "https://admin.luplive.com/phone-panel/";
 
     ActivityProfileBinding binding;
     private SessionManager sessionManager;
@@ -280,14 +282,8 @@ public class ProfileActivity extends BaseActivity {
 
     private void updateHeaderDynamicSections() {
         binding.lytMetaInfo.setVisibility(View.VISIBLE);
-        boolean hasRoleBadge = sessionManager.getUser().isAgency()
-                || sessionManager.getUser().isCoinSeller()
-                || sessionManager.getUser().isHost()
-                || sessionManager.getUser().isBD()
-                || sessionManager.getUser().isReseller()
-                || sessionManager.getUser().isSubAdmin()
-                || sessionManager.getUser().isCountryManager()
-                || sessionManager.getUser().isIsVIP();
+        boolean hasRoleBadge = hasAnyAssignedRolePanel()
+                || (sessionManager.getUser() != null && sessionManager.getUser().isIsVIP());
         binding.lytRoleBadge.setVisibility(hasRoleBadge ? View.VISIBLE : View.GONE);
     }
 
@@ -304,6 +300,52 @@ public class ProfileActivity extends BaseActivity {
         binding.rvMyFeatures.setVisibility(myFeatureList.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    private boolean isUsableLogin(String url) {
+        return url != null
+                && !url.trim().isEmpty()
+                && !url.equalsIgnoreCase("null")
+                && !url.toLowerCase().contains("invalid");
+    }
+
+    /** Role center is visible only when the live flag and login URL both exist. */
+    private boolean hasAgencyAccess() {
+        return user != null && user.isAgency() && isUsableLogin(user.getAgencyLoginString());
+    }
+
+    private boolean hasHostAccess() {
+        return user != null && user.isHost() && isUsableLogin(user.getHostLoginString());
+    }
+
+    private boolean hasBdAccess() {
+        return user != null && user.isBD() && isUsableLogin(user.getBdLoginString());
+    }
+
+    private boolean hasResellerAccess() {
+        return user != null && user.isReseller() && isUsableLogin(user.getResellerLoginString());
+    }
+
+    private boolean hasCoinSellerAccess() {
+        return user != null && user.isCoinSeller() && isUsableLogin(user.getCoinSellerLoginString());
+    }
+
+    private boolean hasSubAdminAccess() {
+        return user != null && user.isSubAdmin() && isUsableLogin(user.getSubAdminLoginString());
+    }
+
+    private boolean hasCountryManagerAccess() {
+        return user != null && user.isCountryManager() && isUsableLogin(user.getCountryManagerLoginString());
+    }
+
+    private boolean hasAnyAssignedRolePanel() {
+        return hasAgencyAccess()
+                || hasHostAccess()
+                || hasBdAccess()
+                || hasResellerAccess()
+                || hasCoinSellerAccess()
+                || hasSubAdminAccess()
+                || hasCountryManagerAccess();
+    }
+
     private List<ProfileRoot> getHostVipFeatures() {
         List<ProfileRoot> list = new ArrayList<>();
         if (user == null) return list;
@@ -313,35 +355,41 @@ public class ProfileActivity extends BaseActivity {
             list.add(new ProfileRoot(R.drawable.ic_host_center, getString(R.string.demo_host_center_text), ACTION_HOST));
             list.add(new ProfileRoot(R.drawable.ic_host_request, getString(R.string.host_request), ACTION_HOST_REQUEST));
         } else {
-            if (user.isAgency()) {
+            // Strict RBAC: only assigned + active seats. Users with no seat
+            // see User Panel only — never BD / Agency / CM / Sub Admin links.
+            if (hasAgencyAccess()) {
                 list.add(new ProfileRoot(R.drawable.agency, getString(R.string.agency_center_text), ACTION_AGENCY));
             }
 
-            if (user.isHost()) {
+            if (hasHostAccess()) {
                 list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_center), ACTION_HOST));
             }
 
-            if (user.isBD()) {
+            if (hasBdAccess()) {
                 list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.bd_center_text), ACTION_BD));
             }
 
-            if (user.isReseller()) {
+            if (hasResellerAccess()) {
                 list.add(new ProfileRoot(R.drawable.ic_d_seller_badge, getString(R.string.direct_seller_center_text), ACTION_RESELLER));
             }
 
-            if (user.isCoinSeller()) {
+            if (hasCoinSellerAccess()) {
                 list.add(new ProfileRoot(R.drawable.ic_coin_sellers, getString(R.string.coin_seller_center_text), ACTION_COIN_SELLER_CENTER));
             }
 
-            if (user.isSubAdmin()) {
+            if (hasSubAdminAccess()) {
                 list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.sub_admin_center_text), ACTION_SUB_ADMIN));
             }
 
-            if (user.isCountryManager()) {
+            if (hasCountryManagerAccess()) {
                 list.add(new ProfileRoot(R.drawable.ic_agency_badge, getString(R.string.cm_center_text), ACTION_COUNTRY_MANAGER));
             }
 
-            if (!user.isAgency() && !user.isHost()) {
+            if (!hasAnyAssignedRolePanel()) {
+                list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_panel_text), ACTION_USER_PANEL));
+            }
+
+            if (!hasAgencyAccess() && !hasHostAccess()) {
                 list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_request), ACTION_HOST_REQUEST));
             }
         }
@@ -382,31 +430,66 @@ public class ProfileActivity extends BaseActivity {
         }
 
         if (ACTION_AGENCY.equals(type)) {
+            if (!hasAgencyAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(
                     user.getAgencyLoginString(),
                     getString(R.string.agency_menu),
                     AGENCY_PORTAL_URL
             );
         } else if (ACTION_HOST.equals(type)) {
+            if (!hasHostAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(
                     user.getHostLoginString(),
                     getString(R.string.host_menu),
                     HOST_PORTAL_URL
             );
         } else if (ACTION_BD.equals(type)) {
+            if (!hasBdAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(
                     user.getBdLoginString(),
                     getString(R.string.bd_center_text),
                     BD_PORTAL_URL
             );
         } else if (ACTION_RESELLER.equals(type)) {
+            if (!hasResellerAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(user.getResellerLoginString(), getString(R.string.direct_seller_center_text), RESELLER_PORTAL_URL);
         } else if (ACTION_COIN_SELLER_CENTER.equals(type)) {
+            if (!hasCoinSellerAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(user.getCoinSellerLoginString(), getString(R.string.coin_seller_center_text), COIN_SELLER_PORTAL_URL);
         } else if (ACTION_SUB_ADMIN.equals(type)) {
+            if (!hasSubAdminAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(user.getSubAdminLoginString(), getString(R.string.sub_admin_center_text));
         } else if (ACTION_COUNTRY_MANAGER.equals(type)) {
+            if (!hasCountryManagerAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
             openWebCenter(user.getCountryManagerLoginString(), getString(R.string.cm_center_text));
+        } else if (ACTION_USER_PANEL.equals(type)) {
+            if (hasAnyAssignedRolePanel()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String panelUrl = USER_PANEL_URL + "?id=" + user.getId();
+            openWebCenter(panelUrl, getString(R.string.user_panel_text), USER_PANEL_URL);
         } else if (ACTION_WALLET.equals(type)) {
             startActivity(new Intent(this, MyWalletActivity.class));
         } else if (ACTION_MY_INCOME.equals(type)) {

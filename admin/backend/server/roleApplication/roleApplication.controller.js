@@ -176,7 +176,12 @@ const createManagementRecord = async ({ user, roleType, roomType, parentId, deta
 
   const flags = buildUserLoginFlags(roleType, account._id);
   if (flags) {
-    await User.updateOne({ _id: user._id }, { $set: flags });
+    const {
+      resolveUserPortalRoles,
+      portalRoleUserUpdate,
+    } = require("../../util/resolveUserPortalRoles");
+    const resolved = await resolveUserPortalRoles(user._id);
+    await User.updateOne({ _id: user._id }, { $set: portalRoleUserUpdate(resolved) });
   }
 
   return account;

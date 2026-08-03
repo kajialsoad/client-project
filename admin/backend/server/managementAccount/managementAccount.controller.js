@@ -675,20 +675,18 @@ exports.getOne = async (req, res) => {
         .lean();
       if (appUser) {
         const rCoinForCashOut = await getRCoinToDollarRate();
-        const roleType = appUser.isHost
+        const {
+          resolveUserPortalRoles,
+        } = require("../../util/resolveUserPortalRoles");
+        const resolved = await resolveUserPortalRoles(appUser._id);
+        const roleType = resolved.primaryManagementRole
+          ? resolved.primaryManagementRole
+          : resolved.flags.isHost
           ? "host"
-          : appUser.isAgency
+          : resolved.flags.isAgency
           ? "agency"
-          : appUser.isCoinSeller
+          : resolved.flags.isCoinSeller
           ? "coinseller"
-          : appUser.isBD
-          ? "bd"
-          : appUser.isSubAdmin
-          ? "sub_admin"
-          : appUser.isCountryManager
-          ? "country_manager"
-          : appUser.isReseller
-          ? "direct_seller"
           : "user";
 
         return res.status(200).json({
@@ -703,9 +701,9 @@ exports.getOne = async (req, res) => {
             country: appUser.country || "",
             roleType,
             role: roleType,
-            isHost: Boolean(appUser.isHost),
-            isAgency: Boolean(appUser.isAgency),
-            isCoinSeller: Boolean(appUser.isCoinSeller),
+            isHost: resolved.flags.isHost,
+            isAgency: resolved.flags.isAgency,
+            isCoinSeller: resolved.flags.isCoinSeller,
             diamond: appUser.diamond || 0,
             rCoin: appUser.rCoin || 0,
             hostAgency: appUser.hostAgency || null,
@@ -716,12 +714,12 @@ exports.getOne = async (req, res) => {
               _id: appUser._id,
               uniqueId: appUser.uniqueId,
               country: appUser.country || "",
-              isHost: Boolean(appUser.isHost),
-              isAgency: Boolean(appUser.isAgency),
-              isCoinSeller: Boolean(appUser.isCoinSeller),
-              isBD: Boolean(appUser.isBD),
-              isSubAdmin: Boolean(appUser.isSubAdmin),
-              isCountryManager: Boolean(appUser.isCountryManager),
+              isHost: resolved.flags.isHost,
+              isAgency: resolved.flags.isAgency,
+              isCoinSeller: resolved.flags.isCoinSeller,
+              isBD: resolved.flags.isBD,
+              isSubAdmin: resolved.flags.isSubAdmin,
+              isCountryManager: resolved.flags.isCountryManager,
               agency: appUser.agency || null,
             },
           },
@@ -828,16 +826,15 @@ exports.create = async (req, res) => {
 
     if (account.user) {
       const User = require("../user/user.model");
-      const config = require("../../config");
-      const updateData = buildUserLoginFlags(
-        roleType,
-        account._id,
-        true,
-        config
+      const {
+        resolveUserPortalRoles,
+        portalRoleUserUpdate,
+      } = require("../../util/resolveUserPortalRoles");
+      const resolved = await resolveUserPortalRoles(account.user);
+      await User.updateOne(
+        { _id: account.user },
+        { $set: portalRoleUserUpdate(resolved) }
       );
-      if (updateData) {
-        await User.updateOne({ _id: account.user }, { $set: updateData });
-      }
     }
 
     const populated = await ManagementAccount.findById(account._id)
@@ -916,16 +913,15 @@ exports.update = async (req, res) => {
 
     if (account.user) {
       const User = require("../user/user.model");
-      const config = require("../../config");
-      const updateData = buildUserLoginFlags(
-        account.roleType,
-        account._id,
-        account.isActive,
-        config
+      const {
+        resolveUserPortalRoles,
+        portalRoleUserUpdate,
+      } = require("../../util/resolveUserPortalRoles");
+      const resolved = await resolveUserPortalRoles(account.user);
+      await User.updateOne(
+        { _id: account.user },
+        { $set: portalRoleUserUpdate(resolved) }
       );
-      if (updateData) {
-        await User.updateOne({ _id: account.user }, { $set: updateData });
-      }
     }
 
     const populated = await ManagementAccount.findById(account._id)
@@ -984,10 +980,15 @@ async function deactivateManagementAccount(account) {
   await account.save();
 
   if (account.user) {
-    const clear = clearUserLoginFlags(account.roleType);
-    if (clear) {
-      await User.updateOne({ _id: account.user }, { $set: clear });
-    }
+    const {
+      resolveUserPortalRoles,
+      portalRoleUserUpdate,
+    } = require("../../util/resolveUserPortalRoles");
+    const resolved = await resolveUserPortalRoles(account.user);
+    await User.updateOne(
+      { _id: account.user },
+      { $set: portalRoleUserUpdate(resolved) }
+    );
   }
 
   return { ok: true };

@@ -60,7 +60,7 @@ android {
             minifyEnabled = false  // Faster build, larger APK
             shrinkResources = false
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
-            signingConfig signingConfigs.release
+            signingConfig file('../luplive-release-key.jks').exists() ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             buildConfigField("String", "BASE_URL", DEBUG_URL)

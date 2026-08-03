@@ -748,18 +748,67 @@ exports.getProfile = async (req, res) => {
       return res.status(200).json({ status: false, message: "You are blocked by admin!" });
     }
 
+    const {
+      resolveUserPortalRoles,
+      portalRoleUserUpdate,
+    } = require("../../util/resolveUserPortalRoles");
+    const resolved = await resolveUserPortalRoles(user._id);
+
+    // Keep stored flags aligned with live role records so My Profile never
+    // shows panels from stale booleans left after promotions.
+    const roleUpdate = portalRoleUserUpdate(resolved);
+    const needsSync =
+      Boolean(user.isAgency) !== roleUpdate.isAgency ||
+      Boolean(user.isHost) !== roleUpdate.isHost ||
+      Boolean(user.isCoinSeller) !== roleUpdate.isCoinSeller ||
+      Boolean(user.isBD) !== roleUpdate.isBD ||
+      Boolean(user.isReseller) !== roleUpdate.isReseller ||
+      Boolean(user.isSubAdmin) !== roleUpdate.isSubAdmin ||
+      Boolean(user.isCountryManager) !== roleUpdate.isCountryManager;
+    if (needsSync) {
+      await User.updateOne({ _id: user._id }, { $set: roleUpdate });
+    }
+
     let data = {
       ...user?._doc,
+      ...roleUpdate,
       svgaImage: user?.liveJoinSvga?.image,
       // Portal URLs are stored in the DB at creation time, so records made on a
       // dev machine keep pointing at a LAN address (e.g. 192.168.x.x:5002) and
       // fail to load in the app's WebView. Rebase them onto the configured
       // portal host at read time so old records stay usable.
-      agencyLoginString: rebasePortalUrl(user?.agencyLoginString, config.AGENCY_PATH),
-      hostLoginString: rebasePortalUrl(user?.hostLoginString, config.HOST_PATH),
-      bdLoginString: rebasePortalUrl(user?.bdLoginString, config.BD_PATH),
-      coinSellerLoginString: rebasePortalUrl(user?.coinSellerLoginString, config.COINSELLER_PATH),
-      resellerLoginString: rebasePortalUrl(user?.resellerLoginString, config.RESELLER_PATH),
+      agencyLoginString: rebasePortalUrl(
+        roleUpdate.agencyLoginString || user?.agencyLoginString,
+        config.AGENCY_PATH
+      ),
+      hostLoginString: rebasePortalUrl(
+        roleUpdate.hostLoginString || user?.hostLoginString,
+        config.HOST_PATH
+      ),
+      bdLoginString: rebasePortalUrl(
+        roleUpdate.bdLoginString || user?.bdLoginString,
+        config.BD_PATH
+      ),
+      coinSellerLoginString: rebasePortalUrl(
+        roleUpdate.coinSellerLoginString || user?.coinSellerLoginString,
+        config.COINSELLER_PATH
+      ),
+      resellerLoginString: rebasePortalUrl(
+        roleUpdate.resellerLoginString || user?.resellerLoginString,
+        config.RESELLER_PATH
+      ),
+      subAdminLoginString: rebasePortalUrl(
+        roleUpdate.subAdminLoginString || user?.subAdminLoginString,
+        config.PHONE_PANEL_PATH
+      ),
+      countryManagerLoginString: rebasePortalUrl(
+        roleUpdate.countryManagerLoginString || user?.countryManagerLoginString,
+        config.PHONE_PANEL_PATH
+      ),
+      userPanelLoginString: resolved.loginStrings.userPanelLoginString,
+      isRegularUser: resolved.isRegularUser,
+      portalRoles: resolved.roles,
+      primaryManagementRole: resolved.primaryManagementRole,
     };
 
     return res.status(200).json({ status: true, message: "Success", user: data });
