@@ -152,6 +152,7 @@ exports.getLiveUserByAdmin = async (req, res) => {
 
     /* -------- aggregation ----------------------------------------- */
     const pipeline = [
+      { $match: { isActive: true } },
       {
         $lookup: {
           from        : "users",
@@ -411,8 +412,8 @@ exports.userIsLive = async (req, res) => {
     await user.save();
 
     if (!isAudioLive) {
-      // For video live, delete any previous non-audio live sessions to prevent duplicates
-      await LiveUser.deleteMany({ liveUserId: userId, audio: false });
+      // For video live, clean up all previous liveUser documents for this user to prevent duplicates
+      await LiveUser.deleteMany({ liveUserId: userId });
     }
 
     if (existsLiveUser && isAudioLive && existsLiveUser.audio) {
