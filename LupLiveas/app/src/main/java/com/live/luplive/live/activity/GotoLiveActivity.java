@@ -405,7 +405,10 @@ public class GotoLiveActivity extends BaseActivity implements EasyPermissions.Pe
         }
         initListener();
         initReels();
-        viewModelListener();
+        if (sessionManager != null && !com.live.luplive.RayziUtils.isServiceRunning(this, com.live.luplive.live.utils.FloatingButtonService.class)) {
+            sessionManager.saveBooleanValue("isUserKeep", false);
+            sessionManager.saveBooleanValue("isHostKeep", false);
+        }
 
         initDeepAR();
     }

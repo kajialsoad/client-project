@@ -42,6 +42,7 @@ public class UserApiCall {
 
                     if (userRoot.isStatus()) {
                         if (userRoot.getUser() != null) {
+                            sessionManager.saveUser(userRoot.getUser());
                             onUserApiListener.onUserGot(userRoot.getUser());
                         } else {
                             Log.w("TAG", "User object is null despite successful status.");
