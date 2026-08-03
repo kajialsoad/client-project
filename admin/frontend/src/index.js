@@ -24,10 +24,14 @@ axios.defaults.baseURL = baseURL;
 axios.defaults.headers.common["Authorization"] = token;
 axios.defaults.headers.common["key"] = key;
 
+const isPublicPhonePanel = () => window.location.pathname.includes("phone-panel");
+
 // Axios Interceptors
 axios.interceptors.request.use(
   (req) => {
-    store.dispatch({ type: OPEN_SPINNER_PROGRESS });
+    if (!isPublicPhonePanel()) {
+      store.dispatch({ type: OPEN_SPINNER_PROGRESS });
+    }
     if (req.method && req.method.toLowerCase() === "get") {
       req.params = { ...req.params, _t: Date.now() };
     }
@@ -35,14 +39,18 @@ axios.interceptors.request.use(
   },
   (error) => {
     console.error("Request Error:", error);
-    store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
+    if (!isPublicPhonePanel()) {
+      store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
+    }
     return Promise.reject(error);
   }
 );
 
 axios.interceptors.response.use(
   (res) => {
-    store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
+    if (!isPublicPhonePanel()) {
+      store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
+    }
     return res;
   },
   (err) => {
@@ -52,14 +60,15 @@ axios.interceptors.response.use(
     
     // Global 401 Error Handling (Token Invalidated)
     if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-      const isPublicPhone = window.location.pathname.includes("phone-panel");
-      if (!isPublicPhone) {
+      if (!isPublicPhonePanel()) {
         sessionStorage.clear();
         window.location.href = "/admin/login";
       }
     }
 
-    store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
+    if (!isPublicPhonePanel()) {
+      store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
+    }
     return Promise.reject(err);
   }
 );

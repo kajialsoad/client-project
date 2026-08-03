@@ -5,6 +5,16 @@ import {
 import { baseURL, key } from "./Config";
 import {store} from "../store/provider";
 
+const isPublicPhonePanel = () => window.location.pathname.includes("phone-panel");
+
+const maybeOpenSpinner = () => {
+  if (!isPublicPhonePanel()) openSpinner();
+};
+
+const maybeCloseSpinner = () => {
+  if (!isPublicPhonePanel()) closeSpinner();
+};
+
 export const openSpinner = () => {
   return store.dispatch({ type: OPEN_SPINNER_PROGRESS });
 };
@@ -26,7 +36,7 @@ export const apiInstanceFetch = {
   baseURL: `${baseURL}`,
 
   get: (url) => {
-    openSpinner();
+    maybeOpenSpinner();
     const separator = url.includes("?") ? "&" : "?";
     const cacheBusterUrl = `${url}${separator}_=${Date.now()}`;
     return fetch(`${baseURL}${cacheBusterUrl}`, {
@@ -34,50 +44,50 @@ export const apiInstanceFetch = {
       headers: getHeaders(),
     })
       .then(handleErrors)
-      .finally(() => closeSpinner());
+      .finally(() => maybeCloseSpinner());
   },
 
   post: (url, data) => {
-    openSpinner();
+    maybeOpenSpinner();
     return fetch(`${baseURL}${url}`, {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify(data),
     })
       .then(handleErrors)
-      .finally(() => closeSpinner());
+      .finally(() => maybeCloseSpinner());
   },
 
   patch: (url, data) => {
-    openSpinner();
+    maybeOpenSpinner();
     return fetch(`${baseURL}${url}`, {
       method: "PATCH",
       headers: getHeaders(),
       body: JSON.stringify(data),
     })
       .then(handleErrors)
-      .finally(() => closeSpinner());
+      .finally(() => maybeCloseSpinner());
   },
 
   put: (url, data) => {
-    openSpinner();
+    maybeOpenSpinner();
     return fetch(`${baseURL}${url}`, {
       method: "PUT",
       headers: getHeaders(),
       body: JSON.stringify(data),
     })
       .then(handleErrors)
-      .finally(() => closeSpinner());
+      .finally(() => maybeCloseSpinner());
   },
 
   delete: (url) => {
-    openSpinner();
+    maybeOpenSpinner();
     return fetch(`${baseURL}${url}`, {
       method: "DELETE",
       headers: getHeaders(),
     })
       .then(handleErrors)
-      .finally(() => closeSpinner());
+      .finally(() => maybeCloseSpinner());
   },
 };
 

@@ -105,7 +105,7 @@ const circleIconStyle = (color) => ({
 
 
 
-const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
+const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProfileRefetch = false }) => {
   // Simulator states
   const [phoneScreen, setPhoneScreen] = useState("grid");
   // Host salary (Live + Voice) progress shown inside the simulator
@@ -126,14 +126,14 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
   useEffect(() => {
     const id = user?._id || user?.id || user?.raw?._id;
     setResolvedProfile(null);
-    if (!id) return;
+    if (!id || skipProfileRefetch) return;
     apiInstanceFetch
       .get(`managementAccount/phone/${id}`)
       .then((res) => {
         if (res && res.status && res.data) setResolvedProfile(res.data);
       })
       .catch(() => setResolvedProfile(null));
-  }, [user?._id, user?.id, user?.raw?._id]);
+  }, [user?._id, user?.id, user?.raw?._id, skipProfileRefetch]);
 
   const mergedUser = useMemo(() => {
     const raw = user?.raw || {};
@@ -1700,10 +1700,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
 
   return (
     <>
-      <div style={{ height: "10px" }}></div>
+      {!embedded && <div style={{ height: "10px" }}></div>}
         <div className="row">
           <div className="col-12">
-            {/* Page Header */}
+            {!embedded && (
             <div className="page-title mb-4">
               <div className="row align-items-center">
                 <div className="col-12 col-md-6 order-md-1 order-last">
@@ -1741,9 +1741,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                 </div>
               </div>
             </div>
-
+            )}
             {/* Centered Phone Simulator */}
-            <div className="d-flex justify-content-center align-items-center py-3">
+            <div className={`d-flex justify-content-center align-items-center ${embedded ? "py-1" : "py-3"}`}>
               <div style={phoneFrameStyle}>
                 {/* Phone Notch */}
                 <div style={phoneNotchStyle}></div>

@@ -33,6 +33,10 @@ function App() {
   const [login, setLogin] = useState(null);
 
   useEffect(() => {
+    if (window.location.pathname.includes("phone-panel")) {
+      setLogin(false);
+      return;
+    }
     axios
       .get("/validateLogin")
       .then((res) => {
