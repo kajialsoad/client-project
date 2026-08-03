@@ -313,6 +313,11 @@ async function syncBackends(conn, sftp) {
     console.log('  STEP 3: UPLOAD LATEST LOCAL BACKEND CODE');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
+    if (process.env.SKIP_BACKEND_UPLOAD === '1') {
+        console.log('SKIP_BACKEND_UPLOAD=1 — relying on remote git pull (skipping SFTP file transfer).');
+        return;
+    }
+
     for (const backend of BACKENDS) {
         if (!fs.existsSync(backend.localDir)) {
             console.log(`Skip missing backend: ${backend.name}`);
