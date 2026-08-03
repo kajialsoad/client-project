@@ -1023,6 +1023,85 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
     }
   };
 
+  const renderProfileCell = (m, defaultRoleLabel = "TM") => {
+    const avatarUrl = m?.image || m?.user?.image || m?.raw?.image || m?.raw?.user?.image || null;
+    const nameStr = m?.name || m?.userName || m?.user?.name || m?.raw?.name || m?.raw?.user?.name || "User";
+    const initials = String(nameStr || defaultRoleLabel).substring(0, 2).toUpperCase();
+
+    return (
+      <div className="d-flex align-items-center gap-2">
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            alt={nameStr}
+            style={{
+              width: "28px",
+              height: "28px",
+              borderRadius: "50%",
+              objectFit: "cover",
+              border: "1px solid #e4eeff",
+              flexShrink: 0,
+            }}
+            onError={(e) => {
+              e.target.style.display = "none";
+              if (e.target.nextSibling) e.target.nextSibling.style.display = "flex";
+            }}
+          />
+        ) : null}
+        <div
+          style={{
+            width: "28px",
+            height: "28px",
+            borderRadius: "50%",
+            backgroundColor: "#e4eeff",
+            color: "#3867d6",
+            display: avatarUrl ? "none" : "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: "800",
+            fontSize: "10px",
+            flexShrink: 0,
+          }}
+        >
+          {initials}
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span
+            style={{
+              fontWeight: "700",
+              color: "#2f3542",
+              fontSize: "11px",
+              textOverflow: "ellipsis",
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {nameStr}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  const renderUserIdCell = (m) => {
+    const mainId = m?.profileId || m?.agencyCode || m?.userId || "—";
+    const appUniqueId =
+      m?.uniqueId || m?.user?.uniqueId || m?.raw?.uniqueId || m?.raw?.user?.uniqueId || null;
+
+    return (
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <span style={{ fontWeight: "800", color: "#3867d6", fontSize: "11px", letterSpacing: "0.3px" }}>
+          {mainId}
+        </span>
+        {appUniqueId && String(appUniqueId) !== String(mainId) && (
+          <span style={{ color: "#747d8c", fontSize: "9.5px", fontWeight: "600" }}>
+            ID: {appUniqueId}
+          </span>
+        )}
+      </div>
+    );
+  };
+
   const renderRemoveButton = (member, memberType) => {
     const id = member?.id || member?._id;
     const busy = String(memberRemoveBusyId || "") === String(id);
@@ -2941,12 +3020,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                 {subAdminList.map((m) => (
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
-                                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {String(m.userId || "SA").substring(0, 2).toUpperCase()}
-                                      </div>
+                                      {renderProfileCell(m, "SA")}
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
-                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
+                                    <td style={{ padding: "8px 4px" }}>{renderUserIdCell(m)}</td>
                                     <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
                                     <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
                                     <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "management")}</td>
@@ -3073,12 +3150,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                 {bdMembersList.map((m) => (
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
-                                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {String(m.userId || "BD").substring(0, 2).toUpperCase()}
-                                      </div>
+                                      {renderProfileCell(m, "BD")}
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
-                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
+                                    <td style={{ padding: "8px 4px" }}>{renderUserIdCell(m)}</td>
                                     <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()}.00</td>
                                     <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
                                     <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>{renderRemoveButton(m, "management")}</td>
@@ -3239,9 +3314,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                     title="Open Agency phone simulator (Android portal)"
                                   >
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
-                                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                        {String(m.userId || m.name || "AG").substring(0, 2).toUpperCase()}
-                                      </div>
+                                      {renderProfileCell(m, "AG")}
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role || "Agency"}</td>
                                     <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId || m.profileId}</td>
@@ -4739,16 +4812,11 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser }) => {
                                 {combinedTeamList.map((m) => (
                                   <tr key={m.id} style={{ borderBottom: "1px solid #f1f2f6" }}>
                                     <td className="ps-0" style={{ padding: "8px 4px" }}>
-                                      <div className="d-flex align-items-center gap-2">
-                                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "9px" }}>
-                                          {String(m.userId || "TM").substring(0, 2).toUpperCase()}
-                                        </div>
-                                        <span style={{ fontWeight: "700", color: "#2f3542" }}>{m.userId}</span>
-                                      </div>
+                                      {renderProfileCell(m, "TM")}
                                     </td>
                                     <td style={{ color: "#2f3542", fontWeight: "600", padding: "8px 4px" }}>{m.role}</td>
-                                    <td style={{ fontWeight: "700", color: "#3867d6", padding: "8px 4px" }}>{m.userId}</td>
-                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()} / {m.roomLevel}</td>
+                                    <td style={{ padding: "8px 4px" }}>{renderUserIdCell(m)}</td>
+                                    <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>{Number(m.totalCoin || 0).toLocaleString()} / {m.roomLevel || "0"}</td>
                                     <td style={{ fontWeight: "600", color: "#2f3542", padding: "8px 4px" }}>${Number(m.totalDollar || 0).toFixed(2)}</td>
                                     <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
                                       {renderRemoveButton(m, resolveMemberType(m))}

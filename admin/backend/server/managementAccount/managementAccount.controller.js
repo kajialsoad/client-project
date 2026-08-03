@@ -1328,13 +1328,17 @@ exports.tree = async (req, res) => {
           roleType: "sub_admin",
           isActive: true,
           roomType,
-        }).sort({ createdAt: -1 }),
+        })
+          .populate("user", "name image uniqueId")
+          .sort({ createdAt: -1 }),
         ManagementAccount.find({
           parent: account._id,
           roleType: "bd",
           isActive: true,
           roomType,
-        }).sort({ createdAt: -1 }),
+        })
+          .populate("user", "name image uniqueId")
+          .sort({ createdAt: -1 }),
         Agency.find({
           countryManager: account._id,
           isActive: true,
@@ -1346,7 +1350,9 @@ exports.tree = async (req, res) => {
           parent: account._id,
           roleType: "direct_seller",
           isActive: true,
-        }).sort({ createdAt: -1 }),
+        })
+          .populate("user", "name image uniqueId")
+          .sort({ createdAt: -1 }),
       ]);
       const mappedSubs = await attachAggregates(subs, roomType);
       const mappedBds = await attachAggregates(directBds, roomType);
@@ -1354,7 +1360,7 @@ exports.tree = async (req, res) => {
       const mappedAgencies = cmAgencies.map((ag) => ({
         id: ag._id,
         _id: ag._id,
-        name: ag.name,
+        name: ag.user?.name || ag.name,
         profileId: String(ag.agencyCode || ""),
         uniqueId: ag.uniqueId || ag.user?.uniqueId || "",
         roleType: "agency",
@@ -1369,7 +1375,7 @@ exports.tree = async (req, res) => {
             ? ag.currentVoiceHostCoin
             : ag.currentLiveHostCoin,
         dollar: 0,
-        image: ag.image || ag.user?.image || null,
+        image: ag.user?.image || ag.image || null,
       }));
       return res.status(200).json({
         status: true,
@@ -1386,12 +1392,16 @@ exports.tree = async (req, res) => {
           roleType: "bd",
           isActive: true,
           roomType,
-        }).sort({ createdAt: -1 }),
+        })
+          .populate("user", "name image uniqueId")
+          .sort({ createdAt: -1 }),
         ManagementAccount.find({
           parent: account._id,
           roleType: "direct_seller",
           isActive: true,
-        }).sort({ createdAt: -1 }),
+        })
+          .populate("user", "name image uniqueId")
+          .sort({ createdAt: -1 }),
       ]);
       children = [...bds, ...sellers];
     } else if (account.roleType === "bd") {
