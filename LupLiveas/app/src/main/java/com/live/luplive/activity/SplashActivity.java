@@ -309,7 +309,7 @@ public class SplashActivity extends BaseActivity {
         reportAudioRoomLagDebug("A", "SplashActivity.checkAndNavigate",
                 "[DEBUG] Splash navigation gate checked", navigationGateData);
         // #endregion
-        boolean settingsAvailable = isSettingsLoaded || (sessionManager.getSetting() != null);
+        boolean settingsAvailable = isSettingsLoaded || (sessionManager.getSetting() != null) || !sessionManager.getBooleanValue(Const.IS_LOGIN);
         boolean userAvailable = !sessionManager.getBooleanValue(Const.IS_LOGIN) || isUserLoaded || (sessionManager.getUser() != null);
 
         if ((shouldBypassMinSplash || minSplashElapsed) && settingsAvailable && userAvailable) {
@@ -680,15 +680,21 @@ public class SplashActivity extends BaseActivity {
                         }
                     } else {
                         Log.w(TAG, "Settings status false or missing settings data.");
+                        isSettingsLoaded = true;
+                        checkAndNavigate();
                     }
                 } else {
                     Log.e(TAG, "getSettings failed: HTTP " + response.code() + " - " + response.message());
+                    isSettingsLoaded = true;
+                    checkAndNavigate();
                 }
             }
 
             @Override
             public void onFailure(Call<SettingRoot> call, Throwable t) {
                 Log.e(TAG, "getSettings onFailure: " + t.getMessage(), t);
+                isSettingsLoaded = true;
+                checkAndNavigate();
             }
         });
 

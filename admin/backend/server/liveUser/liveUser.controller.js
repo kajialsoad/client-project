@@ -391,7 +391,7 @@ exports.userIsLive = async (req, res) => {
     let [user, token, existsLiveUser, liveStreamingHistory] = await Promise.all([
       User.findById(userId),
       RtcTokenBuilder.buildTokenWithUid(settingJSON.agoraKey, settingJSON.agoraCertificate, req.body?.channel, uid, role, privilegeExpiredTs),
-      LiveUser.findOne({ liveUserId: userId }),
+      LiveUser.findOne({ liveUserId: userId, audio: isAudioLive }),
       LiveStreamingHistory({
         audio: isAudioLive,
         userId: userId,
@@ -410,47 +410,43 @@ exports.userIsLive = async (req, res) => {
     user.channel = req.body.channel;
     await user.save();
 
-    if (existsLiveUser) {
-      if (!existsLiveUser.audio) {
-        console.log("exist liveUser deleted for normal live", existsLiveUser.audio);
-        await existsLiveUser.deleteOne();
+    if (!isAudioLive) {
+      // For video live, delete any previous non-audio live sessions to prevent duplicates
+      await LiveUser.deleteMany({ liveUserId: userId, audio: false });
+    }
+
+    if (existsLiveUser && isAudioLive && existsLiveUser.audio) {
+      console.log("come in exis audio liveUser");
+
+      existsLiveUser.expiration_date = null;
+      existsLiveUser.agoraUID = req?.body?.agoraUID;
+      existsLiveUser.roomName = req?.body?.roomName || existsLiveUser.roomName;
+      existsLiveUser.roomWelcome = req?.body?.roomWelcome || existsLiveUser.roomWelcome;
+      existsLiveUser.roomImage = req.file ? config?.baseURL + req?.file?.path : existsLiveUser.roomImage;
+      existsLiveUser.privateCode = req?.body?.privateCode || existsLiveUser.privateCode;
+      existsLiveUser.isPublic = req?.body?.isPublic || existsLiveUser.isPublic;
+      existsLiveUser.isHostExists = true;
+      existsLiveUser.isActive = true;
+      if (!existsLiveUser.members) existsLiveUser.members = [];
+      const ownerAlreadyMember = existsLiveUser.members.some((m) => m.toString() === userId.toString());
+      if (!ownerAlreadyMember) {
+        existsLiveUser.members.push(userId);
+      }
+      await existsLiveUser.save();
+      await trackHostWorkStart(userId, existsLiveUser.liveStreamingId, true);
+
+      if (global.io) {
+        global.io.emit("room_state_update", { liveUser: existsLiveUser, action: "active" });
       }
 
-      if (isAudioLive) {
-        console.log("come in exis");
-
-        existsLiveUser.expiration_date = null;
-        existsLiveUser.agoraUID = req?.body?.agoraUID;
-        existsLiveUser.roomName = req?.body?.roomName || existsLiveUser.roomName;
-        existsLiveUser.roomWelcome = req?.body?.roomWelcome || existsLiveUser.roomWelcome;
-        existsLiveUser.roomImage = req.file ? config?.baseURL + req?.file?.path : existsLiveUser.roomImage;
-        existsLiveUser.privateCode = req?.body?.privateCode || existsLiveUser.privateCode;
-        existsLiveUser.isPublic = req?.body?.isPublic || existsLiveUser.isPublic;
-        existsLiveUser.isHostExists = true;
-        existsLiveUser.isActive = true;
-        if (!existsLiveUser.members) existsLiveUser.members = [];
-        const ownerAlreadyMember = existsLiveUser.members.some((m) => m.toString() === userId.toString());
-        if (!ownerAlreadyMember) {
-          existsLiveUser.members.push(userId);
-        }
-        await existsLiveUser.save();
-        await trackHostWorkStart(userId, existsLiveUser.liveStreamingId, true);
-
-        if (global.io) {
-          global.io.emit("room_state_update", { liveUser: existsLiveUser, action: "active" });
-        }
-
-        const viewsWithAddTrue = existsLiveUser.view.filter((view) => view.isAdd === true);
-
-        return res.status(200).json({
-          status: true,
-          message: "Success",
-          liveUser: {
-            ...existsLiveUser._doc,
-            view: getParticipantCount(existsLiveUser),
-          },
-        });
-      }
+      return res.status(200).json({
+        status: true,
+        message: "Success",
+        liveUser: {
+          ...existsLiveUser._doc,
+          view: getParticipantCount(existsLiveUser),
+        },
+      });
     }
 
     console.log("AFTER =========================", req.body);
