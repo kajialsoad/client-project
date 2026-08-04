@@ -41,5 +41,5 @@ curl -v https://agency.luplive.com/ 2>&1 | head -30
     host: '72.61.242.35',
     port: 22,
     username: 'root',
-    password: 'Munna@301Vps'
+    password: 'LupAdmin@2024#Secure#'
 });

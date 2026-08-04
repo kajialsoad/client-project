@@ -102,5 +102,5 @@ echo "✓ Host nginx configuration added successfully!"
     host: '72.61.242.35',
     port: 22,
     username: 'root',
-    password: 'Munna@301Vps'
+    password: 'LupAdmin@2024#Secure#'
 });

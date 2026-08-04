@@ -4,7 +4,7 @@ const commands = `
 echo "=== Attempting to fix DB using php artisan ==="
 cd /var/www/Lup/admin/backend
 php artisan db:seed --class=DatabaseSeeder || true
-mysql -u root -p'Munna@301Vps' -e "USE sql_funint_site; ALTER TABLE users MODIFY userid VARCHAR(255);" || true
+mysql -u root -p'LupAdmin@2024#Secure#' -e "USE sql_funint_site; ALTER TABLE users MODIFY userid VARCHAR(255);" || true
 `;
 
 conn.on('ready', () => {
@@ -18,5 +18,5 @@ conn.on('ready', () => {
   host: '72.61.242.35',
   port: 22,
   username: 'root',
-  password: 'Munna@301Vps'
+  password: 'LupAdmin@2024#Secure#'
 });

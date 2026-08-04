@@ -49,5 +49,5 @@ curl -s http://127.0.0.1:5004/ | head -20
     host: '72.61.242.35',
     port: 22,
     username: 'root',
-    password: 'Munna@301Vps'
+    password: 'LupAdmin@2024#Secure#'
 });

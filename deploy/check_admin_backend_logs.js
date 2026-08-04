@@ -41,5 +41,5 @@ curl -s http://127.0.0.1:5000/agency/getAgencyProfile?agencyId=69f79437934ef6d9d
     host: '72.61.242.35',
     port: 22,
     username: 'root',
-    password: 'Munna@301Vps'
+    password: 'LupAdmin@2024#Secure#'
 });

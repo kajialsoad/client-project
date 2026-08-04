@@ -24,4 +24,4 @@ conn.on('ready', () => {
       .on('data', d => process.stdout.write(d.toString()))
       .stderr.on('data', d => process.stderr.write(d.toString()));
   });
-}).connect({ host: '72.61.242.35', port: 22, username: 'root', password: 'Munna@301Vps' });
+}).connect({ host: '72.61.242.35', port: 22, username: 'root', password: 'LupAdmin@2024#Secure#' });

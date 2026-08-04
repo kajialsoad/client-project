@@ -9,7 +9,7 @@ const SSH = {
   host: '72.61.242.35',
   port: 22,
   username: 'root',
-  password: 'Munna@301Vps',
+  password: 'LupAdmin@2024#Secure#',
 };
 const PM2 = '/root/.nvm/versions/node/v18.20.2/bin/pm2';
 
