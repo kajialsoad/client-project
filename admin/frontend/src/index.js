@@ -62,6 +62,8 @@ axios.interceptors.response.use(
     if (err.response && (err.response.status === 401 || err.response.status === 403)) {
       if (!isPublicPhonePanel()) {
         sessionStorage.clear();
+        localStorage.clear();
+        store.dispatch({ type: UNSET_ADMIN });
         window.location.href = "/admin/login";
       }
     }

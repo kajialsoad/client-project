@@ -79,7 +79,16 @@ exports.index = async (req, res) => {
     const page = Math.max(1, Number(req.query.start) || Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
     const query = {};
-    if (req.query.type) query.type = String(req.query.type).toUpperCase();
+    // Single type=BUY|SELL|RECHARGE, or types=BUY,RECHARGE for Master Admin pages.
+    if (req.query.types) {
+      const list = String(req.query.types)
+        .split(",")
+        .map((t) => t.trim().toUpperCase())
+        .filter((t) => TYPES.includes(t));
+      if (list.length) query.type = { $in: list };
+    } else if (req.query.type) {
+      query.type = String(req.query.type).toUpperCase();
+    }
     if (req.query.status) query.status = String(req.query.status).toUpperCase();
 
     const [rows, total] = await Promise.all([

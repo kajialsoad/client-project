@@ -1,15 +1,56 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+import { Toast } from "../util/Toast";
+import { formatDateTime } from "../util/masterAdminFormat";
 
+/** Report of approved SELL coin requests. */
 const ReportSellCoin = () => {
   const [search, setSearch] = useState("");
-  const [data] = useState([
-    { id: 1, txId: "TXN100293", profileId: "836486340", name: "ok LIVE", coins: 1000000, amountBDT: 95000.00, date: "2026-07-08 11:20", method: "bKash" },
-    { id: 2, txId: "TXN889201", profileId: "816548693", name: "Vikas Kumar", coins: 500000, amountBDT: 47500.00, date: "2026-07-06 09:40", method: "Nagad" }
-  ]);
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const filteredData = data.filter((item) => {
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get("coinRequest/", {
+        params: { type: "SELL", status: "APPROVED", limit: 100, page: 1 },
+      });
+      const body = res?.data ?? res;
+      if (body.status) setData(body.data || []);
+      else Toast("error", body.message || "Failed to load report");
+    } catch (err) {
+      Toast("error", err.message || "Failed to load report");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const rows = useMemo(
+    () =>
+      (data || []).map((item) => {
+        const note = String(item.note || "");
+        return {
+          id: item._id,
+          txId: String(item._id || "").slice(-10).toUpperCase(),
+          profileId: String(item.user?.uniqueId || "—"),
+          name: item.user?.name || "Unknown",
+          coins: Number(item.amount) || 0,
+          amountBDT: Number(item.dollarAmount) || 0,
+          date: formatDateTime(item.reviewedAt || item.createdAt),
+          method: note.includes("|") ? note.split("|")[0].trim() : note || "—",
+        };
+      }),
+    [data]
+  );
+
+  const filteredData = rows.filter((item) => {
     const s = search.toLowerCase();
+    if (!s) return true;
     return (
       item.name.toLowerCase().includes(s) ||
       item.txId.toLowerCase().includes(s) ||
@@ -50,10 +91,15 @@ const ReportSellCoin = () => {
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">
                 <div className="col-12 col-md-6">
-                  <h4 className="text-light m-0">SELL COIN LOGS</h4>
+                  <h4 className="text-light m-0">
+                    SELL COIN LOGS {loading ? "(loading…)" : `(${filteredData.length})`}
+                  </h4>
                 </div>
-                <div className="col-12 col-md-6 d-flex justify-content-md-end mt-2 mt-md-0">
-                  <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
+                <div className="col-12 col-md-6 d-flex justify-content-md-end mt-2 mt-md-0 gap-2">
+                  <button className="btn btn-sm btn-outline-light" type="button" onClick={fetchData}>
+                    Refresh
+                  </button>
+                  <div className="input-group border rounded-pill" style={{ maxWidth: "280px" }}>
                     <input
                       type="search"
                       placeholder="Search Logs..."
@@ -79,23 +125,35 @@ const ReportSellCoin = () => {
                     <th>PROFILE ID</th>
                     <th>USER NAME</th>
                     <th>COINS</th>
-                    <th>AMOUNT (BDT)</th>
+                    <th>AMOUNT</th>
                     <th>METHOD</th>
                     <th>DATE & TIME</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredData.map((item) => (
-                    <tr key={item.id}>
-                      <td style={{ fontFamily: "monospace", fontWeight: "600" }}>{item.txId}</td>
-                      <td style={{ fontWeight: "700", color: "#3867d6" }}>{item.profileId}</td>
-                      <td>{item.name}</td>
-                      <td className="text-danger" style={{ fontWeight: "600" }}>{item.coins.toLocaleString()}</td>
-                      <td className="text-success" style={{ fontWeight: "600" }}>৳{item.amountBDT.toLocaleString()}</td>
-                      <td>{item.method}</td>
-                      <td>{item.date}</td>
+                  {filteredData.length > 0 ? (
+                    filteredData.map((item) => (
+                      <tr key={item.id}>
+                        <td style={{ fontFamily: "monospace", fontWeight: "600" }}>{item.txId}</td>
+                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{item.profileId}</td>
+                        <td>{item.name}</td>
+                        <td className="text-danger" style={{ fontWeight: "600" }}>
+                          {item.coins.toLocaleString()}
+                        </td>
+                        <td className="text-success" style={{ fontWeight: "600" }}>
+                          {item.amountBDT.toLocaleString()}
+                        </td>
+                        <td>{item.method}</td>
+                        <td>{item.date}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="7" className="text-center text-muted py-5">
+                        {loading ? "Loading…" : "No approved sell logs"}
+                      </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>

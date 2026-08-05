@@ -1,22 +1,83 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+import { Toast } from "../util/Toast";
+import {
+  ROLE_REQUEST_LABEL,
+  formatDateTime,
+  formatStatusLabel,
+  statusBadgeClass,
+} from "../util/masterAdminFormat";
 
+/** Report of decided role applications + KYC. */
 const ReportUserRequest = () => {
   const [search, setSearch] = useState("");
-  const [data] = useState([
-    { id: 1, profileId: "195218017", name: "Jafor Ahmmed", requestType: "Agency Join Request", reference: "Super Agency Bangladesh (AGE1002)", date: "2026-07-08 10:15", status: "Approved" },
-    { id: 2, profileId: "930789979", name: "Orin Ahmed", requestType: "Direct Seller Verification", reference: "KYC Verified, phone linked", date: "2026-07-07 16:30", status: "Approved" },
-    { id: 3, profileId: "310015106", name: "Ashik E Razzaque Los", requestType: "Sub-Admin Role Request", reference: "Approved by Admin", date: "2026-07-06 14:00", status: "Rejected" }
-  ]);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const filteredData = data.filter((item) => {
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [roleRes, kycRes] = await Promise.all([
+        axios.get("roleApplication/adminList"),
+        axios.get("kyc/", { params: { limit: 100, page: 1 } }),
+      ]);
+      const roleBody = roleRes?.data ?? roleRes;
+      const kycBody = kycRes?.data ?? kycRes;
+
+      const roleRows = (roleBody.status ? roleBody.data || [] : [])
+        .filter((item) => Number(item.status) !== 1)
+        .map((item) => {
+          const statusNum = Number(item.status);
+          return {
+            id: `role-${item._id}`,
+            profileId: String(item.user?.uniqueId || "—"),
+            name: item.user?.name || "Unknown",
+            requestType: ROLE_REQUEST_LABEL[item.targetRole] || item.targetRole || "Role Request",
+            reference: item.referralCode
+              ? `Code: ${item.referralCode}`
+              : item.assignedBy?.profileId
+              ? `By ${item.assignedBy.profileId}`
+              : item.reason || "—",
+            date: formatDateTime(item.decidedAt || item.createdAt),
+            status: statusNum === 2 ? "Approved" : "Rejected",
+          };
+        });
+
+      const kycRows = (kycBody.status ? kycBody.data || [] : [])
+        .filter((item) => String(item.status || "").toUpperCase() !== "PENDING")
+        .map((item) => ({
+          id: `kyc-${item._id}`,
+          profileId: String(item.user?.uniqueId || "—"),
+          name: item.user?.name || item.fullName || "Unknown",
+          requestType: ROLE_REQUEST_LABEL.kyc,
+          reference: item.idNumber || item.note || "—",
+          date: formatDateTime(item.reviewedAt || item.createdAt),
+          status: formatStatusLabel(String(item.status || "").toUpperCase()),
+        }));
+
+      setRows([...roleRows, ...kycRows]);
+    } catch (err) {
+      Toast("error", err.message || "Failed to load report");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const filteredData = useMemo(() => {
     const s = search.toLowerCase();
-    return (
-      item.name.toLowerCase().includes(s) ||
-      item.requestType.toLowerCase().includes(s) ||
-      item.profileId.toLowerCase().includes(s)
+    if (!s) return rows;
+    return rows.filter(
+      (item) =>
+        item.name.toLowerCase().includes(s) ||
+        item.requestType.toLowerCase().includes(s) ||
+        item.profileId.toLowerCase().includes(s)
     );
-  });
+  }, [rows, search]);
 
   return (
     <>
@@ -51,13 +112,18 @@ const ReportUserRequest = () => {
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">
                 <div className="col-12 col-md-6">
-                  <h4 className="text-light m-0">USER REQUEST HISTORY LOGS</h4>
+                  <h4 className="text-light m-0">
+                    USER REQUEST HISTORY {loading ? "(loading…)" : `(${filteredData.length})`}
+                  </h4>
                 </div>
-                <div className="col-12 col-md-6 d-flex justify-content-md-end mt-2 mt-md-0">
-                  <div className="input-group border rounded-pill" style={{ maxWidth: "320px" }}>
+                <div className="col-12 col-md-6 d-flex justify-content-md-end mt-2 mt-md-0 gap-2">
+                  <button className="btn btn-sm btn-outline-light" type="button" onClick={fetchData}>
+                    Refresh
+                  </button>
+                  <div className="input-group border rounded-pill" style={{ maxWidth: "280px" }}>
                     <input
                       type="search"
-                      placeholder="Search Logs..."
+                      placeholder="Search..."
                       className="form-control bg-none border-0 rounded-pill searchBar text-white"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -85,20 +151,28 @@ const ReportUserRequest = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredData.map((item) => (
-                    <tr key={item.id}>
-                      <td style={{ fontWeight: "700", color: "#3867d6" }}>{item.profileId}</td>
-                      <td>{item.name}</td>
-                      <td style={{ fontWeight: "600" }}>{item.requestType}</td>
-                      <td>{item.reference}</td>
-                      <td>{item.date}</td>
-                      <td>
-                        <span className={`badge ${item.status === "Approved" ? "bg-success" : "bg-danger"}`}>
-                          {item.status}
-                        </span>
+                  {filteredData.length > 0 ? (
+                    filteredData.map((item) => (
+                      <tr key={item.id}>
+                        <td style={{ fontWeight: "700", color: "#3867d6" }}>{item.profileId}</td>
+                        <td>{item.name}</td>
+                        <td style={{ fontWeight: "600" }}>{item.requestType}</td>
+                        <td>{item.reference}</td>
+                        <td>{item.date}</td>
+                        <td>
+                          <span className={`badge ${statusBadgeClass(item.status)}`}>
+                            {item.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="6" className="text-center text-muted py-5">
+                        {loading ? "Loading…" : "No decided requests"}
                       </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>

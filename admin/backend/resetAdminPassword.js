@@ -15,7 +15,7 @@ const MONGO_URI =
   "mongodb://admin:dbadmin123@72.61.242.35:27017/luplive?authSource=admin";
 
 // ✅ নতুন Strong Password — চাইলে নিচে পরিবর্তন করুন
-const NEW_PASSWORD = "LupAdmin@2024#Secure!";
+const NEW_PASSWORD = "LupAdmin@2026#Secure!";
 
 // ── Admin Schema (minimal) ────────────────────────────────
 const adminSchema = new mongoose.Schema(
