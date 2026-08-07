@@ -39,10 +39,11 @@ const publicUser = (user, roles) => ({
   identity: user.identity || "",
   image: user.image || "",
   email: user.email || "",
-  gender: user.gender || "",
-  username: user.username || "",
+  gender: user.gender || "Male",
+  username: user.username || String(user.uniqueId || ""),
   rCoin: user.rCoin || 0,
   diamond: user.diamond || 0,
+  isBlock: Boolean(user.isBlock),
   roles,
 });
 

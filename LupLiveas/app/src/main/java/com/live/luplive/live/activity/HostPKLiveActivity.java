@@ -64,6 +64,7 @@ import com.live.luplive.live.model.StickerRoot;
 import com.live.luplive.live.model.UpdateLiveTime;
 import com.live.luplive.live.utils.HostAPICall;
 import com.live.luplive.live.utils.LiveHandler;
+import com.live.luplive.live.utils.UserSelectableClass;
 import com.live.luplive.live.viewModel.EmojiSheetViewModel;
 import com.live.luplive.live.viewModel.PKLiveViewModel;
 import com.live.luplive.modelclass.GuestProfileRoot;
@@ -99,6 +100,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import io.agora.rtc2.ChannelMediaOptions;
 import io.agora.rtc2.Constants;
@@ -2070,36 +2072,60 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
 
         giftViewModel.finalGift.observe(this, giftItem -> {
             if (giftItem != null) {
-                double totalCoin = giftItem.getCoin() * giftItem.getCount();
-                Log.d(TAG, "initListerm Host PK : totalCoin =============== " + totalCoin);
-                Log.d(TAG, "initListerm Host PK : .getUser().getDiamond() =============== " + sessionManager.getUser().getDiamond());
-                if (sessionManager.getUser().getDiamond() < totalCoin) {
+                if (sessionManager.getUser().getDiamond() < giftItem.getCoin() * giftItem.getCount()) {
                     Toast.makeText(HostPKLiveActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
                     return;
                 }
 
                 try {
+                    if (giftViewModel.userListAdapter == null
+                            || giftViewModel.userListAdapter.getCurrentList().isEmpty()) {
+                        Toast.makeText(this, getString(R.string.don_t_have_user_to_sent_a_gift_wait_for_user), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    List<String> selectedUsers = giftViewModel.userListAdapter.getCurrentList().stream()
+                            .filter(UserSelectableClass::isSelected)
+                            .map(user -> user.getSeatItem().getUserId())
+                            .collect(Collectors.toList());
+                    List<String> selectedUsersName = giftViewModel.userListAdapter.getCurrentList().stream()
+                            .filter(UserSelectableClass::isSelected)
+                            .map(user -> user.getSeatItem().getName())
+                            .collect(Collectors.toList());
+
+                    if (selectedUsers.isEmpty()) {
+                        Toast.makeText(this, getString(R.string.select_at_least_one_user), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    PkAudioLiveUserRoot.UsersItem hostForGift = liveUser != null ? liveUser : localLiveUser;
+                    if (hostForGift == null) {
+                        Toast.makeText(this, getString(R.string.don_t_have_user_to_sent_a_gift_wait_for_user), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
                     JSONObject jsonObject = new JSONObject();
+                    jsonObject.put("senderUserId", sessionManager.getUser().getId());
+                    jsonObject.put("receiverUserId", new JSONArray(selectedUsers).toString());
+                    jsonObject.put("receiverUserName", new JSONArray(selectedUsersName).toString());
+                    jsonObject.put("hostId", hostForGift.getLiveUserId());
+                    jsonObject.put("liveStreamingId", hostForGift.getLiveStreamingId());
+                    jsonObject.put("userName", sessionManager.getUser().getName());
+                    jsonObject.put("senderUserName", sessionManager.getUser().getName());
                     jsonObject.put("coin", giftItem.getCoin() * giftItem.getCount());
                     jsonObject.put("gift", new Gson().toJson(giftItem));
                     jsonObject.put("giftCount", giftItem.getCount());
-                    jsonObject.put("userName", sessionManager.getUser().getName());
+                    jsonObject.put("timeStamp", System.currentTimeMillis());
+                    jsonObject.put("liveType", "video");
 
-                    if (isHost) {
-                        jsonObject.put("userId", sessionManager.getUser().getId());
-                        jsonObject.put("senderUserName", sessionManager.getUser().getName());
-                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_LIVE_USER_GIFT, jsonObject);
-                    } else {
-                        jsonObject.put("senderUserId", sessionManager.getUser().getId());
-                        jsonObject.put("receiverUserId", liveUser.getLiveUserId());
-                        jsonObject.put("hostId", liveUser.getLiveUserId());
-                        jsonObject.put("liveStreamingId", liveUser.getLiveStreamingId());
-                        jsonObject.put("senderUserName", sessionManager.getUser().getName());
-                        jsonObject.put("liveType", "video");
-                        MySocketManager.getInstance().getSocket().emit(Const.EVENT_NORMAL_USER_GIFT, jsonObject);
-                        Log.d(TAG, "initLister: ======gift emited");
+                    double totalGiftCoin = giftItem.getCoin() * giftItem.getCount() * selectedUsers.size();
+                    if (sessionManager.getUser().getDiamond() < totalGiftCoin) {
+                        Toast.makeText(HostPKLiveActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
+                        return;
                     }
 
+                    MySocketManager.getInstance().getSocket().emit(Const.EVENT_NORMAL_USER_GIFT, jsonObject);
+                    Log.d(TAG, "initLister: ======gift emited multi " + selectedUsers.size());
                     emojiBottomsheetFragment.dismiss();
 
                 } catch (JSONException e) {
@@ -2422,7 +2448,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
     private void initView() {
         mVideoGridContainer = binding.liveVideoGridLayout;
         mVideoGridContainer.setStatsManager(statsManager());
-        emojiBottomsheetFragment = new EmojiBottomSheetFragment();
+        emojiBottomsheetFragment = new EmojiBottomSheetFragment(true);
         userProfileBottomSheet = new UserProfileBottomSheet(this);
         if (rtcEngine() != null) {
             if (isHost) {
@@ -2433,6 +2459,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
         }
         binding.imggift2.setOnClickListener(view -> {
             if (!emojiBottomsheetFragment.isAdded()) {
+                populateVideoGiftReceivers();
                 emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
             }
         });
@@ -2445,6 +2472,75 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
         });
         Log.d(TAG, "initView: getIntent().getBooleanExtra(Const.CAMERAFACING, false) == " + getIntent().getBooleanExtra(Const.CAMERA_FACING, false));
         if (getIntent().getBooleanExtra(Const.CAMERA_FACING, false)) rtcEngine().switchCamera();
+    }
+
+    /** Host + PK partner + any reserved seats for multi-receiver video gifts. */
+    private void populateVideoGiftReceivers() {
+        if (giftViewModel == null) {
+            return;
+        }
+        giftViewModel.users.clear();
+        PkAudioLiveUserRoot.UsersItem hostItem = liveUser != null ? liveUser : localLiveUser;
+        if (hostItem != null) {
+            giftViewModel.users.add(new UserSelectableClass(
+                    new PkAudioLiveUserRoot.UsersItem.SeatItem(
+                            hostItem.getImage(),
+                            hostItem.getCountry(),
+                            true,
+                            hostItem.getName() != null ? hostItem.getName() : "Host",
+                            false,
+                            hostItem.getAgoraUID(),
+                            0,
+                            true,
+                            hostItem.getId(),
+                            -1,
+                            false,
+                            hostItem.getLiveUserId()
+                    )
+            ));
+            if (hostItem.getSeat() != null) {
+                hostItem.getSeat().stream()
+                        .filter(seat -> seat != null
+                                && seat.isReserved()
+                                && seat.getUserId() != null
+                                && !seat.getUserId().equalsIgnoreCase(hostItem.getLiveUserId()))
+                        .map(UserSelectableClass::new)
+                        .forEach(giftViewModel.users::add);
+            }
+        }
+
+        PkAudioLiveUserRoot.UsersItem pkPartner = pkAnswerLiveUser;
+        if (pkPartner == null && hostDetailsForAudienceModel != null
+                && hostItem != null
+                && hostDetailsForAudienceModel.getLiveUserId() != null
+                && !hostDetailsForAudienceModel.getLiveUserId().equalsIgnoreCase(hostItem.getLiveUserId())) {
+            pkPartner = hostDetailsForAudienceModel;
+        }
+        if (pkPartner != null
+                && pkPartner.getLiveUserId() != null
+                && (hostItem == null || !pkPartner.getLiveUserId().equalsIgnoreCase(hostItem.getLiveUserId()))) {
+            boolean already = giftViewModel.users.stream().anyMatch(u ->
+                    u.getSeatItem() != null
+                            && pkPartner.getLiveUserId().equalsIgnoreCase(u.getSeatItem().getUserId()));
+            if (!already) {
+                giftViewModel.users.add(new UserSelectableClass(
+                        new PkAudioLiveUserRoot.UsersItem.SeatItem(
+                                pkPartner.getImage(),
+                                pkPartner.getCountry(),
+                                true,
+                                pkPartner.getName() != null ? pkPartner.getName() : "Host 2",
+                                false,
+                                pkPartner.getAgoraUID(),
+                                1,
+                                true,
+                                pkPartner.getId(),
+                                -1,
+                                false,
+                                pkPartner.getLiveUserId()
+                        )
+                ));
+            }
+        }
     }
 
     private void setUpView(boolean isPKMode, PkAudioLiveUserRoot.UsersItem liveUser) {

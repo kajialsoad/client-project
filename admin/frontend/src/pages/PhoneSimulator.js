@@ -1235,40 +1235,51 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
 
-  const submitSendCoin = async () => {
+  const transferCoinToUniqueId = async (uniqueId, amount, { onSuccess } = {}) => {
     if (!accountMongoId) {
       Toast("error", "Account not found.");
-      return;
+      return false;
     }
-    if (!sendCoinUserId.trim()) {
+    const id = String(uniqueId || "").trim();
+    const coins = Number(amount);
+    if (!id) {
       Toast("error", "Enter the user ID.");
-      return;
+      return false;
     }
-    const amount = Number(sendCoinAmount);
-    if (!amount || amount <= 0) {
+    if (!coins || coins <= 0) {
       Toast("error", "Enter a valid amount.");
-      return;
+      return false;
     }
     try {
       setSendCoinBusy(true);
       const res = await apiInstanceFetch.post("roleEarning/transferCoin", {
         accountId: accountMongoId,
-        uniqueId: sendCoinUserId.trim(),
-        amount,
+        uniqueId: id,
+        amount: coins,
       });
       if (res && res.status) {
         Toast("success", res.message || "Coins sent.");
-        setSendCoinUserId("");
-        setSendCoinAmount("");
+        if (typeof onSuccess === "function") onSuccess(coins, id);
         loadEarnings();
-      } else {
-        Toast("error", (res && res.message) || "Transfer failed");
+        return true;
       }
+      Toast("error", (res && res.message) || "Transfer failed");
+      return false;
     } catch (err) {
       Toast("error", "Transfer failed");
+      return false;
     } finally {
       setSendCoinBusy(false);
     }
+  };
+
+  const submitSendCoin = async () => {
+    await transferCoinToUniqueId(sendCoinUserId, sendCoinAmount, {
+      onSuccess: () => {
+        setSendCoinUserId("");
+        setSendCoinAmount("");
+      },
+    });
   };
 
   const submitRoleApplication = async () => {
@@ -1643,59 +1654,19 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     Toast(updatedPermissions[permissionKey] ? "success" : "warning", `${displayName} access ${status} successfully.`);
   };
 
-  const handleExchangeCoins = (cost, coins) => {
-    const currentDollar = user.totalDollar || user.dollar || 0;
-    const currentCoin = user.totalSellerCoin || user.totalCoin || user.hostCoin || 0;
-    if (currentDollar < cost) {
-      Toast("error", "Insufficient balance to exchange gold coins.");
-      return;
-    }
-    const updatedDollar = currentDollar - cost;
-    const updatedCoins = currentCoin + coins;
-    const updatedUser = {
-      ...user,
-      totalDollar: updatedDollar,
-      dollar: updatedDollar,
-      totalSellerCoin: updatedCoins,
-      totalCoin: updatedCoins,
-      hostCoin: updatedCoins
-    };
-    onUpdateUser(updatedUser);
-    Toast("success", `Exchanged $${cost.toFixed(2)} for ${coins.toLocaleString()} coins successfully.`);
+  const handleExchangeCoins = () => {
+    Toast(
+      "error",
+      "Coin package exchange is not live yet. Use Buy/Sell/Recharge Coin requests — Master Admin approves them."
+    );
   };
 
   const handleSendTransferInternal = () => {
-    const amount = parseFloat(transferAmount);
-    if (!transferId.trim()) {
-      Toast("error", "Please enter a valid Member ID.");
-      return;
-    }
-    if (isNaN(amount) || amount <= 0) {
-      Toast("error", "Please enter a valid transfer amount.");
-      return;
-    }
-    const currentDollar = user.totalDollar || user.dollar || 0;
-    if (currentDollar < amount) {
-      Toast("error", "Insufficient dollar balance for this transfer.");
-      return;
-    }
-    const updatedDollar = currentDollar - amount;
-    const updatedUser = {
-      ...user,
-      totalDollar: updatedDollar,
-      dollar: updatedDollar
-    };
-    onUpdateUser(updatedUser);
-
-    const newTx = {
-      toId: transferId,
-      amount: amount,
-      date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " " + new Date().toLocaleDateString()
-    };
-    setTransferHistory((prev) => [newTx, ...prev]);
-    setTransferId("");
-    setTransferAmount("");
-    Toast("success", `Transferred $${amount.toFixed(2)} to ${transferId} successfully.`);
+    Toast(
+      "error",
+      "Dollar transfer is not live yet. Use Send Coin to transfer from your role wallet to a user ID."
+    );
+    setPhoneScreen("sendCoin");
   };
 
   return (
@@ -2016,13 +1987,13 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                              </div>
                            )}
 
-                           {/* Send to Sub Seller — Direct Seller + Country Manager */}
+                           {/* Send to Sub Seller / User — real roleEarning/transferCoin */}
                            {(isDirectSeller || isCountryManager) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("sendToSubSeller")}
                                  style={gridItemStyle(true)}
-                                 title="Click to view Send to Sub Seller details"
+                                 title="Send coins to Sub Seller (real transfer)"
                                >
                                  <div style={circleIconStyle("#ff9f43")}>
                                    <i className="fas fa-exchange-alt"></i>
@@ -2032,13 +2003,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                              </div>
                            )}
 
-                           {/* Send to User — Direct Seller + Country Manager */}
                            {(isDirectSeller || isCountryManager) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("sendToUser")}
                                  style={gridItemStyle(true)}
-                                 title="Click to view Send to User details"
+                                 title="Send coins to User (real transfer)"
                                >
                                  <div style={circleIconStyle("#3867d6")}>
                                    <i className="fas fa-coins"></i>
@@ -2048,34 +2018,17 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                              </div>
                            )}
 
-                           {/* Gift Store — Country Manager only (moved from Admin sidebar) */}
                            {isCountryManager && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("cmGiftStore")}
                                  style={gridItemStyle(true)}
-                                 title="Country Manager Gift Store"
+                                 title="Assign Head Frames from real catalog"
                                >
                                  <div style={circleIconStyle("#9b5de5")}>
                                    <i className="fas fa-store"></i>
                                  </div>
                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Gift Store</span>
-                               </div>
-                             </div>
-                           )}
-
-                           {/* Send Gift — management roles only */}
-                           {(isCountryManager || isSubAdminRole) && (
-                             <div className="col-4">
-                               <div
-                                 onClick={() => setPhoneScreen("sendGift")}
-                                 style={gridItemStyle(true)}
-                                 title="Click to view Send Gift details"
-                               >
-                                 <div style={circleIconStyle("#2ecc71")}>
-                                   <i className="fas fa-gift"></i>
-                                 </div>
-                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send Gift</span>
                                </div>
                              </div>
                            )}
@@ -2489,17 +2442,17 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   <td style={{ color: "#2ecc71", fontWeight: "700", padding: "8px 4px" }}>$5.00</td>
                                   <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
                                     <button
+                                      onClick={handleExchangeCoins}
                                       className="btn btn-sm py-1 px-2 border-0"
                                       style={{
                                         fontSize: "9px",
                                         fontWeight: "700",
                                         borderRadius: "6px",
-                                        backgroundColor: "#a5b1c2",
-                                        color: "#ffffff",
-                                        cursor: "default"
+                                        backgroundColor: "#f39c12",
+                                        color: "#ffffff"
                                       }}
                                     >
-                                      Low Balance
+                                      Exchange
                                     </button>
                                   </td>
                                 </tr>
@@ -2511,17 +2464,17 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   <td style={{ color: "#2ecc71", fontWeight: "700", padding: "8px 4px" }}>$50.00</td>
                                   <td className="pe-0 text-end" style={{ padding: "8px 4px" }}>
                                     <button
+                                      onClick={handleExchangeCoins}
                                       className="btn btn-sm py-1 px-2 border-0"
                                       style={{
                                         fontSize: "9px",
                                         fontWeight: "700",
                                         borderRadius: "6px",
-                                        backgroundColor: "#a5b1c2",
-                                        color: "#ffffff",
-                                        cursor: "default"
+                                        backgroundColor: "#f39c12",
+                                        color: "#ffffff"
                                       }}
                                     >
-                                      Low Balance
+                                      Exchange
                                     </button>
                                   </td>
                                 </tr>
@@ -4262,39 +4215,28 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                           </div>
                         </div>
                         <button
-                          onClick={() => {
-                            const coins = parseInt(sendSubSellerCoins);
-                            if (!sendSubSellerId.trim()) {
-                              Toast("error", "Please enter a valid Sub Seller ID.");
-                              return;
-                            }
-                            if (isNaN(coins) || coins <= 0) {
-                              Toast("error", "Please enter a valid coin amount.");
-                              return;
-                            }
-                            const currentCoin = user.totalSellerCoin || user.totalCoin || 0;
-                            if (currentCoin < coins) {
-                              Toast("error", "Insufficient coin balance.");
-                              return;
-                            }
-                            // Update parent user coin balance
-                            const updatedCoins = currentCoin - coins;
-                            onUpdateUser({
-                              ...user,
-                              totalSellerCoin: updatedCoins,
-                              totalCoin: updatedCoins
+                          onClick={async () => {
+                            const ok = await transferCoinToUniqueId(sendSubSellerId, sendSubSellerCoins, {
+                              onSuccess: (coins, id) => {
+                                const newTx = {
+                                  toId: id,
+                                  coins,
+                                  date:
+                                    new Date().toLocaleTimeString([], {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    }) +
+                                    " " +
+                                    new Date().toLocaleDateString(),
+                                };
+                                setSubSellerTxHistory((prev) => [newTx, ...prev]);
+                                setSendSubSellerId("");
+                                setSendSubSellerCoins("");
+                              },
                             });
-                            // Add Tx history
-                            const newTx = {
-                              toId: sendSubSellerId.trim(),
-                              coins: coins,
-                              date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " " + new Date().toLocaleDateString()
-                            };
-                            setSubSellerTxHistory(prev => [newTx, ...prev]);
-                            setSendSubSellerId("");
-                            setSendSubSellerCoins("");
-                            Toast("success", `Sent ${coins.toLocaleString()} coins to ${newTx.toId} successfully!`);
+                            if (!ok) return;
                           }}
+                          disabled={sendCoinBusy}
                           className="btn btn-primary w-100"
                           style={{
                             backgroundColor: "#ff9f43",
@@ -4305,7 +4247,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             fontSize: "12px"
                           }}
                         >
-                          Send Coins
+                          {sendCoinBusy ? "Sending…" : "Send Coins"}
                         </button>
                       </div>
 
@@ -4389,39 +4331,27 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                           </div>
                         </div>
                         <button
-                          onClick={() => {
-                            const coins = parseInt(sendUserCoins);
-                            if (!sendUserId.trim()) {
-                              Toast("error", "Please enter a valid User Profile ID.");
-                              return;
-                            }
-                            if (isNaN(coins) || coins <= 0) {
-                              Toast("error", "Please enter a valid coin amount.");
-                              return;
-                            }
-                            const currentCoin = user.totalSellerCoin || user.totalCoin || 0;
-                            if (currentCoin < coins) {
-                              Toast("error", "Insufficient coin balance.");
-                              return;
-                            }
-                            // Update parent user coin balance
-                            const updatedCoins = currentCoin - coins;
-                            onUpdateUser({
-                              ...user,
-                              totalSellerCoin: updatedCoins,
-                              totalCoin: updatedCoins
+                          onClick={async () => {
+                            await transferCoinToUniqueId(sendUserId, sendUserCoins, {
+                              onSuccess: (coins, id) => {
+                                const newTx = {
+                                  toId: id,
+                                  coins,
+                                  date:
+                                    new Date().toLocaleTimeString([], {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    }) +
+                                    " " +
+                                    new Date().toLocaleDateString(),
+                                };
+                                setUserTxHistory((prev) => [newTx, ...prev]);
+                                setSendUserId("");
+                                setSendUserCoins("");
+                              },
                             });
-                            // Add Tx history
-                            const newTx = {
-                              toId: sendUserId.trim(),
-                              coins: coins,
-                              date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " " + new Date().toLocaleDateString()
-                            };
-                            setUserTxHistory(prev => [newTx, ...prev]);
-                            setSendUserId("");
-                            setSendUserCoins("");
-                            Toast("success", `Sent ${coins.toLocaleString()} coins to User ${newTx.toId} successfully!`);
                           }}
+                          disabled={sendCoinBusy}
                           className="btn btn-primary w-100"
                           style={{
                             backgroundColor: "#3867d6",
@@ -4432,7 +4362,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             fontSize: "12px"
                           }}
                         >
-                          Recharge User
+                          {sendCoinBusy ? "Sending…" : "Recharge User"}
                         </button>
                       </div>
 
@@ -4708,71 +4638,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                     {gift.price} Coins
                                   </div>
 
-                                  {/* Action Buttons */}
-                                  {sendingGiftId !== gift.id ? (
-                                    <div className="d-flex gap-2 w-100 mt-1">
-                                      <button
-                                        onClick={() => Toast("success", `${gift.name} purchased successfully!`)}
-                                        className="btn btn-primary btn-sm flex-fill"
-                                        style={{ fontSize: "9px", padding: "3px 0", borderRadius: "6px", fontWeight: "700" }}
-                                      >
-                                        + Buy
-                                      </button>
-                                      <button
-                                        onClick={() => setSendingGiftId(gift.id)}
-                                        className="btn btn-outline-primary btn-sm flex-fill bg-white"
-                                        style={{ fontSize: "9px", padding: "3px 0", borderRadius: "6px", fontWeight: "700", border: "1px solid #3867d6" }}
-                                      >
-                                        Send
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
-                                      <input
-                                        type="text"
-                                        placeholder="Enter User ID..."
-                                        value={sendGiftUserId}
-                                        onChange={(e) => setSendGiftUserId(e.target.value)}
-                                        style={{
-                                          width: "100%",
-                                          padding: "4px 8px",
-                                          fontSize: "9px",
-                                          height: "26px",
-                                          borderRadius: "6px",
-                                          border: "1px solid #ced4da",
-                                          backgroundColor: "#ffffff",
-                                          color: "#000000"
-                                        }}
-                                      />
-                                      <div className="d-flex gap-1 w-100">
-                                        <button
-                                          onClick={() => {
-                                            if (sendGiftUserId.trim()) {
-                                              Toast("success", `${gift.name} sent to ID: ${sendGiftUserId.trim()} successfully!`);
-                                              setSendingGiftId(null);
-                                              setSendGiftUserId("");
-                                            } else {
-                                              Toast("error", "Please enter a valid User ID");
-                                            }
-                                          }}
-                                          className="btn btn-success btn-sm flex-fill text-white"
-                                          style={{ fontSize: "8px", padding: "2px 0", borderRadius: "4px", fontWeight: "700" }}
-                                        >
-                                          Confirm
-                                        </button>
-                                        <button
-                                          onClick={() => {
-                                            setSendingGiftId(null);
-                                            setSendGiftUserId("");
-                                          }}
-                                          className="btn btn-secondary btn-sm flex-fill text-white"
-                                          style={{ fontSize: "8px", padding: "2px 0", borderRadius: "4px", fontWeight: "700" }}
-                                        >
-                                          Cancel
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
+                                  <div
+                                    className="w-100 mt-1 text-center"
+                                    style={{ fontSize: "8px", fontWeight: "700", color: "#747d8c", lineHeight: 1.3 }}
+                                  >
+                                    Send inside Live / Voice room
+                                  </div>
                                 </div>
                               ))}
                             </div>
@@ -5886,7 +5757,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                         <button
                           onClick={() => {
                             if (window.confirm("Are you sure you want to leave the agency?")) {
-                              Toast("success", "Request to leave the agency submitted successfully.");
+                              Toast(
+                                "error",
+                                "Leave Agency is not live yet. Contact your Agency / Admin to remove the host link."
+                              );
                             }
                           }}
                           className="btn btn-danger btn-sm w-100"

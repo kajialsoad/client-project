@@ -143,7 +143,8 @@ exports.login = async (req, res) => {
   try {
     if (!req.body.email || !req.body.password) return res.status(200).json({ status: false, message: "Invalid details!" });
 
-    const admin = await Admin.findOne({ email: req.body.email });
+    const emailRegex = new RegExp("^" + req.body.email.trim() + "$", "i");
+    const admin = await Admin.findOne({ email: emailRegex });
     if (!admin) {
       return res.status(200).json({
         status: false,

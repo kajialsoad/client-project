@@ -462,8 +462,21 @@ public class SplashActivity extends BaseActivity {
                     startActivity(intent);
                     overridePendingTransition(0, 0);
                     finish();
-                } else {
+                } else if (userLoadErrorMessage.toLowerCase().contains("block")) {
+                    // Only show blocked UI when backend explicitly says the account is blocked.
                     new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
+                } else {
+                    // Network / API / other profile errors must NOT look like an admin block.
+                    Toast.makeText(SplashActivity.this,
+                            userLoadErrorMessage.isEmpty()
+                                    ? getString(R.string.unexpected_error_occurred_please_try_again)
+                                    : userLoadErrorMessage,
+                            Toast.LENGTH_LONG).show();
+                    Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                    startActivity(intent);
+                    overridePendingTransition(0, 0);
+                    finish();
                 }
             } else if (loadedUser != null) {
                 long userReceivedTime = System.currentTimeMillis();

@@ -58,6 +58,9 @@ public class UserApiCall {
             @Override
             public void onFailure(Call<UserRoot> call, Throwable t) {
                 Log.d("TAG", "onFailure: " + t.getMessage());
+                onUserApiListener.onUserStatusFailed(
+                        t.getMessage() != null ? t.getMessage() : "Network error"
+                );
             }
         });
     }
