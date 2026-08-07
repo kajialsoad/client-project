@@ -6,8 +6,8 @@ const MONGO_URI =
   process.env.MONGODB_URI ||
   "mongodb://admin:dbadmin123@72.61.242.35:27017/luplive?authSource=admin";
 
-const NEW_EMAIL = "alsadmunna12@gmail.com";
-const NEW_PASSWORD = "LupAdmin@2026#Secure!"; // New strong password
+const NEW_EMAIL = "RKRAZONDIA@gmail.com";
+const NEW_PASSWORD = "RKRAZONDIA";
 
 async function runUpdate() {
   try {
