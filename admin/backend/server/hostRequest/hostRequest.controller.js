@@ -9,6 +9,12 @@ const { upsertHostProfile } = require("../hostProfile/hostProfile.service");
 const { HOST_PATH } = require("../../config");
 const config = require("../../config");
 const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
+const {
+  notifyHostApplyPending,
+  notifyHostApplyAccepted,
+  notifyHostApplyRejected,
+  notifyApplicationStatus,
+} = require("../chat/applicationStatusChat.service");
 
 const parseRoomType = (value) => (Number(value) === 1 ? 1 : 0);
 
@@ -93,12 +99,14 @@ exports.createRequest = async (req, res) => {
       } else if (declinedExistRequest) {
         await declinedExistRequest.deleteOne();
         await HostRequest.create(buildPayload(req.body.agencyCode));
+        await notifyHostApplyPending(user._id, req.body.agencyCode, roomType);
         return res.status(200).json({
           status: true,
           message: "Host request already declined by admin and new request has been created.",
         });
       } else {
         await HostRequest.create(buildPayload(req.body.agencyCode));
+        await notifyHostApplyPending(user._id, req.body.agencyCode, roomType);
         return res.status(200).json({ status: true, message: "Host request send to admin." });
       }
     } else {
@@ -115,12 +123,14 @@ exports.createRequest = async (req, res) => {
       } else if (declinedExistRequest) {
         await declinedExistRequest.deleteOne();
         await HostRequest.create(buildPayload(null));
+        await notifyHostApplyPending(user._id, null, roomType);
         return res.status(200).json({
           status: true,
           message: "Host request already declined by admin and new request has been created.",
         });
       } else {
         await HostRequest.create(buildPayload(null));
+        await notifyHostApplyPending(user._id, null, roomType);
         return res.status(200).json({ status: true, message: "Host request send to admin." });
       }
     }
@@ -254,6 +264,12 @@ exports.acceptOrDecline = async (req, res) => {
         ),
       ]);
 
+      await notifyHostApplyAccepted(
+        request.user,
+        agency.agencyCode || request.agencyCode,
+        roomType
+      );
+
       return res.status(200).json({
         status: true,
         message: "Host request accepted.",
@@ -269,6 +285,13 @@ exports.acceptOrDecline = async (req, res) => {
             date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
           },
         }
+      );
+
+      await notifyHostApplyRejected(
+        request.user,
+        request.agencyCode,
+        parseRoomType(request.roomType),
+        req.query.reason
       );
 
       return res.status(200).json({
@@ -504,6 +527,11 @@ exports.invite = async (req, res) => {
       date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
     });
 
+    await notifyApplicationStatus(
+      user._id,
+      `Agency ${agency.agencyCode} invited you to become a Host (${roomType === 1 ? "Voice" : "Live"} Room). Open Apply Hub to Accept or Decline.`
+    );
+
     return res.status(200).json({
       status: true,
       message: `Invitation sent to ${user.name || uniqueId}.`,
@@ -550,6 +578,12 @@ exports.respondToInvite = async (req, res) => {
       request.reason = "Declined by user";
       request.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
       await request.save();
+      await notifyHostApplyRejected(
+        request.user,
+        request.agencyCode,
+        parseRoomType(request.roomType),
+        "Declined by user"
+      );
       return res.status(200).json({ status: true, message: "Invitation declined." });
     }
 
@@ -586,6 +620,8 @@ exports.respondToInvite = async (req, res) => {
         }
       ),
     ]);
+
+    await notifyHostApplyAccepted(request.user, agency.agencyCode, roomType);
 
     return res.status(200).json({
       status: true,

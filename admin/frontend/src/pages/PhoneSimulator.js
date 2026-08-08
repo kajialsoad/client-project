@@ -4918,6 +4918,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                 roomType: a.roomType,
                                 status: a.status,
                                 origin: a.origin,
+                                reason: a.reason || "",
                                 when: a.createdAt,
                               })),
                               ...myHostApplications.map((h) => ({
@@ -4927,6 +4928,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                 roomType: h.roomType,
                                 status: h.status,
                                 origin: h.origin === "agency_invite" ? "invite" : "user_apply",
+                                reason: h.reason || "",
                                 when: h.date || h.createdAt,
                               })),
                             ].map((row) => {
@@ -4939,13 +4941,18 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   ? "Under Review by Master Admin"
                                   : "Pending";
                               return (
-                                <div key={row.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "9px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
-                                  <div style={{ display: "flex", flexDirection: "column" }}>
+                                <div key={row.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px", padding: "9px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                  <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                                     <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542", textTransform: "capitalize" }}>{row.role}</span>
                                     <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>
                                       {row.where} · {row.roomType === 1 ? "Voice" : "Live"}
                                       {row.origin === "direct_assign" || row.origin === "invite" ? " · invitation" : ""}
                                     </span>
+                                    {row.status === 3 && row.reason ? (
+                                      <span style={{ fontSize: "8.5px", color: "#c0392b", fontWeight: "700", marginTop: "3px" }}>
+                                        Reason: {row.reason}
+                                      </span>
+                                    ) : null}
                                   </div>
                                   <span style={{
                                     fontSize: "8.5px",
@@ -4953,6 +4960,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                     padding: "4px 7px",
                                     borderRadius: "6px",
                                     textAlign: "center",
+                                    whiteSpace: "nowrap",
                                     backgroundColor: row.status === 2 ? "#55efc4" : row.status === 3 ? "#ff7675" : "#ffeaa7",
                                     color: row.status === 2 ? "#00b894" : row.status === 3 ? "#ffffff" : "#d63031",
                                   }}>

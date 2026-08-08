@@ -7,6 +7,11 @@ const HostProfile = require("../hostProfile/hostProfile.model");
 const User = require("../user/user.model");
 const config = require("../../config");
 const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
+const {
+  notifyRoleApplyPending,
+  notifyRoleApplyAccepted,
+  notifyRoleApplyRejected,
+} = require("../chat/applicationStatusChat.service");
 
 const TARGET_ROLES = ["agency", "bd", "sub_admin", "direct_seller"];
 
@@ -317,6 +322,8 @@ exports.create = async (req, res) => {
       details: collectDetails(req.body, user),
     });
 
+    await notifyRoleApplyPending(userId, targetRole, roomType);
+
     return ok(res, {
       message: reviewer
         ? "Application submitted. It is waiting for review."
@@ -535,6 +542,12 @@ exports.decide = async (req, res) => {
       application.decidedBy = accountId;
       application.decidedAt = new Date();
       await application.save();
+      await notifyRoleApplyRejected(
+        application.user,
+        application.targetRole,
+        application.roomType,
+        application.reason
+      );
       return ok(res, { message: "Request rejected.", data: application });
     }
 
@@ -544,6 +557,11 @@ exports.decide = async (req, res) => {
     application.decidedBy = accountId;
     application.decidedAt = new Date();
     await application.save();
+    await notifyRoleApplyAccepted(
+      application.user,
+      application.targetRole,
+      application.roomType
+    );
 
     return ok(res, { message: "Request accepted.", data: application });
   } catch (error) {
@@ -642,6 +660,12 @@ exports.adminDecide = async (req, res) => {
       application.decidedByType = "admin";
       application.decidedAt = new Date();
       await application.save();
+      await notifyRoleApplyRejected(
+        application.user,
+        application.targetRole,
+        application.roomType,
+        application.reason
+      );
       return ok(res, { message: "Request rejected.", data: application });
     }
 
@@ -650,6 +674,11 @@ exports.adminDecide = async (req, res) => {
     application.decidedByType = "admin";
     application.decidedAt = new Date();
     await application.save();
+    await notifyRoleApplyAccepted(
+      application.user,
+      application.targetRole,
+      application.roomType
+    );
 
     return ok(res, { message: "Request approved.", data: application });
   } catch (error) {
