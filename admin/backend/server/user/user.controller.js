@@ -2599,3 +2599,40 @@ exports.updateUsername = async (req, res) => {
     });
   }
 };
+
+// Lookup user details by uniqueId for Admin auto-fill (e.g. Country Manager / SubAdmin / BD creation)
+exports.lookupByUniqueId = async (req, res) => {
+  try {
+    const rawId = req.query.uniqueId || req.params.uniqueId;
+    const uniqueId = Number(rawId);
+    if (!rawId || isNaN(uniqueId)) {
+      return res.status(200).json({ status: false, message: "Valid uniqueId is required" });
+    }
+
+    const user = await User.findOne({ uniqueId, isFake: false })
+      .select("name email country phoneNumber mobileNumber city address uniqueId image")
+      .lean();
+
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User not found with this Unique ID" });
+    }
+
+    return res.status(200).json({
+      status: true,
+      message: "User found",
+      data: {
+        name: user.name || "",
+        email: user.email || "",
+        country: user.country || "Bangladesh",
+        phoneNumber: user.phoneNumber || user.mobileNumber || "",
+        city: user.city || "",
+        address: user.address || "",
+        uniqueId: user.uniqueId,
+      },
+    });
+  } catch (error) {
+    console.error("lookupByUniqueId error:", error);
+    return res.status(500).json({ status: false, message: error.message || "Internal server error" });
+  }
+};
+

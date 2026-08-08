@@ -7,6 +7,9 @@ import {
   getManagementAccounts,
   updateManagementAccount,
 } from "../../store/managementAccount/action";
+import { apiInstanceFetch } from "../../util/api";
+import { Toast } from "../../util/Toast";
+
 
 const emptyForm = () => ({
   id: null,
@@ -34,6 +37,39 @@ const SuperAdmin = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("add");
   const [formData, setFormData] = useState(emptyForm());
+  const [searchingUser, setSearchingUser] = useState(false);
+
+  const handleFetchUserByUniqueId = async (idToSearch) => {
+    const targetId = String(idToSearch !== undefined ? idToSearch : formData.uniqueId || "").trim();
+    if (!targetId) {
+      Toast("error", "Please enter App User Unique ID first");
+      return;
+    }
+    setSearchingUser(true);
+    try {
+      const res = await apiInstanceFetch.get(`user/lookupByUniqueId?uniqueId=${targetId}`);
+      if (res && res.status && res.data) {
+        const u = res.data;
+        setFormData((prev) => ({
+          ...prev,
+          name: u.name || prev.name,
+          email: u.email || prev.email,
+          phoneNumber: u.phoneNumber || prev.phoneNumber,
+          country: u.country || prev.country,
+          city: u.city || prev.city,
+          address: u.address || prev.address,
+        }));
+        Toast("success", `Fetched user details for ${u.name || targetId}`);
+      } else {
+        Toast("error", res?.message || "User not found with this Unique ID");
+      }
+    } catch (err) {
+      Toast("error", "Failed to fetch user details");
+    } finally {
+      setSearchingUser(false);
+    }
+  };
+
 
   const roomType = roomTab === "live" ? 0 : 1;
 
@@ -299,8 +335,6 @@ const SuperAdmin = () => {
                   ["phoneNumber", "Phone"],
                   ["country", "Country"],
                   ["city", "City"],
-                  ["stateProvince", "State/Province"],
-                  ["zipCode", "Zip"],
                   ["address", "Address"],
                   ["password", "Password"],
                   ["totalDollar", "Dollar"],
@@ -308,17 +342,52 @@ const SuperAdmin = () => {
                 ].map(([key, label]) => (
                   <div className="col-sm-6" key={key}>
                     <label className="form-label text-muted">{label}</label>
-                    <input
-                      type={key === "password" ? "password" : "text"}
-                      className="form-control bg-dark text-white border-secondary"
-                      value={formData[key]}
-                      onChange={(e) => setFormData((p) => ({ ...p, [key]: e.target.value }))}
-                      required={
-                        key === "name" ||
-                        key === "phoneNumber" ||
-                        (key === "uniqueId" && modalMode === "add")
-                      }
-                    />
+                    {key === "uniqueId" ? (
+                      <div className="input-group">
+                        <input
+                          type="text"
+                          className="form-control bg-dark text-white border-secondary"
+                          value={formData.uniqueId}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormData((p) => ({ ...p, uniqueId: val }));
+                          }}
+                          onBlur={() => {
+                            if (formData.uniqueId && formData.uniqueId.trim().length >= 4) {
+                              handleFetchUserByUniqueId(formData.uniqueId);
+                            }
+                          }}
+                          placeholder="App User Unique ID"
+                          required={modalMode === "add"}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ backgroundColor: "#3867d6", borderColor: "#3867d6" }}
+                          onClick={() => handleFetchUserByUniqueId(formData.uniqueId)}
+                          disabled={searchingUser}
+                          title="Fetch details from database"
+                        >
+                          {searchingUser ? (
+                            <i className="fas fa-spinner fa-spin"></i>
+                          ) : (
+                            <i className="fas fa-search"> Fetch</i>
+                          )}
+                        </button>
+                      </div>
+                    ) : (
+                      <input
+                        type={key === "password" ? "password" : "text"}
+                        className="form-control bg-dark text-white border-secondary"
+                        value={formData[key]}
+                        onChange={(e) => setFormData((p) => ({ ...p, [key]: e.target.value }))}
+                        required={
+                          key === "name" ||
+                          key === "phoneNumber" ||
+                          (key === "uniqueId" && modalMode === "add")
+                        }
+                      />
+                    )}
                   </div>
                 ))}
               </div>

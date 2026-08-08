@@ -2516,27 +2516,28 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                 && !hostDetailsForAudienceModel.getLiveUserId().equalsIgnoreCase(hostItem.getLiveUserId())) {
             pkPartner = hostDetailsForAudienceModel;
         }
-        if (pkPartner != null
-                && pkPartner.getLiveUserId() != null
-                && (hostItem == null || !pkPartner.getLiveUserId().equalsIgnoreCase(hostItem.getLiveUserId()))) {
+        final PkAudioLiveUserRoot.UsersItem finalPkPartner = pkPartner;
+        if (finalPkPartner != null
+                && finalPkPartner.getLiveUserId() != null
+                && (hostItem == null || !finalPkPartner.getLiveUserId().equalsIgnoreCase(hostItem.getLiveUserId()))) {
             boolean already = giftViewModel.users.stream().anyMatch(u ->
                     u.getSeatItem() != null
-                            && pkPartner.getLiveUserId().equalsIgnoreCase(u.getSeatItem().getUserId()));
+                            && finalPkPartner.getLiveUserId().equalsIgnoreCase(u.getSeatItem().getUserId()));
             if (!already) {
                 giftViewModel.users.add(new UserSelectableClass(
                         new PkAudioLiveUserRoot.UsersItem.SeatItem(
-                                pkPartner.getImage(),
-                                pkPartner.getCountry(),
+                                finalPkPartner.getImage(),
+                                finalPkPartner.getCountry(),
                                 true,
-                                pkPartner.getName() != null ? pkPartner.getName() : "Host 2",
+                                finalPkPartner.getName() != null ? finalPkPartner.getName() : "Host 2",
                                 false,
-                                pkPartner.getAgoraUID(),
+                                finalPkPartner.getAgoraUID(),
                                 1,
                                 true,
-                                pkPartner.getId(),
+                                finalPkPartner.getId(),
                                 -1,
                                 false,
-                                pkPartner.getLiveUserId()
+                                finalPkPartner.getLiveUserId()
                         )
                 ));
             }

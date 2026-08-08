@@ -106,6 +106,9 @@ router.patch("/updateUsername", checkAccessWithKey(), UserController.updateUsern
 // ✅ Update only uniqueId
 router.patch("/updateUniqueId", checkAccessWithKey(), UserController.updateUniqueId);
 
+// ✅ Lookup user details by uniqueId
+router.get("/lookupByUniqueId", checkAccessWithKey(), UserController.lookupByUniqueId);
+
 
 
 // external game integration
