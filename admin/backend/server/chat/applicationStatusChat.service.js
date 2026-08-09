@@ -69,9 +69,10 @@ async function findOrCreateChatTopic(senderUserId, receiverUserId) {
 
 /**
  * DM the applicant from LUP Official so status appears in Android Messages.
+ * Optional relationshipMeta renders Accept / Decline buttons in chat.
  * Fire-and-forget safe: never throws to callers.
  */
-async function notifyApplicationStatus(applicantUserId, message) {
+async function notifyApplicationStatus(applicantUserId, message, relationshipMeta = null) {
   try {
     const safeMessage = String(message || "").trim();
     if (!applicantUserId || !safeMessage) return null;
@@ -80,11 +81,13 @@ async function notifyApplicationStatus(applicantUserId, message) {
     if (String(systemUserId) === String(applicantUserId)) return null;
 
     const chatTopic = await findOrCreateChatTopic(systemUserId, applicantUserId);
+    const hasCard = relationshipMeta && typeof relationshipMeta === "object";
     const chat = await Chat.create({
       topic: chatTopic._id,
       senderId: String(systemUserId),
-      messageType: "message",
+      messageType: hasCard ? "relationship" : "message",
       message: safeMessage,
+      relationshipMeta: hasCard ? relationshipMeta : null,
       isRead: false,
       date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
     });
@@ -96,10 +99,11 @@ async function notifyApplicationStatus(applicantUserId, message) {
       _id: String(chat._id),
       topic: String(chatTopic._id),
       senderId: String(systemUserId),
-      messageType: "message",
+      messageType: hasCard ? "relationship" : "message",
       message: safeMessage,
       image: null,
       date: chat.date,
+      relationshipMeta: hasCard ? relationshipMeta : null,
     };
 
     if (global.io) {
@@ -111,6 +115,30 @@ async function notifyApplicationStatus(applicantUserId, message) {
   } catch (error) {
     console.error("notifyApplicationStatus", error?.message || error);
     return null;
+  }
+}
+
+/** After Accept/Decline, hide buttons on every card for that request. */
+async function markInviteChatCardResponded(requestId, status) {
+  try {
+    const safeRequestId = String(requestId || "").trim();
+    const safeStatus = String(status || "").trim().toLowerCase();
+    if (!safeRequestId || !safeStatus) return;
+
+    await Chat.updateMany(
+      {
+        messageType: "relationship",
+        "relationshipMeta.requestId": safeRequestId,
+      },
+      {
+        $set: {
+          "relationshipMeta.status": safeStatus,
+          "relationshipMeta.canRespond": false,
+        },
+      }
+    );
+  } catch (error) {
+    console.error("markInviteChatCardResponded", error?.message || error);
   }
 }
 
@@ -180,13 +208,64 @@ async function notifyHostApplyRejected(userId, agencyCode, roomType, reason) {
   );
 }
 
+/**
+ * Agency invited user → LUP Official card with Accept / Decline buttons.
+ */
+async function notifyHostInviteAction(userId, { requestId, agencyCode, agencyName, roomType, agencyUserId }) {
+  const code = agencyCode != null ? String(agencyCode) : "";
+  const room = roomLabel(roomType);
+  const actor = agencyName ? String(agencyName).trim() : code ? `Agency ${code}` : "Agency";
+  const message = code
+    ? `${actor} (Code ${code}) invited you to become a Host (${room} Room). Tap Accept or Decline.`
+    : `${actor} invited you to become a Host (${room} Room). Tap Accept or Decline.`;
+
+  return notifyApplicationStatus(userId, message, {
+    requestId: String(requestId),
+    relationType: "host_invite",
+    relationLabel: "Host Invite",
+    status: "pending",
+    eventType: "host_invite",
+    canRespond: true,
+    actionUserId: String(userId),
+    actorUserId: agencyUserId ? String(agencyUserId) : "",
+    actorName: actor,
+    actorUniqueId: code,
+  });
+}
+
+/**
+ * Upline assigned a role that needs user activation (e.g. Agency) → Accept / Decline card.
+ */
+async function notifyRoleActivationInvite(userId, { requestId, targetRole, roomType, assignerName, assignerProfileId }) {
+  const role = roleLabel(targetRole);
+  const room = roomLabel(roomType);
+  const actor = String(assignerName || assignerProfileId || "Your upline").trim();
+  const message = `${actor} invited you to become ${role} (${room} Room). Tap Accept or Decline.`;
+
+  return notifyApplicationStatus(userId, message, {
+    requestId: String(requestId),
+    relationType: "role_activation",
+    relationLabel: `${role} Invite`,
+    status: "pending",
+    eventType: "role_activation",
+    canRespond: true,
+    actionUserId: String(userId),
+    actorUserId: "",
+    actorName: actor,
+    actorUniqueId: assignerProfileId ? String(assignerProfileId) : "",
+  });
+}
+
 module.exports = {
   ensureSystemUser,
   notifyApplicationStatus,
+  markInviteChatCardResponded,
   notifyRoleApplyPending,
   notifyRoleApplyAccepted,
   notifyRoleApplyRejected,
   notifyHostApplyPending,
   notifyHostApplyAccepted,
   notifyHostApplyRejected,
+  notifyHostInviteAction,
+  notifyRoleActivationInvite,
 };

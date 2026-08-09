@@ -65,6 +65,7 @@ import com.live.luplive.live.fragment.EmojiBottomSheetFragment;
 import com.live.luplive.live.model.GiftRoot;
 import com.live.luplive.live.viewModel.EmojiSheetViewModel;
 import com.live.luplive.modelclass.GuestProfileRoot;
+import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.profile.modelclass.RelationshipRoot;
@@ -814,14 +815,62 @@ public class ChatActivity extends BaseActivity {
             return;
         }
 
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("userId", sessionManager.getUser().getId());
-        jsonObject.addProperty("requestId", meta.getRequestId());
-        jsonObject.addProperty("action", action);
+        String eventType = meta.getEventType() != null && !meta.getEventType().trim().isEmpty()
+                ? meta.getEventType().trim()
+                : (meta.getRelationType() != null ? meta.getRelationType().trim() : "");
+        String apiType = "accept".equalsIgnoreCase(action) ? "accept" : "decline";
 
         if (customDialogClass != null) {
             customDialogClass.show();
         }
+
+        // Host invite / role activation from LUP Official use Accept–Decline cards.
+        if ("host_invite".equalsIgnoreCase(eventType)) {
+            RetrofitBuilder.create()
+                    .respondHostInvite(meta.getRequestId(), sessionManager.getUser().getId(), apiType)
+                    .enqueue(new Callback<RestResponse>() {
+                        @Override
+                        public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                            applyInviteCardResponse(response.isSuccessful() ? response.body() : null,
+                                    meta, position, action, "Invitation update failed");
+                        }
+
+                        @Override
+                        public void onFailure(Call<RestResponse> call, Throwable t) {
+                            dismissRelationshipLoader();
+                            if (!call.isCanceled()) {
+                                Toast.makeText(ChatActivity.this, "Invitation update failed", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
+            return;
+        }
+
+        if ("role_activation".equalsIgnoreCase(eventType) || "agency_invite".equalsIgnoreCase(eventType)) {
+            RetrofitBuilder.create()
+                    .activateRoleInvite(meta.getRequestId(), sessionManager.getUser().getId(), apiType)
+                    .enqueue(new Callback<RestResponse>() {
+                        @Override
+                        public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                            applyInviteCardResponse(response.isSuccessful() ? response.body() : null,
+                                    meta, position, action, "Invitation update failed");
+                        }
+
+                        @Override
+                        public void onFailure(Call<RestResponse> call, Throwable t) {
+                            dismissRelationshipLoader();
+                            if (!call.isCanceled()) {
+                                Toast.makeText(ChatActivity.this, "Invitation update failed", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
+            return;
+        }
+
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("userId", sessionManager.getUser().getId());
+        jsonObject.addProperty("requestId", meta.getRequestId());
+        jsonObject.addProperty("action", action);
 
         RetrofitBuilder.create().respondRelationshipInvite(jsonObject).enqueue(new Callback<>() {
             @Override
@@ -855,6 +904,28 @@ public class ChatActivity extends BaseActivity {
                 }
             }
         });
+    }
+
+    private void applyInviteCardResponse(RestResponse result, ChatItem.RelationshipMeta meta,
+                                         int position, String action, String failToast) {
+        dismissRelationshipLoader();
+        if (result == null) {
+            Toast.makeText(this, failToast, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this,
+                result.getMessage() != null ? result.getMessage() : "Request updated",
+                Toast.LENGTH_SHORT).show();
+        if (!result.isStatus()) return;
+
+        String updatedStatus = "accept".equalsIgnoreCase(action) ? "accepted" : "rejected";
+        meta.setStatus(updatedStatus);
+        meta.setCanRespond(false);
+        if (viewModel != null && viewModel.chatAdapter != null) {
+            viewModel.chatAdapter.syncRelationshipCardState(meta.getRequestId(), updatedStatus, false);
+            viewModel.chatAdapter.notifySingleItemChanged(position);
+            viewModel.getOldChat(false);
+        }
     }
 
     private void dismissRelationshipLoader() {

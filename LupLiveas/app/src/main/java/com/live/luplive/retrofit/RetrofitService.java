@@ -121,6 +121,18 @@ public interface RetrofitService {
     @POST("/relationship/respond")
     Call<RelationshipRoot> respondRelationshipInvite(@Body JsonObject jsonObject);
 
+    /** Agency host invite: Accept / Decline from LUP Official chat card. */
+    @PATCH("/hostRequest/respondToInvite")
+    Call<RestResponse> respondHostInvite(@Query("requestId") String requestId,
+                                         @Query("userId") String userId,
+                                         @Query("type") String type);
+
+    /** Role activation invite (e.g. Agency): Accept / Decline from chat card. */
+    @PATCH("/roleApplication/activate")
+    Call<RestResponse> activateRoleInvite(@Query("requestId") String requestId,
+                                          @Query("userId") String userId,
+                                          @Query("type") String type);
+
     @GET("/relationship/summary")
     Call<RelationshipRoot> getRelationshipSummary(@Query("userId") String userId);
 

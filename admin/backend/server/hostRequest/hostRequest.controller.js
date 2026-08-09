@@ -13,7 +13,8 @@ const {
   notifyHostApplyPending,
   notifyHostApplyAccepted,
   notifyHostApplyRejected,
-  notifyApplicationStatus,
+  notifyHostInviteAction,
+  markInviteChatCardResponded,
 } = require("../chat/applicationStatusChat.service");
 
 const parseRoomType = (value) => (Number(value) === 1 ? 1 : 0);
@@ -465,7 +466,9 @@ exports.invite = async (req, res) => {
       return res.status(200).json({ status: false, message: "Agency and user ID are required." });
     }
 
-    const agency = await Agency.findById(agencyId).select("agencyCode roomType isActive name");
+    const agency = await Agency.findById(agencyId).select(
+      "agencyCode roomType isActive name user"
+    );
     if (!agency || agency.isActive === false) {
       return res.status(200).json({ status: false, message: "Agency not found." });
     }
@@ -527,10 +530,13 @@ exports.invite = async (req, res) => {
       date: new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
     });
 
-    await notifyApplicationStatus(
-      user._id,
-      `Agency ${agency.agencyCode} invited you to become a Host (${roomType === 1 ? "Voice" : "Live"} Room). Open Apply Hub to Accept or Decline.`
-    );
+    await notifyHostInviteAction(user._id, {
+      requestId: request._id,
+      agencyCode: agency.agencyCode,
+      agencyName: agency.name,
+      roomType,
+      agencyUserId: agency.user,
+    });
 
     return res.status(200).json({
       status: true,
@@ -573,11 +579,12 @@ exports.respondToInvite = async (req, res) => {
       return res.status(200).json({ status: false, message: "This invitation was already answered." });
     }
 
-    if (type === "decline") {
+    if (type === "decline" || type === "reject") {
       request.status = 3;
       request.reason = "Declined by user";
       request.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
       await request.save();
+      await markInviteChatCardResponded(request._id, "rejected");
       await notifyHostApplyRejected(
         request.user,
         request.agencyCode,
@@ -621,6 +628,7 @@ exports.respondToInvite = async (req, res) => {
       ),
     ]);
 
+    await markInviteChatCardResponded(request._id, "accepted");
     await notifyHostApplyAccepted(request.user, agency.agencyCode, roomType);
 
     return res.status(200).json({

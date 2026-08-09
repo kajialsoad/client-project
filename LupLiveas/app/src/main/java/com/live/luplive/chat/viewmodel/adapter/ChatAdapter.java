@@ -553,6 +553,15 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     && "pending".equals(status);
             binding.layoutActions.setVisibility(canRespond ? View.VISIBLE : View.GONE);
 
+            String eventType = meta != null && meta.getEventType() != null
+                    ? meta.getEventType().trim()
+                    : (meta != null && meta.getRelationType() != null ? meta.getRelationType().trim() : "");
+            boolean isRoleOrHostInvite = "host_invite".equalsIgnoreCase(eventType)
+                    || "role_activation".equalsIgnoreCase(eventType)
+                    || "agency_invite".equalsIgnoreCase(eventType);
+            binding.btnAccept.setText("Accept");
+            binding.btnReject.setText(isRoleOrHostInvite ? "Decline" : "Reject");
+
             binding.btnAccept.setOnClickListener(v -> {
                 if (onChatItemClickLister != null) {
                     onChatItemClickLister.onRelationshipAction(chatDummy, position, "accept");

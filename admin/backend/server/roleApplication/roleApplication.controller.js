@@ -11,6 +11,8 @@ const {
   notifyRoleApplyPending,
   notifyRoleApplyAccepted,
   notifyRoleApplyRejected,
+  notifyRoleActivationInvite,
+  markInviteChatCardResponded,
 } = require("../chat/applicationStatusChat.service");
 
 const TARGET_ROLES = ["agency", "bd", "sub_admin", "direct_seller"];
@@ -370,7 +372,7 @@ exports.directAssign = async (req, res) => {
     if (!uniqueId) return fail(res, "Please enter the user ID");
 
     let assigner = await ManagementAccount.findById(accountId).select(
-      "roleType roomType isActive"
+      "roleType roomType isActive name profileId"
     );
     if (!assigner && mongoose.isValidObjectId(accountId)) {
       // Prefer Sub Admin / CM seats when resolving assigner by app user id.
@@ -378,7 +380,7 @@ exports.directAssign = async (req, res) => {
         user: accountId,
         isActive: true,
       })
-        .select("roleType roomType isActive")
+        .select("roleType roomType isActive name profileId")
         .sort({ createdAt: -1 });
       const assignerPriority = ["country_manager", "sub_admin", "bd"];
       for (const roleType of assignerPriority) {
@@ -447,6 +449,13 @@ exports.directAssign = async (req, res) => {
 
     if (NEEDS_USER_ACTIVATION.includes(targetRole)) {
       await application.save();
+      await notifyRoleActivationInvite(user._id, {
+        requestId: application._id,
+        targetRole,
+        roomType,
+        assignerName: assigner.name,
+        assignerProfileId: assigner.profileId,
+      });
       return ok(res, {
         message: `${user.name || uniqueId} was added. It becomes active once the user accepts it.`,
         data: application,
@@ -612,11 +621,18 @@ exports.activate = async (req, res) => {
     }
     if (application.status !== 1) return fail(res, "This request was already decided.");
 
-    if (type === "decline") {
+    if (type === "decline" || type === "reject") {
       application.status = 3;
       application.reason = "Declined by user";
       application.decidedAt = new Date();
       await application.save();
+      await markInviteChatCardResponded(application._id, "rejected");
+      await notifyRoleApplyRejected(
+        application.user,
+        application.targetRole,
+        application.roomType,
+        "Declined by user"
+      );
       return ok(res, { message: "Invitation declined.", data: application });
     }
 
@@ -626,6 +642,12 @@ exports.activate = async (req, res) => {
     application.decidedBy = application.assignedBy || null;
     application.decidedAt = new Date();
     await application.save();
+    await markInviteChatCardResponded(application._id, "accepted");
+    await notifyRoleApplyAccepted(
+      application.user,
+      application.targetRole,
+      application.roomType
+    );
 
     return ok(res, {
       message: `You are now a ${roleLabel(application.targetRole)}.`,
