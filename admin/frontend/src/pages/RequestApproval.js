@@ -12,13 +12,17 @@ import {
 
 /**
  * Master Admin — role applications + KYC from Phone Simulator / app.
- * APIs: roleApplication/adminList, adminDecide; kyc/, kyc/:id/status
+ * After a user submits KYC, it appears here so Master Admin can review
+ * documents and mark APPROVED (legal) or REJECTED (illegal / invalid).
+ * APIs: roleApplication/adminList, adminDecide; kyc/, kyc/:id, kyc/:id/status
  */
 const RequestApproval = () => {
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [kycDetail, setKycDetail] = useState(null);
+  const [kycDetailLoading, setKycDetailLoading] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -60,17 +64,23 @@ const RequestApproval = () => {
 
       const kycRows = (kycBody.status ? kycBody.data || [] : []).map((item) => {
         const st = String(item.status || "PENDING").toUpperCase();
+        const displayName =
+          item.fullName || item.user?.name || "Unknown";
         return {
           id: item._id,
           source: "kyc",
           profileId: String(item.user?.uniqueId || "—"),
-          name: item.user?.name || item.fullName || "Unknown",
+          name: displayName,
           requestType: ROLE_REQUEST_LABEL.kyc,
-          reference: `${item.idNumber || "—"} · ${item.phone || "—"}`,
+          reference: `${item.idType || "ID"} · ${item.idNumber || "—"} · ${item.phone || "—"}`,
           date: formatDateTime(item.createdAt),
           status: formatStatusLabel(st),
           rawStatus: st,
           pending: st === "PENDING",
+          fullName: item.fullName || "",
+          idType: item.idType || "",
+          idNumber: item.idNumber || "",
+          phone: item.phone || "",
         };
       });
 
@@ -91,6 +101,23 @@ const RequestApproval = () => {
     const timer = setInterval(fetchData, MASTER_ADMIN_POLL_MS);
     return () => clearInterval(timer);
   }, [fetchData]);
+
+  const openKycDetail = async (id) => {
+    setKycDetailLoading(true);
+    try {
+      const res = await axios.get(`kyc/${id}`);
+      const body = res?.data ?? res;
+      if (body.status && body.data) {
+        setKycDetail(body.data);
+      } else {
+        Toast("error", body.message || "Failed to load KYC details");
+      }
+    } catch (err) {
+      Toast("error", err.message || "Failed to load KYC details");
+    } finally {
+      setKycDetailLoading(false);
+    }
+  };
 
   const handleAction = async (item, approve) => {
     setBusyId(item.id);
@@ -114,10 +141,18 @@ const RequestApproval = () => {
       } else {
         const status = approve ? "APPROVED" : "REJECTED";
         if (approve) {
-          const ok = window.confirm(`Approve KYC for ${item.name}?`);
+          const ok = window.confirm(
+            `Approve KYC for ${item.name}? Confirm documents look legal / valid.`
+          );
           if (!ok) return;
         }
-        const note = approve ? "" : window.prompt("Rejection note (optional):") || "";
+        const note = approve
+          ? ""
+          : window.prompt("Rejection reason (why illegal / invalid):") || "";
+        if (!approve && !String(note).trim()) {
+          Toast("error", "Please enter a rejection reason");
+          return;
+        }
         const res = await axios.patch(`kyc/${item.id}/status`, { status, note });
         const body = res?.data ?? res;
         if (!body.status) {
@@ -125,6 +160,7 @@ const RequestApproval = () => {
           return;
         }
         Toast("success", `KYC ${approve ? "approved" : "rejected"}`);
+        setKycDetail(null);
       }
       fetchData();
     } catch (err) {
@@ -145,6 +181,25 @@ const RequestApproval = () => {
         String(item.reference).toLowerCase().includes(s)
     );
   }, [rows, search]);
+
+  const imgBox = (url, label) => (
+    <div className="col-md-4 mb-3">
+      <label className="form-label small fw-bold text-light">{label}</label>
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="d-block">
+          <img
+            src={url}
+            alt={label}
+            className="img-fluid rounded border"
+            style={{ maxHeight: "160px", width: "100%", objectFit: "cover", background: "#111" }}
+          />
+          <span className="small text-info d-inline-block mt-1">Open / Download</span>
+        </a>
+      ) : (
+        <div className="text-muted small border rounded p-3">Not provided</div>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -182,6 +237,10 @@ const RequestApproval = () => {
                   <h4 className="text-light m-0">
                     ROLE & KYC REQUESTS {loading ? "(loading…)" : `(${filteredData.length})`}
                   </h4>
+                  <p className="text-muted small mb-0 mt-1">
+                    KYC submissions from Phone Simulator appear here. Open details to check ID
+                    photos, then Approve (legal) or Reject (illegal / invalid).
+                  </p>
                 </div>
                 <div className="col-12 col-md-6 d-flex justify-content-md-end mt-2 mt-md-0 gap-2">
                   <button className="btn btn-sm btn-outline-light" onClick={fetchData} type="button">
@@ -233,28 +292,42 @@ const RequestApproval = () => {
                           </span>
                         </td>
                         <td>
-                          {item.pending ? (
-                            <div className="d-flex justify-content-center gap-1">
+                          <div className="d-flex justify-content-center gap-1 flex-wrap">
+                            {item.source === "kyc" && (
                               <button
-                                className="btn btn-sm btn-success d-flex align-items-center justify-content-center"
-                                style={{ width: "32px", height: "32px", borderRadius: "4px" }}
-                                disabled={busyId === item.id}
-                                onClick={() => handleAction(item, true)}
+                                className="btn btn-sm btn-info"
+                                title="View KYC documents"
+                                disabled={kycDetailLoading}
+                                onClick={() => openKycDetail(item.id)}
                               >
-                                <i className="fas fa-check"></i>
+                                <i className="fas fa-eye"></i>
                               </button>
-                              <button
-                                className="btn btn-sm btn-danger d-flex align-items-center justify-content-center"
-                                style={{ width: "32px", height: "32px", borderRadius: "4px" }}
-                                disabled={busyId === item.id}
-                                onClick={() => handleAction(item, false)}
-                              >
-                                <i className="fas fa-times"></i>
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-muted">—</span>
-                          )}
+                            )}
+                            {item.pending ? (
+                              <>
+                                <button
+                                  className="btn btn-sm btn-success d-flex align-items-center justify-content-center"
+                                  style={{ width: "32px", height: "32px", borderRadius: "4px" }}
+                                  disabled={busyId === item.id}
+                                  title="Approve"
+                                  onClick={() => handleAction(item, true)}
+                                >
+                                  <i className="fas fa-check"></i>
+                                </button>
+                                <button
+                                  className="btn btn-sm btn-danger d-flex align-items-center justify-content-center"
+                                  style={{ width: "32px", height: "32px", borderRadius: "4px" }}
+                                  disabled={busyId === item.id}
+                                  title="Reject"
+                                  onClick={() => handleAction(item, false)}
+                                >
+                                  <i className="fas fa-times"></i>
+                                </button>
+                              </>
+                            ) : item.source !== "kyc" ? (
+                              <span className="text-muted">—</span>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -271,6 +344,129 @@ const RequestApproval = () => {
           </div>
         </div>
       </div>
+
+      {kycDetail && (
+        <div
+          className="modal show d-block"
+          style={{ backgroundColor: "rgba(0,0,0,0.65)" }}
+          onClick={() => setKycDetail(null)}
+        >
+          <div className="modal-dialog modal-lg" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content" style={{ background: "#1a1f2e", color: "#eef2ff" }}>
+              <div className="modal-header border-secondary">
+                <h5 className="modal-title">
+                  KYC Details — {kycDetail.fullName || kycDetail.user?.name || "User"}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  onClick={() => setKycDetail(null)}
+                ></button>
+              </div>
+              <div className="modal-body">
+                <div className="row">
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">App User ID</small>
+                    <div>{kycDetail.user?.uniqueId || "—"}</div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">Status</small>
+                    <div>
+                      <span
+                        className={`badge ${statusBadgeClass(
+                          formatStatusLabel(String(kycDetail.status || "").toUpperCase())
+                        )}`}
+                      >
+                        {kycDetail.status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">Full Name</small>
+                    <div>{kycDetail.fullName || "—"}</div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">Date of Birth</small>
+                    <div>{kycDetail.dob || "—"}</div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">Nationality</small>
+                    <div>{kycDetail.nationality || "—"}</div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">ID Type</small>
+                    <div>{kycDetail.idType || "—"}</div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">ID Number</small>
+                    <div>{kycDetail.idNumber || "—"}</div>
+                  </div>
+                  <div className="col-md-6 mb-2">
+                    <small className="text-muted">Phone</small>
+                    <div>{kycDetail.phone || "—"}</div>
+                  </div>
+                  <div className="col-12 mb-3">
+                    <small className="text-muted">Address</small>
+                    <div>{kycDetail.address || "—"}</div>
+                  </div>
+                </div>
+                <div className="row">
+                  {imgBox(kycDetail.idFrontImage, "ID Front")}
+                  {imgBox(kycDetail.idBackImage, "ID Back")}
+                  {imgBox(kycDetail.selfieImage, "Selfie with ID")}
+                </div>
+                {kycDetail.note ? (
+                  <div className="mt-2">
+                    <small className="text-muted">Review note</small>
+                    <div>{kycDetail.note}</div>
+                  </div>
+                ) : null}
+              </div>
+              <div className="modal-footer border-secondary">
+                {String(kycDetail.status || "").toUpperCase() === "PENDING" && (
+                  <>
+                    <button
+                      className="btn btn-success"
+                      disabled={busyId === kycDetail._id}
+                      onClick={() =>
+                        handleAction(
+                          {
+                            id: kycDetail._id,
+                            source: "kyc",
+                            name: kycDetail.fullName || kycDetail.user?.name || "User",
+                          },
+                          true
+                        )
+                      }
+                    >
+                      Approve (Legal)
+                    </button>
+                    <button
+                      className="btn btn-danger"
+                      disabled={busyId === kycDetail._id}
+                      onClick={() =>
+                        handleAction(
+                          {
+                            id: kycDetail._id,
+                            source: "kyc",
+                            name: kycDetail.fullName || kycDetail.user?.name || "User",
+                          },
+                          false
+                        )
+                      }
+                    >
+                      Reject (Illegal / Invalid)
+                    </button>
+                  </>
+                )}
+                <button className="btn btn-secondary" onClick={() => setKycDetail(null)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

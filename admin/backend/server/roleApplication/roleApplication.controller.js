@@ -58,7 +58,10 @@ const generateProfileId = (roleType) => {
 function buildUserLoginFlags(roleType, accountId) {
   const id = String(accountId);
   if (roleType === "bd") {
-    return { isBD: true, bdLoginString: config.BD_PATH + "?id=" + id };
+    return {
+      isBD: true,
+      bdLoginString: "https://bd.luplive.com/?id=" + id,
+    };
   }
   if (roleType === "sub_admin") {
     return { isSubAdmin: true, subAdminLoginString: config.PHONE_PANEL_PATH + "?id=" + id };
@@ -186,7 +189,17 @@ const createManagementRecord = async ({ user, roleType, roomType, parentId, deta
       portalRoleUserUpdate,
     } = require("../../util/resolveUserPortalRoles");
     const resolved = await resolveUserPortalRoles(user._id);
-    await User.updateOne({ _id: user._id }, { $set: portalRoleUserUpdate(resolved) });
+    // Resolve from live seats, then force this seat's production login URL so a
+    // LAN/stale config never leaves the assignee without BD Center access.
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          ...portalRoleUserUpdate(resolved),
+          ...flags,
+        },
+      }
+    );
   }
 
   return account;
@@ -360,9 +373,19 @@ exports.directAssign = async (req, res) => {
       "roleType roomType isActive"
     );
     if (!assigner && mongoose.isValidObjectId(accountId)) {
-      assigner = await ManagementAccount.findOne({ user: accountId }).select(
-        "roleType roomType isActive"
-      );
+      // Prefer Sub Admin / CM seats when resolving assigner by app user id.
+      const seats = await ManagementAccount.find({
+        user: accountId,
+        isActive: true,
+      })
+        .select("roleType roomType isActive")
+        .sort({ createdAt: -1 });
+      const assignerPriority = ["country_manager", "sub_admin", "bd"];
+      for (const roleType of assignerPriority) {
+        assigner = seats.find((s) => s.roleType === roleType);
+        if (assigner) break;
+      }
+      if (!assigner && seats.length) assigner = seats[0];
     }
     if (!assigner || assigner.isActive === false) {
       return fail(res, "Your account was not found or is inactive");

@@ -229,23 +229,34 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     return roleKey === "bd" || profileIdUpper.startsWith("BD");
   }, [roleKey, profileIdUpper]);
 
+  // Seat roleType always wins. A BD/Sub Admin/CM panel must never flip to
+  // Agency/Host UI just because the linked app user also holds those seats.
+  const seatLockedRole = useMemo(
+    () =>
+      ["bd", "sub_admin", "subadmin", "country_manager", "direct_seller", "coinseller"].includes(
+        roleKey
+      ),
+    [roleKey]
+  );
+
   const isAgency = useMemo(() => {
-    if (roleKey === "user") return false;
+    if (roleKey === "user" || seatLockedRole) return false;
     return (
       roleKey === "agency" ||
       profileIdUpper.startsWith("AGE") ||
       Boolean(effectiveUser.raw?.isAgency)
     );
-  }, [roleKey, profileIdUpper, effectiveUser.raw]);
+  }, [roleKey, profileIdUpper, effectiveUser.raw, seatLockedRole]);
 
   const isHost = useMemo(() => {
-    if (roleKey === "user") return false;
+    if (roleKey === "user" || seatLockedRole) return false;
+    if (roleKey === "agency") return false;
     return (
       roleKey === "host" ||
       profileIdUpper.startsWith("HST") ||
       Boolean(effectiveUser.raw?.isHost)
     );
-  }, [roleKey, profileIdUpper, effectiveUser.raw]);
+  }, [roleKey, profileIdUpper, effectiveUser.raw, seatLockedRole]);
 
   const isCountryManager = useMemo(() => {
     if (roleKey === "user") return false;
@@ -287,18 +298,19 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   ]);
 
   const getUserRoleLabel = () => {
+    // Match the seat being viewed (BD panel must say BD, never Agency).
     if (isCountryManager) return "Country Manager";
-    if (isAgency) return "Agency";
-    if (isHost) return "Host";
     if (isBD) return "BD User";
-    if (roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB"))
-      return "Sub Admin";
+    if (isSubAdminRole) return "Sub Admin";
     if (isDirectSeller) return "Direct Seller";
     if (isCoinSeller) return "Coin Seller";
+    if (isAgency) return "Agency";
+    if (isHost) return "Host";
     if (effectiveUser.profileId) {
       const pid = effectiveUser.profileId.toUpperCase();
       if (pid.startsWith("SUB")) return "Sub Admin";
       if (pid.startsWith("BD")) return "BD User";
+      if (pid.startsWith("CM")) return "Country Manager";
       if (pid.startsWith("HST")) return "Host";
       if (pid.startsWith("AGE")) return "Agency";
       if (pid.startsWith("DSL")) return "Direct Seller";
@@ -616,7 +628,17 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   // Load the user's existing KYC (prefill + status) when the KYC screen opens.
   useEffect(() => {
     if (phoneScreen !== "kycVerification") return;
-    const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+    const uid =
+      (effectiveUser?.user &&
+        (effectiveUser.user._id || effectiveUser.user.id || effectiveUser.user)) ||
+      effectiveUser?.userId ||
+      effectiveUser?.raw?.userId ||
+      (String(effectiveUser?.roleType || effectiveUser?.role || "").toLowerCase() ===
+        "host" ||
+      String(effectiveUser?.roleType || effectiveUser?.role || "").toLowerCase() ===
+        "user"
+        ? effectiveUser?._id || effectiveUser?.id
+        : null);
     if (!uid) return;
     apiInstanceFetch
       .get(`kyc/myKyc?userId=${uid}`)
@@ -816,9 +838,16 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   const [sendCoinBusy, setSendCoinBusy] = useState(false);
 
   const accountMongoId = effectiveUser?._id || effectiveUser?.id;
+  // App User Mongo id (never the ManagementAccount / Agency seat id).
+  // KYC / Apply Hub / Host invites all key off the User document.
   const appUserId =
-    effectiveUser?.raw?.userId ||
+    (effectiveUser?.user &&
+      (effectiveUser.user._id || effectiveUser.user.id || effectiveUser.user)) ||
     effectiveUser?.userId ||
+    effectiveUser?.raw?.userId ||
+    (roleKey === "user" || roleKey === "host"
+      ? effectiveUser?._id || effectiveUser?.id
+      : null) ||
     effectiveUser?.raw?._id ||
     effectiveUser?._id ||
     effectiveUser?.id;
@@ -844,7 +873,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
 
   const roleOptionLabel = (role) => {
     if (role === "agency") return "Agency";
-    if (role === "bd") return "BD Admin";
+    if (role === "bd") return "BD Center";
     if (role === "sub_admin") return "Sub Admin";
     if (role === "direct_seller") return "Direct Seller";
     return role;
@@ -6025,7 +6054,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   Toast("error", "Please fill in all required fields (Name, ID, Phone).");
                                   return;
                                 }
-                                const uid = effectiveUser?.raw?._id || effectiveUser?._id || effectiveUser?.id;
+                                const uid = appUserId;
                                 if (!uid) {
                                   Toast("error", "User not found.");
                                   return;
@@ -6033,7 +6062,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                 try {
                                   setKycSubmitting(true);
                                   const fd = new FormData();
-                                  fd.append("userId", uid);
+                                  fd.append("userId", String(uid));
                                   fd.append("fullName", kycFullName);
                                   fd.append("dob", kycDob || "");
                                   fd.append("nationality", kycNationality || "");

@@ -1,21 +1,56 @@
 const mongoose = require("mongoose");
 const Kyc = require("./kyc.model");
+const User = require("../user/user.model");
+const ManagementAccount = require("../managementAccount/managementAccount.model");
+const Agency = require("../agency/agency.model");
 const config = require("../../config");
 
-const baseUrl = () => config.baseURL || config.SERVER_PATH || "";
+const baseUrl = () =>
+  String(config.baseURL || config.SERVER_PATH || "https://admin.luplive.com/").replace(
+    /\/?$/,
+    "/"
+  );
 
 const fileUrl = (files, field) => {
   if (files && files[field] && files[field][0]) {
-    return baseUrl() + files[field][0].path;
+    const file = files[field][0];
+    const rawPath = String(file.path || "").replace(/\\/g, "/");
+    const storageIdx = rawPath.lastIndexOf("storage/");
+    const rel =
+      storageIdx >= 0
+        ? rawPath.slice(storageIdx)
+        : `storage/${file.filename || pathBasename(rawPath)}`;
+    return baseUrl() + rel;
   }
   return "";
 };
 
+function pathBasename(p) {
+  const parts = String(p || "").split("/");
+  return parts[parts.length - 1] || "";
+}
+
+/** Accept User id, or resolve ManagementAccount / Agency seat → linked User. */
+async function resolveAppUserId(rawId) {
+  if (!mongoose.isValidObjectId(rawId)) return null;
+  const asUser = await User.exists({ _id: rawId });
+  if (asUser) return String(rawId);
+
+  const ma = await ManagementAccount.findById(rawId).select("user").lean();
+  if (ma?.user) return String(ma.user);
+
+  const agency = await Agency.findById(rawId).select("user").lean();
+  if (agency?.user) return String(agency.user);
+
+  return null;
+}
+
 // App-facing: a user submits (or resubmits) their KYC.
 exports.submit = async (req, res) => {
   try {
-    const userId = req.body.userId || req.query.userId;
-    if (!mongoose.isValidObjectId(userId)) {
+    const rawUserId = req.body.userId || req.query.userId;
+    const userId = await resolveAppUserId(rawUserId);
+    if (!userId) {
       return res.status(200).json({ status: false, message: "Valid userId is required" });
     }
 
@@ -64,8 +99,8 @@ exports.submit = async (req, res) => {
 // App-facing: fetch the logged-in user's own KYC status.
 exports.myKyc = async (req, res) => {
   try {
-    const userId = req.query.userId || req.body.userId;
-    if (!mongoose.isValidObjectId(userId)) {
+    const userId = await resolveAppUserId(req.query.userId || req.body.userId);
+    if (!userId) {
       return res.status(200).json({ status: false, message: "Valid userId is required" });
     }
     const data = await Kyc.findOne({ user: userId }).lean();

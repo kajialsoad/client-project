@@ -64,6 +64,19 @@ const PublicPhonePanel = () => {
       .then((res) => {
         if (res?.status && res.data) {
           const next = normalizeUser(res.data);
+          // Drop stale cache if a previous Agency session was stored under this id.
+          const cached = readCache(id);
+          if (
+            cached?.roleType &&
+            next.roleType &&
+            cached.roleType !== next.roleType
+          ) {
+            try {
+              sessionStorage.removeItem(cacheKey(id));
+            } catch {
+              /* ignore */
+            }
+          }
           writeCache(id, next);
           setUser(next);
           setError("");

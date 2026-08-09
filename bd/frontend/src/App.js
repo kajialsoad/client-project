@@ -50,15 +50,24 @@ function App() {
 
     if (id) {
       localStorage.setItem("bdId", id);
+      try {
+        localStorage.removeItem("AGENCY");
+        localStorage.removeItem("agencyId");
+      } catch (e) {
+        /* ignore */
+      }
+      const path = String(location.pathname || "").toLowerCase();
       if (
-        location.pathname === "/" ||
-        location.pathname === "" ||
-        location.pathname.toLowerCase().includes("dashboard")
+        path === "/" ||
+        path === "" ||
+        path.includes("dashboard") ||
+        path.includes("agencypanel")
       ) {
         navigate("/bdpanel/homePage", { replace: true });
       }
     } else if (localStorage.getItem("bdId")) {
-      if (location.pathname === "/" || location.pathname === "") {
+      const path = String(location.pathname || "").toLowerCase();
+      if (path === "/" || path === "" || path.includes("agencypanel")) {
         navigate("/bdpanel/homePage", { replace: true });
       }
     }
@@ -74,12 +83,8 @@ function App() {
           <Route path="/bdpanel/creatorRequest" element={<HostRequest />} />
           <Route path="/bdpanel/hosthistory" element={<HostHistory />} />
           <Route path="/bdpanel/agencyredeem" element={<AgencyRedeem />} />
-          <Route path="/agencypanel/homePage" element={<Admin />} />
-          <Route path="/agencypanel/Income" element={<TotalIncome />} />
-          <Route path="/agencypanel/creators" element={<Creators />} />
-          <Route path="/agencypanel/creatorRequest" element={<HostRequest />} />
-          <Route path="/agencypanel/hosthistory" element={<HostHistory />} />
-          <Route path="/agencypanel/agencyredeem" element={<AgencyRedeem />} />
+          {/* Legacy agencypanel paths redirect to BD — never load Agency UI in this shell. */}
+          <Route path="/agencypanel/*" element={<Navigate to="/bdpanel/homePage" replace />} />
           <Route path="/" element={<Navigate to="/bdpanel/homePage" replace />} />
         </Routes>
       </Suspense>

@@ -68,7 +68,7 @@ function buildUserLoginFlags(roleType, accountId, isActive, config) {
   if (roleType === "bd") {
     return {
       isBD: active,
-      bdLoginString: active ? config.BD_PATH + "?id=" + id : "",
+      bdLoginString: active ? "https://bd.luplive.com/?id=" + id : "",
     };
   }
   if (roleType === "direct_seller") {
@@ -564,9 +564,35 @@ exports.getOne = async (req, res) => {
       .populate("user", "name image uniqueId");
 
     if (!row && mongoose.isValidObjectId(req.params.id)) {
-      row = await ManagementAccount.findOne({ user: req.params.id })
+      // Multi-seat users (e.g. CM + BD) must not resolve to a random MA.
+      // Prefer ?role= when present, otherwise MANAGEMENT_PRIORITY order.
+      const preferredRole = String(req.query.role || "")
+        .trim()
+        .toLowerCase()
+        .replace(/-/g, "_");
+      const priority = [
+        "country_manager",
+        "sub_admin",
+        "bd",
+        "direct_seller",
+      ];
+      const seats = await ManagementAccount.find({
+        user: req.params.id,
+        isActive: true,
+      })
         .populate("parent", "name profileId roleType")
-        .populate("user", "name image uniqueId");
+        .populate("user", "name image uniqueId")
+        .sort({ createdAt: -1 });
+      if (preferredRole) {
+        row = seats.find((s) => s.roleType === preferredRole) || null;
+      }
+      if (!row) {
+        for (const roleType of priority) {
+          row = seats.find((s) => s.roleType === roleType);
+          if (row) break;
+        }
+      }
+      if (!row && seats.length) row = seats[0];
     }
 
     if (row) {
@@ -679,15 +705,28 @@ exports.getOne = async (req, res) => {
           resolveUserPortalRoles,
         } = require("../../util/resolveUserPortalRoles");
         const resolved = await resolveUserPortalRoles(appUser._id);
-        const roleType = resolved.primaryManagementRole
-          ? resolved.primaryManagementRole
-          : resolved.flags.isHost
-          ? "host"
-          : resolved.flags.isAgency
-          ? "agency"
-          : resolved.flags.isCoinSeller
-          ? "coinseller"
-          : "user";
+        // Prefer an explicit seat role when the caller asks (?role=bd).
+        // Otherwise prefer management seats over Agency/Host so a BD assignee
+        // never lands on the Agency phone-panel just because they also host.
+        const preferredRole = String(req.query.role || "")
+          .trim()
+          .toLowerCase()
+          .replace(/-/g, "_");
+        let roleType = "user";
+        if (
+          preferredRole &&
+          (resolved.roles || []).some((r) => r.role === preferredRole)
+        ) {
+          roleType = preferredRole;
+        } else if (resolved.primaryManagementRole) {
+          roleType = resolved.primaryManagementRole;
+        } else if (resolved.flags.isHost) {
+          roleType = "host";
+        } else if (resolved.flags.isAgency) {
+          roleType = "agency";
+        } else if (resolved.flags.isCoinSeller) {
+          roleType = "coinseller";
+        }
 
         return res.status(200).json({
           status: true,
@@ -704,6 +743,9 @@ exports.getOne = async (req, res) => {
             isHost: resolved.flags.isHost,
             isAgency: resolved.flags.isAgency,
             isCoinSeller: resolved.flags.isCoinSeller,
+            isBD: resolved.flags.isBD,
+            isSubAdmin: resolved.flags.isSubAdmin,
+            isCountryManager: resolved.flags.isCountryManager,
             diamond: appUser.diamond || 0,
             rCoin: appUser.rCoin || 0,
             hostAgency: appUser.hostAgency || null,

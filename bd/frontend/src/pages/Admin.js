@@ -5,15 +5,21 @@ const Admin = () => {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
+    // BD Center must only open the BD management seat — never fall back to a
+    // stale Agency session left in WebView localStorage from another portal.
+    try {
+      localStorage.removeItem("AGENCY");
+      localStorage.removeItem("agencyId");
+    } catch (e) {
+      /* ignore */
+    }
+
     const getBdId = () => {
-      const rawAgency = localStorage.getItem("AGENCY");
-      let agencyObj = null;
-      try {
-        agencyObj = rawAgency ? JSON.parse(rawAgency) : null;
-      } catch (e) {
-        console.error(e);
-      }
-      return localStorage.getItem("bdId") || agencyObj?._id || agencyObj?.id;
+      const fromUrl = new URLSearchParams(window.location.search).get("id");
+      if (fromUrl && /^[a-fA-F0-9]{24}$/.test(fromUrl)) return fromUrl;
+      const stored = localStorage.getItem("bdId");
+      if (stored && stored !== "null" && stored !== "undefined") return stored;
+      return null;
     };
 
     const bdId = getBdId();
@@ -21,7 +27,12 @@ const Admin = () => {
       setLoadError(true);
       return;
     }
-    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+    localStorage.setItem("bdId", bdId);
+
+    const isLocal =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
     const base = isLocal ? "http://localhost:5001" : "https://admin.luplive.com";
     setSimulatorUrl(`${base}/phone-panel?id=${encodeURIComponent(bdId)}`);
   }, []);
@@ -64,14 +75,13 @@ const Admin = () => {
           border: "none",
           margin: 0,
           padding: 0,
-          overflow: "hidden"
+          overflow: "hidden",
         }}
-        title="Phone Simulator"
+        title="BD Phone Simulator"
       />
     );
   }
 
-  // Desktop view: Center the simulator inside a phone frame mockup
   return (
     <div
       style={{
@@ -82,7 +92,7 @@ const Admin = () => {
         alignItems: "center",
         margin: 0,
         padding: 0,
-        overflow: "hidden"
+        overflow: "hidden",
       }}
     >
       <iframe
@@ -93,9 +103,9 @@ const Admin = () => {
           border: "none",
           borderRadius: "40px",
           boxShadow: "0 12px 40px rgba(0,0,0,0.8)",
-          background: "#000"
+          background: "#000",
         }}
-        title="Phone Simulator"
+        title="BD Phone Simulator"
       />
     </div>
   );

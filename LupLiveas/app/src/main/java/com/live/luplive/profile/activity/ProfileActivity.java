@@ -573,8 +573,18 @@ public class ProfileActivity extends BaseActivity {
     }
 
     private void setupRoleIndicators() {
-        binding.tvType.setVisibility(sessionManager.getUser().isAgency() ? View.VISIBLE : View.GONE);
-        if (sessionManager.getUser().isAgency()) {
+        // Prefer BD badge over Agency when the user holds a BD seat — avoids
+        // the profile looking like an Agency account after Sub Admin → BD assign.
+        boolean showBd = hasBdAccess();
+        boolean showAgency = hasAgencyAccess() && !showBd;
+        binding.tvType.setVisibility(showBd || showAgency ? View.VISIBLE : View.GONE);
+        if (showBd) {
+            binding.tvType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
+            binding.tvType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
+            binding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
+            binding.tvType.setText(R.string.bd_center_text);
+            binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
+        } else if (showAgency) {
             binding.tvType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
             binding.tvType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
             binding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);

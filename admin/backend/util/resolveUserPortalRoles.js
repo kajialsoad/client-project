@@ -128,7 +128,8 @@ async function resolveUserPortalRoles(userId) {
         break;
       case "bd":
         flags.isBD = true;
-        loginStrings.bdLoginString = `${config.BD_PATH}?id=${id}`;
+        // Always production BD origin — never inherit a stale LAN base from env.
+        loginStrings.bdLoginString = `https://bd.luplive.com/?id=${id}`;
         break;
       case "direct_seller":
         flags.isReseller = true;

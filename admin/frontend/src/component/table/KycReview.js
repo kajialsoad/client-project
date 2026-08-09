@@ -218,7 +218,9 @@ const KycReview = () => {
           <div className="modal-dialog modal-lg" onClick={(e) => e.stopPropagation()}>
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title">KYC Details - {selectedKyc.user?.name || "User"}</h5>
+                <h5 className="modal-title">
+                  KYC Details - {selectedKyc.fullName || selectedKyc.user?.name || "User"}
+                </h5>
                 <button type="button" className="btn-close" onClick={() => setSelectedKyc(null)}></button>
               </div>
               <div className="modal-body">
