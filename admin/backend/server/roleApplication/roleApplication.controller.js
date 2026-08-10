@@ -114,7 +114,11 @@ const createAgencyRecord = async ({
   countryManagerId,
   details,
 }) => {
+  // Prefer explicit code, then the app User ID (uniqueId) as the agency code.
   let agencyCode = Number(details?.agencyCode);
+  if (!agencyCode && user?.uniqueId != null && user.uniqueId !== "") {
+    agencyCode = Number(user.uniqueId);
+  }
   if (!agencyCode) {
     // Allocate a free code for this room type.
     for (let attempt = 0; attempt < 10; attempt += 1) {

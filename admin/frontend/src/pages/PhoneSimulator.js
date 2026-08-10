@@ -821,7 +821,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   const [assignUserId, setAssignUserId] = useState("");
   const [assignLookup, setAssignLookup] = useState(null);
   const [assignPhone, setAssignPhone] = useState("");
-  const [assignBank, setAssignBank] = useState("");
+  const [assignAgencyName, setAssignAgencyName] = useState("");
   const [assignAgencyCode, setAssignAgencyCode] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
   /** CM can pick Sub Admin / BD / Agency; other roles keep a fixed target. */
@@ -1188,8 +1188,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       Toast("error", "Enter the user ID.");
       return null;
     }
-    if (targetRole === "agency" && !String(bankDetails || "").trim()) {
-      Toast("error", "Bank details are required to add an agency.");
+    if (targetRole === "agency" && !String(name || "").trim()) {
+      Toast("error", "Agency name is required.");
       return null;
     }
     const res = await apiInstanceFetch.post("roleApplication/directAssign", {
@@ -1199,7 +1199,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
       phoneNumber: String(phoneNumber || "").trim(),
       bankDetails: String(bankDetails || "").trim(),
-      agencyCode: String(agencyCode || "").trim(),
+      // For agency hire: the app User ID is the agency code.
+      agencyCode: String(agencyCode || (targetRole === "agency" ? uniqueId : "") || "").trim(),
       name: String(name || "").trim(),
     });
     if (res && res.status) {
@@ -1452,6 +1453,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       );
       if (res && res.status) {
         setAssignLookup(res.data);
+        const foundId = String(res.data?.uniqueId || assignUserId.trim());
+        // BD/CM agency hire: User ID becomes the agency code.
+        if (assignableRole === "agency") {
+          setAssignAgencyCode(foundId);
+          setAssignAgencyName(String(res.data?.name || "").trim());
+        }
       } else {
         setAssignLookup(null);
         Toast("error", (res && res.message) || "User not found");
@@ -1470,15 +1477,21 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
         targetRole: assignableRole,
         uniqueId: assignUserId,
         phoneNumber: assignPhone,
-        bankDetails: assignBank,
-        agencyCode: assignAgencyCode,
-        name: assignLookup?.name || "",
+        bankDetails: "",
+        agencyCode:
+          assignableRole === "agency"
+            ? assignAgencyCode || assignUserId
+            : assignAgencyCode,
+        name:
+          assignableRole === "agency"
+            ? assignAgencyName || assignLookup?.name || ""
+            : assignLookup?.name || "",
       });
       if (res) {
         setAssignUserId("");
         setAssignLookup(null);
         setAssignPhone("");
-        setAssignBank("");
+        setAssignAgencyName("");
         setAssignAgencyCode("");
       }
     } catch (err) {
@@ -5121,7 +5134,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             <input
                               type="text"
                               value={assignUserId}
-                              onChange={(e) => { setAssignUserId(e.target.value); setAssignLookup(null); }}
+                              onChange={(e) => {
+                                setAssignUserId(e.target.value);
+                                setAssignLookup(null);
+                                setAssignAgencyCode("");
+                                setAssignAgencyName("");
+                              }}
                               placeholder="e.g. 10125369"
                               style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
                             />
@@ -5160,22 +5178,24 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                 />
                               </div>
                               <div className="col-6">
-                                <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Agency code (optional)</label>
+                                <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Agency code</label>
                                 <input
                                   type="text"
                                   value={assignAgencyCode}
                                   onChange={(e) => setAssignAgencyCode(e.target.value)}
-                                  placeholder="auto"
-                                  style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                                  placeholder="fills from User ID"
+                                  readOnly
+                                  style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542", backgroundColor: "#f1f2f6" }}
                                 />
                               </div>
                             </div>
                             <div className="mb-2">
-                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Bank details</label>
-                              <textarea
-                                value={assignBank}
-                                onChange={(e) => setAssignBank(e.target.value)}
-                                rows={2}
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Agency name</label>
+                              <input
+                                type="text"
+                                value={assignAgencyName}
+                                onChange={(e) => setAssignAgencyName(e.target.value)}
+                                placeholder="Agency display name"
                                 style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
                               />
                             </div>
