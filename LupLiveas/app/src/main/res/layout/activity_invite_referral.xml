@@ -100,19 +100,19 @@
                     android:textColor="@color/white"
                     android:textSize="12sp" />
 
-                <com.google.android.material.button.MaterialButton
+                <TextView
                     android:id="@+id/btnCopyInvite"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="32dp"
                     android:layout_alignBottom="@+id/tvInviteLink"
                     android:layout_alignParentEnd="true"
-                    android:backgroundTint="@color/white"
+                    android:background="@drawable/bg_btn_white_rounded"
                     android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
                     android:text="Copy"
                     android:textColor="#7C3AED"
-                    android:textSize="12sp"
-                    app:cornerRadius="18dp" />
+                    android:textSize="12sp" />
             </RelativeLayout>
 
             <!-- 4-Grid Metric Counters -->
@@ -398,17 +398,16 @@
         android:padding="16dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <com.google.android.material.button.MaterialButton
+        <TextView
             android:id="@+id/btnInviteMoreFriends"
-            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:backgroundTint="#7C3AED"
+            android:background="@drawable/bg_btn_purple_rounded"
             android:fontFamily="@font/airbnb_cereal_bold"
+            android:gravity="center"
             android:text="Invite More Friends"
             android:textColor="@color/white"
-            android:textSize="15sp"
-            app:cornerRadius="25dp" />
+            android:textSize="15sp" />
     </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

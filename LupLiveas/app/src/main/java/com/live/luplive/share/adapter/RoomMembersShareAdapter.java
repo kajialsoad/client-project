@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
-import com.google.android.material.button.MaterialButton;
 import com.live.luplive.R;
 import com.live.luplive.share.model.RoomMemberShare;
 
@@ -76,7 +75,7 @@ public class RoomMembersShareAdapter extends RecyclerView.Adapter<RoomMembersSha
         View viewMemberOnlineDot;
         TextView tvMemberName;
         TextView tvMemberStatus;
-        MaterialButton btnSendMember;
+        TextView btnSendMember;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);

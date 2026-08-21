@@ -41,30 +41,28 @@
         android:textColor="#9CA3AF"
         android:textSize="12sp" />
 
-    <com.google.android.material.button.MaterialButton
+    <TextView
         android:id="@+id/btnAllowContacts"
-        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginTop="20dp"
-        android:backgroundTint="#7C3AED"
+        android:background="@drawable/bg_btn_purple_rounded"
         android:fontFamily="@font/airbnb_cereal_bold"
+        android:gravity="center"
         android:text="Allow"
         android:textColor="@color/white"
-        android:textSize="13sp"
-        app:cornerRadius="22dp" />
+        android:textSize="13sp" />
 
-    <com.google.android.material.button.MaterialButton
+    <TextView
         android:id="@+id/btnDenyContacts"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginTop="8dp"
+        android:background="@drawable/bg_btn_outline_rounded"
         android:fontFamily="@font/airbnb_cereal_medium"
-        android:strokeColor="#4B5563"
+        android:gravity="center"
         android:text="Don't Allow"
         android:textColor="#9CA3AF"
-        android:textSize="13sp"
-        app:cornerRadius="22dp" />
+        android:textSize="13sp" />
 
 </LinearLayout>
