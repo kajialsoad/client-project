@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const checkAccessWithKey = require("../../checkAccess");
-const checkAdminAuth = require("../middleware/adminAuth.middleware");
+const checkAdminAuth = require("../middleware/admin.middleware");
 const InviteController = require("./invite.controller");
 
 // App client endpoints (API key authenticated)
