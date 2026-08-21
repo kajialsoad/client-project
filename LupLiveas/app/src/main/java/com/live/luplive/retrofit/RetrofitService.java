@@ -292,6 +292,27 @@ public interface RetrofitService {
     @POST("/user/addReferralCode")
     Call<UserRoot> redeemReferralCode(@Body JsonObject jsonObject);
 
+    @GET("/share/suggestedFriends")
+    Call<com.live.luplive.share.model.SuggestedFriendsRoot> getSuggestedFriends(@Query("userId") String userId, @Query("search") String search);
+
+    @GET("/share/roomMembers")
+    Call<com.live.luplive.share.model.RoomMembersRoot> getRoomMembers(@Query("liveStreamingId") String liveStreamingId, @Query("channel") String channel);
+
+    @POST("/share/sendInApp")
+    Call<com.live.luplive.modelclass.RestResponse> sendInAppShare(@Body JsonObject jsonObject);
+
+    @POST("/share/story")
+    Call<com.live.luplive.modelclass.RestResponse> postStoryShare(@Body JsonObject jsonObject);
+
+    @GET("/invite/summary")
+    Call<com.live.luplive.share.model.InviteSummaryRoot> getInviteSummary(@Query("userId") String userId);
+
+    @POST("/invite/trackClick")
+    Call<com.live.luplive.modelclass.RestResponse> trackInviteClick(@Body JsonObject jsonObject);
+
+    @POST("/invite/redeem")
+    Call<com.live.luplive.modelclass.RestResponse> redeemInvite(@Body JsonObject jsonObject);
+
     @POST("/history/income/seeAd")
     Call<UserRoot> addDiamondFromAds(@Body JsonObject jsonObject);
 

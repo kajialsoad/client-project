@@ -669,6 +669,15 @@ const Navbar = () => {
             </li>
           )}
 
+          {canView(staffPerms, 'admin/dashboard') && (
+            <li data-bs-toggle="tooltip" data-bs-placement="top" title="Share & Invite">
+              <Link to="/admin/referral-dashboard" className="nav-link">
+                <span className="sidenav__icon"><i data-feather="share-2"></i></span>
+                Share & Invite
+              </Link>
+            </li>
+          )}
+
           {canView(staffPerms, 'admin/roomSettings') && (
             <li data-bs-toggle="tooltip" data-bs-placement="top" title="Room Config">
               <Link to="/admin/roomSettings" className="nav-link">

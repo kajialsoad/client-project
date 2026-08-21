@@ -3641,6 +3641,18 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 public void onThemeClick() {
                     openBackgroundSettings();
                 }
+
+                @Override
+                public void onShareClick() {
+                    new com.live.luplive.share.BottomSheetShare(
+                            HostLiveAudioActivity.this,
+                            "voice_room",
+                            liveUser != null ? liveUser.getLiveStreamingId() : "",
+                            liveUser != null ? liveUser.getRoomName() : "Audio Room",
+                            liveUser != null ? liveUser.getName() : "Host",
+                            liveUser != null ? liveUser.getImage() : ""
+                    ).show();
+                }
             });
         });
         

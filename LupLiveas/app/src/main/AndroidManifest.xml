@@ -146,6 +146,10 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".share.InviteReferralActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".chat.activity.RandomMatchActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

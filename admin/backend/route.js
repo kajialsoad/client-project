@@ -269,4 +269,14 @@ route.use("/staff", StaffRoute);
 const AuditHistoryRoute = require("./server/auditHistory/auditHistory.route");
 route.use("/auditHistory", AuditHistoryRoute);
 
+// Share, Invite & Referral routes
+const InviteRoute = require("./server/invite/invite.route");
+route.use("/invite", InviteRoute);
+
+const ShareRoute = require("./server/share/share.route");
+route.use("/share", ShareRoute);
+
+const ReferralSettingRoute = require("./server/referralSetting/referralSetting.route");
+route.use("/referralSetting", ReferralSettingRoute);
+
 module.exports = route;

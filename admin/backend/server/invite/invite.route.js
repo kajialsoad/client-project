@@ -1,0 +1,16 @@
+const express = require("express");
+const router = express.Router();
+const checkAccessWithKey = require("../../checkAccess");
+const checkAdminAuth = require("../middleware/adminAuth.middleware");
+const InviteController = require("./invite.controller");
+
+// App client endpoints (API key authenticated)
+router.get("/summary", checkAccessWithKey(), InviteController.getSummary);
+router.post("/trackClick", checkAccessWithKey(), InviteController.trackClick);
+router.post("/redeem", checkAccessWithKey(), InviteController.redeem);
+
+// Admin dashboard & list endpoints
+router.get("/admin/dashboard", checkAdminAuth, InviteController.adminDashboard);
+router.get("/admin/list", checkAdminAuth, InviteController.adminList);
+
+module.exports = router;

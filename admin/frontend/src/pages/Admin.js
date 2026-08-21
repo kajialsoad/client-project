@@ -117,6 +117,10 @@ import SalaryTargetRules from './salary/SalaryTargetRules';
 import HostSalaries from './salary/HostSalaries';
 import LiveTargetTracker from './salary/LiveTargetTracker';
 
+// Referral & Share pages
+import ReferralDashboard from './referral/ReferralDashboard';
+import ReferralSettings from './referral/ReferralSettings';
+
 
 
 // ── Helper: safely decode JWT without a library ──────────────────────────────
@@ -406,6 +410,12 @@ const Admin = () => {
               <Route path="/salary/rules" element={<StaffPermissionRoute element={<SalaryTargetRules />} modulePath="admin/salary" />} />
               <Route path="/salary/sheet" element={<StaffPermissionRoute element={<HostSalaries />} modulePath="admin/salary" />} />
               <Route path="/salary/tracker" element={<StaffPermissionRoute element={<LiveTargetTracker />} modulePath="admin/salary" />} />
+
+              {/* Referral & Share Routes */}
+              <Route path="/referralDashboard" element={<StaffPermissionRoute element={<ReferralDashboard />} modulePath="admin/dashboard" />} />
+              <Route path="/referral-dashboard" element={<StaffPermissionRoute element={<ReferralDashboard />} modulePath="admin/dashboard" />} />
+              <Route path="/referralSettings" element={<StaffPermissionRoute element={<ReferralSettings />} modulePath="admin/setting" />} />
+              <Route path="/referral-settings" element={<StaffPermissionRoute element={<ReferralSettings />} modulePath="admin/setting" />} />
 
               <Route path="*" element={<Dashboard />} />
             </Routes>

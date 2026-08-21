@@ -215,12 +215,34 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Placeholders to balance layout -->
-        <View
+        <!-- Share -->
+        <LinearLayout
+            android:id="@+id/btnShareItem"
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:clickable="true"
+            android:focusable="true">
 
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:src="@drawable/a_send"
+                android:padding="10dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:text="Share"
+                android:textColor="@color/black"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Placeholders to balance layout -->
         <View
             android:layout_width="0dp"
             android:layout_height="0dp"
