@@ -14,6 +14,7 @@ import { baseURL, key } from "./util/Config";
 
 // Spinner Action Types
 import { CLOSE_SPINNER_PROGRESS, OPEN_SPINNER_PROGRESS } from "./store/spinner/types";
+import { UNSET_ADMIN } from "./store/admin/types";
 
 const token = sessionStorage.getItem("token");
 
