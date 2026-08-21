@@ -509,7 +509,7 @@ public class ProfileActivity extends BaseActivity {
         } else if (ACTION_STORE.equals(type)) {
             startActivity(new Intent(this, StoreActivity.class));
         } else if (ACTION_INVITE_FRIEND.equals(type)) {
-            startActivity(new Intent(this, FreeDiamondsActivity.class));
+            startActivity(new Intent(this, com.live.luplive.share.InviteReferralActivity.class));
         } else if ("become_vip".equals(type)) {
             startActivity(new Intent(this, VipPlanActivity.class));
         } else if ("achievements".equals(type)) {

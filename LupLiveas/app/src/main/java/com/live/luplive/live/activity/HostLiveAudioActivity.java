@@ -3836,21 +3836,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         binding.btnClose.setOnClickListener(v -> endLive());
 
         binding.ivShare.setOnClickListener(v -> {
-            binding.ivShare.setEnabled(false);
-            BranchUniversalObject buo = new BranchUniversalObject().setCanonicalIdentifier("content/12345").setTitle("Watch My room").setContentDescription("By : " + sessionManager.getUser().getName()).setContentImageUrl(sessionManager.getUser().getImage()).setContentMetadata(new ContentMetadata().addCustomMetadata("type", "AUDIO_LIVE").addCustomMetadata(Const.DATA, new Gson().toJson(liveUser)));
-            LinkProperties lp = new LinkProperties().setChannel("facebook").setFeature("sharing").setCampaign("content 123 launch").setStage("new user").addControlParameter("", "").addControlParameter("", Long.toString(Calendar.getInstance().getTimeInMillis()));
-            buo.generateShortUrl(this, lp, (url, error) -> {
-                try {
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType("text/plain");
-                    String shareMessage = url;
-                    shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage);
-                    startActivity(Intent.createChooser(shareIntent, getString(R.string.choose_one)));
-                    binding.ivShare.setEnabled(true);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            });
+            new com.live.luplive.share.BottomSheetShare(
+                    HostLiveAudioActivity.this,
+                    "voice_room",
+                    liveUser != null ? liveUser.getLiveStreamingId() : "",
+                    liveUser != null ? liveUser.getRoomName() : "Audio Room",
+                    liveUser != null ? liveUser.getName() : (sessionManager.getUser() != null ? sessionManager.getUser().getName() : "Host"),
+                    liveUser != null ? liveUser.getImage() : (sessionManager.getUser() != null ? sessionManager.getUser().getImage() : "")
+            ).show();
         });
 
         binding.btnReaction.setOnClickListener(view -> bottomSheetReactions.show());

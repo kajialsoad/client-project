@@ -56,8 +56,15 @@ public class BottomSheetShare {
         this.hostName = hostName != null ? hostName : "Host";
         this.thumbnail = thumbnail != null ? thumbnail : "";
         this.sessionManager = new SessionManager(context);
-
-        this.shareUrl = "https://lovlife.app/room/" + this.contentId + "?ref=" + (sessionManager.getUser() != null ? sessionManager.getUser().getUniqueId() : "");
+        String refCode = "";
+        if (sessionManager.getUser() != null) {
+            if (sessionManager.getUser().getReferralCode() != null && !sessionManager.getUser().getReferralCode().isEmpty()) {
+                refCode = sessionManager.getUser().getReferralCode();
+            } else if (sessionManager.getUser().getUniqueId() != null) {
+                refCode = "RAF" + sessionManager.getUser().getUniqueId();
+            }
+        }
+        this.shareUrl = "https://admin.luplive.com/invite/" + (!refCode.isEmpty() ? refCode : this.contentId);
 
         this.dialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         this.dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -229,7 +236,7 @@ public class BottomSheetShare {
     }
 
     private String getShareText() {
-        return "🔴 Join my Live Room\nHost: " + hostName + "\nRoom: " + title + "\nCome and join me on Lov Life!\n\nJoin Now: " + shareUrl;
+        return "🔴 Join my Live Room!\nHost: " + hostName + "\nRoom: " + title + "\nCome and join me on LupLive!\n\n👉 Join Now: " + shareUrl;
     }
 
     private void shareToExternalApp(String packageName) {
@@ -238,6 +245,7 @@ public class BottomSheetShare {
             intent.setType("text/plain");
             intent.setPackage(packageName);
             intent.putExtra(Intent.EXTRA_TEXT, getShareText());
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Exception e) {
             // Fallback to system chooser if specific app is not installed
@@ -250,6 +258,7 @@ public class BottomSheetShare {
             Intent smsIntent = new Intent(Intent.ACTION_VIEW);
             smsIntent.setData(Uri.parse("sms:"));
             smsIntent.putExtra("sms_body", getShareText());
+            smsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(smsIntent);
         } catch (Exception e) {
             shareViaSystemChooser();
@@ -260,8 +269,9 @@ public class BottomSheetShare {
         try {
             Intent emailIntent = new Intent(Intent.ACTION_SENDTO);
             emailIntent.setData(Uri.parse("mailto:"));
-            emailIntent.putExtra(Intent.EXTRA_SUBJECT, "Join my Live Room on Lov Life!");
+            emailIntent.putExtra(Intent.EXTRA_SUBJECT, "Join my Live Room on LupLive!");
             emailIntent.putExtra(Intent.EXTRA_TEXT, getShareText());
+            emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(emailIntent);
         } catch (Exception e) {
             shareViaSystemChooser();
@@ -269,9 +279,15 @@ public class BottomSheetShare {
     }
 
     private void shareViaSystemChooser() {
-        Intent sendIntent = new Intent(Intent.ACTION_SEND);
-        sendIntent.setType("text/plain");
-        sendIntent.putExtra(Intent.EXTRA_TEXT, getShareText());
-        context.startActivity(Intent.createChooser(sendIntent, "Share Lov Life Room"));
+        try {
+            Intent sendIntent = new Intent(Intent.ACTION_SEND);
+            sendIntent.setType("text/plain");
+            sendIntent.putExtra(Intent.EXTRA_TEXT, getShareText());
+            Intent chooser = Intent.createChooser(sendIntent, "Share LupLive Room");
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(chooser);
+        } catch (Exception e) {
+            Log.e(TAG, "shareViaSystemChooser error", e);
+        }
     }
 }

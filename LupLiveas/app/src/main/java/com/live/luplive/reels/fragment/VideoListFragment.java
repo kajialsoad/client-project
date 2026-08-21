@@ -389,29 +389,15 @@ public class VideoListFragment extends BaseFragment implements Player.EventListe
     }
 
     private void shareRelite(ReliteRoot.VideoItem reel) {
-        BranchUniversalObject buo = new BranchUniversalObject()
-                .setCanonicalIdentifier("content/12345")
-                .setTitle(reel.getCaption())
-                .setContentDescription("By: " + reel.getName())
-                .setContentImageUrl(BuildConfig.BASE_URL + reel.getScreenshot())
-                .setContentMetadata(new ContentMetadata()
-                        .addCustomMetadata("type", "RELITE")
-                        .addCustomMetadata(Const.DATA, new Gson().toJson(reel)));
-
-        LinkProperties lp = new LinkProperties()
-                .setChannel("facebook")
-                .setFeature("sharing")
-                .setCampaign("content_launch")
-                .addControlParameter("timestamp", String.valueOf(System.currentTimeMillis()));
-
-        buo.generateShortUrl(requireActivity(), lp, (url, error) -> {
-            if (error == null && url != null) {
-                Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                shareIntent.setType("text/plain");
-                shareIntent.putExtra(Intent.EXTRA_TEXT, url);
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.choose_one)));
-            }
-        });
+        if (reel == null || getActivity() == null) return;
+        new com.live.luplive.share.BottomSheetShare(
+                requireActivity(),
+                "reel",
+                reel.getId() != null ? reel.getId() : "",
+                reel.getCaption() != null && !reel.getCaption().isEmpty() ? reel.getCaption() : "Watch Reel",
+                reel.getName() != null ? reel.getName() : "Creator",
+                reel.getScreenshot() != null ? reel.getScreenshot() : ""
+        ).show();
     }
 
     public void showHeart(MotionEvent e, ItemReelsBinding binding) {

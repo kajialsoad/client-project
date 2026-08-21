@@ -157,7 +157,7 @@
                         android:layout_marginStart="@dimen/_1sdp"
                         android:layout_marginEnd="@dimen/_5sdp"
                         android:src="@drawable/a_share"
-                        android:visibility="gone" />
+                        android:visibility="visible" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivSetting"

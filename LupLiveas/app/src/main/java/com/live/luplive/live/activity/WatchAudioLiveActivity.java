@@ -4120,38 +4120,14 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     }
 
     public void onclickShare(View view) {
-        if (isShareInProgress) {
-            Log.d(TAG, "Share already in progress, ignoring click");
-            return;
-        }
-        
-        isShareInProgress = true;
-
-        BranchUniversalObject buo = new BranchUniversalObject().setCanonicalIdentifier("content/12345").setTitle("Watch Live Video").setContentDescription("By : " + host.getName()).setContentImageUrl(host.getImage()).setContentMetadata(new ContentMetadata().addCustomMetadata("type", "LIVE").addCustomMetadata(Const.DATA, new Gson().toJson(host)));
-
-        LinkProperties lp = new LinkProperties().setChannel("facebook").setFeature("sharing").setCampaign("content 123 launch").setStage("new user")
-
-                .addControlParameter("", "").addControlParameter("", Long.toString(Calendar.getInstance().getTimeInMillis()));
-
-        buo.generateShortUrl(this, lp, (url, error) -> {
-            Log.d(TAG, "initListener: branch url" + url);
-            try {
-                Log.d(TAG, "initListener: share");
-                Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                shareIntent.setType("text/plain");
-                String shareMessage = url;
-                shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage);
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.choose_one)));
-            } catch (Exception e) {
-                Log.d(TAG, "initListener: " + e.getMessage());
-            } finally {
-                // Reset flag after a longer delay (5 seconds)
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    isShareInProgress = false;
-                    Log.d(TAG, "Share flag reset");
-                }, 5000);
-            }
-        });
+        new com.live.luplive.share.BottomSheetShare(
+                WatchAudioLiveActivity.this,
+                "voice_room",
+                host != null ? host.getLiveStreamingId() : "",
+                host != null ? host.getRoomName() : "Audio Room",
+                host != null ? host.getName() : "Host",
+                host != null ? host.getImage() : ""
+        ).show();
     }
     
     @Override
@@ -4578,6 +4554,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         binding.btnMusic.setOnClickListener(v -> {
             showMusicPlayerDialog();
         });
+
+        binding.ivShare.setOnClickListener(v -> onclickShare(v));
 
 
 

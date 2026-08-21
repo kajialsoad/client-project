@@ -77,7 +77,7 @@ public class InviteReferralActivity extends BaseActivity {
             } else {
                 currentInviteCode = "RAF" + sessionManager.getUser().getUniqueId();
             }
-            currentInviteLink = "https://lovlife.app/invite/" + currentInviteCode;
+            currentInviteLink = "https://admin.luplive.com/invite/" + currentInviteCode;
             tvInviteCode.setText(currentInviteCode);
             tvInviteLink.setText(currentInviteLink);
         }
@@ -91,7 +91,7 @@ public class InviteReferralActivity extends BaseActivity {
                     this,
                     "referral_link",
                     sessionManager.getUser() != null ? sessionManager.getUser().getId() : "",
-                    "Join Lov Life!",
+                    "Join LupLive!",
                     sessionManager.getUser() != null ? sessionManager.getUser().getName() : "Friend",
                     sessionManager.getUser() != null ? sessionManager.getUser().getImage() : ""
             );

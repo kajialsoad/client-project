@@ -140,42 +140,17 @@ public class FeedListFragment extends BaseFragment implements FeedAdapter.OnPost
 
         isBottomSheetOpen = true;
 
-
-        BranchUniversalObject buo = new BranchUniversalObject()
-                .setCanonicalIdentifier("content/12345")
-                .setTitle(postDummy.getCaption())
-                .setContentDescription("By : " + postDummy.getName())
-                .setContentImageUrl(BuildConfig.BASE_URL + postDummy.getPost())
-                .setContentMetadata(new ContentMetadata().addCustomMetadata("type", "POST").addCustomMetadata(Const.DATA, new Gson().toJson(postDummy)));
-
-        LinkProperties lp = new LinkProperties()
-                .setChannel("facebook")
-                .setFeature("sharing")
-                .setCampaign("content 123 launch")
-                .setStage("new user")
-
-                .addControlParameter("", "")
-                .addControlParameter("", Long.toString(Calendar.getInstance().getTimeInMillis()));
-
-        buo.generateShortUrl(getActivity(), lp, (url, error) -> {
-            if (error == null && url != null) {
-                Log.d(TAG, "initListener: branch url " + url);
-                try {
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType("text/plain");
-                    String shareMessage = url;
-                    shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage);
-                    startActivity(Intent.createChooser(shareIntent, "choose one"));
-                } catch (Exception e) {
-                    Log.e(TAG, "initListener: " + e.getMessage(), e);
-                } finally {
-                    isBottomSheetOpen = false;
-                }
-            } else {
-                Log.e(TAG, "initListener: Failed to generate URL");
-                isBottomSheetOpen = false;
-            }
-        });
+        if (getActivity() != null && postDummy != null) {
+            new com.live.luplive.share.BottomSheetShare(
+                    getActivity(),
+                    "post",
+                    postDummy.getId() != null ? postDummy.getId() : "",
+                    postDummy.getCaption() != null && !postDummy.getCaption().isEmpty() ? postDummy.getCaption() : "Post",
+                    postDummy.getName() != null ? postDummy.getName() : "User",
+                    postDummy.getPost() != null ? postDummy.getPost() : ""
+            ).show();
+            isBottomSheetOpen = false;
+        }
 
     }
 
