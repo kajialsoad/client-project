@@ -6,8 +6,10 @@ const InviteController = require("./invite.controller");
 
 // App client endpoints (API key authenticated)
 router.get("/summary", checkAccessWithKey(), InviteController.getSummary);
+router.get("/sentPhones", checkAccessWithKey(), InviteController.getSentPhones);
 router.post("/trackClick", checkAccessWithKey(), InviteController.trackClick);
 router.post("/redeem", checkAccessWithKey(), InviteController.redeem);
+router.post("/sendContact", checkAccessWithKey(), InviteController.sendContact);
 
 // Admin dashboard & list endpoints
 router.get("/admin/dashboard", checkAdminAuth, InviteController.adminDashboard);

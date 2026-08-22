@@ -2,29 +2,13 @@ const mongoose = require("mongoose");
 const Invite = require("./invite.model");
 const User = require("../user/user.model");
 const Wallet = require("../wallet/wallet.model");
-const ReferralSetting = require("../referralSetting/referralSetting.model");
-const config = require("../../config");
-
-// Default initial settings helper
-const getSettings = async () => {
-  let settings = await ReferralSetting.findOne();
-  if (!settings) {
-    settings = await ReferralSetting.create({
-      isEnabled: true,
-      milestoneRewards: [
-        { count: 1, coinReward: 100, diamondReward: 0, title: "Invite 1 Friend" },
-        { count: 5, coinReward: 500, diamondReward: 0, title: "Invite 5 Friends" },
-        { count: 10, coinReward: 1500, diamondReward: 50, badgeReward: "VIP Supporter", title: "Invite 10 Friends + Badge" },
-      ],
-      dailyInviteLimit: 50,
-      hourlyInviteLimit: 15,
-      preventSameDevice: true,
-      preventSameIp: true,
-      requireMinActiveMinutes: 5,
-    });
-  }
-  return settings;
-};
+const ShareRecord = require("../share/share.model");
+const {
+  getSettings,
+  normalizePhone,
+  normalizeIp,
+  assertSendAllowed,
+} = require("./inviteLimits");
 
 exports.getSummary = async (req, res) => {
   try {
@@ -60,7 +44,7 @@ exports.getSummary = async (req, res) => {
 
     const formattedRecent = recentInvites.map((inv) => ({
       _id: inv._id,
-      name: inv.receiver?.name || inv.receiverPhone || "Invited Friend",
+      name: inv.receiver?.name || inv.receiverName || inv.receiverPhone || "Invited Friend",
       uniqueId: inv.receiver?.uniqueId || "",
       image: inv.receiver?.image || "",
       status: inv.status === "rewarded" || inv.status === "active" || inv.status === "registered" ? "Registered" : "Pending",
@@ -157,9 +141,17 @@ exports.redeem = async (req, res) => {
       return res.status(200).json({ status: false, message: "You cannot refer yourself!" });
     }
 
-    // Anti-fraud device & IP checks
+    const incomingIp = normalizeIp(ip || req.ip || "");
+
     if (settings.preventSameDevice && deviceFingerprint && referrer.identity === deviceFingerprint) {
       return res.status(200).json({ status: false, message: "Self-referral on same device detected" });
+    }
+
+    if (settings.preventSameIp && incomingIp) {
+      const referrerIp = normalizeIp(referrer.ip);
+      if (referrerIp && referrerIp === incomingIp) {
+        return res.status(200).json({ status: false, message: "Self-referral on same IP detected" });
+      }
     }
 
     // Update new user
@@ -204,7 +196,7 @@ exports.redeem = async (req, res) => {
         inviteLink: `https://lovlife.app/invite/${inviteCode}`,
         status: "registered",
         deviceFingerprint: deviceFingerprint || "",
-        ipAddress: ip || req.ip || "",
+        ipAddress: incomingIp,
         rewardCoinsEarned: earnedCoins,
         registeredAt: new Date(),
       });
@@ -230,6 +222,95 @@ exports.redeem = async (req, res) => {
     });
   } catch (error) {
     console.error("invite.redeem", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.sendContact = async (req, res) => {
+  try {
+    const { userId, receiverPhone, receiverName, source } = req.body;
+    if (!userId || !mongoose.isValidObjectId(userId)) {
+      return res.status(200).json({ status: false, message: "Valid userId is required" });
+    }
+
+    const phone = normalizePhone(receiverPhone);
+    if (!phone) {
+      return res.status(200).json({ status: false, message: "A valid phone number is required" });
+    }
+
+    const sender = await User.findById(userId).select("name uniqueId referralCode").lean();
+    if (!sender) {
+      return res.status(200).json({ status: false, message: "User not found" });
+    }
+
+    const allowed = await assertSendAllowed({ senderId: sender._id, receiverPhone: phone });
+    if (!allowed.ok) {
+      return res.status(200).json({ status: false, message: allowed.message });
+    }
+
+    const inviteCode = sender.referralCode || `RAF${sender.uniqueId || String(sender._id).slice(-6).toUpperCase()}`;
+    const inviteLink = `https://lovlife.app/invite/${inviteCode}`;
+    const displayName = (receiverName || "").trim() || "Invited Friend";
+
+    const invite = await Invite.create({
+      sender: sender._id,
+      inviteCode,
+      inviteLink,
+      status: "sent",
+      source: source || "contacts",
+      receiverPhone: phone,
+      receiverName: displayName,
+    });
+
+    await ShareRecord.create({
+      sender: sender._id,
+      contentType: "referral_link",
+      contentId: String(invite._id),
+      shareChannel: "contacts",
+      shareLink: inviteLink,
+      message: `Invite sent to ${displayName}`,
+      metadata: { profileName: displayName },
+    });
+
+    return res.status(200).json({
+      status: true,
+      message: `Invitation sent to ${displayName}`,
+      data: {
+        inviteId: invite._id,
+        inviteLink,
+        receiverPhone: phone,
+        receiverName: displayName,
+      },
+    });
+  } catch (error) {
+    console.error("invite.sendContact", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.getSentPhones = async (req, res) => {
+  try {
+    const userId = req.query.userId || req.body.userId;
+    if (!userId || !mongoose.isValidObjectId(userId)) {
+      return res.status(200).json({ status: false, message: "Valid userId is required" });
+    }
+
+    const rows = await Invite.find({
+      sender: userId,
+      receiverPhone: { $ne: "" },
+    })
+      .select("receiverPhone")
+      .lean();
+
+    const phones = [...new Set(rows.map((row) => normalizePhone(row.receiverPhone)).filter(Boolean))];
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      data: phones,
+    });
+  } catch (error) {
+    console.error("invite.getSentPhones", error);
     return res.status(500).json({ status: false, message: error.message });
   }
 };

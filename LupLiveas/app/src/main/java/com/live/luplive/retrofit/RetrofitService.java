@@ -307,6 +307,18 @@ public interface RetrofitService {
     @GET("/invite/summary")
     Call<com.live.luplive.share.model.InviteSummaryRoot> getInviteSummary(@Query("userId") String userId);
 
+    @GET("/invite/sentPhones")
+    Call<com.live.luplive.share.model.SentPhonesRoot> getSentInvitePhones(@Query("userId") String userId);
+
+    @POST("/invite/sendContact")
+    Call<com.live.luplive.modelclass.RestResponse> sendContactInvite(@Body JsonObject jsonObject);
+
+    @GET("/share/history")
+    Call<com.live.luplive.share.model.ShareHistoryRoot> getShareHistory(@Query("userId") String userId, @Query("page") int page, @Query("limit") int limit);
+
+    @POST("/share/log")
+    Call<com.live.luplive.modelclass.RestResponse> logShare(@Body JsonObject jsonObject);
+
     @POST("/invite/trackClick")
     Call<com.live.luplive.modelclass.RestResponse> trackInviteClick(@Body JsonObject jsonObject);
 

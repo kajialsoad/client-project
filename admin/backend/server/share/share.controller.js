@@ -6,6 +6,7 @@ const LiveUser = require("../liveUser/liveUser.model");
 const Follower = require("../follower/follower.model");
 const Chat = require("../chat/chat.model");
 const ChatTopic = require("../chatTopic/chatTopic.model");
+const { assertRateLimit, assertNotBlocked } = require("../invite/inviteLimits");
 
 exports.getSuggestedFriends = async (req, res) => {
   try {
@@ -122,6 +123,28 @@ exports.sendInApp = async (req, res) => {
       return res.status(200).json({ status: false, message: "senderId and receiverId are required" });
     }
 
+    const rate = await assertRateLimit(senderId, "share");
+    if (!rate.ok) {
+      return res.status(200).json({ status: false, message: rate.message });
+    }
+
+    const blockCheck = await assertNotBlocked(senderId, receiverId);
+    if (!blockCheck.ok) {
+      return res.status(200).json({ status: false, message: blockCheck.message });
+    }
+
+    const duplicateShare = await ShareRecord.findOne({
+      sender: senderId,
+      receiver: receiverId,
+      contentType: contentType || "live_room",
+      contentId: contentId || "",
+    })
+      .select("_id")
+      .lean();
+    if (duplicateShare) {
+      return res.status(200).json({ status: false, message: "Already Invited" });
+    }
+
     const shareRecord = await ShareRecord.create({
       sender: senderId,
       receiver: receiverId,
@@ -183,6 +206,11 @@ exports.postStory = async (req, res) => {
       return res.status(200).json({ status: false, message: "userId is required" });
     }
 
+    const rate = await assertRateLimit(userId, "share");
+    if (!rate.ok) {
+      return res.status(200).json({ status: false, message: rate.message });
+    }
+
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 Hours TTL
 
     const story = await Story.create({
@@ -215,6 +243,116 @@ exports.postStory = async (req, res) => {
     });
   } catch (error) {
     console.error("share.postStory", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+const CONTENT_LABELS = {
+  live_room: "Live Room",
+  voice_room: "Voice Room",
+  profile: "Profile",
+  video: "Video",
+  post: "Post",
+  event: "Event",
+  referral_link: "Referral Link",
+};
+
+const CHANNEL_LABELS = {
+  in_app_chat: "In-App Chat",
+  room_member: "Room Member",
+  my_story: "My Story",
+  whatsapp: "WhatsApp",
+  messenger: "Messenger",
+  facebook: "Facebook",
+  telegram: "Telegram",
+  sms: "SMS",
+  email: "Email",
+  copy_link: "Copy Link",
+  native_share: "More Apps",
+  contacts: "Contacts",
+};
+
+function formatShareDate(date) {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+}
+
+exports.logShare = async (req, res) => {
+  try {
+    const { senderId, receiverId, contentType, contentId, shareChannel, shareLink, message, metadata } = req.body;
+    if (!senderId || !mongoose.isValidObjectId(senderId)) {
+      return res.status(200).json({ status: false, message: "Valid senderId is required" });
+    }
+
+    const record = await ShareRecord.create({
+      sender: senderId,
+      receiver: receiverId || null,
+      contentType: contentType || "referral_link",
+      contentId: contentId || "",
+      shareChannel: shareChannel || "copy_link",
+      shareLink: shareLink || "",
+      message: message || "",
+      metadata: metadata || {},
+    });
+
+    return res.status(200).json({
+      status: true,
+      message: "Share recorded",
+      data: record,
+    });
+  } catch (error) {
+    console.error("share.logShare", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+exports.getHistory = async (req, res) => {
+  try {
+    const userId = req.query.userId || req.body.userId;
+    if (!userId || !mongoose.isValidObjectId(userId)) {
+      return res.status(200).json({ status: false, message: "Valid userId is required" });
+    }
+
+    const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit || "30", 10), 1), 100);
+
+    const filter = { sender: userId };
+    const [total, rows] = await Promise.all([
+      ShareRecord.countDocuments(filter),
+      ShareRecord.find(filter)
+        .populate("receiver", "name username uniqueId image")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+    ]);
+
+    const data = rows.map((row) => {
+      const channel = row.shareChannel || "copy_link";
+      const sharedTo = row.receiver?.name || row.metadata?.profileName || CHANNEL_LABELS[channel] || channel;
+      return {
+        _id: row._id,
+        date: formatShareDate(row.createdAt),
+        sharedTo,
+        content: CONTENT_LABELS[row.contentType] || row.contentType || "Share",
+        contentType: row.contentType,
+        status: "Sent",
+        shareChannel: channel,
+        shareLink: row.shareLink || "",
+        createdAt: row.createdAt,
+      };
+    });
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      total,
+      page,
+      limit,
+      data,
+    });
+  } catch (error) {
+    console.error("share.getHistory", error);
     return res.status(500).json({ status: false, message: error.message });
   }
 };

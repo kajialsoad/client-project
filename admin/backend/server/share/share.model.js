@@ -25,7 +25,7 @@ const shareSchema = new mongoose.Schema(
     },
     shareChannel: {
       type: String,
-      enum: ["in_app_chat", "room_member", "my_story", "whatsapp", "messenger", "facebook", "telegram", "sms", "email", "copy_link", "native_share"],
+      enum: ["in_app_chat", "room_member", "my_story", "whatsapp", "messenger", "facebook", "telegram", "sms", "email", "copy_link", "native_share", "contacts"],
       default: "copy_link",
     },
     shareLink: {

@@ -123,13 +123,34 @@ public class BottomSheetShare {
         }
 
         // External App Share Handlers
-        view.findViewById(R.id.btnShareWhatsapp).setOnClickListener(v -> shareToExternalApp("com.whatsapp"));
-        view.findViewById(R.id.btnShareMessenger).setOnClickListener(v -> shareToExternalApp("com.facebook.orca"));
-        view.findViewById(R.id.btnShareFacebook).setOnClickListener(v -> shareToExternalApp("com.facebook.katana"));
-        view.findViewById(R.id.btnShareTelegram).setOnClickListener(v -> shareToExternalApp("org.telegram.messenger"));
-        view.findViewById(R.id.btnShareSms).setOnClickListener(v -> shareViaSms());
-        view.findViewById(R.id.btnShareEmail).setOnClickListener(v -> shareViaEmail());
-        view.findViewById(R.id.btnShareMoreApps).setOnClickListener(v -> shareViaSystemChooser());
+        view.findViewById(R.id.btnShareWhatsapp).setOnClickListener(v -> {
+            shareToExternalApp("com.whatsapp");
+            logExternalShare("whatsapp");
+        });
+        view.findViewById(R.id.btnShareMessenger).setOnClickListener(v -> {
+            shareToExternalApp("com.facebook.orca");
+            logExternalShare("messenger");
+        });
+        view.findViewById(R.id.btnShareFacebook).setOnClickListener(v -> {
+            shareToExternalApp("com.facebook.katana");
+            logExternalShare("facebook");
+        });
+        view.findViewById(R.id.btnShareTelegram).setOnClickListener(v -> {
+            shareToExternalApp("org.telegram.messenger");
+            logExternalShare("telegram");
+        });
+        view.findViewById(R.id.btnShareSms).setOnClickListener(v -> {
+            shareViaSms();
+            logExternalShare("sms");
+        });
+        view.findViewById(R.id.btnShareEmail).setOnClickListener(v -> {
+            shareViaEmail();
+            logExternalShare("email");
+        });
+        view.findViewById(R.id.btnShareMoreApps).setOnClickListener(v -> {
+            shareViaSystemChooser();
+            logExternalShare("native_share");
+        });
     }
 
     public void show() {
@@ -186,12 +207,18 @@ public class BottomSheetShare {
         RetrofitBuilder.create().sendInAppShare(json).enqueue(new Callback<RestResponse>() {
             @Override
             public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
-                Toast.makeText(context, "Sent to " + receiverName, Toast.LENGTH_SHORT).show();
+                RestResponse body = response.body();
+                if (body != null && body.isStatus()) {
+                    Toast.makeText(context, "Sent to " + receiverName, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String message = body != null && body.getMessage() != null ? body.getMessage() : "Could not send invite";
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onFailure(Call<RestResponse> call, Throwable t) {
-                Toast.makeText(context, "Invitation sent", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, "Could not send invite", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -214,14 +241,19 @@ public class BottomSheetShare {
         RetrofitBuilder.create().postStoryShare(json).enqueue(new Callback<RestResponse>() {
             @Override
             public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
-                Toast.makeText(context, "Shared to My Story for 24 hours!", Toast.LENGTH_SHORT).show();
-                if (dialog != null) dialog.dismiss();
+                RestResponse body = response.body();
+                if (body != null && body.isStatus()) {
+                    Toast.makeText(context, "Shared to My Story for 24 hours!", Toast.LENGTH_SHORT).show();
+                    if (dialog != null) dialog.dismiss();
+                    return;
+                }
+                String message = body != null && body.getMessage() != null ? body.getMessage() : "Could not share story";
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onFailure(Call<RestResponse> call, Throwable t) {
-                Toast.makeText(context, "Shared to My Story", Toast.LENGTH_SHORT).show();
-                if (dialog != null) dialog.dismiss();
+                Toast.makeText(context, "Could not share story", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -232,7 +264,31 @@ public class BottomSheetShare {
             ClipData clip = ClipData.newPlainText("LovLife Room Link", shareUrl);
             cm.setPrimaryClip(clip);
             Toast.makeText(context, "Link Copied Successfully!", Toast.LENGTH_SHORT).show();
+            logExternalShare("copy_link");
         }
+    }
+
+    private void logExternalShare(String channel) {
+        String myUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
+        if (myUserId.isEmpty()) return;
+
+        JsonObject json = new JsonObject();
+        json.addProperty("senderId", myUserId);
+        json.addProperty("contentType", contentType);
+        json.addProperty("contentId", contentId);
+        json.addProperty("shareChannel", channel);
+        json.addProperty("shareLink", shareUrl);
+        json.addProperty("message", getShareText());
+
+        RetrofitBuilder.create().logShare(json).enqueue(new Callback<RestResponse>() {
+            @Override
+            public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {}
+
+            @Override
+            public void onFailure(Call<RestResponse> call, Throwable t) {
+                Log.e(TAG, "logExternalShare failed", t);
+            }
+        });
     }
 
     private String getShareText() {

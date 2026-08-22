@@ -1,19 +1,23 @@
 package com.live.luplive.share;
 
+import android.Manifest;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.Window;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.button.MaterialButton;
 import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.activity.BaseActivity;
@@ -43,6 +47,15 @@ public class InviteReferralActivity extends BaseActivity {
     private String currentInviteCode = "";
     private String currentInviteLink = "";
 
+    private final ActivityResultLauncher<String> contactPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    openContactPicker();
+                } else {
+                    Toast.makeText(this, "Contact access is needed to invite friends", Toast.LENGTH_SHORT).show();
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -56,6 +69,8 @@ public class InviteReferralActivity extends BaseActivity {
 
     private void initViews() {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnShareHistory).setOnClickListener(v ->
+                startActivity(new Intent(this, ShareHistoryActivity.class)));
 
         tvInviteCode = findViewById(R.id.tvInviteCode);
         tvInviteLink = findViewById(R.id.tvInviteLink);
@@ -69,7 +84,6 @@ public class InviteReferralActivity extends BaseActivity {
         invitesAdapter = new RecentInvitesAdapter(this);
         rvRecentInvites.setAdapter(invitesAdapter);
 
-        // Pre-fill from session if available
         if (sessionManager.getUser() != null) {
             String code = sessionManager.getUser().getReferralCode();
             if (code != null && !code.isEmpty()) {
@@ -82,21 +96,40 @@ public class InviteReferralActivity extends BaseActivity {
             tvInviteLink.setText(currentInviteLink);
         }
 
-        // Copy button
         findViewById(R.id.btnCopyInvite).setOnClickListener(v -> copyInviteLink());
+        findViewById(R.id.btnInviteMoreFriends).setOnClickListener(v -> showContactPermissionDialog());
+    }
 
-        // Bottom CTA button: Open multi-channel share sheet
-        findViewById(R.id.btnInviteMoreFriends).setOnClickListener(v -> {
-            BottomSheetShare shareSheet = new BottomSheetShare(
-                    this,
-                    "referral_link",
-                    sessionManager.getUser() != null ? sessionManager.getUser().getId() : "",
-                    "Join LupLive!",
-                    sessionManager.getUser() != null ? sessionManager.getUser().getName() : "Friend",
-                    sessionManager.getUser() != null ? sessionManager.getUser().getImage() : ""
-            );
-            shareSheet.show();
+    private void showContactPermissionDialog() {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_contact_permission);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        dialog.findViewById(R.id.btnAllowContacts).setOnClickListener(v -> {
+            dialog.dismiss();
+            requestContactsAndOpenPicker();
         });
+        dialog.findViewById(R.id.btnDenyContacts).setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private void requestContactsAndOpenPicker() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
+                == PackageManager.PERMISSION_GRANTED) {
+            openContactPicker();
+            return;
+        }
+        contactPermissionLauncher.launch(Manifest.permission.READ_CONTACTS);
+    }
+
+    private void openContactPicker() {
+        Intent intent = new Intent(this, ContactInviteActivity.class);
+        intent.putExtra("inviteLink", currentInviteLink);
+        intent.putExtra("inviteCode", currentInviteCode);
+        startActivity(intent);
     }
 
     private void loadReferralData() {
@@ -138,7 +171,7 @@ public class InviteReferralActivity extends BaseActivity {
     }
 
     private void copyInviteLink() {
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) {
             ClipData clip = ClipData.newPlainText("LovLife Invite Link", currentInviteLink);
             cm.setPrimaryClip(clip);

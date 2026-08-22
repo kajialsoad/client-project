@@ -47,6 +47,11 @@ const inviteSchema = new mongoose.Schema(
     receiverPhone: {
       type: String,
       default: "",
+      index: true,
+    },
+    receiverName: {
+      type: String,
+      default: "",
     },
     rewardCoinsEarned: {
       type: Number,
