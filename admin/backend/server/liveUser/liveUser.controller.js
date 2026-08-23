@@ -419,6 +419,20 @@ exports.userIsLive = async (req, res) => {
     if (existsLiveUser && isAudioLive && existsLiveUser.audio) {
       console.log("come in exis audio liveUser");
 
+      existsLiveUser.token = token;
+      existsLiveUser.channel = req.body.channel;
+      existsLiveUser.liveStreamingId = liveStreamingHistory._id;
+      existsLiveUser.name = user.name;
+      existsLiveUser.country = user.country;
+      existsLiveUser.image = user.image;
+      existsLiveUser.rCoin = user.rCoin;
+      existsLiveUser.diamond = user.diamond;
+      existsLiveUser.username = user.username;
+      existsLiveUser.isVIP = user.isVIP;
+      existsLiveUser.countryFlagImage = user.countryFlagImage;
+      existsLiveUser.age = user.age;
+      existsLiveUser.avatarFrameImage = user.avatarFrameImage;
+      existsLiveUser.uniqueId = user.uniqueId;
       existsLiveUser.expiration_date = null;
       existsLiveUser.agoraUID = req?.body?.agoraUID;
       existsLiveUser.roomName = req?.body?.roomName || existsLiveUser.roomName;
