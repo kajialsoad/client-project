@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Invite = require("./invite.model");
 const User = require("../user/user.model");
+const LiveUser = require("../liveUser/liveUser.model");
 const Wallet = require("../wallet/wallet.model");
 const ShareRecord = require("../share/share.model");
 const {
@@ -400,3 +401,251 @@ function formatTimeAgo(date) {
   const days = Math.floor(hours / 24);
   return `${days}d ago`;
 }
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+exports.renderInvitePage = async (req, res) => {
+  try {
+    const rawCode = req.params.code || req.params.roomId || "";
+    const roomId = req.query.roomId || req.query.room || req.query.contentId || (req.params.roomId ? req.params.roomId : "");
+    const roomType = req.query.type || (req.query.audio === "true" ? "voice_room" : "live_room");
+    const passedTitle = req.query.title || "";
+    const passedHost = req.query.host || "";
+    const passedImage = req.query.image || "";
+
+    let resolvedTitle = passedTitle || "LupLive Room";
+    let resolvedHost = passedHost || "LupLive Host";
+    let resolvedImage = passedImage || "https://admin.luplive.com/storage/male.png";
+    let resolvedType = roomType;
+    let resolvedRoomId = roomId;
+    let refCode = rawCode.startsWith("RAF") ? rawCode : (req.query.ref || req.query.code || "");
+
+    // If roomId or rawCode is an ObjectId, check if it's an active LiveUser
+    const candidateId = roomId || (mongoose.isValidObjectId(rawCode) ? rawCode : null);
+    if (candidateId) {
+      const liveUser = await LiveUser.findOne({
+        $or: [
+          ...(mongoose.isValidObjectId(candidateId) ? [{ liveStreamingId: candidateId }, { _id: candidateId }, { liveUserId: candidateId }] : []),
+        ],
+      }).lean();
+
+      if (liveUser) {
+        resolvedRoomId = String(liveUser.liveStreamingId || liveUser._id);
+        resolvedTitle = liveUser.roomName || `${liveUser.name || "Host"}'s Live Room`;
+        resolvedHost = liveUser.name || liveUser.username || "Host";
+        resolvedImage = liveUser.roomImage || liveUser.image || resolvedImage;
+        resolvedType = liveUser.audio || liveUser.liveType === 1 ? "voice_room" : "live_room";
+      }
+    }
+
+    // If refCode is present, check the referrer
+    if (refCode) {
+      const isNum = !isNaN(refCode);
+      const referrer = await User.findOne({
+        $or: [
+          { referralCode: refCode },
+          ...(isNum ? [{ uniqueId: Number(refCode) }] : []),
+        ],
+      }).select("name username uniqueId image").lean();
+
+      if (referrer && (!resolvedHost || resolvedHost === "LupLive Host")) {
+        resolvedHost = referrer.name || referrer.username || "Friend";
+        if (referrer.image) resolvedImage = referrer.image;
+        if (!resolvedTitle || resolvedTitle === "LupLive Room") {
+          resolvedTitle = `${resolvedHost} invited you to LupLive!`;
+        }
+      }
+    }
+
+    // Construct app deep links
+    const appSchemeUri = `luplive://room?roomId=${encodeURIComponent(resolvedRoomId)}&type=${encodeURIComponent(resolvedType)}&code=${encodeURIComponent(refCode)}`;
+    const androidIntentUri = `intent://room?roomId=${encodeURIComponent(resolvedRoomId)}&type=${encodeURIComponent(resolvedType)}&code=${encodeURIComponent(refCode)}#Intent;scheme=luplive;package=com.live.luplive;S.browser_fallback_url=${encodeURIComponent(`https://admin.luplive.com/invite/${rawCode}`)};end;`;
+
+    // Track click
+    if (refCode) {
+      try {
+        await Invite.updateOne(
+          { inviteCode: refCode },
+          { $inc: { clicksCount: 1 }, $set: { lastClickAt: new Date() } }
+        ).catch(() => {});
+      } catch (err) {}
+    }
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>${escapeHtml(resolvedTitle)} - LupLive</title>
+  
+  <!-- Open Graph / Meta -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${escapeHtml(resolvedTitle)}">
+  <meta property="og:description" content="Join ${escapeHtml(resolvedHost)} on LupLive now! Tap to open the app.">
+  <meta property="og:image" content="${escapeHtml(resolvedImage)}">
+  <meta name="theme-color" content="#121217">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body {
+      background: linear-gradient(180deg, #101016 0%, #1a162b 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      text-align: center;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 24px;
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 75, 110, 0.15);
+      border: 1px solid rgba(255, 75, 110, 0.3);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ff4b6e;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    .avatar-wrapper {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 16px;
+    }
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #ff4b6e;
+      box-shadow: 0 8px 24px rgba(255, 75, 110, 0.3);
+    }
+    .pulse-ring {
+      position: absolute;
+      top: -4px; left: -4px; right: -4px; bottom: -4px;
+      border-radius: 50%;
+      border: 2px solid #ff4b6e;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(1.15); opacity: 0; }
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .host-name {
+      font-size: 14px;
+      color: #a0a0b2;
+      margin-bottom: 24px;
+    }
+    .btn-join {
+      display: block;
+      width: 100%;
+      background: linear-gradient(135deg, #ff4b6e 0%, #ff2d55 100%);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 16px;
+      border-radius: 30px;
+      box-shadow: 0 10px 25px rgba(255, 45, 85, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+      border: none;
+      margin-bottom: 12px;
+    }
+    .btn-join:active {
+      transform: scale(0.97);
+    }
+    .btn-download {
+      display: block;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 13px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: background 0.2s;
+    }
+    .footer-text {
+      margin-top: 24px;
+      font-size: 11px;
+      color: #6b6b80;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo-badge">● LIVE ROOM</div>
+    <div class="avatar-wrapper">
+      <div class="pulse-ring"></div>
+      <img class="avatar" src="${escapeHtml(resolvedImage)}" alt="${escapeHtml(resolvedHost)}" onerror="this.src='https://admin.luplive.com/storage/male.png'">
+    </div>
+    <h1>${escapeHtml(resolvedTitle)}</h1>
+    <div class="host-name">Host: <strong>${escapeHtml(resolvedHost)}</strong></div>
+
+    <button class="btn-join" onclick="openApp()">🚀 Open in LupLive App</button>
+    <a class="btn-download" href="https://admin.luplive.com/storage/luplive.apk" id="dlBtn">Download LupLive APK</a>
+  </div>
+
+  <div class="footer-text">LupLive - Live Streaming & Audio Voice Party</div>
+
+  <script>
+    const intentUrl = "${androidIntentUri}";
+    const schemeUrl = "${appSchemeUri}";
+
+    function openApp() {
+      window.location.href = intentUrl;
+      setTimeout(() => {
+        window.location.href = schemeUrl;
+      }, 600);
+    }
+
+    // Auto redirect when opened in browser
+    window.addEventListener("DOMContentLoaded", () => {
+      openApp();
+    });
+  </script>
+</body>
+</html>`;
+
+    return res.status(200).send(html);
+  } catch (error) {
+    console.error("invite.renderInvitePage", error);
+    return res.status(500).send("Error loading room invite");
+  }
+};

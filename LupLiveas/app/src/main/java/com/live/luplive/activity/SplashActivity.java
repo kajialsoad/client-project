@@ -75,6 +75,9 @@ public class SplashActivity extends BaseActivity {
     SessionManager sessionManager;
     private String branchData = "";
     private String type = "";
+    private String deepLinkRoomId = "";
+    private String deepLinkRoomType = "";
+    private String deepLinkRefCode = "";
     private boolean hasNavigated = false;
 
     private long startTimeMillis;
@@ -87,6 +90,47 @@ public class SplashActivity extends BaseActivity {
     private boolean isUserLoaded = false;
     private UserRoot.User loadedUser = null;
     private String userLoadErrorMessage = null;
+
+    private void parseDeepLink(Intent intent) {
+        if (intent == null) return;
+        android.net.Uri uri = intent.getData();
+        if (uri != null) {
+            Log.d(TAG, "DeepLink URI received in Splash: " + uri.toString());
+            try {
+                // 1. Query parameters
+                String rId = uri.getQueryParameter("roomId");
+                if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("room");
+                if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("contentId");
+
+                String rType = uri.getQueryParameter("type");
+                String rCode = uri.getQueryParameter("code");
+                if (rCode == null || rCode.isEmpty()) rCode = uri.getQueryParameter("ref");
+
+                // 2. Path segments
+                List<String> pathSegments = uri.getPathSegments();
+                if (pathSegments != null && !pathSegments.isEmpty()) {
+                    for (int i = 0; i < pathSegments.size(); i++) {
+                        String seg = pathSegments.get(i);
+                        if ("room".equalsIgnoreCase(seg) && i + 1 < pathSegments.size()) {
+                            if (rId == null || rId.isEmpty()) rId = pathSegments.get(i + 1);
+                        } else if (seg.startsWith("RAF") || (seg.matches("\\d{4,}") && !seg.equals(rId))) {
+                            if (rCode == null || rCode.isEmpty()) rCode = seg;
+                        } else if (seg.length() == 24 && (rId == null || rId.isEmpty())) {
+                            rId = seg;
+                        }
+                    }
+                }
+
+                if (rId != null && !rId.isEmpty()) deepLinkRoomId = rId;
+                if (rType != null && !rType.isEmpty()) deepLinkRoomType = rType;
+                if (rCode != null && !rCode.isEmpty()) deepLinkRefCode = rCode;
+
+                Log.d(TAG, "Parsed DeepLink: roomId=" + deepLinkRoomId + ", roomType=" + deepLinkRoomType + ", refCode=" + deepLinkRefCode);
+            } catch (Exception e) {
+                Log.e(TAG, "Error parsing deep link uri", e);
+            }
+        }
+    }
 
     @Override
     public void onStart() {
@@ -120,12 +164,14 @@ public class SplashActivity extends BaseActivity {
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         this.setIntent(intent);
+        parseDeepLink(intent);
     }
 
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        parseDeepLink(getIntent());
         // #region debug-point A:splash-create
         JSONObject splashCreateData = new JSONObject();
         try {
@@ -523,7 +569,11 @@ public class SplashActivity extends BaseActivity {
 
             Log.d(TAG, "Navigating to MainActivity after " + (navigationStart - startTimeMillis) + " ms from splash start");
             Intent intent = new Intent(SplashActivity.this, MainActivity.class)
-                    .putExtra(Const.DATA, branchData).putExtra(Const.TYPE, type);
+                    .putExtra(Const.DATA, branchData)
+                    .putExtra(Const.TYPE, type)
+                    .putExtra("DEEP_LINK_ROOM_ID", deepLinkRoomId)
+                    .putExtra("DEEP_LINK_ROOM_TYPE", deepLinkRoomType)
+                    .putExtra("DEEP_LINK_REF_CODE", deepLinkRefCode);
             intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
             startActivity(intent);
             overridePendingTransition(0, 0);

@@ -208,6 +208,114 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         this.setIntent(intent);
+        checkAndHandleDeepLink(intent);
+    }
+
+    private void checkAndHandleDeepLink(Intent intent) {
+        if (intent == null) return;
+
+        String roomId = intent.getStringExtra("DEEP_LINK_ROOM_ID");
+        String roomType = intent.getStringExtra("DEEP_LINK_ROOM_TYPE");
+        String refCode = intent.getStringExtra("DEEP_LINK_REF_CODE");
+
+        // Also check raw uri if opened directly into MainActivity
+        android.net.Uri uri = intent.getData();
+        if (uri != null) {
+            Log.d(TAG, "MainActivity direct DeepLink URI: " + uri.toString());
+            String rId = uri.getQueryParameter("roomId");
+            if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("room");
+            if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("contentId");
+
+            String rType = uri.getQueryParameter("type");
+            String rCode = uri.getQueryParameter("code");
+            if (rCode == null || rCode.isEmpty()) rCode = uri.getQueryParameter("ref");
+
+            List<String> pathSegments = uri.getPathSegments();
+            if (pathSegments != null && !pathSegments.isEmpty()) {
+                for (int i = 0; i < pathSegments.size(); i++) {
+                    String seg = pathSegments.get(i);
+                    if ("room".equalsIgnoreCase(seg) && i + 1 < pathSegments.size()) {
+                        if (rId == null || rId.isEmpty()) rId = pathSegments.get(i + 1);
+                    } else if (seg.startsWith("RAF") || (seg.matches("\\d{4,}") && !seg.equals(rId))) {
+                        if (rCode == null || rCode.isEmpty()) rCode = seg;
+                    } else if (seg.length() == 24 && (rId == null || rId.isEmpty())) {
+                        rId = seg;
+                    }
+                }
+            }
+
+            if (rId != null && !rId.isEmpty()) roomId = rId;
+            if (rType != null && !rType.isEmpty()) roomType = rType;
+            if (rCode != null && !rCode.isEmpty()) refCode = rCode;
+        }
+
+        // Clean up intent to prevent duplicate triggers
+        intent.removeExtra("DEEP_LINK_ROOM_ID");
+        intent.removeExtra("DEEP_LINK_ROOM_TYPE");
+        intent.removeExtra("DEEP_LINK_REF_CODE");
+
+        if (roomId != null && !roomId.isEmpty()) {
+            final String finalRoomId = roomId;
+            final String finalRoomType = roomType != null ? roomType : "voice_room";
+            Log.d(TAG, "Triggering deep link join: roomId=" + finalRoomId + ", roomType=" + finalRoomType);
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                joinRoomByDeepLink(finalRoomId, finalRoomType);
+            }, 600L);
+        }
+    }
+
+    private void joinRoomByDeepLink(String roomId, String roomType) {
+        if (isFinishing() || isDestroyed()) return;
+        Toast.makeText(this, "Joining room...", Toast.LENGTH_SHORT).show();
+
+        try {
+            boolean isAudio = "voice_room".equalsIgnoreCase(roomType) || "audio".equalsIgnoreCase(roomType);
+            JSONObject json = new JSONObject();
+            json.put("liveStreamingId", roomId);
+            json.put("type", isAudio ? "audio" : "other");
+
+            if (MySocketManager.getInstance().getSocket() != null) {
+                MySocketManager.getInstance().getSocket().emit("singleLiveUser", json);
+
+                MySocketManager.getInstance().getSocket().once(Const.DUMMY, args -> {
+                    runOnUiThread(() -> {
+                        if (args != null && args.length > 0 && args[0] != null) {
+                            try {
+                                if (isAudio) {
+                                    LiveStreamRoot.LiveUser userDummy =
+                                            new Gson().fromJson(args[0].toString(), LiveStreamRoot.LiveUser.class);
+                                    if (userDummy != null) {
+                                        Intent audioIntent = new Intent(MainActivity.this, WatchAudioLiveActivity.class);
+                                        audioIntent.putExtra(Const.DATA, new Gson().toJson(userDummy));
+                                        startActivity(audioIntent);
+                                    }
+                                } else {
+                                    PkAudioLiveUserRoot.UsersItem socketUser =
+                                            new Gson().fromJson(args[0].toString(), PkAudioLiveUserRoot.UsersItem.class);
+                                    if (socketUser != null) {
+                                        Intent videoIntent = new Intent(MainActivity.this, HostPKLiveActivity.class);
+                                        videoIntent.putExtra(Const.IS_HOST, false);
+                                        videoIntent.putExtra(Const.DATA, new Gson().toJson(socketUser));
+                                        startActivity(videoIntent);
+                                    }
+                                }
+                            } catch (Exception e) {
+                                Log.e(TAG, "Error joining room from deep link", e);
+                            }
+                        }
+                    });
+                });
+
+                MySocketManager.getInstance().getSocket().once(Const.IS_LIVE_USER, args -> {
+                    runOnUiThread(() -> {
+                        Toast.makeText(MainActivity.this, "This live room has ended", Toast.LENGTH_SHORT).show();
+                    });
+                });
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error initiating deep link room join", e);
+        }
     }
 
     @Override
@@ -264,6 +372,8 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         // #endregion
         LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift, this::dismissBroadcastBannerImmediate);
+
+        checkAndHandleDeepLink(getIntent());
     }
 
     private void enqueueLuckyGift(JSONObject jsonObject) {

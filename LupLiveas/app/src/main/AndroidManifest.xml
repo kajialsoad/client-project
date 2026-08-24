@@ -334,30 +334,27 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- LupLive Scheme Deep Links (luplive://room, luplive://invite, luplive://open) -->
             <intent-filter>
-                <data
-                    android:host="open"
-                    android:scheme="enter your url" />
-
                 <action android:name="android.intent.action.VIEW" />
-
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="luplive" />
             </intent-filter>
 
-            <!-- Branch App Links -->
+            <!-- LupLive Web URL App Links (https://admin.luplive.com/invite/*) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
-
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data
-                    android:host=" enter your branch domain link"
-                    android:scheme="https" />
+                    android:scheme="https"
+                    android:host="admin.luplive.com"
+                    android:pathPrefix="/invite" />
                 <data
-                    android:host="enter your branch domain alternate-link"
-                    android:scheme="https" />
+                    android:scheme="http"
+                    android:host="admin.luplive.com"
+                    android:pathPrefix="/invite" />
             </intent-filter>
         </activity> <!-- Branch init -->
         <meta-data
@@ -417,7 +414,31 @@
             android:name=".activity.MainActivity"
             android:alwaysRetainTaskState="true"
             android:exported="true"
-            android:screenOrientation="portrait" />
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait">
+            <!-- LupLive Scheme Deep Links (luplive://room, luplive://invite, luplive://open) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="luplive" />
+            </intent-filter>
+
+            <!-- LupLive Web URL App Links (https://admin.luplive.com/invite/*) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="admin.luplive.com"
+                    android:pathPrefix="/invite" />
+                <data
+                    android:scheme="http"
+                    android:host="admin.luplive.com"
+                    android:pathPrefix="/invite" />
+            </intent-filter>
+        </activity>
         
         <!-- Hidden activity for testers to view crash logs -->
         <activity

@@ -64,7 +64,33 @@ public class BottomSheetShare {
                 refCode = "RAF" + sessionManager.getUser().getUniqueId();
             }
         }
-        this.shareUrl = "https://admin.luplive.com/invite/" + (!refCode.isEmpty() ? refCode : this.contentId);
+        String generatedUrl;
+        try {
+            StringBuilder sb = new StringBuilder("https://admin.luplive.com/invite/");
+            if (!refCode.isEmpty()) {
+                sb.append(refCode);
+            } else {
+                sb.append("room");
+            }
+            sb.append("?roomId=").append(java.net.URLEncoder.encode(this.contentId, "UTF-8"));
+            sb.append("&type=").append(java.net.URLEncoder.encode(this.contentType, "UTF-8"));
+            if (this.title != null && !this.title.isEmpty()) {
+                sb.append("&title=").append(java.net.URLEncoder.encode(this.title, "UTF-8"));
+            }
+            if (this.hostName != null && !this.hostName.isEmpty()) {
+                sb.append("&host=").append(java.net.URLEncoder.encode(this.hostName, "UTF-8"));
+            }
+            if (this.thumbnail != null && !this.thumbnail.isEmpty()) {
+                sb.append("&image=").append(java.net.URLEncoder.encode(this.thumbnail, "UTF-8"));
+            }
+            if (!refCode.isEmpty()) {
+                sb.append("&ref=").append(java.net.URLEncoder.encode(refCode, "UTF-8"));
+            }
+            generatedUrl = sb.toString();
+        } catch (Exception e) {
+            generatedUrl = "https://admin.luplive.com/invite/" + (!refCode.isEmpty() ? refCode : this.contentId);
+        }
+        this.shareUrl = generatedUrl;
 
         this.dialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         this.dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -234,7 +260,7 @@ public class BottomSheetShare {
         json.addProperty("title", title);
         json.addProperty("thumbnail", thumbnail);
         json.addProperty("hostName", hostName);
-        json.addProperty("description", "Come and join my room on Lov Life!");
+        json.addProperty("description", "Come and join my room on LupLive!");
         json.addProperty("shareLink", shareUrl);
         json.addProperty("privacy", "everyone");
 
@@ -261,7 +287,7 @@ public class BottomSheetShare {
     private void copyLinkToClipboard() {
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
-            ClipData clip = ClipData.newPlainText("LovLife Room Link", shareUrl);
+            ClipData clip = ClipData.newPlainText("LupLive Room Link", shareUrl);
             cm.setPrimaryClip(clip);
             Toast.makeText(context, "Link Copied Successfully!", Toast.LENGTH_SHORT).show();
             logExternalShare("copy_link");
