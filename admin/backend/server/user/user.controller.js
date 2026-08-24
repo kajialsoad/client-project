@@ -618,7 +618,25 @@ exports.loginSignup = async (req, res) => {
       userQuery.lastLogin = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
       await userQuery.save();
 
-      return res.status(200).json({ status: true, message: "Success", user: userQuery });
+      const {
+        resolveUserPortalRoles,
+        portalRoleUserUpdate,
+      } = require("../../util/resolveUserPortalRoles");
+      const resolved = await resolveUserPortalRoles(userQuery._id);
+      const roleUpdate = portalRoleUserUpdate(resolved);
+
+      const data = {
+        ...userQuery._doc,
+        ...roleUpdate,
+        isHost: userQuery.isHost !== false,
+        enableToLive: userQuery.enableToLive !== false,
+        svgaImage: userQuery?.liveJoinSvga?.image,
+        isRegularUser: resolved.isRegularUser,
+        portalRoles: resolved.roles,
+        primaryManagementRole: resolved.primaryManagementRole,
+      };
+
+      return res.status(200).json({ status: true, message: "Success", user: data });
     }
 
     console.log("New user");

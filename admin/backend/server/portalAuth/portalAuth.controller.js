@@ -31,21 +31,36 @@ const resolveRoles = async (userId) => {
   return resolved.roles;
 };
 
-const publicUser = (user, roles) => ({
-  _id: user._id,
-  id: user._id,
-  name: user.name,
-  uniqueId: user.uniqueId,
-  identity: user.identity || "",
-  image: user.image || "",
-  email: user.email || "",
-  gender: user.gender || "Male",
-  username: user.username || String(user.uniqueId || ""),
-  rCoin: user.rCoin || 0,
-  diamond: user.diamond || 0,
-  isBlock: Boolean(user.isBlock),
-  roles,
-});
+const publicUser = (user, roles, extra = {}) => {
+  const doc = user._doc || user;
+  const sanitized = {
+    ...doc,
+    ...extra,
+    _id: user._id,
+    id: user._id,
+    name: user.name,
+    uniqueId: user.uniqueId,
+    identity: user.identity || "",
+    image: user.image || "",
+    email: user.email || "",
+    gender: user.gender || "Male",
+    username: user.username || String(user.uniqueId || ""),
+    rCoin: user.rCoin || 0,
+    diamond: user.diamond || 0,
+    isBlock: Boolean(user.isBlock),
+    isHost: user.isHost !== false,
+    enableToLive: user.enableToLive !== false,
+    level: user.level,
+    avatarFrame: user.avatarFrame,
+    avatarFrameImage: user.avatarFrameImage,
+    liveJoinSvga: user.liveJoinSvga,
+    countryFlagImage: user.countryFlagImage,
+    coverImage: user.coverImage,
+    roles,
+  };
+  delete sanitized.portalPassword;
+  return sanitized;
+};
 
 /**
  * Sign up from the app: creates a brand-new account with a password and returns
@@ -98,6 +113,8 @@ exports.signup = async (req, res) => {
     user.portalPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
     user.portalPasswordChangedAt = new Date();
     user.analyticDate = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+    user.enableToLive = true;
+    user.isHost = true;
 
     const randomChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     let referralCode = "";
@@ -111,6 +128,7 @@ exports.signup = async (req, res) => {
     const roles = await resolveRoles(user._id);
     return ok(res, {
       message: "Account created successfully",
+      uniqueId: user.uniqueId,
       token: signPortalToken(user),
       user: publicUser(user, roles),
     });
@@ -120,30 +138,34 @@ exports.signup = async (req, res) => {
   }
 };
 
-/** Sets or resets the password of an existing account (ID + email verified). */
+/**
+ * Claim an existing user ID by setting its first password.
+ * Allowed once: accounts that already have a password must use normal login or
+ * change-password instead.
+ */
 exports.claimAccount = async (req, res) => {
   try {
     const uniqueId = Number(req.body.uniqueId);
     const password = String(req.body.password || "");
-    const claimedEmail = String(req.body.email || "").trim().toLowerCase();
+    const confirmPassword = String(req.body.confirmPassword ?? password);
 
-    if (!uniqueId) return fail(res, "Your user ID is required");
+    if (!uniqueId) return fail(res, "User ID is required");
     if (password.length < MIN_PASSWORD_LENGTH) {
       return fail(res, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
     }
+    if (password !== confirmPassword) return fail(res, "Passwords do not match");
 
-    const user = await User.findOne({ uniqueId }).select(
-      "+portalPassword name uniqueId image email rCoin diamond isBlock"
-    );
-    if (!user) return fail(res, "No account found with that user ID");
+    const user = await User.findOne({ uniqueId })
+      .select("+portalPassword")
+      .populate("level liveJoinSvga avatarFrame");
+    if (!user) return fail(res, "User ID not found");
     if (user.isBlock) return fail(res, "You are blocked by admin");
 
-    // Only the real owner can set a password on an existing account.
-    if (!user.email) {
-      return fail(res, "This account has no email on file. Please contact support.");
-    }
-    if (claimedEmail !== String(user.email).trim().toLowerCase()) {
-      return fail(res, "The email does not match this user ID");
+    if (user.portalPassword) {
+      return fail(
+        res,
+        "This account already has a password. Please sign in with your password."
+      );
     }
 
     user.portalPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -171,9 +193,9 @@ exports.login = async (req, res) => {
       return fail(res, "User ID and password are required");
     }
 
-    const user = await User.findOne({ uniqueId }).select(
-      "+portalPassword name uniqueId identity username gender image email rCoin diamond isBlock"
-    );
+    const user = await User.findOne({ uniqueId })
+      .select("+portalPassword")
+      .populate("level liveJoinSvga avatarFrame");
 
     // Same message for unknown ID and wrong password: don't reveal which IDs exist.
     if (!user || !user.portalPassword) {
@@ -184,11 +206,30 @@ exports.login = async (req, res) => {
     const matches = await bcrypt.compare(password, user.portalPassword);
     if (!matches) return fail(res, "Invalid user ID or password");
 
-    const roles = await resolveRoles(user._id);
+    const {
+      resolveUserPortalRoles,
+      portalRoleUserUpdate,
+    } = require("../../util/resolveUserPortalRoles");
+    const resolved = await resolveUserPortalRoles(user._id);
+    const roleUpdate = portalRoleUserUpdate(resolved);
+
+    user.lastLogin = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+    await user.save();
+
+    const userData = publicUser(user, resolved.roles, {
+      ...roleUpdate,
+      isHost: user.isHost !== false,
+      enableToLive: user.enableToLive !== false,
+      svgaImage: user?.liveJoinSvga?.image,
+      portalRoles: resolved.roles,
+      isRegularUser: resolved.isRegularUser,
+      primaryManagementRole: resolved.primaryManagementRole,
+    });
+
     return ok(res, {
       message: "Login successful",
       token: signPortalToken(user),
-      user: publicUser(user, roles),
+      user: userData,
     });
   } catch (error) {
     console.error("portalAuth.login", error);
@@ -199,14 +240,29 @@ exports.login = async (req, res) => {
 /** Returns the signed-in account and its current roles from the token. */
 exports.me = async (req, res) => {
   try {
-    const user = await User.findById(req.portalUserId).select(
-      "name uniqueId identity username gender image email rCoin diamond isBlock"
-    );
+    const user = await User.findById(req.portalUserId)
+      .populate("level liveJoinSvga avatarFrame");
     if (!user) return fail(res, "Account not found");
     if (user.isBlock) return fail(res, "You are blocked by admin");
 
-    const roles = await resolveRoles(user._id);
-    return ok(res, { user: publicUser(user, roles) });
+    const {
+      resolveUserPortalRoles,
+      portalRoleUserUpdate,
+    } = require("../../util/resolveUserPortalRoles");
+    const resolved = await resolveUserPortalRoles(user._id);
+    const roleUpdate = portalRoleUserUpdate(resolved);
+
+    const userData = publicUser(user, resolved.roles, {
+      ...roleUpdate,
+      isHost: user.isHost !== false,
+      enableToLive: user.enableToLive !== false,
+      svgaImage: user?.liveJoinSvga?.image,
+      portalRoles: resolved.roles,
+      isRegularUser: resolved.isRegularUser,
+      primaryManagementRole: resolved.primaryManagementRole,
+    });
+
+    return ok(res, { user: userData });
   } catch (error) {
     console.error("portalAuth.me", error);
     return fail(res, error.message || "Server error", 500);
