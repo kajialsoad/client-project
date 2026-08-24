@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const CoinRequest = require("./coinRequest.model");
 const CoinSeller = require("../coinSeller/coinSeller.model");
 const CoinSellerHistory = require("../coinSellerHistory/coinSellerhistory.model");
+const ManagementAccount = require("../managementAccount/managementAccount.model");
+const User = require("../user/user.model");
 
 const TYPES = ["BUY", "SELL", "RECHARGE"];
 
@@ -21,6 +23,24 @@ exports.create = async (req, res) => {
       return res.status(200).json({ status: false, message: "amount must be greater than 0" });
     }
 
+    // Resolve incoming ID if it points to a CoinSeller or ManagementAccount
+    let resolvedUserId = userId;
+    const directUser = await User.exists({ _id: userId });
+    if (!directUser) {
+      const cs = await CoinSeller.findById(userId).select("user uniqueId").lean();
+      if (cs && cs.user) {
+        resolvedUserId = cs.user;
+      } else if (cs && cs.uniqueId) {
+        const u = await User.findOne({ uniqueId: cs.uniqueId }).select("_id").lean();
+        if (u) resolvedUserId = u._id;
+      } else {
+        const ma = await ManagementAccount.findById(userId).select("user").lean();
+        if (ma && ma.user) {
+          resolvedUserId = ma.user;
+        }
+      }
+    }
+
     // RECHARGE: optional receiver; if missing, defaults to seller's own pool.
     let receiverUserId = null;
     if (type === "RECHARGE" && req.body.receiverUserId) {
@@ -31,7 +51,7 @@ exports.create = async (req, res) => {
     }
 
     const doc = await CoinRequest.create({
-      user: userId,
+      user: resolvedUserId,
       roleType: req.body.roleType || "",
       type,
       amount,
@@ -100,6 +120,32 @@ exports.index = async (req, res) => {
         .lean(),
       CoinRequest.countDocuments(query),
     ]);
+
+    // Safety fallback: if any record has an unpopulated user, resolve it on the fly
+    for (const row of rows) {
+      if (!row.user || !row.user.name) {
+        const rawUserId = row.user?._id || row.user;
+        if (rawUserId && mongoose.isValidObjectId(rawUserId)) {
+          const directUser = await User.findById(rawUserId).select("name uniqueId image").lean();
+          if (directUser) {
+            row.user = directUser;
+          } else {
+            const cs = await CoinSeller.findById(rawUserId).populate("user", "name uniqueId image").lean();
+            if (cs && cs.user) {
+              row.user = cs.user;
+            } else {
+              const ma = await ManagementAccount.findById(rawUserId).populate("user", "name uniqueId image").lean();
+              if (ma && ma.user) {
+                row.user = ma.user;
+              } else if (ma && ma.name) {
+                row.user = { name: ma.name, uniqueId: ma.username || ma.profileId || "—" };
+              }
+            }
+          }
+        }
+      }
+    }
+
     return res.status(200).json({ status: true, data: rows, total });
   } catch (error) {
     console.error("coinRequest.index", error);
