@@ -50,7 +50,7 @@ const LiveUserFunction = async (user, data) => {
   user.image = data.image;
   user.token = data.token;
   user.channel = data.channel;
-  user.rCoin = data.rCoin;
+  user.rCoin = Math.min(Math.floor(data.rCoin || 0), 2000000000);
   user.diamond = data.diamond;
   user.username = data.username;
   user.isVIP = data.isVIP;
@@ -425,7 +425,7 @@ exports.userIsLive = async (req, res) => {
       existsLiveUser.name = user.name;
       existsLiveUser.country = user.country;
       existsLiveUser.image = user.image;
-      existsLiveUser.rCoin = user.rCoin;
+      existsLiveUser.rCoin = Math.min(Math.floor(user.rCoin || 0), 2000000000);
       existsLiveUser.diamond = user.diamond;
       existsLiveUser.username = user.username;
       existsLiveUser.isVIP = user.isVIP;

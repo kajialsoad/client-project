@@ -36,7 +36,7 @@ public class LiveStreamRoot {
         private String image;
 
         @SerializedName("rCoin")
-        private int rCoin;
+        private double rCoin;
 
         @SerializedName("channel")
         private String channel;
@@ -140,7 +140,7 @@ public class LiveStreamRoot {
             return image;
         }
 
-        public int getRCoin() {
+        public double getRCoin() {
             return rCoin;
         }
 
