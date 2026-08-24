@@ -16,40 +16,49 @@ exports.getSuggestedFriends = async (req, res) => {
     let users = [];
     if (search) {
       const isNum = !isNaN(search) && search.length > 0;
-      users = await User.find({
+      const filter = {
         isBlock: false,
-        _id: { $ne: userId },
         $or: [
           { name: { $regex: search, $options: "i" } },
           { username: { $regex: search, $options: "i" } },
+          { searchUniqueId: { $regex: search, $options: "i" } },
           ...(isNum ? [{ uniqueId: Number(search) }] : []),
         ],
-      })
+      };
+      if (userId && mongoose.isValidObjectId(userId)) {
+        filter._id = { $ne: new mongoose.Types.ObjectId(userId) };
+      }
+      users = await User.find(filter)
         .select("name username uniqueId image isOnline isBusy")
-        .limit(20)
+        .limit(30)
         .lean();
     } else {
-      // Find following / interacted users
-      const following = await Follower.find({ fromUserId: userId }).select("toUserId").limit(15).lean();
-      const followingIds = following.map((f) => f.toUserId);
+      let followingIds = [];
+      if (userId && mongoose.isValidObjectId(userId)) {
+        const following = await Follower.find({ fromUserId: userId }).select("toUserId").limit(20).lean();
+        followingIds = following.map((f) => f.toUserId);
+      }
 
       if (followingIds.length > 0) {
         users = await User.find({ _id: { $in: followingIds }, isBlock: false })
           .select("name username uniqueId image isOnline isBusy")
-          .limit(15)
+          .limit(20)
           .lean();
       }
 
       // If less than 10, fill with active online users
       if (users.length < 10) {
-        const excludeIds = [userId, ...users.map((u) => u._id)];
+        const excludeIds = [];
+        if (userId && mongoose.isValidObjectId(userId)) excludeIds.push(new mongoose.Types.ObjectId(userId));
+        users.forEach((u) => excludeIds.push(u._id));
+
         const fallbackUsers = await User.find({
           _id: { $nin: excludeIds },
           isBlock: false,
         })
           .sort({ isOnline: -1, lastLogin: -1 })
           .select("name username uniqueId image isOnline isBusy")
-          .limit(15 - users.length)
+          .limit(20 - users.length)
           .lean();
         users = [...users, ...fallbackUsers];
       }
