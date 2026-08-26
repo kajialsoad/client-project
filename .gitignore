@@ -31,9 +31,12 @@ Rayzi Ultimate all file backe file code and diferte project/
 
 # Node.js
 node_modules/
-npm-debug.log
-yarn-error.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 .env
+.env.*
+!.env.example
 .DS_Store
 
 # Android / Gradle
@@ -47,20 +50,26 @@ app/build/
 local.properties
 .idea/
 *.iml
-.DS_Store
 *.kotlin/
 
-# Logs
-logs
+# Logs & Logcat dumps
+logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+logcat_*.txt
+temp_logcat*.txt
+temp_logcat.txt
+logcat_dump.txt
+capture_app_logcat.js
+filter_logcat.js
+search_api_logcat.js
+search_failure_logcat.js
 
 # IDEs and Editors
 .vscode/
 .idea/
 .trae/
+.cursor/
+.agents/
 *.suo
 *.ntvs*
 *.njsproj
@@ -71,21 +80,49 @@ yarn-error.log*
 .figma/
 *.figma
 
-# Database Scripts (Security - Contains DB credentials and operations)
+# Deployment Folders & Server Scripts (Contains credentials, keys, & deployment automation)
+deploy/
+**/deploy/
+deploy.sh
+deploy_*.sh
+deploy_*.bat
+quick-deploy.sh
+quick-test.sh
+quick-commands.sh
+restart_backend.ps1
+restart_backend.sh
+apply-complete-nginx-fix.sh
+check-app-issue.sh
+check-login-issue.sh
+check_agency_logs.ps1
+fix-duplicate-routes.sh
+fix-login-authentication.sh
+fix-missing-endpoints.sh
+fix-trailing-slash.sh
+security-fix.sh
+setup-nginx.sh
+setup-project.sh
+setup-teenpatti-domain.sh
+test-all-endpoints.sh
+apply-login-fix.txt
+BLOCK_ADMIRE_COMMANDS.txt
+QUICK_BLOCK_ADMIRE.txt
+
+# Root Level Security / Audit / Maintenance Scripts
+add_security_middleware.js
+applyRBAC.js
+check_server_firewall.js
+fix_all_security_issues.js
 fix_exploit.js
 investigate_exploit.js
 investigate_and_block_admire.js
-reset_young_leah_diamond.js
+remove_all_coin_sellers.js
+remove_coin_sellers_direct.js
 remove_duplicate_coin_sellers.js
-admin/backend/remove_duplicate_coin_sellers.js
-admin/backend/check_coin_sellers.js
-admin/backend/remove_all_coin_sellers.js
-admin/backend/reset_user_coins.js
-admin/backend/reset_all_users_rcoin.js
-admin/backend/check_total_diamonds.js
-admin/backend/set_all_diamonds_150.js
+reset_young_leah_diamond.js
+temp_lucky_fruit.js
 
-# Security Investigation Reports (Contains sensitive information)
+# Security Investigation Reports
 SECURITY_INVESTIGATION_REPORT.md
 SECURITY_REPORT_BANGLA.md
 
@@ -97,27 +134,56 @@ graphify-out/
 **/.graphify_ast.json
 **/.graphify_extract.json
 **/.graphify_detect.json
+**/.graphify_detect_admin.json
+**/.graphify_uncached.txt
 **/.graphify_transcripts.json
-
-# Local deploy helpers (may contain sensitive access details)
-deploy/auto_stash_remote_repo.js
 
 # Developer debug folders, scratch files, and temp files
 .dbg/
+.kiro/
 scratch/
-temp_logcat.txt
 nul
 
-# Local debug scripts in admin/backend
-admin/backend/check_access_roles.js
-admin/backend/check_duplicates.js
-admin/backend/check_inactive_rooms.js
-admin/backend/check_user_fields.js
-admin/backend/check_user_full.js
-admin/backend/check_users_roles.js
-admin/backend/delete_stuck_room.js
-admin/backend/delete_user_account.js
-admin/backend/query_user.js
+# Admin Backend Ad-hoc / Diagnostic / Migration Scripts
+admin/backend/assign_*.js
+admin/backend/audit_*.js
+admin/backend/calc_*.js
+admin/backend/checkAccess.js
+admin/backend/checkDB.js
+admin/backend/check_*.js
+admin/backend/clean_*.js
+admin/backend/create_*.js
+admin/backend/deep_*.js
+admin/backend/delete_*.js
+admin/backend/deploy_*.js
+admin/backend/diagnose_*.js
+admin/backend/dump*.js
+admin/backend/find_*.js
+admin/backend/fix_*.js
+admin/backend/force_*.js
+admin/backend/full_*.js
+admin/backend/inspect_*.js
+admin/backend/investigate_*.js
+admin/backend/list_*.js
+admin/backend/lookup_*.js
+admin/backend/migrate_*.js
+admin/backend/query_*.js
+admin/backend/remove_*.js
+admin/backend/repair_*.js
+admin/backend/reset*.js
+admin/backend/reset_*.js
+admin/backend/restart_*.js
+admin/backend/run_*.js
+admin/backend/scan_*.js
+admin/backend/search_*.js
+admin/backend/seed*.js
+admin/backend/seed_*.js
+admin/backend/set_*.js
+admin/backend/test_*.js
+admin/backend/unblock_*.js
+admin/backend/update_*.js
+admin/backend/*.log
+admin/backend/SCRIPTS_README.md
 
 # Local debug markdown files
 debug-audio-room-lag.md
@@ -125,4 +191,9 @@ debug-audioroom-random-exit.md
 debug-entry-self-effect.md
 debug-live-user-count.md
 debug-luckybag-claim-popup.md
-
+AUDIO_ROOM_ANALYSIS.md
+Audio_Room_Testing_Guide.md
+CRASH_LOGGING_EXPLAINED.md
+PHONE_SIMULATOR_DYNAMIC_STATUS.md
+TESTER_CRASH_LOG_GUIDE.md
+USER_UPDATE_MESSAGE.md
