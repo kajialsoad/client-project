@@ -99,7 +99,7 @@ public class MessageViewModel extends ViewModel {
                                     for (ChatUserListRoot.ChatUserItem newItem : filteredUsers) {
                                         boolean exists = false;
                                         for (ChatUserListRoot.ChatUserItem existingItem : currentItems) {
-                                            if (existingItem.getUserId().equals(newItem.getUserId())) {
+                                            if (existingItem.getUserId() != null && existingItem.getUserId().equals(newItem.getUserId())) {
                                                 exists = true;
                                                 break;
                                             }

@@ -107,7 +107,7 @@ public class ChatUserAdapter extends ListAdapter<ChatUserListRoot.ChatUserItem, 
                 @Override
                 public boolean areItemsTheSame(@NonNull ChatUserListRoot.ChatUserItem oldItem,
                                                @NonNull ChatUserListRoot.ChatUserItem newItem) {
-                    return oldItem.getUserId().equals(newItem.getUserId());
+                    return safeEquals(oldItem.getUserId(), newItem.getUserId());
                 }
 
                 @Override

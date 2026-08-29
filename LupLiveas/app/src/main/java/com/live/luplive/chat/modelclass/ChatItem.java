@@ -44,11 +44,11 @@ public class ChatItem {
     private RelationshipMeta relationshipMeta;
 
     public String getDate() {
-        return date;
+        return date != null ? date : "";
     }
 
     public String getImage() {
-        return image;
+        return image != null ? image : "";
     }
 
     public String getSvgaImage() {
@@ -83,23 +83,23 @@ public class ChatItem {
         this.type = type;
     }
     public String getSenderId() {
-        return senderId;
+        return senderId != null ? senderId : "";
     }
 
     public String getMessageType() {
-        return messageType;
+        return messageType != null ? messageType : "message";
     }
 
     public String getTopic() {
-        return topic;
+        return topic != null ? topic : "";
     }
 
     public String getId() {
-        return id;
+        return id != null ? id : "";
     }
 
     public String getMessage() {
-        return message;
+        return message != null ? message : "";
     }
 
     public RelationshipMeta getRelationshipMeta() {

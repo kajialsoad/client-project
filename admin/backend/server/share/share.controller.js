@@ -181,18 +181,36 @@ exports.sendInApp = async (req, res) => {
         });
       }
 
+      const formattedDate = new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Kolkata",
+      });
+
       const chatMsg = await Chat.create({
-        sender: senderId,
-        receiver: receiverId,
+        senderId: senderId.toString(),
         topic: topic._id,
-        message: message || "Join my room!",
-        messageType: 4, // Type 4: Rich Room / Share invitation card
-        date: new Date().toISOString(),
+        message: message || "🔴 Join my Live Room!\n" + (shareLink || ""),
+        messageType: "message",
+        date: formattedDate,
         isRead: false,
       });
 
       topic.chat = chatMsg._id;
       await topic.save();
+
+      // Realtime socket broadcast to both participants
+      if (global.io) {
+        const chatPayload = {
+          _id: chatMsg._id.toString(),
+          topic: topic._id.toString(),
+          senderId: chatMsg.senderId,
+          messageType: chatMsg.messageType,
+          message: chatMsg.message,
+          image: null,
+          date: chatMsg.date,
+        };
+        global.io.in("globalRoom:" + receiverId.toString()).emit("chat", chatPayload);
+        global.io.in("globalRoom:" + senderId.toString()).emit("chat", chatPayload);
+      }
     } catch (chatErr) {
       console.warn("Chat entry creation optional warning:", chatErr.message);
     }

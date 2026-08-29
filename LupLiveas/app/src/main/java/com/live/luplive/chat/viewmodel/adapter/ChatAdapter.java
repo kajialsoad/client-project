@@ -279,7 +279,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             binding.imgUser1.setUserImage(guestUserImage, guestUserAvatarImage, 10);
             binding.imgUser2.setUserImage(localUserImage, localUserAvatarImage, 10);
 
-            if (chatDummy.getSenderId().equals(localUserId)) {  // match with local means sender is local user
+            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
+            if (isLocal) {  // match with local means sender is local user
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
                 binding.space2.setVisibility(View.GONE);
@@ -298,7 +299,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
             binding.tvText.setText(chatDummy.getMessage());
             binding.getRoot().setOnLongClickListener(v -> {
-                if (chatDummy.getSenderId().equals(localUserId)) {
+                if (localUserId != null && localUserId.equals(chatDummy.getSenderId()) && onChatItemClickLister != null) {
                     onChatItemClickLister.onLongPress(chatDummy, position);
                 }
                 return true;
@@ -323,7 +324,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     .into(binding.tvImage);
 
 
-            if (chatDummy.getSenderId().equals(localUserId)) {
+            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
+            if (isLocal) {
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
                 binding.space2.setVisibility(View.GONE);
@@ -370,7 +372,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     .into(binding.mainImage);
             binding.mainImage.setAdjustViewBounds(true);
 
-            if (chatDummy.getSenderId().equals(localUserId)) {  // match with local means sender is local user
+            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
+            if (isLocal) {  // match with local means sender is local user
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
                 binding.space2.setVisibility(View.GONE);
@@ -392,7 +395,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             });
 
             binding.getRoot().setOnLongClickListener(v -> {
-                if (chatDummy.getSenderId().equals(localUserId)) {
+                if (localUserId != null && localUserId.equals(chatDummy.getSenderId()) && onChatItemClickLister != null) {
                     onChatItemClickLister.onLongPress(chatDummy, position);
                 }
                 return true;
@@ -417,7 +420,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             binding.imgUser2.setUserImage(localUserImage, localUserAvatarImage, 10);
 
             // 2) Align + tint
-            boolean isLocal = chatDummy.getSenderId().equals(localUserId);
+            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
             if (isLocal) {
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
