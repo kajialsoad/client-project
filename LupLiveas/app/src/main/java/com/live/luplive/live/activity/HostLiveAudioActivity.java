@@ -4359,12 +4359,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         Log.e(TAG, "doWork: >>>>>>>>>>  " + i);
 
         // If host clicks on their own seat, show option to remove/change seat
-        if (seatItem.isReserved() && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
+        if (seatItem.isReserved() && seatItem.getUserId() != null && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
             new PopupBuilder(this).showRemovePopup(() -> {
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("position", i);
                 jsonObject.addProperty("liveUserMongoId", liveUser.getId());
                 jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("userId", sessionManager.getUser().getId());
+                jsonObject.addProperty("removedUserID", sessionManager.getUser().getId());
 
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
 
