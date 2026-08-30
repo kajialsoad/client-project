@@ -29,9 +29,15 @@ import com.live.luplive.socket.MySocketManager;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.UnderlineSpan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -264,6 +270,8 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         void onImageClick(ChatItem chatDummy, int position, AppCompatImageView mainImage);
 
         void onRelationshipAction(ChatItem chatDummy, int position, String action);
+
+        void onRoomInviteClick(ChatItem chatDummy, String urlOrText);
     }
 
     public class ChatTextViewHolder extends RecyclerView.ViewHolder {
@@ -297,13 +305,46 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 binding.tvText.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.pink));
                 binding.tvText.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_left));
             }
-            binding.tvText.setText(chatDummy.getMessage());
-            binding.getRoot().setOnLongClickListener(v -> {
+
+            String rawMessage = chatDummy.getMessage() != null ? chatDummy.getMessage() : "";
+            boolean isRoomInvite = rawMessage.contains("admin.luplive.com/invite")
+                    || rawMessage.contains("luplive://room")
+                    || rawMessage.contains("Join my Live Room")
+                    || rawMessage.contains("Join Now:");
+
+            if (isRoomInvite) {
+                SpannableString spannable = new SpannableString(rawMessage);
+                Pattern urlPattern = Pattern.compile("(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+|luplive://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)");
+                Matcher matcher = urlPattern.matcher(rawMessage);
+                while (matcher.find()) {
+                    int start = matcher.start();
+                    int end = matcher.end();
+                    spannable.setSpan(new UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    spannable.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.yellow)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                binding.tvText.setText(spannable);
+
+                View.OnClickListener inviteClickListener = v -> {
+                    if (onChatItemClickLister != null) {
+                        onChatItemClickLister.onRoomInviteClick(chatDummy, rawMessage);
+                    }
+                };
+                binding.tvText.setOnClickListener(inviteClickListener);
+                binding.getRoot().setOnClickListener(inviteClickListener);
+            } else {
+                binding.tvText.setText(rawMessage);
+                binding.tvText.setOnClickListener(null);
+                binding.getRoot().setOnClickListener(null);
+            }
+
+            View.OnLongClickListener longClickListener = v -> {
                 if (localUserId != null && localUserId.equals(chatDummy.getSenderId()) && onChatItemClickLister != null) {
                     onChatItemClickLister.onLongPress(chatDummy, position);
                 }
                 return true;
-            });
+            };
+            binding.getRoot().setOnLongClickListener(longClickListener);
+            binding.tvText.setOnLongClickListener(longClickListener);
         }
     }
 

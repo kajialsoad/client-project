@@ -61,6 +61,10 @@ import com.live.luplive.chat.modelclass.UploadImageRoot;
 import com.live.luplive.chat.viewmodel.ChatViewModel;
 import com.live.luplive.databinding.ActivityChatBinding;
 import com.live.luplive.guestuser.activity.GuestActivity;
+import com.live.luplive.live.activity.WatchAudioLiveActivity;
+import com.live.luplive.live.activity.HostPKLiveActivity;
+import com.live.luplive.live.model.LiveStreamRoot;
+import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.fragment.EmojiBottomSheetFragment;
 import com.live.luplive.live.model.GiftRoot;
 import com.live.luplive.live.viewModel.EmojiSheetViewModel;
@@ -800,7 +804,193 @@ public class ChatActivity extends BaseActivity {
             public void onRelationshipAction(ChatItem chatDummy, int position, String action) {
                 respondToRelationshipCard(chatDummy, position, action);
             }
+
+            @Override
+            public void onRoomInviteClick(ChatItem chatDummy, String urlOrText) {
+                String senderId = chatDummy != null ? chatDummy.getSenderId() : "";
+                joinLiveRoomFromInvite(urlOrText, senderId);
+            }
         });
+    }
+
+    public void joinLiveRoomFromInvite(String urlOrText, String senderId) {
+        if (isFinishing() || isDestroyed()) return;
+
+        // Check if user is currently inside another audio room
+        if (sessionManager != null && !sessionManager.getIsAudioRoomExit()) {
+            String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
+            String backgroundChannel = sessionManager.getLiveUserForBackground() != null ? sessionManager.getLiveUserForBackground().getLiveUserId() : "";
+            if (currentUserId != null && !currentUserId.equals(backgroundChannel)) {
+                new PopupBuilder(this).showSimplePopup(
+                        getString(R.string.you_are_currently_in_audioroom_please_exit_room_and_watch_live),
+                        getString(R.string.dismiss),
+                        new PopupBuilder.OnPopupClickListener() {
+                            @Override
+                            public void onClickContinue() {}
+                        }
+                );
+                return;
+            }
+        }
+
+        String extractedCode = "";
+        String extractedRoomId = "";
+        String extractedRoomType = "";
+        String hostId = (senderId != null && !senderId.isEmpty()) ? senderId : (guestUser != null ? guestUser.getUserId() : "");
+
+        try {
+            java.util.regex.Pattern urlPattern = java.util.regex.Pattern.compile("(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+|luplive://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)");
+            java.util.regex.Matcher matcher = urlPattern.matcher(urlOrText);
+            if (matcher.find()) {
+                String foundUrl = matcher.group();
+                Uri uri = Uri.parse(foundUrl);
+                if (uri != null) {
+                    extractedRoomId = uri.getQueryParameter("roomId");
+                    if (extractedRoomId == null || extractedRoomId.isEmpty()) extractedRoomId = uri.getQueryParameter("room");
+                    if (extractedRoomId == null || extractedRoomId.isEmpty()) extractedRoomId = uri.getQueryParameter("contentId");
+
+                    extractedRoomType = uri.getQueryParameter("type");
+                    extractedCode = uri.getQueryParameter("code");
+                    if (extractedCode == null || extractedCode.isEmpty()) extractedCode = uri.getQueryParameter("ref");
+
+                    List<String> pathSegments = uri.getPathSegments();
+                    if (pathSegments != null && !pathSegments.isEmpty()) {
+                        for (int i = 0; i < pathSegments.size(); i++) {
+                            String seg = pathSegments.get(i);
+                            if ("room".equalsIgnoreCase(seg) && i + 1 < pathSegments.size()) {
+                                if (extractedRoomId == null || extractedRoomId.isEmpty()) extractedRoomId = pathSegments.get(i + 1);
+                            } else if (seg.startsWith("RAF") || (seg.matches("\\d{4,}") && !seg.equals(extractedRoomId))) {
+                                if (extractedCode == null || extractedCode.isEmpty()) extractedCode = seg;
+                            } else if (seg.length() == 24 && (extractedRoomId == null || extractedRoomId.isEmpty())) {
+                                extractedRoomId = seg;
+                            } else if (i == pathSegments.size() - 1 && (extractedCode == null || extractedCode.isEmpty()) && !seg.equalsIgnoreCase("invite") && !seg.equalsIgnoreCase("room")) {
+                                extractedCode = seg;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error parsing invite url/text", e);
+        }
+
+        if (customDialogClass != null) {
+            customDialogClass.show();
+        } else {
+            Toast.makeText(this, "Joining room...", Toast.LENGTH_SHORT).show();
+        }
+
+        final String finalRoomId = extractedRoomId;
+        final String finalRoomType = extractedRoomType;
+        final String finalCode = extractedCode;
+        final String finalHostId = hostId;
+
+        RetrofitBuilder.create().resolveRoomInvite(finalCode, finalRoomId, finalHostId).enqueue(new Callback<JsonObject>() {
+            @Override
+            public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                if (customDialogClass != null && customDialogClass.isShowing()) {
+                    customDialogClass.dismiss();
+                }
+                if (response.isSuccessful() && response.body() != null && response.body().get("status") != null && response.body().get("status").getAsBoolean()) {
+                    JsonObject body = response.body();
+                    boolean isLive = body.has("isLive") && body.get("isLive").getAsBoolean();
+                    if (isLive) {
+                        boolean isAudio = body.has("isAudio") ? body.get("isAudio").getAsBoolean() : ("voice_room".equalsIgnoreCase(body.has("roomType") ? body.get("roomType").getAsString() : ""));
+                        JsonObject liveUserData = body.has("liveUser") && body.get("liveUser").isJsonObject() ? body.getAsJsonObject("liveUser") : null;
+
+                        if (isAudio) {
+                            LiveStreamRoot.LiveUser userDummy = null;
+                            if (liveUserData != null) {
+                                userDummy = new Gson().fromJson(liveUserData.toString(), LiveStreamRoot.LiveUser.class);
+                            }
+                            if (userDummy == null) {
+                                userDummy = new LiveStreamRoot.LiveUser();
+                            }
+                            Intent audioIntent = new Intent(ChatActivity.this, WatchAudioLiveActivity.class);
+                            audioIntent.putExtra(Const.DATA, new Gson().toJson(userDummy));
+                            startActivity(audioIntent);
+                        } else {
+                            PkAudioLiveUserRoot.UsersItem socketUser = null;
+                            if (liveUserData != null) {
+                                socketUser = new Gson().fromJson(liveUserData.toString(), PkAudioLiveUserRoot.UsersItem.class);
+                            }
+                            if (socketUser == null) {
+                                socketUser = new PkAudioLiveUserRoot.UsersItem();
+                            }
+                            Intent videoIntent = new Intent(ChatActivity.this, HostPKLiveActivity.class);
+                            videoIntent.putExtra(Const.IS_HOST, false);
+                            videoIntent.putExtra(Const.DATA, new Gson().toJson(socketUser));
+                            startActivity(videoIntent);
+                        }
+                    } else {
+                        String msg = body.has("message") ? body.get("message").getAsString() : getString(R.string.s_live_has_ended);
+                        Toast.makeText(ChatActivity.this, msg, Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    if (finalRoomId != null && !finalRoomId.isEmpty()) {
+                        joinViaSocket(finalRoomId, finalRoomType);
+                    } else {
+                        Toast.makeText(ChatActivity.this, "Unable to join room at this time", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<JsonObject> call, Throwable t) {
+                if (customDialogClass != null && customDialogClass.isShowing()) {
+                    customDialogClass.dismiss();
+                }
+                if (finalRoomId != null && !finalRoomId.isEmpty()) {
+                    joinViaSocket(finalRoomId, finalRoomType);
+                } else {
+                    Toast.makeText(ChatActivity.this, "Network error. Please try again.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void joinViaSocket(String roomId, String roomType) {
+        try {
+            boolean isAudio = "voice_room".equalsIgnoreCase(roomType) || "audio".equalsIgnoreCase(roomType) || "live_room".equalsIgnoreCase(roomType);
+            JSONObject json = new JSONObject();
+            json.put("liveStreamingId", roomId);
+            json.put("type", isAudio ? "audio" : "other");
+
+            if (MySocketManager.getInstance().getSocket() != null) {
+                MySocketManager.getInstance().getSocket().emit("singleLiveUser", json);
+
+                MySocketManager.getInstance().getSocket().once(Const.DUMMY, args -> {
+                    runOnUiThread(() -> {
+                        if (args != null && args.length > 0 && args[0] != null) {
+                            try {
+                                if (isAudio) {
+                                    LiveStreamRoot.LiveUser userDummy =
+                                            new Gson().fromJson(args[0].toString(), LiveStreamRoot.LiveUser.class);
+                                    if (userDummy != null) {
+                                        Intent audioIntent = new Intent(ChatActivity.this, WatchAudioLiveActivity.class);
+                                        audioIntent.putExtra(Const.DATA, new Gson().toJson(userDummy));
+                                        startActivity(audioIntent);
+                                    }
+                                } else {
+                                    PkAudioLiveUserRoot.UsersItem socketUser =
+                                            new Gson().fromJson(args[0].toString(), PkAudioLiveUserRoot.UsersItem.class);
+                                    if (socketUser != null) {
+                                        Intent videoIntent = new Intent(ChatActivity.this, HostPKLiveActivity.class);
+                                        videoIntent.putExtra(Const.IS_HOST, false);
+                                        videoIntent.putExtra(Const.DATA, new Gson().toJson(socketUser));
+                                        startActivity(videoIntent);
+                                    }
+                                }
+                            } catch (Exception e) {
+                                Log.e(TAG, "Error handling singleLiveUser response", e);
+                            }
+                        }
+                    });
+                });
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error emitting singleLiveUser", e);
+        }
     }
 
     private void respondToRelationshipCard(ChatItem chatItem, int position, String action) {

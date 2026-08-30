@@ -16,6 +16,8 @@ router.get("/admin/dashboard", checkAdminAuth, InviteController.adminDashboard);
 router.get("/admin/list", checkAdminAuth, InviteController.adminList);
 
 // Dynamic Web Landing & Deep Link Redirect (public, for web browsers & messengers)
+router.get("/resolve/room", InviteController.resolveRoomInvite);
+router.get("/resolve/:code", InviteController.resolveRoomInvite);
 router.get("/room/:roomId", InviteController.renderInvitePage);
 router.get("/:code", InviteController.renderInvitePage);
 

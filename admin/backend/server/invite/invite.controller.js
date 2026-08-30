@@ -649,3 +649,81 @@ exports.renderInvitePage = async (req, res) => {
     return res.status(500).send("Error loading room invite");
   }
 };
+
+exports.resolveRoomInvite = async (req, res) => {
+  try {
+    const rawCode = req.params.code || req.query.code || req.query.roomId || req.query.ref || "";
+    const roomId = req.query.roomId || req.query.room || req.query.contentId || "";
+    const hostId = req.query.hostId || req.query.userId || "";
+
+    let liveUser = null;
+
+    // 1. If explicit roomId or rawCode is valid ObjectId
+    const candidateId = roomId || (mongoose.isValidObjectId(rawCode) ? rawCode : null);
+    if (candidateId) {
+      liveUser = await LiveUser.findOne({
+        $or: [
+          { liveStreamingId: candidateId },
+          { _id: new mongoose.Types.ObjectId(candidateId) },
+          { liveUserId: candidateId },
+        ],
+      }).lean();
+    }
+
+    // 2. If not found by candidateId, try finding by hostId
+    if (!liveUser && hostId && mongoose.isValidObjectId(hostId)) {
+      liveUser = await LiveUser.findOne({
+        $or: [
+          { liveUserId: hostId },
+          { _id: new mongoose.Types.ObjectId(hostId) },
+        ],
+      }).lean();
+    }
+
+    // 3. If not found, try finding referrer User by referralCode or uniqueId, then check their active LiveUser
+    if (!liveUser && rawCode) {
+      const isNum = !isNaN(rawCode);
+      const referrer = await User.findOne({
+        $or: [
+          { referralCode: rawCode },
+          ...(isNum ? [{ uniqueId: Number(rawCode) }] : []),
+        ],
+      }).select("_id name username image").lean();
+
+      if (referrer) {
+        liveUser = await LiveUser.findOne({
+          $or: [
+            { liveUserId: referrer._id.toString() },
+            { _id: referrer._id },
+          ],
+        }).lean();
+      }
+    }
+
+    if (liveUser) {
+      const isAudio = Boolean(liveUser.audio || liveUser.liveType === 1);
+      return res.status(200).json({
+        status: true,
+        isLive: true,
+        roomId: String(liveUser.liveStreamingId || liveUser._id),
+        roomType: isAudio ? "voice_room" : "live_room",
+        isAudio: isAudio,
+        hostId: String(liveUser.liveUserId || liveUser._id),
+        hostName: liveUser.name || liveUser.username || "Host",
+        channel: liveUser.channel || "",
+        agoraToken: liveUser.token || "",
+        liveUser: liveUser,
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      isLive: false,
+      message: "The live room has ended or is currently offline.",
+    });
+  } catch (error) {
+    console.error("invite.resolveRoomInvite", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+

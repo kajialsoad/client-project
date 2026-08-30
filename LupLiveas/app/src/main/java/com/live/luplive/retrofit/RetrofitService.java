@@ -325,6 +325,13 @@ public interface RetrofitService {
     @POST("/invite/redeem")
     Call<com.live.luplive.modelclass.RestResponse> redeemInvite(@Body JsonObject jsonObject);
 
+    @GET("/invite/resolve/room")
+    Call<JsonObject> resolveRoomInvite(
+            @Query("code") String code,
+            @Query("roomId") String roomId,
+            @Query("hostId") String hostId
+    );
+
     @POST("/history/income/seeAd")
     Call<UserRoot> addDiamondFromAds(@Body JsonObject jsonObject);
 
