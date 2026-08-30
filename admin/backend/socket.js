@@ -2990,42 +2990,88 @@ io.on("connect", async (socket) => {
   socket.on("addParticipants", async (data_) => {
     console.log("data in addParticipants:  ", data_);
 
-    const data = typeof data_ === "string" ? JSON.parse(data_) : data_;
+    const data = JSON.parse(data_);
     console.log("parsed data in addParticipants:  ", data);
 
-    if (!data || !data.liveStreamingId || !data.liveUserMongoId || data.position === undefined) {
-      console.log("addParticipants: Missing required parameters");
-      return;
-    }
+    await LiveStreamingHistory.findById(data.liveStreamingId);
 
-    try {
-      await LiveStreamingHistory.findById(data.liveStreamingId);
+    const socket1 = await io.in("globalRoom:" + data.userId).fetchSockets();
+    socket1?.length ? socket1[0].join(data.liveStreamingId) : console.log("socket1 not able to join in addParticipants");
 
-      const userIdStr = String(data.userId || "");
-      const userObjId = mongoose.Types.ObjectId.isValid(userIdStr) ? new mongoose.Types.ObjectId(userIdStr) : null;
-      const userMatch = userObjId ? { $in: [userIdStr, userObjId] } : userIdStr;
+    const xyz = io.sockets.adapter.rooms.get(data.liveStreamingId);
+    console.log("adapter sockets in addParticipants ==================: ", xyz);
 
-      const socket1 = await io.in("globalRoom:" + data.userId).fetchSockets();
-      if (socket1?.length) {
-        socket1[0].join(data.liveStreamingId);
-      }
+    const liveUser = await LiveUser.findById(data.liveUserMongoId);
 
-      const liveUser = await LiveUser.findById(data.liveUserMongoId);
-      if (liveUser) {
-        // 1. Clear any previous seat occupied by this user (seat shift / hopping)
-        if (userIdStr) {
-          await LiveUser.updateMany(
+    if (liveUser) {
+      const joinedUserExist = await LiveUser.findOne({
+        _id: liveUser._id,
+        seat: {
+          $elemMatch: { userId: data.userId, position: { $ne: data.position } },
+        },
+      });
+
+      console.log("joinExist in add participants:  ", joinedUserExist);
+
+      if (joinedUserExist) {
+        console.log("joinExist in add participants:  ");
+
+        await LiveUser.findOneAndUpdate(
+          {
+            _id: liveUser._id,
+            "seat.userId": new mongoose.Types.ObjectId(data.userId),
+          },
+          {
+            $set: {
+              "seat.$.userId": null,
+              "seat.$.image": null,
+              "seat.$.avatarFrameImage": null,
+              "seat.$.name": null,
+              "seat.$.country": null,
+              "seat.$.agoraUid": null,
+              "seat.$.mute": 0,
+              "seat.$.lock": false,
+              "seat.$.reserved": false,
+              "seat.$.invite": false,
+            },
+          }
+        ).lean();
+
+        const datafind = await LiveUser.findOne({
+          _id: liveUser._id,
+          "seat.userId": new mongoose.Types.ObjectId(data.userId),
+        }).lean();
+
+        if (!datafind) {
+          await LiveUser.findOneAndUpdate(
+            { _id: liveUser._id, "seat.position": data.position },
+            {
+              $set: {
+                "seat.$.userId": data.userId,
+                "seat.$.image": data.image,
+                "seat.$.name": data.name,
+                "seat.$.avatarFrameImage": data?.avatarFrame,
+                "seat.$.country": data.country,
+                "seat.$.agoraUid": data.agoraUid,
+                "seat.$.mute": data.mute ? data.mute : 0,
+                "seat.$.lock": false,
+                "seat.$.reserved": true,
+                "seat.$.invite": false,
+              },
+            }
+          ).lean();
+        } else {
+          await LiveUser.findOneAndUpdate(
             {
               _id: liveUser._id,
-              "seat.userId": userMatch,
-              "seat.position": { $ne: data.position },
+              "seat.userId": new mongoose.Types.ObjectId(data.userId),
             },
             {
               $set: {
                 "seat.$.userId": null,
                 "seat.$.image": null,
-                "seat.$.avatarFrameImage": null,
                 "seat.$.name": null,
+                "seat.$.avatarFrameImage": null,
                 "seat.$.country": null,
                 "seat.$.agoraUid": null,
                 "seat.$.mute": 0,
@@ -3034,32 +3080,25 @@ io.on("connect", async (socket) => {
                 "seat.$.invite": false,
               },
             }
-          );
-        }
+          ).lean();
 
-        // 2. Set the user on the target position
-        const targetUserId = userObjId || data.userId;
-        await LiveUser.findOneAndUpdate(
-          { _id: liveUser._id, "seat.position": data.position },
-          {
-            $set: {
-              "seat.$.userId": targetUserId,
-              "seat.$.image": data.image || "",
-              "seat.$.name": data.name || "",
-              "seat.$.avatarFrameImage": data?.avatarFrame || data?.avatarFrameImage || "",
-              "seat.$.country": data.country || "",
-              "seat.$.agoraUid": data.agoraUid !== undefined ? data.agoraUid : -1,
-              "seat.$.mute": data.mute ? data.mute : 0,
-              "seat.$.lock": false,
-              "seat.$.reserved": true,
-              "seat.$.invite": false,
-            },
-          }
-        );
-
-        const refreshedLiveUser = await LiveUser.findById(liveUser._id);
-        if (refreshedLiveUser) {
-          emitRoomSeatState(io, data.liveStreamingId, refreshedLiveUser);
+          await LiveUser.findOneAndUpdate(
+            { _id: liveUser._id, "seat.position": data.position },
+            {
+              $set: {
+                "seat.$.userId": data.userId,
+                "seat.$.image": data.image,
+                "seat.$.name": data.name,
+                "seat.$.avatarFrameImage": data?.avatarFrame,
+                "seat.$.country": data.country,
+                "seat.$.agoraUid": data.agoraUid,
+                "seat.$.mute": data.mute ? data.mute : 0,
+                "seat.$.lock": false,
+                "seat.$.reserved": true,
+                "seat.$.invite": false,
+              },
+            }
+          ).lean();
         }
 
         const _liveUser = await LiveUser.aggregate([
@@ -3069,106 +3108,155 @@ io.on("connect", async (socket) => {
           { $addFields: { view: { $size: "$view" } } },
         ]);
 
-        if (_liveUser && _liveUser.length > 0) {
-          console.log("socket data in addParticipants emitted:", _liveUser[0]);
-          io.in(data.liveStreamingId).emit("seat", _liveUser[0], null);
-        }
+        console.log("socket data in addParticipants after........", _liveUser[0]);
+
+        io.in(data.liveStreamingId).emit("seat", _liveUser[0], null);
+      } else {
+        console.log("else add participants:  ");
+
+        await LiveUser.findOneAndUpdate(
+          { _id: liveUser._id, "seat.position": data.position },
+          {
+            $set: {
+              "seat.$.userId": data.userId,
+              "seat.$.image": data.image,
+              "seat.$.name": data.name,
+              "seat.$.avatarFrameImage": data?.avatarFrame,
+              "seat.$.country": data.country,
+              "seat.$.agoraUid": data.agoraUid,
+              "seat.$.mute": data.mute ? data.mute : 0,
+              "seat.$.lock": false,
+              "seat.$.reserved": true,
+              "seat.$.invite": false,
+            },
+          }
+        ).lean();
+
+        const _liveUser = await LiveUser.aggregate([
+          {
+            $match: { _id: liveUser._id },
+          },
+          { $addFields: { view: { $size: "$view" } } },
+        ]);
+
+        //console.log("socket data in addParticipants after........ else", _liveUser[0]);
+
+        io.in(data.liveStreamingId).emit("seat", _liveUser[0], null);
       }
-    } catch (err) {
-      console.error("Error in addParticipants socket handler:", err);
     }
   });
 
   socket.on("lessParticipants", async (data_) => {
     console.log("data in lessParticipants:   ", data_);
 
-    const data = typeof data_ === "string" ? JSON.parse(data_) : data_;
+    const data = JSON.parse(data_);
     console.log("parsed data in lessParticipants:   ", data);
 
-    if (!data || !data.liveStreamingId || !data.liveUserMongoId) {
-      console.log("lessParticipants: Missing required parameters");
-      return;
-    }
+    await LiveStreamingHistory.findById(data.liveStreamingId);
 
-    try {
-      await LiveStreamingHistory.findById(data.liveStreamingId);
+    const socket1 = await io.in("globalRoom:" + data.userId).fetchSockets();
+    socket1?.length ? socket1[0].join(data.liveStreamingId) : console.log("socket1 not able to join in lessParticipants");
 
-      const userIdStr = String(data.removedUserID || data.userId || "");
-      const userObjId = mongoose.Types.ObjectId.isValid(userIdStr) ? new mongoose.Types.ObjectId(userIdStr) : null;
-      const userMatch = userObjId ? { $in: [userIdStr, userObjId] } : userIdStr;
+    const xyz = io.sockets.adapter.rooms.get(data.liveStreamingId);
+    console.log("adapter sockets in lessParticipants ==================: ", xyz);
 
-      const liveUserMongoId = new mongoose.Types.ObjectId(data.liveUserMongoId);
+    let liveUser;
+    if (data?.userId) {
+      console.log("lessParticipants by userId ---");
 
-      // 1. Clear by position if provided
-      if (data.position !== undefined && data.position !== -1) {
-        await LiveUser.findOneAndUpdate(
-          {
-            _id: liveUserMongoId,
-            "seat.position": data.position,
-          },
-          {
-            $set: {
-              "seat.$.userId": null,
-              "seat.$.image": null,
-              "seat.$.name": null,
-              "seat.$.avatarFrameImage": null,
-              "seat.$.country": null,
-              "seat.$.agoraUid": null,
-              "seat.$.mute": 0,
-              "seat.$.lock": false,
-              "seat.$.reserved": false,
-              "seat.$.invite": false,
-            },
-          }
-        );
-      }
-
-      // 2. Clear by userId if provided (to guarantee any remaining seat is vacated)
-      if (userIdStr) {
-        await LiveUser.updateMany(
-          {
-            _id: liveUserMongoId,
-            "seat.userId": userMatch,
-          },
-          {
-            $set: {
-              "seat.$.userId": null,
-              "seat.$.image": null,
-              "seat.$.name": null,
-              "seat.$.avatarFrameImage": null,
-              "seat.$.country": null,
-              "seat.$.agoraUid": null,
-              "seat.$.mute": 0,
-              "seat.$.lock": false,
-              "seat.$.reserved": false,
-              "seat.$.invite": false,
-            },
-          }
-        );
-      }
-
-      const refreshedLiveUser = await LiveUser.findById(data.liveUserMongoId);
-      if (refreshedLiveUser) {
-        emitRoomSeatState(io, data.liveStreamingId, refreshedLiveUser);
-      }
-
-      const _liveUser = await LiveUser.aggregate([
+      liveUser = await LiveUser.findOneAndUpdate(
         {
-          $match: { _id: liveUserMongoId },
+          _id: new mongoose.Types.ObjectId(data.liveUserMongoId),
+          "seat.userId": new mongoose.Types.ObjectId(data?.userId),
         },
-        { $addFields: { view: { $size: "$view" } } },
-      ]);
-
-      if (userIdStr) {
-        io.in("globalRoom:" + userIdStr).emit("lessParticipants", _liveUser?.[0] || null, null);
-      }
-      io.in(data.liveStreamingId).emit("lessParticipants", userIdStr);
-      if (_liveUser && _liveUser.length > 0) {
-        io.in(data.liveStreamingId).emit("seat", _liveUser[0], null);
-      }
-    } catch (err) {
-      console.error("Error in lessParticipants socket handler:", err);
+        {
+          $set: {
+            "seat.$.userId": null,
+            "seat.$.image": null,
+            "seat.$.name": null,
+            "seat.$.avatarFrameImage": null,
+            "seat.$.country": null,
+            "seat.$.agoraUid": null,
+            "seat.$.mute": 0,
+            "seat.$.lock": false,
+            "seat.$.reserved": false,
+            "seat.$.invite": false,
+          },
+        },
+        {
+          new: true,
+        }
+      );
     }
+
+    if (data.position !== -1) {
+      liveUser = await LiveUser.findOneAndUpdate(
+        {
+          _id: new mongoose.Types.ObjectId(data.liveUserMongoId),
+          "seat.position": data.position,
+        },
+        {
+          $set: {
+            "seat.$.userId": null,
+            "seat.$.image": null,
+            "seat.$.name": null,
+            "seat.$.avatarFrameImage": null,
+            "seat.$.country": null,
+            "seat.$.agoraUid": null,
+            "seat.$.mute": 0,
+            "seat.$.lock": false,
+            "seat.$.reserved": false,
+            "seat.$.invite": false,
+          },
+        },
+        {
+          new: true,
+        }
+      );
+    }
+
+    const removedUserId = data.removedUserID || data.userId;
+    if (removedUserId) {
+      await removeUserFromRoomMembers(data.liveUserMongoId, removedUserId);
+      io.in(data.liveStreamingId).emit("roomMemberLeft", {
+        userId: removedUserId,
+        liveStreamingId: data.liveStreamingId,
+      });
+      io.in(data.liveStreamingId).emit("memberLeft", {
+        userId: removedUserId,
+        liveStreamingId: data.liveStreamingId,
+      });
+    }
+
+    const refreshedLiveUser = await LiveUser.findById(data.liveUserMongoId);
+    if (refreshedLiveUser) {
+      emitRoomSeatState(io, data.liveStreamingId, refreshedLiveUser);
+    }
+
+    const _liveUser = await LiveUser.aggregate([
+      {
+        $match: { _id: new mongoose.Types.ObjectId(data.liveUserMongoId) },
+      },
+      { $addFields: { view: { $size: "$view" } } },
+    ]);
+
+    io.in("globalRoom:" + data?.removedUserID).emit("lessParticipants", _liveUser[0], null);
+    io.in(data.liveStreamingId).emit("lessParticipants", data?.userId);
+
+    const socket2 = await io.in("globalRoom:" + data?.removedUserID).fetchSockets();
+
+    if (socket2?.length) {
+      // If socket is found, remove the user from the live room
+      socket2[0].leave(data.liveStreamingId);
+      console.log(`User with ID ${data.removedUserID} removed from live room ${data.liveStreamingId}`);
+    } else {
+      console.log("socket2 not found or not able to remove from live room");
+    }
+
+    //socket.leave(data.liveStreamingId);
+
+    const abc = io.sockets.adapter.rooms.get(data.liveStreamingId);
+    console.log("after after after adapter sockets in else lessParticipants  ==================: ", abc);
   });
 
   socket.on("muteSeat", async (data_) => {

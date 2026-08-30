@@ -5200,14 +5200,12 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
         Log.d(TAG, "doWork: isCurrentUserAdmin=" + isCurrentUserAdmin + ", hasSeatControl=" + hasSeatControl + " position=" + i);
 
-        if (seatItem.isReserved() && seatItem.getUserId() != null && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
+        if (seatItem.isReserved() && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
             new PopupBuilder(WatchAudioLiveActivity.this).showRemovePopup(() -> {
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("position", i);
                 jsonObject.addProperty("liveUserMongoId", host.getId());
                 jsonObject.addProperty("liveStreamingId", host.getLiveStreamingId());
-                jsonObject.addProperty("userId", sessionManager.getUser().getId());
-                jsonObject.addProperty("removedUserID", sessionManager.getUser().getId());
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
                 Log.d(TAG, "doWork: become audience");
                 if (rtcEngine() != null) {
