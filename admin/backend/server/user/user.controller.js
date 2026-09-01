@@ -2671,12 +2671,12 @@ exports.purchaseSeatMode = async (req, res) => {
     }
 
     const prices = {
-      12: 5000,
-      16: 10000,
-      20: 15000,
+      12: global.settingJSON?.seat12Coins !== undefined ? Number(global.settingJSON.seat12Coins) : 5000,
+      16: global.settingJSON?.seat16Coins !== undefined ? Number(global.settingJSON.seat16Coins) : 10000,
+      20: global.settingJSON?.seat20Coins !== undefined ? Number(global.settingJSON.seat20Coins) : 15000,
     };
 
-    const cost = prices[count] || 5000;
+    const cost = prices[count] !== undefined ? prices[count] : 5000;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -2779,9 +2779,9 @@ exports.getPurchasedSeatModes = async (req, res) => {
       seatPlans,
       prices: {
         8: 0,
-        12: 5000,
-        16: 10000,
-        20: 15000,
+        12: global.settingJSON?.seat12Coins !== undefined ? Number(global.settingJSON.seat12Coins) : 5000,
+        16: global.settingJSON?.seat16Coins !== undefined ? Number(global.settingJSON.seat16Coins) : 10000,
+        20: global.settingJSON?.seat20Coins !== undefined ? Number(global.settingJSON.seat20Coins) : 15000,
       },
     });
   } catch (error) {

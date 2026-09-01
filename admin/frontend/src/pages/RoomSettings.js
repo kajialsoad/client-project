@@ -21,6 +21,11 @@ const RoomSettings = () => {
   const [roomRewardPercentage, setRoomRewardPercentage] = useState(20);
   const [thresholds, setThresholds] = useState([]);
 
+  // Audio Room Seat Mode Monthly Pricing (Coins / 30 Days)
+  const [seat12Coins, setSeat12Coins] = useState(5000);
+  const [seat16Coins, setSeat16Coins] = useState(10000);
+  const [seat20Coins, setSeat20Coins] = useState(15000);
+
   // For adding new level
   const [newLevel, setNewLevel] = useState("");
   const [newCoins, setNewCoins] = useState("");
@@ -99,6 +104,9 @@ const RoomSettings = () => {
         setRoomLevelEnabled(data.roomSettings.roomLevelEnabled);
         setRoomRewardEnabled(data.roomSettings.roomRewardEnabled);
         setRoomRewardPercentage(data.roomSettings.roomRewardPercentage);
+        if (data.roomSettings.seat12Coins !== undefined) setSeat12Coins(data.roomSettings.seat12Coins);
+        if (data.roomSettings.seat16Coins !== undefined) setSeat16Coins(data.roomSettings.seat16Coins);
+        if (data.roomSettings.seat20Coins !== undefined) setSeat20Coins(data.roomSettings.seat20Coins);
         setThresholds(
           (data.roomSettings.roomLevelThresholds || []).sort(
             (a, b) => a.level - b.level
@@ -139,11 +147,17 @@ const RoomSettings = () => {
           roomRewardEnabled,
           roomRewardPercentage,
           roomLevelThresholds: thresholds,
+          seat12Coins: Math.max(0, Number(seat12Coins) || 0),
+          seat16Coins: Math.max(0, Number(seat16Coins) || 0),
+          seat20Coins: Math.max(0, Number(seat20Coins) || 0),
         }),
       });
       const data = await res.json();
       if (data.status) {
         Toast("success", "Room settings updated successfully!");
+        if (data.roomSettings?.seat12Coins !== undefined) setSeat12Coins(data.roomSettings.seat12Coins);
+        if (data.roomSettings?.seat16Coins !== undefined) setSeat16Coins(data.roomSettings.seat16Coins);
+        if (data.roomSettings?.seat20Coins !== undefined) setSeat20Coins(data.roomSettings.seat20Coins);
         if (data.roomSettings?.roomLevelThresholds) {
           setThresholds(
             data.roomSettings.roomLevelThresholds.sort(
@@ -375,6 +389,74 @@ const RoomSettings = () => {
           <strong>Example:</strong> If room has 1,000,000 coins → Owner reward ={" "}
           {formatNumber(Math.floor((1000000 * roomRewardPercentage) / 100))}{" "}
           coins
+        </div>
+      </div>
+
+      {/* Audio Room Seat Mode Monthly Pricing */}
+      <div style={styles.card}>
+        <h3 style={styles.cardTitle}>
+          <span>🎙️</span> Audio Room Seat Mode Pricing (Monthly / 30 Days)
+        </h3>
+        <p style={styles.cardDesc}>
+          Configure coin cost for hosts to purchase 12, 16, and 20 seat modes for 30 days. 8 Seat mode is always free.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginTop: 16 }}>
+          {/* 8 Seat Free */}
+          <div style={{ background: "#272738", border: "1px solid #3a3a4d", borderRadius: 12, padding: "16px 20px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>8 Seat Mode</span>
+              <span style={{ background: "#10b981", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>FREE</span>
+            </div>
+            <p style={{ color: "#aaa", fontSize: 13, margin: 0 }}>Included by default for all users</p>
+          </div>
+
+          {/* 12 Seat */}
+          <div style={{ background: "#272738", border: "1px solid #3a3a4d", borderRadius: 12, padding: "16px 20px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>12 Seat Mode</span>
+              <span style={{ background: "#6366f1", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>Coins / Month</span>
+            </div>
+            <input
+              type="number"
+              min="0"
+              value={seat12Coins}
+              onChange={(e) => setSeat12Coins(e.target.value)}
+              style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }}
+              placeholder="e.g. 5000"
+            />
+          </div>
+
+          {/* 16 Seat */}
+          <div style={{ background: "#272738", border: "1px solid #3a3a4d", borderRadius: 12, padding: "16px 20px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>16 Seat Mode</span>
+              <span style={{ background: "#8b5cf6", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>Coins / Month</span>
+            </div>
+            <input
+              type="number"
+              min="0"
+              value={seat16Coins}
+              onChange={(e) => setSeat16Coins(e.target.value)}
+              style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }}
+              placeholder="e.g. 10000"
+            />
+          </div>
+
+          {/* 20 Seat */}
+          <div style={{ background: "#272738", border: "1px solid #3a3a4d", borderRadius: 12, padding: "16px 20px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>20 Seat Mode</span>
+              <span style={{ background: "#ec4899", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>Coins / Month</span>
+            </div>
+            <input
+              type="number"
+              min="0"
+              value={seat20Coins}
+              onChange={(e) => setSeat20Coins(e.target.value)}
+              style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }}
+              placeholder="e.g. 15000"
+            />
+          </div>
         </div>
       </div>
 

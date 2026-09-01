@@ -44,6 +44,12 @@ public class BottomSheetAudioRoomWheatMode {
 
     private final Set<Integer> unlockedSeats = new HashSet<>();
     private final Map<Integer, Integer> seatDaysLeft = new HashMap<>();
+    private final Map<Integer, Integer> seatPrices = new HashMap<Integer, Integer>() {{
+        put(8, 0);
+        put(12, 5000);
+        put(16, 10000);
+        put(20, 15000);
+    }};
 
     public BottomSheetAudioRoomWheatMode(Context context, int size, OnSeatClickListener onSeatClickListener) {
         this.context = context;
@@ -84,6 +90,9 @@ public class BottomSheetAudioRoomWheatMode {
 
     private void renderUI() {
         int displaySize = getDisplaySeatCount(currentSize);
+        int price12 = seatPrices.containsKey(12) ? seatPrices.get(12) : 5000;
+        int price16 = seatPrices.containsKey(16) ? seatPrices.get(16) : 10000;
+        int price20 = seatPrices.containsKey(20) ? seatPrices.get(20) : 15000;
 
         // ─── 8 SEAT ───
         if (displaySize == 8) {
@@ -111,7 +120,7 @@ public class BottomSheetAudioRoomWheatMode {
             binding.tvSeatStatus12.setText("Locked");
             binding.tvSeatStatus12.setTextColor(Color.parseColor("#FF8A80"));
             binding.laySelect12.setBackgroundColor(Color.parseColor("#80000000"));
-            binding.tvSeatSelect12.setText("Buy (5,000 Coins / 30 Days)");
+            binding.tvSeatSelect12.setText("Buy (" + String.format(Locale.getDefault(), "%,d", price12) + " Coins / 30 Days)");
         }
 
         // ─── 16 SEAT ───
@@ -131,7 +140,7 @@ public class BottomSheetAudioRoomWheatMode {
             binding.tvSeatStatus16.setText("Locked");
             binding.tvSeatStatus16.setTextColor(Color.parseColor("#FF8A80"));
             binding.laySelect16.setBackgroundColor(Color.parseColor("#80000000"));
-            binding.tvSeatSelect16.setText("Buy (10,000 Coins / 30 Days)");
+            binding.tvSeatSelect16.setText("Buy (" + String.format(Locale.getDefault(), "%,d", price16) + " Coins / 30 Days)");
         }
 
         // ─── 20 SEAT ───
@@ -151,7 +160,7 @@ public class BottomSheetAudioRoomWheatMode {
             binding.tvSeatStatus20.setText("Locked");
             binding.tvSeatStatus20.setTextColor(Color.parseColor("#FF8A80"));
             binding.laySelect20.setBackgroundColor(Color.parseColor("#80000000"));
-            binding.tvSeatSelect20.setText("Buy (15,000 Coins / 30 Days)");
+            binding.tvSeatSelect20.setText("Buy (" + String.format(Locale.getDefault(), "%,d", price20) + " Coins / 30 Days)");
         }
     }
 
@@ -161,9 +170,9 @@ public class BottomSheetAudioRoomWheatMode {
             bottomSheetDialog.dismiss();
         });
 
-        binding.laySelect12.setOnClickListener(v -> handleSeatClick(12, 5000));
-        binding.laySelect16.setOnClickListener(v -> handleSeatClick(16, 10000));
-        binding.laySelect20.setOnClickListener(v -> handleSeatClick(20, 15000));
+        binding.laySelect12.setOnClickListener(v -> handleSeatClick(12, seatPrices.containsKey(12) ? seatPrices.get(12) : 5000));
+        binding.laySelect16.setOnClickListener(v -> handleSeatClick(16, seatPrices.containsKey(16) ? seatPrices.get(16) : 10000));
+        binding.laySelect20.setOnClickListener(v -> handleSeatClick(20, seatPrices.containsKey(20) ? seatPrices.get(20) : 15000));
 
         binding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
     }
@@ -190,7 +199,7 @@ public class BottomSheetAudioRoomWheatMode {
                 .setMessage(message)
                 .setPositiveButton("Unlock (30 Days)", (dialog, which) -> {
                     if (userCoin < cost) {
-                        Toast.makeText(context, "Insufficient Coins. You need " + cost + " Coins.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(context, "Insufficient Coins. You need " + String.format(Locale.getDefault(), "%,d", cost) + " Coins.", Toast.LENGTH_LONG).show();
                         return;
                     }
                     purchaseSeatModeApi(seatCount);
@@ -209,6 +218,12 @@ public class BottomSheetAudioRoomWheatMode {
                 if (response.isSuccessful() && response.body() != null) {
                     JsonObject body = response.body();
                     if (body.has("status") && body.get("status").getAsBoolean()) {
+                        if (body.has("prices") && body.get("prices").isJsonObject()) {
+                            JsonObject pricesObj = body.getAsJsonObject("prices");
+                            if (pricesObj.has("12")) seatPrices.put(12, pricesObj.get("12").getAsInt());
+                            if (pricesObj.has("16")) seatPrices.put(16, pricesObj.get("16").getAsInt());
+                            if (pricesObj.has("20")) seatPrices.put(20, pricesObj.get("20").getAsInt());
+                        }
                         if (body.has("unlockedSeats")) {
                             JsonArray array = body.getAsJsonArray("unlockedSeats");
                             for (JsonElement el : array) {

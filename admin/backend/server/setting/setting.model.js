@@ -137,6 +137,11 @@ const settingSchema = new mongoose.Schema(
         { level: 9, coins: 100000000, maxMembers: 90, maxAdmin: 45 },
       ],
     },
+
+    // Audio Room Seat Mode Pricing (Coins / 30 Days)
+    seat12Coins: { type: Number, default: 5000 },
+    seat16Coins: { type: Number, default: 10000 },
+    seat20Coins: { type: Number, default: 15000 },
   },
   {
     timestamps: false,

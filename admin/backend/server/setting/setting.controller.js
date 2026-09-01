@@ -172,6 +172,16 @@ exports.update = async (req, res) => {
         ? parseInt(req.body.luckyGiftGlobalBannerCoin, 10) || 0
         : setting.luckyGiftGlobalBannerCoin;
 
+    if (req.body?.seat12Coins !== undefined && req.body?.seat12Coins !== "") {
+      setting.seat12Coins = Math.max(0, parseInt(req.body.seat12Coins, 10) || 0);
+    }
+    if (req.body?.seat16Coins !== undefined && req.body?.seat16Coins !== "") {
+      setting.seat16Coins = Math.max(0, parseInt(req.body.seat16Coins, 10) || 0);
+    }
+    if (req.body?.seat20Coins !== undefined && req.body?.seat20Coins !== "") {
+      setting.seat20Coins = Math.max(0, parseInt(req.body.seat20Coins, 10) || 0);
+    }
+
     await setting.save();
 
     updateSettingFile(setting);
@@ -362,6 +372,9 @@ exports.getRoomSettings = async (req, res) => {
         roomRewardEnabled: data.roomRewardEnabled !== false,
         roomRewardPercentage: data.roomRewardPercentage || 20,
         roomLevelThresholds: data.roomLevelThresholds || [],
+        seat12Coins: data.seat12Coins !== undefined ? data.seat12Coins : 5000,
+        seat16Coins: data.seat16Coins !== undefined ? data.seat16Coins : 10000,
+        seat20Coins: data.seat20Coins !== undefined ? data.seat20Coins : 15000,
       },
     });
   } catch (error) {
@@ -376,7 +389,7 @@ exports.updateRoomSettings = async (req, res) => {
     const setting = await Setting.findById(req.params.settingId);
     if (!setting) return res.status(200).json({ status: false, message: "Setting data does not Exist!" });
 
-    const { roomLevelEnabled, roomRewardEnabled, roomRewardPercentage, roomLevelThresholds } = req.body;
+    const { roomLevelEnabled, roomRewardEnabled, roomRewardPercentage, roomLevelThresholds, seat12Coins, seat16Coins, seat20Coins } = req.body;
 
     if (roomLevelEnabled !== undefined) {
       setting.roomLevelEnabled = roomLevelEnabled === true || roomLevelEnabled === "true";
@@ -389,6 +402,15 @@ exports.updateRoomSettings = async (req, res) => {
       if (pct >= 1 && pct <= 100) {
         setting.roomRewardPercentage = pct;
       }
+    }
+    if (seat12Coins !== undefined && seat12Coins !== "") {
+      setting.seat12Coins = Math.max(0, parseInt(seat12Coins, 10) || 0);
+    }
+    if (seat16Coins !== undefined && seat16Coins !== "") {
+      setting.seat16Coins = Math.max(0, parseInt(seat16Coins, 10) || 0);
+    }
+    if (seat20Coins !== undefined && seat20Coins !== "") {
+      setting.seat20Coins = Math.max(0, parseInt(seat20Coins, 10) || 0);
     }
     if (roomLevelThresholds !== undefined && Array.isArray(roomLevelThresholds)) {
       // Validate, sort by coins, then renumber levels sequentially (1,2,3,...).
@@ -423,6 +445,9 @@ exports.updateRoomSettings = async (req, res) => {
         roomRewardEnabled: setting.roomRewardEnabled,
         roomRewardPercentage: setting.roomRewardPercentage,
         roomLevelThresholds: setting.roomLevelThresholds,
+        seat12Coins: setting.seat12Coins,
+        seat16Coins: setting.seat16Coins,
+        seat20Coins: setting.seat20Coins,
       },
     });
   } catch (error) {

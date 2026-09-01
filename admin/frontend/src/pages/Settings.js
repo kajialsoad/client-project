@@ -102,6 +102,11 @@ const Setting = (props) => {
   const [friendInviteDiamond, setFriendInviteDiamond] = useState(0);
   const [payPerInvite, setPayPerInvite] = useState(false);
 
+  // Audio Room Seat Mode Pricing
+  const [seat12Coins, setSeat12Coins] = useState(5000);
+  const [seat16Coins, setSeat16Coins] = useState(10000);
+  const [seat20Coins, setSeat20Coins] = useState(15000);
+
   const [videoFile, setVideoFile] = useState(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
 
@@ -332,6 +337,9 @@ const Setting = (props) => {
       setFriendInviteCoin(setting?.friendInviteCoin || 0);
       setFriendInviteDiamond(setting?.friendInviteDiamond || 0);
       setPayPerInvite(setting?.payPerInvite || false);
+      setSeat12Coins(setting?.seat12Coins !== undefined ? setting.seat12Coins : 5000);
+      setSeat16Coins(setting?.seat16Coins !== undefined ? setting.seat16Coins : 10000);
+      setSeat20Coins(setting?.seat20Coins !== undefined ? setting.seat20Coins : 15000);
     }
   }, [setting]);
 
@@ -553,6 +561,9 @@ const Setting = (props) => {
       friendInviteCoin: friendInviteCoin === '' ? 0 : friendInviteCoin,
       friendInviteDiamond: friendInviteDiamond === '' ? 0 : friendInviteDiamond,
       payPerInvite,
+      seat12Coins: seat12Coins === '' ? 5000 : Number(seat12Coins),
+      seat16Coins: seat16Coins === '' ? 10000 : Number(seat16Coins),
+      seat20Coins: seat20Coins === '' ? 15000 : Number(seat20Coins),
     };
 
     props.updateSetting(mongoId, data);
@@ -1527,6 +1538,76 @@ const Setting = (props) => {
                           <span className="text-red">{errors.friendInviteDiamond}</span>
                         </div>
                       )}
+                    </div>
+                  </div>
+
+                  <div className="d-flex justify-content-end mt-3">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={handleSubmit}
+                      >
+                        Submit
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-md-12 col-12 mt-4">
+            <div className="card">
+              <div className="card-body">
+                <h5 className="card-title mb-1">Audio Room Seat Mode Pricing (Monthly / 30 Days)</h5>
+                <p className="text-muted mb-4" style={{ fontSize: '13px' }}>
+                  Set coin pricing required for room hosts to purchase 12, 16, and 20 seat modes for 30 days (8 seats is always free).
+                </p>
+
+                <form>
+                  <div className="row">
+                    <div className="col-md-4 col-12 mb-3">
+                      <label htmlFor="seat12Coins" className="form-label">
+                        12 Seat Mode Cost (Coins / Month)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control"
+                        id="seat12Coins"
+                        placeholder="e.g. 5000"
+                        value={seat12Coins}
+                        onChange={(e) => setSeat12Coins(e.target.value)}
+                      />
+                    </div>
+                    <div className="col-md-4 col-12 mb-3">
+                      <label htmlFor="seat16Coins" className="form-label">
+                        16 Seat Mode Cost (Coins / Month)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control"
+                        id="seat16Coins"
+                        placeholder="e.g. 10000"
+                        value={seat16Coins}
+                        onChange={(e) => setSeat16Coins(e.target.value)}
+                      />
+                    </div>
+                    <div className="col-md-4 col-12 mb-3">
+                      <label htmlFor="seat20Coins" className="form-label">
+                        20 Seat Mode Cost (Coins / Month)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control"
+                        id="seat20Coins"
+                        placeholder="e.g. 15000"
+                        value={seat20Coins}
+                        onChange={(e) => setSeat20Coins(e.target.value)}
+                      />
                     </div>
                   </div>
 
