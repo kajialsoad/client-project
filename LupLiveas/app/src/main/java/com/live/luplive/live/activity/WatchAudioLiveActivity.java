@@ -3735,7 +3735,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
                         @Override
                         public void onRoomClose() {
-                            if (!ensurePermission(com.live.luplive.live.model.AdminPermissionManager.PERM_ROOM_CLOSE, "You don't have Room Close permission")) {
+                            if (!ensurePermission(com.live.luplive.live.model.AdminPermissionManager.PERM_ROOM_CLOSE, "You don't have Delete Room permission")) {
                                 return;
                             }
 
@@ -4626,6 +4626,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                             host != null ? host.getName() : "Host",
                             host != null ? host.getImage() : ""
                     ).show();
+                }
+
+                @Override
+                public void onMessageClick() {
+                    new com.live.luplive.live.bottomsheet.BottomSheetMessageList(WatchAudioLiveActivity.this);
                 }
             });
         });

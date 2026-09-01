@@ -496,7 +496,7 @@ public class CpInvitationActivity extends BaseActivity {
             return;
         }
 
-        String message = "Request accept হলে inviter-এর balance থেকে admin-defined cost deduct হবে.\n\n"
+        String message = "Once accepted, the invitation fee will be deducted from your balance.\n\n"
                 + (coinCost > 0 ? "\uD83D\uDCB0 Coin: " + coinCost + " (Current: " + formatBalance(userCoin) + ")\n" : "")
                 + (diamondCost > 0 ? "\uD83D\uDC8E Diamond: " + diamondCost + " (Current: " + formatBalance(userDiamond) + ")" : "");
 

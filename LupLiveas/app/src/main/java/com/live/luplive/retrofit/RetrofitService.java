@@ -549,4 +549,11 @@ public interface RetrofitService {
             @Query("page") int page,
             @Query("limit") int limit
     );
+
+    // ─── Seat Mode Purchase Endpoints ───
+    @POST("/user/purchaseSeatMode")
+    Call<JsonObject> purchaseSeatMode(@Body JsonObject jsonObject);
+
+    @GET("/user/purchasedSeatModes")
+    Call<JsonObject> getPurchasedSeatModes(@Query("userId") String userId);
 }

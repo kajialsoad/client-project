@@ -2654,3 +2654,139 @@ exports.lookupByUniqueId = async (req, res) => {
   }
 };
 
+// Purchase or renew a seat mode subscription (monthly: 30 days)
+exports.purchaseSeatMode = async (req, res) => {
+  try {
+    const { userId, seatCount } = req.body;
+    if (!userId || !seatCount) {
+      return res.status(200).json({ status: false, message: "Invalid parameters" });
+    }
+
+    const count = parseInt(seatCount);
+    if (![12, 16, 20].includes(count)) {
+      if (count === 8) {
+        return res.status(200).json({ status: true, message: "8 seat mode is free to use." });
+      }
+      return res.status(200).json({ status: false, message: "Invalid seat count." });
+    }
+
+    const prices = {
+      12: 5000,
+      16: 10000,
+      20: 15000,
+    };
+
+    const cost = prices[count] || 5000;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(200).json({ status: false, message: "User not found!" });
+    }
+
+    // Check user coin balance (rCoin)
+    if ((user.rCoin || 0) < cost) {
+      return res.status(200).json({
+        status: false,
+        message: `Insufficient coins. You need ${cost} Coins for ${count} seat mode.`,
+      });
+    }
+
+    // Check if user already has an active purchase for this seat mode
+    let purchase = await Purchase.findOne({
+      userId: user._id,
+      seatCount: count,
+      time: { $gt: new Date() },
+    });
+
+    let newExpiry;
+    if (purchase) {
+      newExpiry = moment(purchase.time).add(30, "days").toDate();
+      purchase.time = newExpiry;
+      await purchase.save();
+    } else {
+      newExpiry = moment().add(30, "days").toDate();
+      purchase = new Purchase({
+        userId: user._id,
+        seatCount: count,
+        time: newExpiry,
+      });
+      await purchase.save();
+    }
+
+    // Deduct coins
+    user.rCoin -= cost;
+    user.spentCoin = (user.spentCoin || 0) + cost;
+    await user.save();
+
+    // Log wallet outgoing
+    const wallet = new Wallet();
+    wallet.userId = user._id;
+    wallet.rCoin = cost;
+    wallet.isIncome = false;
+    wallet.type = 13;
+    wallet.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+    await wallet.save();
+
+    const daysLeft = Math.max(1, Math.ceil((newExpiry.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+
+    return res.status(200).json({
+      status: true,
+      message: `Successfully unlocked ${count} Seat Mode for 30 Days!`,
+      seatCount: count,
+      expireAt: newExpiry.toISOString(),
+      daysLeft,
+      user,
+    });
+  } catch (error) {
+    console.error("purchaseSeatMode error:", error);
+    return res.status(500).json({ status: false, message: error.message || "Internal server error" });
+  }
+};
+
+// Get purchased / active seat modes for a user
+exports.getPurchasedSeatModes = async (req, res) => {
+  try {
+    const userId = req.query.userId || req.body.userId;
+    if (!userId) {
+      return res.status(200).json({ status: false, message: "userId is required" });
+    }
+
+    const purchases = await Purchase.find({
+      userId,
+      seatCount: { $in: [12, 16, 20] },
+      time: { $gt: new Date() },
+    }).lean();
+
+    const unlockedSeats = [8]; // 8 is always free
+    const seatPlans = [];
+
+    purchases.forEach((p) => {
+      if (p.seatCount && !unlockedSeats.includes(p.seatCount)) {
+        unlockedSeats.push(p.seatCount);
+      }
+      const daysLeft = Math.max(1, Math.ceil((new Date(p.time).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+      seatPlans.push({
+        seatCount: p.seatCount,
+        expireAt: p.time,
+        daysLeft,
+      });
+    });
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      unlockedSeats,
+      seatPlans,
+      prices: {
+        8: 0,
+        12: 5000,
+        16: 10000,
+        20: 15000,
+      },
+    });
+  } catch (error) {
+    console.error("getPurchasedSeatModes error:", error);
+    return res.status(500).json({ status: false, message: error.message || "Internal server error" });
+  }
+};
+

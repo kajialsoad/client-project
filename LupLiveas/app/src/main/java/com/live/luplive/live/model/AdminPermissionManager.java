@@ -79,7 +79,7 @@ public class AdminPermissionManager {
             case PERM_ROOM_NAME:     return "Room Name Change";
             case PERM_ROOM_PHOTO:    return "Room Photo Change";
             case PERM_SEAT_MODE:     return "Seat Mode Change";
-            case PERM_ROOM_CLOSE:    return "Room Close";
+            case PERM_ROOM_CLOSE:    return "Delete Room";
             case PERM_MUSIC:         return "Music Control";
             case PERM_USER_KICK:     return "Kick Out User";
             case PERM_ROOM_SETTINGS: return "Other Room Settings";

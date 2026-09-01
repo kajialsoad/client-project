@@ -217,7 +217,7 @@ public class ContactInviteActivity extends BaseActivity {
     }
 
     private void openSmsInvite(PhoneContact contact) {
-        String body = "🎉 Join Lov Life with me!\nLive, Voice Room, Chat, Gifts এবং Entertainment উপভোগ করুন।\n\nJoin Now: " + inviteLink;
+        String body = "🎉 Join Lov Life with me!\nLive, Voice Room, Chat, Gifts and Entertainment all in one place!\n\nJoin Now: " + inviteLink;
         if (inviteCode != null && !inviteCode.isEmpty()) {
             body += "\nInvite Code: " + inviteCode;
         }

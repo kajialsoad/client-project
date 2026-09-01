@@ -2859,6 +2859,21 @@ io.on("connect", async (socket) => {
       return;
     }
 
+    if (seatCount > 8 && liveUser.liveUserId) {
+      const normalizedCount = seatCount >= 19 ? 20 : (seatCount >= 15 ? 16 : seatCount);
+      const activePurchase = await Purchase.findOne({
+        userId: liveUser.liveUserId,
+        seatCount: normalizedCount,
+        time: { $gt: new Date() },
+      });
+      const hostUser = await User.findById(liveUser.liveUserId).select("isVIP");
+      if (!activePurchase && !hostUser?.isVIP) {
+        console.log(`Host ${liveUser.liveUserId} has not purchased ${normalizedCount} seat mode`);
+        io.in(data.liveStreamingId).emit("seat", `This ${normalizedCount} seat mode requires a monthly coin purchase.`, null);
+        return;
+      }
+    }
+
     if (liveUser.seat.length > seatCount) {
       //Emit lessParticipants for users being removed from seats beyond the new seat count
 

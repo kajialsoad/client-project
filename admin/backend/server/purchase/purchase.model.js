@@ -5,6 +5,7 @@ const purchaseSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     svga: { type: mongoose.Schema.Types.ObjectId, ref: "Svga" },
     frame: { type: mongoose.Schema.Types.ObjectId, ref: "AvatarFrame" },
+    seatCount: { type: Number, default: null },
     time: Date,
   },
   {

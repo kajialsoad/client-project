@@ -158,7 +158,7 @@ public class DialogLuckyBagOpen {
     private void onOpenAreaClicked(DialogLuckyBagOpenBinding binding) {
         if (remainingSeconds > 0) {
             Toast.makeText(context,
-                    "এখনো " + remainingSeconds + " সেকেন্ড বাকি। পরে খুলুন।",
+                    "Still " + remainingSeconds + "s remaining. Please wait.",
                     Toast.LENGTH_SHORT).show();
             binding.tvExpiryTimer.setText("Available after " + remainingSeconds + "s");
             return;
@@ -254,7 +254,7 @@ public class DialogLuckyBagOpen {
                                         : remainingSeconds;
                                 refreshOpenState(binding);
                                 Toast.makeText(context,
-                                        "এখনো " + remainingSeconds + " সেকেন্ড বাকি। পরে খুলুন।",
+                                        "Still " + remainingSeconds + "s remaining. Please wait.",
                                         Toast.LENGTH_SHORT).show();
                                 binding.btnOpen.setEnabled(true);
                                 return;
@@ -291,7 +291,7 @@ public class DialogLuckyBagOpen {
 
     private void showClaimResult(int coins, String bagMessage) {
         if (coins <= 0) {
-            Toast.makeText(context, "অংশগ্রহণ সফল!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, "Participation successful!", Toast.LENGTH_SHORT).show();
             return;
         }
         BaseActivity.consumeLuckyBagResultOnce(luckyBagId);

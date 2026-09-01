@@ -47,7 +47,7 @@ public class DialogLuckyBagResult {
     }
 
     private void setupUI(DialogLuckyBagResultBinding binding) {
-        binding.tvRewardMessage.setText("আপনি " + rewardAmount + " কয়েন পেয়েছেন!");
+        binding.tvRewardMessage.setText("You received " + rewardAmount + " Coins!");
         binding.tvRewardAmount.setText(String.valueOf(rewardAmount));
 
         if (!TextUtils.isEmpty(bagMessage)) {

@@ -109,6 +109,10 @@ router.patch("/updateUniqueId", checkAccessWithKey(), UserController.updateUniqu
 // ✅ Lookup user details by uniqueId
 router.get("/lookupByUniqueId", checkAccessWithKey(), UserController.lookupByUniqueId);
 
+// ✅ Purchase seat mode subscription (monthly)
+router.post("/purchaseSeatMode", checkAccessWithKey(), UserController.purchaseSeatMode);
+router.get("/purchasedSeatModes", checkAccessWithKey(), UserController.getPurchasedSeatModes);
+
 
 
 // external game integration

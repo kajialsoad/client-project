@@ -2296,7 +2296,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
                     // ✅ Room deleted successfully
-                    sessionManager.setIsAudioRoomExit(true);  // Video icon hide করবে
+                    sessionManager.setIsAudioRoomExit(true);  // Hide video icon
                     sessionManager.saveLiveUserForBackground(null);
                     sessionManager.saveBooleanValue("isHostKeep", false);
                     sessionManager.setIsAudioRoomBackground(false);
@@ -3653,6 +3653,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             liveUser != null ? liveUser.getImage() : ""
                     ).show();
                 }
+
+                @Override
+                public void onMessageClick() {
+                    new com.live.luplive.live.bottomsheet.BottomSheetMessageList(HostLiveAudioActivity.this);
+                }
             });
         });
         
@@ -4359,7 +4364,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         Log.e(TAG, "doWork: >>>>>>>>>>  " + i);
 
         // If host clicks on their own seat, show option to remove/change seat
-        if (seatItem.isReserved() && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
+        if (seatItem.isReserved() && seatItem.getUserId() != null && seatItem.getUserId().equalsIgnoreCase(sessionManager.getUser().getId())) {
             new PopupBuilder(this).showRemovePopup(() -> {
                 JsonObject jsonObject = new JsonObject();
                 jsonObject.addProperty("position", i);

@@ -662,7 +662,7 @@
     <string name="upload">Upload</string>
     <string name="no_one_joined">No one Joined</string>
     <string name="blocked_list">Blocked List</string>
-    <string name="room_close">Room Close</string>
+    <string name="room_close">Delete Room</string>
     <string name="common_bio">Exploring connections, not just profiles.</string>
     <string name="reactions">Reactions</string>
     <string name="delete_confirmation_text">Are you sure you want to delete? This action cannot be undone</string>
