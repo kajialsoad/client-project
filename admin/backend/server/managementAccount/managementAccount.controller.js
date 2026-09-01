@@ -4,6 +4,16 @@ const Agency = require("../agency/agency.model");
 const CoinSeller = require("../coinSeller/coinSeller.model");
 const User = require("../user/user.model");
 const Setting = require("../setting/setting.model");
+const HostProfile = require("../hostProfile/hostProfile.model");
+const { deactivateHostProfile } = require("../hostProfile/hostProfile.service");
+const {
+  cmOwnsManagementMember,
+  cmOwnsAgency,
+  cmOwnsHost,
+  collectCountryDownline,
+  orphanAgenciesFromBd,
+  reparentChildrenToUpline,
+} = require("../../util/countryDownline");
 
 // Authoritative rCoin -> Dollar rate (admin configurable). Default 20 rCoin = $1.
 const getRCoinToDollarRate = async () => {
@@ -977,27 +987,18 @@ exports.update = async (req, res) => {
   }
 };
 
-/** Shared deactivate used by Admin delete and User App panel unassign. */
+/**
+ * Shared deactivate used by Admin delete and User App panel unassign.
+ * Never sets User.isBlock — removing a role must not ban the person or anyone
+ * underneath them. BD remove keeps agencies/hosts active so they can request
+ * another BD from the shared Requests page.
+ */
 async function deactivateManagementAccount(account) {
-  const childCount = await ManagementAccount.countDocuments({
-    parent: account._id,
-    isActive: true,
-  });
-  if (childCount > 0) {
-    return { ok: false, message: "Deactivate or reassign child accounts first" };
-  }
-
   if (account.roleType === "bd") {
-    const agencyCount = await Agency.countDocuments({
-      bd: account._id,
-      isActive: true,
-    });
-    if (agencyCount > 0) {
-      return { ok: false, message: "Reassign agencies under this BD first" };
-    }
-  }
-
-  if (account.roleType === "direct_seller") {
+    await orphanAgenciesFromBd(account);
+  } else if (account.roleType === "sub_admin") {
+    await reparentChildrenToUpline(account);
+  } else if (account.roleType === "direct_seller") {
     const sellerCount = await CoinSeller.countDocuments({
       parentDirectSeller: account._id,
       isActive: true,
@@ -1006,15 +1007,28 @@ async function deactivateManagementAccount(account) {
     if (sellerCount > 0) {
       return { ok: false, message: "Remove coin sellers under this Direct Seller first" };
     }
-  }
-
-  if (account.roleType === "country_manager") {
+  } else if (account.roleType === "country_manager") {
+    const childCount = await ManagementAccount.countDocuments({
+      parent: account._id,
+      isActive: true,
+    });
+    if (childCount > 0) {
+      return { ok: false, message: "Deactivate or reassign child accounts first" };
+    }
     const directAgency = await Agency.countDocuments({
       countryManager: account._id,
       isActive: true,
     });
     if (directAgency > 0) {
       return { ok: false, message: "Remove agencies under this Country Manager first" };
+    }
+  } else {
+    const childCount = await ManagementAccount.countDocuments({
+      parent: account._id,
+      isActive: true,
+    });
+    if (childCount > 0) {
+      return { ok: false, message: "Deactivate or reassign child accounts first" };
     }
   }
 
@@ -1094,31 +1108,6 @@ async function resolvePanelAssigner(accountId) {
   }
 
   return null;
-}
-
-async function cmOwnsManagementMember(cmId, member) {
-  if (String(member.parent) === String(cmId)) return true;
-  if (!member.parent) return false;
-  const parent = await ManagementAccount.findById(member.parent)
-    .select("roleType parent isActive")
-    .lean();
-  return Boolean(
-    parent &&
-      parent.isActive !== false &&
-      parent.roleType === "sub_admin" &&
-      String(parent.parent) === String(cmId)
-  );
-}
-
-async function cmOwnsAgency(cmId, agency) {
-  if (String(agency.countryManager || "") === String(cmId)) return true;
-  if (!agency.bd) return false;
-  const bd = await ManagementAccount.findById(agency.bd)
-    .select("roleType parent isActive")
-    .lean();
-  if (!bd || bd.isActive === false) return false;
-  if (String(bd.parent) === String(cmId)) return true;
-  return cmOwnsManagementMember(cmId, bd);
 }
 
 exports.remove = async (req, res) => {
@@ -1306,15 +1295,6 @@ exports.panelUnassign = async (req, res) => {
     }
 
     if (memberType === "host") {
-      if (assignerCtx.kind !== "agency") {
-        return res.status(200).json({
-          status: false,
-          message: "Only an Agency can remove a host.",
-        });
-      }
-      const { deactivateHostProfile } = require("../hostProfile/hostProfile.service");
-      const HostProfile = require("../hostProfile/hostProfile.model");
-
       // memberId may be HostProfile._id or User._id
       let hostUserId = memberId;
       let profile = await HostProfile.findById(memberId);
@@ -1330,16 +1310,33 @@ exports.panelUnassign = async (req, res) => {
       if (!profile) {
         return res.status(200).json({ status: false, message: "Host not found" });
       }
-      if (String(profile.agency || "") !== String(assignerCtx.account._id)) {
+
+      let allowed = false;
+      if (assignerCtx.kind === "agency") {
+        allowed = String(profile.agency || "") === String(assignerCtx.account._id);
+      } else if (
+        assignerCtx.kind === "management" &&
+        assignerCtx.account.roleType === "country_manager"
+      ) {
+        allowed = await cmOwnsHost(
+          assignerCtx.account._id,
+          profile,
+          profile.roomType ?? roomType
+        );
+      }
+      if (!allowed) {
         return res.status(200).json({
           status: false,
-          message: "This host is not in your agency.",
+          message:
+            assignerCtx.kind === "agency"
+              ? "This host is not in your agency."
+              : "This host is not in your country.",
         });
       }
       await deactivateHostProfile(hostUserId, profile.roomType ?? roomType);
       return res.status(200).json({
         status: true,
-        message: "Host removed from your agency.",
+        message: "Host removed. Their user ID is not banned.",
       });
     }
 
@@ -1365,42 +1362,12 @@ exports.tree = async (req, res) => {
     let children = [];
 
     if (account.roleType === "country_manager") {
-      const [subs, directBds, cmAgencies, cmSellers] = await Promise.all([
-        ManagementAccount.find({
-          parent: account._id,
-          roleType: "sub_admin",
-          isActive: true,
-          roomType,
-        })
-          .populate("user", "name image uniqueId")
-          .sort({ createdAt: -1 }),
-        ManagementAccount.find({
-          parent: account._id,
-          roleType: "bd",
-          isActive: true,
-          roomType,
-        })
-          .populate("user", "name image uniqueId")
-          .sort({ createdAt: -1 }),
-        Agency.find({
-          countryManager: account._id,
-          isActive: true,
-          roomType,
-        })
-          .populate("user", "name image uniqueId")
-          .sort({ createdAt: -1 }),
-        ManagementAccount.find({
-          parent: account._id,
-          roleType: "direct_seller",
-          isActive: true,
-        })
-          .populate("user", "name image uniqueId")
-          .sort({ createdAt: -1 }),
-      ]);
-      const mappedSubs = await attachAggregates(subs, roomType);
-      const mappedBds = await attachAggregates(directBds, roomType);
-      const mappedSellers = await attachAggregates(cmSellers, roomType);
-      const mappedAgencies = cmAgencies.map((ag) => ({
+      const rate = await getRCoinToDollarRate();
+      const downline = await collectCountryDownline(account._id, roomType);
+      const mappedSubs = await attachAggregates(downline.subAdmins, roomType);
+      const mappedBds = await attachAggregates(downline.bds, roomType);
+      const mappedSellers = await attachAggregates(downline.directSellers, roomType);
+      const mappedAgencies = downline.agencies.map((ag) => ({
         id: ag._id,
         _id: ag._id,
         name: ag.user?.name || ag.name,
@@ -1419,13 +1386,36 @@ exports.tree = async (req, res) => {
             : ag.currentLiveHostCoin,
         dollar: 0,
         image: ag.user?.image || ag.image || null,
+        bd: ag.bd || null,
+        countryManager: ag.countryManager || null,
+      }));
+      const mappedHosts = downline.hosts.map((host) => ({
+        id: host._id,
+        _id: host._id,
+        name: host.name,
+        profileId: String(host.uniqueId || ""),
+        uniqueId: host.uniqueId || "",
+        roleType: "host",
+        roomType: host.roomType,
+        totalHostCoin: Number(host.rCoin || host.currentCoin || 0),
+        dollar:
+          rate > 0 ? Number((Number(host.rCoin || 0) / rate).toFixed(2)) : 0,
+        image: host.image || null,
+        agencyId: host.agency || null,
+        hostProfileId: host.hostProfileId || null,
       }));
       return res.status(200).json({
         status: true,
         message: "Success",
         data: {
           account,
-          children: [...mappedSubs, ...mappedBds, ...mappedAgencies, ...mappedSellers],
+          children: [
+            ...mappedSubs,
+            ...mappedBds,
+            ...mappedAgencies,
+            ...mappedSellers,
+            ...mappedHosts,
+          ],
         },
       });
     } else if (account.roleType === "sub_admin") {

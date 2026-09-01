@@ -369,6 +369,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   // Host Member states
   const [hostMemberUserId, setHostMemberUserId] = useState("");
   const [hostMemberList, setHostMemberList] = useState([]);
+  const [hostInviteAgencyCode, setHostInviteAgencyCode] = useState("");
 
   // Host Apply / Record states
   const [hostApplications, setHostApplications] = useState([]);
@@ -432,6 +433,15 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                 .map((m) => ({ ...m, role: "Agency" }))
             );
             setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
+            setHostMemberList(
+              mapped
+                .filter((m) => m.role === "host")
+                .map((m) => ({
+                  ...m,
+                  role: "Host Member",
+                  userId: String(m.raw?.uniqueId || m.userId || m.profileId || ""),
+                }))
+            );
           } else if (currentRole === "sub_admin" || currentRole === "subadmin") {
             setBdMembersList(mapped.filter((m) => m.role === "bd"));
             setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
@@ -818,6 +828,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   // Upline inbox + direct add
   const [inboxList, setInboxList] = useState([]);
   const [inboxBusyId, setInboxBusyId] = useState(null);
+  const [requestBdId, setRequestBdId] = useState("");
+  const [requestSubmitting, setRequestSubmitting] = useState(false);
   const [assignUserId, setAssignUserId] = useState("");
   const [assignLookup, setAssignLookup] = useState(null);
   const [assignPhone, setAssignPhone] = useState("");
@@ -854,7 +866,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
 
   /** Roles this panel is allowed to add via User ID (User App portal). */
   const assignableRoles = useMemo(() => {
-    if (isCountryManager) return ["sub_admin", "bd", "agency", "direct_seller"];
+    if (isCountryManager) return ["sub_admin", "bd", "agency", "host", "direct_seller"];
     if (roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB"))
       return ["bd", "direct_seller"];
     if (isBD) return ["agency"];
@@ -876,6 +888,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     if (role === "bd") return "BD Center";
     if (role === "sub_admin") return "Sub Admin";
     if (role === "direct_seller") return "Direct Seller";
+    if (role === "host") return "Host";
     return role;
   };
 
@@ -883,6 +896,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     children.map((c) => ({
       id: c.id || c._id,
       userId: String(c.uniqueId || c.profileId || c.name || ""),
+      uniqueId: c.uniqueId || "",
       role: c.roleType || c.role || "Member",
       totalCoin: Number(c.totalAgencyCoin || c.totalSellerCoin || c.totalHostCoin || c.walletCoin || 0),
       totalDollar: Number(c.dollar || 0),
@@ -910,6 +924,15 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
           }))
       );
       setDirectSellerList(mapped.filter((m) => m.role === "direct_seller"));
+      setHostMemberList(
+        mapped
+          .filter((m) => m.role === "host")
+          .map((m) => ({
+            ...m,
+            role: "Host Member",
+            userId: String(m.uniqueId || m.userId || m.profileId || ""),
+          }))
+      );
       return;
     }
     if (isSubAdminRole) {
@@ -1009,7 +1032,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   };
 
   /** User App portal remove/unassign — same deactivate rules as Admin Panel. */
-  const panelUnassignMember = async ({ memberId, memberType, label }) => {
+  const panelUnassignMember = async ({ memberId, memberType, label, role }) => {
     if (!accountMongoId) {
       Toast("error", "Account not found.");
       return false;
@@ -1019,11 +1042,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       return false;
     }
     const display = label || "this member";
-    if (
-      !window.confirm(
-        `Remove ${display} from your team?\n\nTheir role access will be revoked immediately.`
-      )
-    ) {
+    const roleStr = String(role || memberType || "").toLowerCase();
+    const isBdSeat = roleStr === "bd" || roleStr.includes("bd");
+    const warning = isBdSeat
+      ? `Remove ${display} from your team?\n\nAgencies and hosts under this BD stay active. Their user IDs are not banned. They can request another BD from the Requests page.`
+      : `Remove ${display} from your team?\n\nTheir role access will be revoked. User IDs are not banned.`;
+    if (!window.confirm(warning)) {
       return false;
     }
     try {
@@ -1037,7 +1061,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       if (res && res.status) {
         Toast("success", res.message || "Member removed.");
         if (memberType === "host") {
-          await refreshHostMembers();
+          if (isCountryManager) await refreshHierarchyLists();
+          else await refreshHostMembers();
         } else {
           await refreshHierarchyLists();
           // Optimistic local list cleanup so UI updates even if tree is momentarily stale.
@@ -1154,6 +1179,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
             memberId: id,
             memberType: memberType || resolveMemberType(member),
             label: member.userId || member.name || member.profileId || "member",
+            role: member.role || member.raw?.roleType || memberType,
           });
         }}
         className="btn btn-outline-danger btn-sm"
@@ -1190,6 +1216,25 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     }
     if (targetRole === "agency" && !String(name || "").trim()) {
       Toast("error", "Agency name is required.");
+      return null;
+    }
+    if (targetRole === "host") {
+      if (!String(agencyCode || "").trim()) {
+        Toast("error", "Enter the agency code this host will join.");
+        return null;
+      }
+      const res = await apiInstanceFetch.post("hostRequest/invite", {
+        accountId: accountMongoId,
+        agencyCode: String(agencyCode).trim(),
+        uniqueId: String(uniqueId).trim(),
+        roomType: effectiveUser.roomType ?? effectiveUser.raw?.roomType ?? 0,
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Host invitation sent.");
+        await refreshHierarchyLists();
+        return res;
+      }
+      Toast("error", (res && res.message) || "Could not add this host");
       return null;
     }
     const res = await apiInstanceFetch.post("roleApplication/directAssign", {
@@ -1237,11 +1282,16 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
 
   useEffect(() => {
     if (phoneScreen !== "requestInbox") return;
-    if (!accountMongoId) return;
-    apiInstanceFetch
-      .get(`roleApplication/inbox?accountId=${accountMongoId}`)
-      .then((res) => setInboxList(res && res.status ? res.data || [] : []))
-      .catch(() => setInboxList([]));
+    setApplyCountry(effectiveUser.country || effectiveUser.raw?.country || "");
+    loadMyApplications();
+    if (isBD && accountMongoId) {
+      apiInstanceFetch
+        .get(`roleApplication/inbox?accountId=${accountMongoId}`)
+        .then((res) => setInboxList(res && res.status ? res.data || [] : []))
+        .catch(() => setInboxList([]));
+    } else {
+      setInboxList([]);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phoneScreen]);
 
@@ -1317,7 +1367,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       Toast("error", "User not found.");
       return;
     }
-    if (applyRole === "agency" && !applyBank.trim()) {
+    if (applyRole === "agency" && !applyBank.trim() && !isAgency) {
       Toast("error", "Bank details are required for an agency application.");
       return;
     }
@@ -1384,6 +1434,50 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     }
   };
 
+  const submitAgencyBdRequest = async () => {
+    if (!appUserId) {
+      Toast("error", "User not found.");
+      return;
+    }
+    if (!requestBdId.trim()) {
+      Toast("error", "Enter the BD ID.");
+      return;
+    }
+    if (!isAgency && !applyPhone.trim()) {
+      Toast("error", "Please enter your mobile number.");
+      return;
+    }
+    if (!isAgency && !applyBank.trim()) {
+      Toast("error", "Bank details are required for an agency application.");
+      return;
+    }
+    try {
+      setRequestSubmitting(true);
+      const res = await apiInstanceFetch.post("roleApplication/create", {
+        userId: appUserId,
+        targetRole: "agency",
+        referralCode: requestBdId.trim(),
+        roomType: applyRoomType,
+        name: effectiveUser.name || "",
+        uniqueId: String(effectiveUser.uniqueId || effectiveUser.profileId || ""),
+        phoneNumber: applyPhone.trim(),
+        country: applyCountry.trim() || effectiveUser.country || "",
+        bankDetails: applyBank.trim(),
+      });
+      if (res && res.status) {
+        Toast("success", res.message || "Request sent.");
+        setRequestBdId("");
+        loadMyApplications();
+      } else {
+        Toast("error", (res && res.message) || "Request failed");
+      }
+    } catch (err) {
+      Toast("error", "Request failed");
+    } finally {
+      setRequestSubmitting(false);
+    }
+  };
+
   const respondToInvite = async (requestId, type) => {
     try {
       const res = await axios.patch(
@@ -1435,6 +1529,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
         `roleApplication/inbox?accountId=${accountMongoId}`
       );
       setInboxList(list && list.status ? list.data || [] : []);
+      await refreshHierarchyLists();
     } catch (err) {
       Toast("error", "Action failed");
     } finally {
@@ -1658,9 +1753,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       ...subAdminList.map(item => ({ ...item, role: "Sub Admin", roomLevel: "Level 4" })),
       ...bdMembersList.map(item => ({ ...item, role: "BD Member", roomLevel: "Level 2" })),
       ...agencyList.map(item => ({ ...item, role: "Agency Member", roomLevel: "Level 6" })),
-      ...directSellerList.map(item => ({ ...item, role: "Direct Seller", roomLevel: "Level 1" }))
+      ...directSellerList.map(item => ({ ...item, role: "Direct Seller", roomLevel: "Level 1" })),
+      ...hostMemberList.map(item => ({ ...item, role: "Host Member", roomLevel: "Host" })),
     ];
-  }, [subAdminList, bdMembersList, agencyList, directSellerList]);
+  }, [subAdminList, bdMembersList, agencyList, directSellerList, hostMemberList]);
 
   // Permissions state fallback
   const adminPerms = user.permissions || {
@@ -2075,8 +2171,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                              </div>
                            )}
 
-                           {/* Host Member (Agency & Host) */}
-                           {(isAgency || isHost) && (
+                           {/* Host Member (Agency, Host, Country Manager) */}
+                           {(isAgency || isHost || isCountryManager) && (
                              <div className="col-4">
                                <div
                                  onClick={() => setPhoneScreen("hostMember")}
@@ -2123,21 +2219,19 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                            </div>
                            )}
 
-                           {/* Requests inbox — BD reviews agency applications */}
-                           {isBD && (
-                             <div className="col-4">
-                               <div
-                                 onClick={() => setPhoneScreen("requestInbox")}
-                                 style={gridItemStyle(true)}
-                                 title="Applications waiting for your decision"
-                               >
-                                 <div style={circleIconStyle("#0984e3")}>
-                                   <i className="fas fa-inbox"></i>
-                                 </div>
-                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Requests</span>
+                           {/* Requests — every user can send/see agency↔BD requests */}
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("requestInbox")}
+                               style={gridItemStyle(true)}
+                               title="Agency requests to a BD, plus applications waiting for a decision"
+                             >
+                               <div style={circleIconStyle("#0984e3")}>
+                                 <i className="fas fa-inbox"></i>
                                </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Requests</span>
                              </div>
-                           )}
+                           </div>
 
                            {/* Direct add (BD→Agency, Sub Admin→BD, CM→Sub Admin/BD/Agency) */}
                            {assignableRoles.length > 0 && (
@@ -3495,12 +3589,16 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>Add Host Member</h6>
                         <div className="row g-2">
                           <div className="col-6">
-                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>Host ID</label>
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700", display: "block", marginBottom: "4px" }}>
+                              {isCountryManager ? "Agency code" : "Host ID"}
+                            </label>
                             <input
                               type="text"
-                              value={user.profileId || "816548693"}
-                              disabled
-                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", backgroundColor: "#f1f2f6", border: "1px solid #ced4da", borderRadius: "8px", fontWeight: "600", color: "#2f3542" }}
+                              value={isCountryManager ? hostInviteAgencyCode : (user.profileId || "")}
+                              disabled={!isCountryManager}
+                              onChange={(e) => setHostInviteAgencyCode(e.target.value)}
+                              placeholder={isCountryManager ? "Agency code" : ""}
+                              style={{ width: "100%", padding: "6px 12px", fontSize: "11px", height: "34px", backgroundColor: isCountryManager ? "#ffffff" : "#f1f2f6", border: "1px solid #ced4da", borderRadius: "8px", fontWeight: "600", color: "#2f3542" }}
                             />
                           </div>
                           <div className="col-6">
@@ -3520,30 +3618,46 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   Toast("error", "Enter host uniqueId");
                                   return;
                                 }
-                                const agencyMongoId = resolveAgencyMongoId();
-                                if (!agencyMongoId) {
-                                  Toast("error", "Agency id missing");
-                                  return;
-                                }
+                                const roomType =
+                                  effectiveUser.roomType ??
+                                  effectiveUser.raw?.roomType ??
+                                  0;
                                 try {
-                                  const roomType =
-                                    effectiveUser.roomType ??
-                                    effectiveUser.raw?.roomType ??
-                                    0;
-                                  const res = await apiInstanceFetch.post(
-                                    `hostRequest/invite`,
-                                    {
+                                  let res;
+                                  if (isCountryManager) {
+                                    if (!hostInviteAgencyCode.trim()) {
+                                      Toast("error", "Enter the agency code");
+                                      return;
+                                    }
+                                    res = await apiInstanceFetch.post("hostRequest/invite", {
+                                      accountId: accountMongoId,
+                                      agencyCode: hostInviteAgencyCode.trim(),
+                                      uniqueId: hostMemberUserId.trim(),
+                                      roomType,
+                                    });
+                                  } else {
+                                    const agencyMongoId = resolveAgencyMongoId();
+                                    if (!agencyMongoId) {
+                                      Toast("error", "Agency id missing");
+                                      return;
+                                    }
+                                    res = await apiInstanceFetch.post("hostRequest/invite", {
                                       agencyId: agencyMongoId,
                                       uniqueId: hostMemberUserId.trim(),
                                       roomType,
-                                    }
-                                  );
+                                    });
+                                  }
                                   if (!res?.status) {
                                     Toast("error", res?.message || "Failed to invite host");
                                     return;
                                   }
                                   Toast("success", res.message || "Host invitation sent");
                                   setHostMemberUserId("");
+                                  if (isCountryManager) {
+                                    await refreshHierarchyLists();
+                                    return;
+                                  }
+                                  const agencyMongoId = resolveAgencyMongoId();
                                   const hostsRes = await apiInstanceFetch.get(
                                     `agency/agencyWiseHost?agencyId=${agencyMongoId}&start=1&limit=100&roomType=${roomType}`
                                   );
@@ -5030,12 +5144,79 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                         </button>
                       </div>
 
-                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", minHeight: "220px" }}>
+                      {!isBD && (
+                        <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                          <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "6px" }}>
+                            {isAgency ? "Request another BD" : "Agency request to a BD"}
+                          </h6>
+                          <p style={{ fontSize: "9px", color: "#747d8c", fontWeight: "600", marginBottom: "10px" }}>
+                            {isAgency
+                              ? "If your BD was removed, enter another BD ID. After they accept, this agency shows on that BD list. User IDs are not banned."
+                              : "Enter a BD ID to send an agency request. The BD reviews it here on their Requests page."}
+                          </p>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            <div>
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>BD ID</label>
+                              <input
+                                type="text"
+                                value={requestBdId}
+                                onChange={(e) => setRequestBdId(e.target.value)}
+                                placeholder="e.g. BDXXXX01"
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Room type</label>
+                              <select
+                                value={applyRoomType}
+                                onChange={(e) => setApplyRoomType(Number(e.target.value))}
+                                style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                              >
+                                <option value={0}>Live Room</option>
+                                <option value={1}>Voice Room</option>
+                              </select>
+                            </div>
+                            {!isAgency && (
+                              <>
+                                <div>
+                                  <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Mobile number</label>
+                                  <input
+                                    type="tel"
+                                    value={applyPhone}
+                                    onChange={(e) => setApplyPhone(e.target.value)}
+                                    style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Bank details</label>
+                                  <textarea
+                                    value={applyBank}
+                                    onChange={(e) => setApplyBank(e.target.value)}
+                                    rows={2}
+                                    style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                                  />
+                                </div>
+                              </>
+                            )}
+                            <button
+                              disabled={requestSubmitting}
+                              onClick={submitAgencyBdRequest}
+                              className="btn btn-primary btn-sm"
+                              style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px", padding: "8px 0" }}
+                            >
+                              {requestSubmitting ? "Sending..." : "Send request"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {isBD && (
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", minHeight: "180px" }}>
                         <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>
-                          Applications ({inboxList.filter((r) => r.status === 1).length} pending)
+                          Incoming ({inboxList.filter((r) => r.status === 1).length} pending)
                         </h6>
                         {inboxList.length === 0 ? (
-                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "150px" }}>
+                          <div className="d-flex flex-column align-items-center justify-content-center text-muted" style={{ minHeight: "120px" }}>
                             <i className="fas fa-inbox mb-2" style={{ fontSize: "26px", opacity: 0.3 }}></i>
                             <span style={{ fontSize: "10px", fontWeight: "600", opacity: 0.6 }}>No applications yet.</span>
                           </div>
@@ -5048,7 +5229,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                     <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>{r.user?.name || "User"}</span>
                                     <span style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>User ID: {r.user?.uniqueId}</span>
                                     <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>
-                                      {String(r.targetRole).replace("_", " ")} · {r.roomType === 1 ? "Voice" : "Live"}
+                                      {r.details?.rebind ? "Join this BD" : String(r.targetRole).replace("_", " ")} · {r.roomType === 1 ? "Voice" : "Live"}
                                       {r.details?.phoneNumber ? ` · ${r.details.phoneNumber}` : ""}
                                     </span>
                                   </div>
@@ -5083,6 +5264,45 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                     </button>
                                   </div>
                                 )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      )}
+
+                      <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                        <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>My requests</h6>
+                        {myApplications.length === 0 ? (
+                          <p style={{ fontSize: "10px", color: "#747d8c", fontWeight: "600", textAlign: "center", margin: "8px 0" }}>No requests yet.</p>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                            {myApplications.map((a) => (
+                              <div key={a._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px", padding: "9px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
+                                <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                                  <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542", textTransform: "capitalize" }}>
+                                    {a.details?.rebind ? "Join another BD" : String(a.targetRole || "").replace("_", " ")}
+                                  </span>
+                                  <span style={{ fontSize: "8.5px", color: "#a4b0be", fontWeight: "600" }}>
+                                    {a.reviewer?.profileId || a.referralCode || "Master Admin"} · {a.roomType === 1 ? "Voice" : "Live"}
+                                  </span>
+                                  {a.status === 3 && a.reason ? (
+                                    <span style={{ fontSize: "8.5px", color: "#c0392b", fontWeight: "700", marginTop: "3px" }}>
+                                      Reason: {a.reason}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <span style={{
+                                  fontSize: "8.5px",
+                                  fontWeight: "800",
+                                  padding: "4px 7px",
+                                  borderRadius: "6px",
+                                  whiteSpace: "nowrap",
+                                  backgroundColor: a.status === 2 ? "#55efc4" : a.status === 3 ? "#ff7675" : "#ffeaa7",
+                                  color: a.status === 2 ? "#00b894" : a.status === 3 ? "#ffffff" : "#d63031",
+                                }}>
+                                  {a.status === 2 ? "Accepted" : a.status === 3 ? "Rejected" : "Pending"}
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -5137,8 +5357,10 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                               onChange={(e) => {
                                 setAssignUserId(e.target.value);
                                 setAssignLookup(null);
-                                setAssignAgencyCode("");
-                                setAssignAgencyName("");
+                                if (assignableRole === "agency") {
+                                  setAssignAgencyCode("");
+                                  setAssignAgencyName("");
+                                }
                               }}
                               placeholder="e.g. 10125369"
                               style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
@@ -5202,7 +5424,20 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                           </>
                         )}
 
-                        {assignableRole !== "agency" && (
+                        {assignableRole === "host" && (
+                          <div className="mb-2">
+                            <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Agency code</label>
+                            <input
+                              type="text"
+                              value={assignAgencyCode}
+                              onChange={(e) => setAssignAgencyCode(e.target.value)}
+                              placeholder="Agency this host will join"
+                              style={{ width: "100%", padding: "7px 10px", fontSize: "10px", borderRadius: "8px", border: "1px solid #ced4da", color: "#2f3542" }}
+                            />
+                          </div>
+                        )}
+
+                        {assignableRole !== "agency" && assignableRole !== "host" && (
                           <div className="mb-2">
                             <label style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Mobile (optional)</label>
                             <input
@@ -5217,6 +5452,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                         <div style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "600", marginBottom: "8px" }}>
                           {assignableRole === "agency"
                             ? "The agency starts working only after the user activates it from their own panel."
+                            : assignableRole === "host"
+                            ? "The user receives a host invitation and becomes a host after accepting it."
                             : "This role starts working immediately after you add it."}
                         </div>
 

@@ -1,10 +1,13 @@
 const HostRequest = require("./hostRequest.model");
 
 //import model
+const mongoose = require("mongoose");
 const User = require("../user/user.model");
 const Agency = require("../agency/agency.model");
 const HostProfile = require("../hostProfile/hostProfile.model");
+const ManagementAccount = require("../managementAccount/managementAccount.model");
 const { upsertHostProfile } = require("../hostProfile/hostProfile.service");
+const { cmOwnsAgency } = require("../../util/countryDownline");
 
 const { HOST_PATH } = require("../../config");
 const config = require("../../config");
@@ -460,17 +463,52 @@ exports.myRequests = async (req, res) => {
  */
 exports.invite = async (req, res) => {
   try {
-    const agencyId = req.body.agencyId;
     const uniqueId = String(req.body.uniqueId || "").trim();
-    if (!agencyId || !uniqueId) {
-      return res.status(200).json({ status: false, message: "Agency and user ID are required." });
+    const agencyId = req.body.agencyId;
+    const agencyCodeRaw = String(req.body.agencyCode || "").trim();
+    const accountId = req.body.accountId;
+    if (!uniqueId || (!agencyId && !agencyCodeRaw)) {
+      return res.status(200).json({
+        status: false,
+        message: "Agency and user ID are required.",
+      });
     }
 
-    const agency = await Agency.findById(agencyId).select(
-      "agencyCode roomType isActive name user"
-    );
+    const roomTypeHint = parseRoomType(req.body.roomType);
+    let agency = null;
+    if (agencyId && mongoose.isValidObjectId(agencyId)) {
+      agency = await Agency.findById(agencyId).select(
+        "agencyCode roomType isActive name user countryManager bd"
+      );
+    }
+    if (!agency && agencyCodeRaw) {
+      const asNumber = Number(agencyCodeRaw);
+      const codeQuery = Number.isFinite(asNumber)
+        ? { $or: [{ agencyCode: asNumber }, { uniqueId: asNumber }] }
+        : { agencyCode: agencyCodeRaw };
+      agency = await Agency.findOne({
+        ...codeQuery,
+        roomType: roomTypeHint,
+        isActive: true,
+      }).select("agencyCode roomType isActive name user countryManager bd");
+    }
     if (!agency || agency.isActive === false) {
       return res.status(200).json({ status: false, message: "Agency not found." });
+    }
+
+    if (accountId && mongoose.isValidObjectId(accountId)) {
+      const assigner = await ManagementAccount.findById(accountId).select(
+        "roleType isActive"
+      );
+      if (assigner && assigner.isActive !== false && assigner.roleType === "country_manager") {
+        const owned = await cmOwnsAgency(assigner._id, agency);
+        if (!owned) {
+          return res.status(200).json({
+            status: false,
+            message: "This agency is not in your country.",
+          });
+        }
+      }
     }
 
     const roomType = parseRoomType(

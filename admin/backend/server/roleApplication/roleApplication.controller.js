@@ -8,6 +8,10 @@ const User = require("../user/user.model");
 const config = require("../../config");
 const { findUserByUniqueId } = require("../../util/findUserByUniqueId");
 const {
+  agencyHasActiveBd,
+  resolveCountryManagerId,
+} = require("../../util/countryDownline");
+const {
   notifyRoleApplyPending,
   notifyRoleApplyAccepted,
   notifyRoleApplyRejected,
@@ -80,27 +84,44 @@ function buildUserLoginFlags(roleType, accountId) {
 /** Does this user already hold the role being requested? */
 const alreadyHolds = async (userId, targetRole, roomType) => {
   if (targetRole === "agency") {
-    return Boolean(await Agency.exists({ user: userId, roomType }));
+    const agency = await Agency.findOne({
+      user: userId,
+      roomType,
+      isActive: true,
+    })
+      .select("bd")
+      .lean();
+    if (!agency) return false;
+    return agencyHasActiveBd(agency);
   }
   return Boolean(
     await ManagementAccount.exists({ user: userId, roleType: targetRole, isActive: true })
   );
 };
 
+const findActiveAgencyForUser = (userId, roomType) =>
+  Agency.findOne({ user: userId, roomType, isActive: true });
+
 /** Shared guard rules before any role record is created. */
 const assertEligible = async (user, targetRole, roomType) => {
   if (user.isBlock) return "This user is blocked by admin";
   if (await alreadyHolds(user._id, targetRole, roomType)) {
+    if (targetRole === "agency") {
+      return "This agency already has an active BD. Request another BD only after the current BD is removed.";
+    }
     return `This user already holds the ${roleLabel(targetRole)} role.`;
   }
   if (targetRole === "agency") {
-    const isHostHere = await HostProfile.exists({
-      user: user._id,
-      roomType,
-      isActive: true,
-    });
-    if (isHostHere) {
-      return "This user is already a host for this room type and cannot be an agency.";
+    const existingAgency = await findActiveAgencyForUser(user._id, roomType);
+    if (!existingAgency) {
+      const isHostHere = await HostProfile.exists({
+        user: user._id,
+        roomType,
+        isActive: true,
+      });
+      if (isHostHere) {
+        return "This user is already a host for this room type and cannot be an agency.";
+      }
     }
   }
   return null;
@@ -230,13 +251,33 @@ const materialise = async (application) => {
       assignerRole = assigner?.roleType || null;
     }
     const assignedByCm = assignerRole === "country_manager";
+    const bdAccountId = assignedByCm
+      ? null
+      : application.reviewer || application.assignedBy;
+    const countryManagerId = assignedByCm ? application.assignedBy : null;
+
+    const existing = await findActiveAgencyForUser(user._id, application.roomType);
+    if (existing) {
+      existing.bd = bdAccountId || null;
+      if (countryManagerId) {
+        existing.countryManager = countryManagerId;
+      } else if (bdAccountId) {
+        const bdSeat = await ManagementAccount.findById(bdAccountId)
+          .select("roleType parent")
+          .lean();
+        const cmId = await resolveCountryManagerId(bdSeat);
+        if (cmId) existing.countryManager = cmId;
+      }
+      await existing.save();
+      application.createdAgency = existing._id;
+      return;
+    }
+
     const agency = await createAgencyRecord({
       user,
       roomType: application.roomType,
-      bdAccountId: assignedByCm
-        ? null
-        : application.reviewer || application.assignedBy,
-      countryManagerId: assignedByCm ? application.assignedBy : null,
+      bdAccountId,
+      countryManagerId,
       details: application.details,
     });
     application.createdAgency = agency._id;
@@ -304,6 +345,17 @@ exports.create = async (req, res) => {
     const blocked = await assertEligible(user, targetRole, roomType);
     if (blocked) return fail(res, blocked);
 
+    const existingAgency =
+      targetRole === "agency"
+        ? await findActiveAgencyForUser(userId, roomType)
+        : null;
+    const isRebind = Boolean(
+      existingAgency && !(await agencyHasActiveBd(existingAgency))
+    );
+    if (isRebind && !referralCode) {
+      return fail(res, "Enter a BD ID to join another BD.");
+    }
+
     const pending = await RoleApplication.exists({
       user: userId,
       targetRole,
@@ -338,14 +390,19 @@ exports.create = async (req, res) => {
       referralCode,
       reviewer,
       origin: "user_apply",
-      details: collectDetails(req.body, user),
+      details: {
+        ...collectDetails(req.body, user),
+        rebind: isRebind,
+      },
     });
 
     await notifyRoleApplyPending(userId, targetRole, roomType);
 
     return ok(res, {
       message: reviewer
-        ? "Application submitted. It is waiting for review."
+        ? isRebind
+          ? "Request sent. After the BD accepts, this agency will show on that BD list."
+          : "Application submitted. It is waiting for review."
         : "Application submitted to the admin for review.",
       data: application,
     });
@@ -450,6 +507,27 @@ exports.directAssign = async (req, res) => {
       reviewer: agencyReviewer,
       details: collectDetails(req.body, user),
     });
+
+    const existingAgency =
+      targetRole === "agency"
+        ? await findActiveAgencyForUser(user._id, roomType)
+        : null;
+    const isRebind = Boolean(
+      existingAgency && !(await agencyHasActiveBd(existingAgency))
+    );
+    if (isRebind) {
+      await materialise(application);
+      application.status = 2;
+      application.decidedByType = "reviewer";
+      application.decidedBy = assigner._id;
+      application.decidedAt = new Date();
+      await application.save();
+      return ok(res, {
+        message: `${user.name || uniqueId} is now listed under your team.`,
+        data: application,
+        needsActivation: false,
+      });
+    }
 
     if (NEEDS_USER_ACTIVATION.includes(targetRole)) {
       await application.save();
