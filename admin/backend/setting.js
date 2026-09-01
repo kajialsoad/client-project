@@ -1,9 +1,9 @@
 module.exports = {
   "currency": {
-    "name": "INR",
-    "symbol": "₹",
-    "countryCode": "IN",
-    "currencyCode": "INR",
+    "name": "USD",
+    "symbol": "$",
+    "countryCode": "US",
+    "currencyCode": "USD",
     "isDefault": true
   },
   "_id": "68c3f1e0bcd44bb2a6fbcc6c",

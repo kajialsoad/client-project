@@ -98,15 +98,23 @@ public class SettingRoot {
         public Currency getCurrency() {
             if (currency != null) {
                 if (currency.isJsonObject()) {
-                    return new Gson().fromJson(currency, Currency.class);  // Deserialize as an object
+                    Currency c = new Gson().fromJson(currency, Currency.class);
+                    if (c != null && (c.getSymbol() == null || c.getSymbol().trim().isEmpty() || "₹".equals(c.getSymbol().trim()))) {
+                        c.setSymbol("$");
+                    }
+                    return c;
                 } else if (currency.isJsonPrimitive()) {
                     String currencyCode = currency.getAsString();  // If it's a string, wrap it in a Currency object
                     Currency currencyObj = new Currency();
-                    currencyObj.setCurrencyCode(currencyCode);  // Set the currency code in the Currency object
+                    currencyObj.setCurrencyCode(currencyCode);
+                    currencyObj.setSymbol("$");
                     return currencyObj;
                 }
             }
-            return null;  // Return null if currency is not set
+            Currency fallback = new Currency();
+            fallback.setSymbol("$");
+            fallback.setCurrencyCode("USD");
+            return fallback;
         }
 
 
@@ -429,7 +437,14 @@ public class SettingRoot {
         private String currencyCode;
 
         public String getSymbol(){
+            if (symbol == null || symbol.trim().isEmpty() || "₹".equals(symbol.trim())) {
+                return "$";
+            }
             return symbol;
+        }
+
+        public void setSymbol(String symbol) {
+            this.symbol = symbol;
         }
 
         public boolean isIsDefault(){

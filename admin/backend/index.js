@@ -62,6 +62,17 @@ async function initializeSettings() {
     const setting = await Setting.findOne().sort({ createdAt: -1 });
     if (setting) {
       console.log("In setting initialize Settings");
+      if (!setting.currency || setting.currency.symbol === "₹" || setting.currency.currencyCode === "INR") {
+        setting.currency = {
+          name: "USD",
+          symbol: "$",
+          countryCode: "US",
+          currencyCode: "USD",
+          isDefault: true,
+        };
+        await setting.save();
+        console.log("Auto-migrated setting currency to USD $ in database.");
+      }
       global.settingJSON = setting;
     } else {
       global.settingJSON = settingJson;
