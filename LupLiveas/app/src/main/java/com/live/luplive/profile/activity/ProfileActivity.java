@@ -476,13 +476,13 @@ public class ProfileActivity extends BaseActivity {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(user.getSubAdminLoginString(), getString(R.string.sub_admin_center_text));
+            openWebCenter(user.getSubAdminLoginString(), getString(R.string.sub_admin_center_text), USER_PANEL_URL);
         } else if (ACTION_COUNTRY_MANAGER.equals(type)) {
             if (!hasCountryManagerAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(user.getCountryManagerLoginString(), getString(R.string.cm_center_text));
+            openWebCenter(user.getCountryManagerLoginString(), getString(R.string.cm_center_text), USER_PANEL_URL);
         } else if (ACTION_USER_PANEL.equals(type)) {
             if (hasAnyAssignedRolePanel()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
@@ -547,28 +547,29 @@ public class ProfileActivity extends BaseActivity {
 
     private String normalizePortalUrl(String storedUrl, String trustedPortalBase) {
         if (storedUrl == null || storedUrl.trim().isEmpty()
-                || storedUrl.equalsIgnoreCase("null") || trustedPortalBase == null) {
-            return storedUrl;
+                || storedUrl.equalsIgnoreCase("null")) {
+            return "";
+        }
+
+        String trimmed = storedUrl.trim();
+        if (trustedPortalBase == null || trustedPortalBase.trim().isEmpty()) {
+            return trimmed;
         }
 
         try {
-            Uri stored = Uri.parse(storedUrl.trim());
+            Uri stored = Uri.parse(trimmed);
             Uri trustedBase = Uri.parse(trustedPortalBase);
-            String path = stored.getEncodedPath();
-            if (path == null || path.trim().isEmpty()) {
-                path = "/";
-            }
 
-            // Always use the configured portal scheme/host and preserve only
-            // the original portal route + query (e.g. /?id=<accountId>).
-            return trustedBase.buildUpon()
-                    .encodedPath(path)
-                    .encodedQuery(stored.getEncodedQuery())
-                    .build()
-                    .toString();
+            String storedQuery = stored.getEncodedQuery();
+            if (storedQuery != null && !storedQuery.isEmpty()) {
+                return trustedBase.buildUpon()
+                        .encodedQuery(storedQuery)
+                        .build()
+                        .toString();
+            }
+            return trimmed;
         } catch (Exception ignored) {
-            // Invalid legacy URL: do not open an unknown external origin.
-            return "";
+            return trimmed;
         }
     }
 
