@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+    </data>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="20dp">
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <!-- Title & Close Button -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="@string/cash_withdrawal"
+                        android:textColor="#1D2129"
+                        android:textSize="17sp" />
+
+                    <ImageView
+                        android:id="@+id/btnClose"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_close"
+                        app:tint="#667085" />
+                </RelativeLayout>
+
+                <!-- BD ID Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_package_card"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="@string/bd_id_label"
+                        android:textColor="#86909C"
+                        android:textSize="12sp" />
+
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp">
+
+                        <TextView
+                            android:id="@+id/tvBdId"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="1161208"
+                            android:textColor="#1D2129"
+                            android:textSize="18sp" />
+
+                        <ImageView
+                            android:id="@+id/btnCopyBdId"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:padding="5dp"
+                            android:src="@drawable/ic_copy"
+                            app:tint="#667085" />
+                    </RelativeLayout>
+                </LinearLayout>
+
+                <!-- Residual Income Row -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="@string/residual_income"
+                        android:textColor="#333333"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:src="@drawable/ic_diamond_orange" />
+
+                        <TextView
+                            android:id="@+id/tvResidualIncomeVal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="326"
+                            android:textColor="#1D2129"
+                            android:textSize="15sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+
+                <!-- Amount (Diamond) Label -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="@string/amount_diamond_label"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <!-- Amount Input Field -->
+                <EditText
+                    android:id="@+id/etAmount"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_input_field"
+                    android:fontFamily="@font/airbnb_cereal_regular"
+                    android:hint="@string/enter_amount_hint"
+                    android:inputType="number"
+                    android:paddingHorizontal="14dp"
+                    android:textColor="#1D2129"
+                    android:textColorHint="#98A2B3"
+                    android:textSize="14sp" />
+
+                <!-- Minimum Withdrawal Row -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:text="@string/minimum_withdrawal_label"
+                        android:textColor="#667085"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="@string/min_withdrawal_value"
+                        android:textColor="#6C5CE7"
+                        android:textSize="14sp" />
+                </RelativeLayout>
+
+                <!-- Apply Button -->
+                <TextView
+                    android:id="@+id/btnApply"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_btn_apply_purple"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
+                    android:text="@string/apply_btn"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp" />
+
+                <!-- Cancel Button -->
+                <TextView
+                    android:id="@+id/btnCancel"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_btn_cancel_border"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/cancel"
+                    android:textColor="#344054"
+                    android:textSize="15sp" />
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+    </FrameLayout>
+</layout>

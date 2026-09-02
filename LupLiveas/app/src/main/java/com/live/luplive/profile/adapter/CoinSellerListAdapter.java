@@ -2,6 +2,7 @@ package com.live.luplive.profile.adapter;
 
 import android.content.Context;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -10,9 +11,6 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.CenterCrop;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
-import com.bumptech.glide.request.RequestOptions;
 import com.live.luplive.R;
 import com.live.luplive.databinding.ItemCoinSellerBinding;
 import com.live.luplive.profile.modelclass.CoinSellerRoot;
@@ -49,7 +47,8 @@ public class CoinSellerListAdapter extends ListAdapter<CoinSellerRoot.CoinSeller
             new DiffUtil.ItemCallback<>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull CoinSellerRoot.CoinSellerItem oldItem, @NonNull CoinSellerRoot.CoinSellerItem newItem) {
-                    return oldItem.getId().equals(newItem.getId());
+                    return (oldItem.getId() != null && oldItem.getId().equals(newItem.getId())) ||
+                            (oldItem.getUniqueId() != null && oldItem.getUniqueId().equals(newItem.getUniqueId()));
                 }
 
                 @Override
@@ -71,19 +70,60 @@ public class CoinSellerListAdapter extends ListAdapter<CoinSellerRoot.CoinSeller
         }
 
         void bind(CoinSellerRoot.CoinSellerItem item) {
+            if (item == null) return;
             Context context = binding.getRoot().getContext();
 
-            binding.nameCoinSeller.setText(item.getName() != null ? item.getName() : context.getString(R.string.unknown));
+            // Name + Flag
+            String flag = item.getCountryFlag();
+            String nameText = (item.getName() != null ? item.getName() : context.getString(R.string.unknown)) +
+                    (flag != null && !flag.isEmpty() ? " " + flag : "");
+            binding.nameCoinSeller.setText(nameText);
 
-            Glide.with(context)
-                    .load(item.getImage())
-                    .placeholder(R.drawable.placeholder_live)
-                    .apply(new RequestOptions()
-                            .transform(new CenterCrop(), new RoundedCorners(16)))
-                    .into(binding.profileCoinSeller);
+            // Verified Badge
+            binding.ivVerifiedBadge.setVisibility(item.isVerified() ? View.VISIBLE : View.GONE);
+
+            // Unique ID
+            String uniqueId = item.getUniqueId();
+            binding.tvSellerId.setText(String.format("ID: %s", uniqueId != null ? uniqueId : "1074929"));
+
+            // 3 Columns GMV & Balance
+            binding.tv7DaysGmv.setText(item.getGmv7Days());
+            binding.tvTotalGmv.setText(item.getGmvTotal());
+            binding.tvAccountBalance.setText(item.getAccountBalance());
+
+            // Badges
+            binding.tvCoinVolume.setText(item.getCoinVolume());
+            binding.tvOrderCount.setText(item.getOrderCount());
+            binding.tvSuccessRate.setText(item.getSuccessRate());
+
+            // WhatsApp Info
+            String mobile = item.getMobileNo();
+            if (mobile != null && !mobile.isEmpty()) {
+                binding.tvWhatsappNumber.setText(String.format("WhatsApp: %s", mobile));
+            } else {
+                binding.tvWhatsappNumber.setText("WhatsApp: 01703272159");
+            }
+
+            // Image
+            if (item.getImage() != null && !item.getImage().isEmpty()) {
+                Glide.with(context)
+                        .load(item.getImage())
+                        .placeholder(R.drawable.img1)
+                        .error(R.drawable.img1)
+                        .into(binding.profileCoinSeller);
+            } else {
+                binding.profileCoinSeller.setImageResource(R.drawable.img1);
+            }
+
+            // Send message button action
+            binding.btnSendMessage.setOnClickListener(v -> {
+                if (onCoinSellerClickListener != null) {
+                    onCoinSellerClickListener.onCoinSellerClick(item);
+                }
+            });
 
             binding.getRoot().setOnClickListener(v -> {
-                if (onCoinSellerClickListener != null && item != null) {
+                if (onCoinSellerClickListener != null) {
                     onCoinSellerClickListener.onCoinSellerClick(item);
                 }
             });

@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <!-- Main Wallet Body -->
+    <path
+        android:fillColor="#5352ED"
+        android:pathData="M14,24 h44 a6,6 0 0 1 6,6 v28 a6,6 0 0 1 -6,6 h-44 a6,6 0 0 1 -6,-6 v-28 a6,6 0 0 1 6,-6 Z" />
+    <path
+        android:fillColor="#70A1FF"
+        android:pathData="M14,24 h44 a6,6 0 0 1 6,6 v6 h-56 v-6 a6,6 0 0 1 6,-6 Z" />
+    <!-- Wallet Flap/Strap with button -->
+    <path
+        android:fillColor="#3742FA"
+        android:pathData="M46,36 h18 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-18 a6,6 0 0 1 -6,-6 v-4 a6,6 0 0 1 6,-6 Z" />
+    <path
+        android:fillColor="#FFA502"
+        android:pathData="M56,46 m-4,0 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0" />
+    <!-- Top Gold Coins peeking out -->
+    <path
+        android:fillColor="#FFC048"
+        android:pathData="M24,20 m-9,0 a9,9 0 1 0 18,0 a9,9 0 1 0 -18,0" />
+    <path
+        android:fillColor="#FFA502"
+        android:pathData="M24,20 m-6,0 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0" />
+    <path
+        android:fillColor="#FFD32A"
+        android:pathData="M38,16 m-10,0 a10,10 0 1 0 20,0 a10,10 0 1 0 -20,0" />
+    <path
+        android:fillColor="#FF9F1A"
+        android:pathData="M38,16 m-7,0 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0" />
+    <!-- Floating pink gem on bottom left -->
+    <path
+        android:fillColor="#FF4757"
+        android:pathData="M12,58 L8,64 L14,68 L18,63 Z" />
+    <path
+        android:fillColor="#FF6B81"
+        android:pathData="M12,58 L18,63 L14,60 Z" />
+</vector>

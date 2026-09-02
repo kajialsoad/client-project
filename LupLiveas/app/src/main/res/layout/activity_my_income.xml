@@ -7,267 +7,262 @@
 
     </data>
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="#FAFAFB"
         android:fitsSystemWindows="true"
-        android:background="@drawable/main_bg">
+        android:orientation="vertical">
 
+        <!-- Top App Bar -->
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_55sdp"
-            android:background="@drawable/top_bg"
-            android:gravity="center_vertical">
+            android:layout_height="52dp"
+            android:background="#FFFFFF"
+            android:elevation="1dp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
-                android:layout_width="@dimen/_24sdp"
-                android:layout_height="@dimen/_24sdp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_alignParentStart="true"
-                android:layout_gravity="start|center"
-                android:layout_marginStart="@dimen/_10sdp"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:onClick="onClickBack"
-                android:padding="5dp"
+                android:padding="10dp"
                 android:src="@drawable/ic_back"
-                app:tint="@color/white" />
+                app:tint="#1D2129" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerHorizontal="true"
+                android:layout_centerInParent="true"
                 android:fontFamily="@font/airbnb_cereal_bold"
-                android:padding="@dimen/_5sdp"
                 android:text="@string/my_income"
-                android:textColor="@color/textColor"
-                android:textSize="@dimen/_14sdp" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvHistory"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_marginTop="@dimen/_5sdp"
-                android:layout_marginEnd="@dimen/_10sdp"
-                android:background="@drawable/bg_20dp"
-                android:backgroundTint="@color/red"
-                android:drawableStart="@drawable/icon_history"
-                android:drawablePadding="@dimen/_5sdp"
-                android:fontFamily="@font/airbnb_cereal_bold"
-                android:gravity="center"
-                android:paddingHorizontal="@dimen/_5sdp"
-                android:paddingVertical="@dimen/_5sdp"
-                android:text="@string/history"
-                android:textColor="@color/textColor"
-                android:textSize="@dimen/_9sdp" />
+                android:textColor="#1D2129"
+                android:textSize="17sp" />
         </RelativeLayout>
 
-        <LinearLayout
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topLayout"
-            android:layout_marginHorizontal="@dimen/_10sdp"
-            android:orientation="vertical"
-            tools:context=".user.wallet.RechargeFragment">
+            android:fillViewport="true">
 
-            <androidx.cardview.widget.CardView
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_150sdp"
-                android:layout_marginVertical="15dp"
-                android:layout_marginTop="40dp"
-                android:elevation="5dp"
-                app:cardCornerRadius="@dimen/_10sdp">
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
 
+                <!-- Residual Income Header Row -->
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/purple_bg" />
-
-                    <TextView
-                        android:id="@+id/rvcoin"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_10sdp"
-                        android:layout_marginTop="@dimen/_30sdp"
-                        android:background="@drawable/bg_10dp"
-                        android:backgroundTint="#4D000000"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:paddingHorizontal="@dimen/_10sdp"
-                        android:paddingVertical="@dimen/_5sdp"
-                        android:text="@string/available_my_r_coins"
-                        android:textColor="@color/white"
-                        android:textSize="@dimen/_12sdp" />
-
-                    <TextView
-                        android:id="@+id/tvRcoin"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@+id/rvcoin"
-                        android:layout_marginHorizontal="40dp"
-                        android:layout_marginTop="10dp"
-                        android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="0"
-                        android:textColor="@color/white"
-                        android:textSize="@dimen/_24sdp" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_80sdp"
-                        android:layout_height="@dimen/_80sdp"
-                        android:layout_alignParentEnd="true"
-                        android:layout_marginTop="@dimen/_20sdp"
-                        android:layout_marginEnd="@dimen/_10sdp"
-                        android:src="@drawable/rcoin" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="6dp"
+                    android:gravity="center_vertical">
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentBottom="true"
-                        android:layout_centerInParent="true"
-                        android:layout_gravity="center"
-                        android:layout_marginHorizontal="20dp"
-                        android:layout_marginBottom="15dp"
-                        android:background="@drawable/bg_10dp_stockgray"
-                        android:backgroundTint="@color/white"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="5dp">
-
-                        <TextView
-                            android:id="@+id/tvSettingRcoin"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="10 Coins"
-                            android:textColor="@color/purple"
-                            android:textSize="22sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="="
-                            android:textColor="@color/purple"
-                            android:textSize="22dp" />
-
-                        <TextView
-                            android:id="@+id/tvSettingDiamond"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="1 Diamond"
-                            android:textColor="@color/purple"
-                            android:textSize="22sp" />
-                    </LinearLayout>
-                </RelativeLayout>
-            </androidx.cardview.widget.CardView>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/airbnb_cereal_medium"
-                android:text="Withdraw R-Coin :"
-                android:textColor="@color/textColor"
-                android:textSize="@dimen/_12sdp" />
-
-            <RelativeLayout
-                android:id="@+id/rel_withdraw"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_10sdp">
-
-                <RelativeLayout
-                    android:id="@+id/lytFollowers"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/rectangle_et_bg"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
-                        android:layout_marginStart="15dp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:gravity="start"
-                        android:text="@string/withdrawing_rcoins"
-                        android:textColor="@color/hintColor"
-                        android:textSize="@dimen/_12sdp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tvWithdrawingRcoin"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:text="@string/residual_income"
+                            android:textColor="#333333"
+                            android:textSize="15sp" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="6dp"
+                            android:src="@drawable/ic_diamond_orange" />
+
+                        <TextView
+                            android:id="@+id/tvResidualIncome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="326($0)"
+                            android:textColor="#1D2129"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/btnHistory"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:layout_alignParentEnd="true"
-                        android:layout_gravity="end"
-                        android:layout_marginVertical="@dimen/_3sdp"
-                        android:layout_marginEnd="@dimen/_3sdp"
-                        android:background="@drawable/bg_10dp"
-                        android:backgroundTint="#652EBE"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:paddingHorizontal="@dimen/_20sdp"
-                        android:paddingVertical="@dimen/_10sdp"
-                        android:text="00"
-                        android:textColor="@color/textColor"
-                        android:textSize="@dimen/_14sdp" />
+                        android:layout_centerVertical="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_receipt_history" />
                 </RelativeLayout>
-            </RelativeLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/btnConvert"
+                <!-- Options Card -->
+                <androidx.cardview.widget.CardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:background="@drawable/bg_10dp"
-                    android:backgroundTint="#FB0D35"
-                    android:fontFamily="@font/airbnb_cereal_medium"
-                    android:gravity="center"
-                    android:paddingVertical="@dimen/_10sdp"
-                    android:text="@string/convert_to_diamond"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/_12sdp" />
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp">
 
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="20dp"
+                        android:paddingVertical="24dp">
+
+                        <!-- Button 1: Recharge by salary -->
+                        <TextView
+                            android:id="@+id/btnRechargeSalary"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:background="@drawable/bg_income_button"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:text="@string/recharge_by_salary"
+                            android:textColor="#333333"
+                            android:textSize="15sp" />
+
+                        <!-- Button 2: Cash Withdrawal -->
+                        <TextView
+                            android:id="@+id/btnCashWithdrawal"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_income_button"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:text="@string/cash_withdrawal"
+                            android:textColor="#333333"
+                            android:textSize="15sp" />
+
+                        <!-- Button 3: Shipping agent withdrawal -->
+                        <TextView
+                            android:id="@+id/btnShippingAgent"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_gradient_shipping_agent"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:gravity="center"
+                            android:text="@string/shipping_agent_withdrawal"
+                            android:textColor="#1D2129"
+                            android:textSize="15sp" />
+
+                        <!-- Note under buttons -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:fontFamily="@font/airbnb_cereal_regular"
+                            android:gravity="center"
+                            android:lineSpacingExtra="3dp"
+                            android:text="@string/shipping_agent_note"
+                            android:textColor="#86909C"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <!-- Host Withdrawal Request Button -->
                 <TextView
-                    android:id="@+id/btnCashout"
+                    android:id="@+id/btnHostWithdrawalRequest"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:background="@drawable/bg_10dp"
-                    android:backgroundTint="@color/white"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_package_card"
                     android:fontFamily="@font/airbnb_cereal_medium"
                     android:gravity="center"
-                    android:paddingVertical="@dimen/_10sdp"
-                    android:text="@string/cash_out"
-                    android:textColor="@color/black_back"
-                    android:textSize="@dimen/_12sdp" />
+                    android:text="@string/host_withdrawal_request_btn"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
 
+                <!-- Contact Agency Responsible Link -->
                 <TextView
+                    android:id="@+id/tvContactAgency"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_20sdp"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:text="@string/what_is_coins"
-                    android:textColor="@color/white" />
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="@string/contact_agency_responsible"
+                    android:textColor="#009688"
+                    android:textSize="14sp" />
 
-                <TextView
+                <!-- Bottom Guide Section -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:fontFamily="@font/airbnb_cereal_regular"
-                    android:lineSpacingExtra="@dimen/_1sdp"
-                    android:text="@string/what_is_rcoin"
-                    android:textColor="@color/text_gray"
-                    android:textSize="@dimen/_10sdp" />
+                    android:layout_marginTop="28dp"
+                    android:orientation="vertical">
+
+                    <!-- Tab Headers -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tabHowToMakeMoney"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="@string/how_to_make_money"
+                            android:textColor="#1D2129"
+                            android:textSize="14sp" />
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="14dp"
+                            android:layout_marginHorizontal="12dp"
+                            android:background="#D0D5DD" />
+
+                        <TextView
+                            android:id="@+id/tabPayoutGuide"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:text="@string/payout_guide"
+                            android:textColor="#86909C"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <!-- Guide Points -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:lineSpacingExtra="4dp"
+                        android:text="@string/income_guide_rule_1"
+                        android:textColor="#667085"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:lineSpacingExtra="4dp"
+                        android:text="@string/income_guide_rule_2"
+                        android:textColor="#667085"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
             </LinearLayout>
-        </LinearLayout>
-    </RelativeLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
 </layout>

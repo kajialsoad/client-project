@@ -3,28 +3,24 @@ package com.live.luplive.profile.fragment;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.databinding.DataBindingUtil;
 
 import com.live.luplive.R;
 import com.live.luplive.RayziUtils;
 import com.live.luplive.activity.BaseActivity;
+import com.live.luplive.activity.HostRequestActivity;
 import com.live.luplive.databinding.ActivityMyIncomeBinding;
-import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
-import com.live.luplive.profile.activity.CashOutActivity;
+import com.live.luplive.profile.activity.CoinSellerListActivity;
+import com.live.luplive.profile.activity.HowToEarnActivity;
+import com.live.luplive.profile.activity.PayoutGuideActivity;
 import com.live.luplive.profile.activity.RecordActivity;
-import com.live.luplive.retrofit.Const;
-import com.live.luplive.retrofit.RetrofitBuilder;
-import com.google.gson.JsonObject;
-
-import java.text.MessageFormat;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import com.live.luplive.profile.activity.SalaryRechargeActivity;
+import com.live.luplive.profile.activity.TransactionHistoryActivity;
+import com.live.luplive.profile.dialog.CashWithdrawalDialog;
 
 public class MyIncomeActivity extends BaseActivity {
 
@@ -39,7 +35,7 @@ public class MyIncomeActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_my_income);
-        getWindow().setStatusBarColor(Color.parseColor("#360D46"));
+        getWindow().setStatusBarColor(Color.parseColor("#FFFFFF"));
         popupBuilder = new PopupBuilder(MyIncomeActivity.this);
         setupListeners();
         updateUI();
@@ -52,92 +48,65 @@ public class MyIncomeActivity extends BaseActivity {
     }
 
     private void setupListeners() {
-        binding.btnConvert.setOnClickListener(v -> {
-            double currentRcoin = sessionManager.getUser() != null ? sessionManager.getUser().getRCoin() : 0;
-            popupBuilder.showRcoinConvertPopup(false, currentRcoin, this::convertRcoinToDiamond);
+        // 1. Recharge by salary -> Opens Salary Recharge screen
+        binding.btnRechargeSalary.setOnClickListener(v -> {
+            startActivity(new Intent(MyIncomeActivity.this, SalaryRechargeActivity.class));
         });
 
-        binding.btnCashout.setOnClickListener(v -> {
-            if (sessionManager.getUser() != null &&
-                    sessionManager.getUser().getLevel() != null &&
-                    !sessionManager.getUser().getLevel().getAccessibleFunction().isCashOut()) {
-                popupBuilder.showSimplePopup(
-                        getString(R.string.you_are_not_able_to_cashout_at_your_level),
-                        getString(R.string.dismiss),
-                        null
-                );
-            } else {
-                startActivity(new Intent(MyIncomeActivity.this, CashOutActivity.class));
+        // 2. Cash Withdrawal -> Opens Cash Withdrawal popup/dialog
+        binding.btnCashWithdrawal.setOnClickListener(v -> {
+            CashWithdrawalDialog dialog = new CashWithdrawalDialog(MyIncomeActivity.this);
+            dialog.setOnWithdrawalAppliedListener(amount -> {
+                Toast.makeText(MyIncomeActivity.this, getString(R.string.withdrawal_applied_success), Toast.LENGTH_LONG).show();
+            });
+            dialog.show();
+        });
+
+        // 3. Shipping agent withdrawal -> Opens Coin Seller / Shipping Agent screen
+        binding.btnShippingAgent.setOnClickListener(v -> {
+            startActivity(new Intent(MyIncomeActivity.this, CoinSellerListActivity.class));
+        });
+
+        // History button
+        binding.btnHistory.setOnClickListener(v -> {
+            startActivity(new Intent(MyIncomeActivity.this, TransactionHistoryActivity.class));
+        });
+
+        // Host Withdrawal Request Button
+        binding.btnHostWithdrawalRequest.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(MyIncomeActivity.this, HostRequestActivity.class));
+            } catch (Exception e) {
+                Toast.makeText(MyIncomeActivity.this, "Host Withdrawal Request", Toast.LENGTH_SHORT).show();
             }
         });
 
-        binding.tvHistory.setOnClickListener(v -> startActivity(new Intent(MyIncomeActivity.this, RecordActivity.class)));
+        // Contact Agency Responsible Link
+        binding.tvContactAgency.setOnClickListener(v -> {
+            startActivity(new Intent(MyIncomeActivity.this, HowToEarnActivity.class));
+        });
+
+        // Tab toggle & navigation
+        binding.tabHowToMakeMoney.setOnClickListener(v -> {
+            startActivity(new Intent(MyIncomeActivity.this, HowToEarnActivity.class));
+        });
+
+        binding.tabPayoutGuide.setOnClickListener(v -> {
+            startActivity(new Intent(MyIncomeActivity.this, PayoutGuideActivity.class));
+        });
     }
 
     private void updateUI() {
-        if (sessionManager.getUser() == null || sessionManager.getSetting() == null) return;
-
-        double rCoin = sessionManager.getUser().getRCoin();
-        double withdrawable = sessionManager.getUser().getWithdrawalRcoin();
-        double conversionRate = sessionManager.getSetting().getRCoinForDiamond();
-
-        binding.tvRcoin.setText(RayziUtils.formatCoin(rCoin));
-        binding.tvWithdrawingRcoin.setText(RayziUtils.formatCoin(withdrawable));
-        binding.tvSettingRcoin.setText(MessageFormat.format("{0}{1}", conversionRate, Const.CoinName));
-    }
-
-    private void convertRcoinToDiamond(int rCoin) {
-        if (sessionManager.getUser() == null) return;
-
-        customDialogClass.show();
-
-        JsonObject request = new JsonObject();
-        request.addProperty("userId", sessionManager.getUser().getId());
-        request.addProperty("rCoin", rCoin);
-
-        RetrofitBuilder.create().convertRcoinToDiamond(request).enqueue(new Callback<>() {
-            @Override
-            public void onResponse(@NonNull Call<UserRoot> call, @NonNull Response<UserRoot> response) {
-                customDialogClass.dismiss();
-
-                if (response.isSuccessful() && response.body() != null) {
-                    UserRoot userRoot = response.body();
-                    if (userRoot.isStatus()) {
-                        handleConversionResponse(response.body(), rCoin);
-                    } else {
-                        Toast.makeText(MyIncomeActivity.this, userRoot.getMessage(), Toast.LENGTH_SHORT).show();
-                    }
-                } else {
-//                    popupBuilder.showSimplePopup(getString(R.string.something_went_wrong_text), getString(R.string.ok), null);
-                    Toast.makeText(MyIncomeActivity.this, getString(R.string.something_went_wrong_text), Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<UserRoot> call, @NonNull Throwable t) {
-                customDialogClass.dismiss();
-                Toast.makeText(MyIncomeActivity.this, getString(R.string.something_went_wrong_text), Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    private void handleConversionResponse(@NonNull UserRoot userRoot, int rCoin) {
-        if (userRoot.isStatus() && userRoot.getUser() != null) {
-            sessionManager.saveUser(userRoot.getUser());
-
-            double conversionRate = sessionManager.getSetting().getRCoinForDiamond();
-            double diamonds = rCoin / conversionRate;
-
-            String strDiamonds = RayziUtils.formatCoin(diamonds);
-
-            String message = getString(R.string.your) + " " + rCoin + Const.CoinName + " " +
-                    getString(R.string.successfully_converted_into) + " " + strDiamonds + " " +
-                    getString(R.string.diamonds);
-
-            popupBuilder.showPopUpWithVector(R.drawable.vector_success, getString(R.string.conversion_successful), message, getString(R.string.continue_text), this::updateUI);
+        if (sessionManager != null && sessionManager.getUser() != null) {
+            double rCoin = sessionManager.getUser().getRCoin();
+            int dollars = (int) (rCoin / 10000);
+            binding.tvResidualIncome.setText(String.format("%s($%d)", RayziUtils.formatCoin(rCoin), dollars));
         } else {
-            String message = userRoot.getMessage() != null ? userRoot.getMessage() : getString(R.string.conversion_failed);
-            popupBuilder.showSimplePopup(message, getString(R.string.continue_text), this::updateUI);
+            binding.tvResidualIncome.setText("326($0)");
         }
+    }
+
+    public void onClickBack(View view) {
+        finish();
     }
 }

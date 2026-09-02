@@ -119,7 +119,7 @@
     <string name="incoming_call">Incoming call…</string>
     <string name="need_permissions">\"Need permissions \"</string>
     <string name="call_declined">Call Declined</string>
-    <string name="rtc_stats_format">Downstream Bitrate: %.2f kbps%nDownstream Loss Rate: %.2f%% %nUpstream Bitrate: %.2f kbps%nUpstream Loss Rate: %.2f%%</string>
+    <string name="rtc_stats_format" formatted="false">Downstream Bitrate: %.2f kbps%nDownstream Loss Rate: %.2f%% %nUpstream Bitrate: %.2f kbps%nUpstream Loss Rate: %.2f%%</string>
     <string name="unfollow">Unfollow</string>
     <string name="follow">Follow</string>
     <string name="unblock">Unblock</string>
@@ -726,4 +726,76 @@
     <string name="unequip">Unequip</string>
     <string name="unlock_now">Unlock Now</string>
     <string name="combo">Combo</string>
+    
+    <!-- My Income & Withdrawal Strings -->
+    <string name="residual_income">Residual income:</string>
+    <string name="recharge_by_salary">Recharge by salary</string>
+    <string name="cash_withdrawal">Cash Withdrawal</string>
+    <string name="shipping_agent_withdrawal">Shipping agent withdrawal</string>
+    <string name="shipping_agent_note">After submitting the application, please communicate with the agent, and the agent will pay the salary</string>
+    <string name="host_withdrawal_request_btn">Host Withdrawal Request</string>
+    <string name="contact_agency_responsible">Contact Agency Responsible.</string>
+    <string name="how_to_make_money">How to make money</string>
+    <string name="payout_guide">Payout guide</string>
+    <string name="income_guide_rule_1">1.After creating a Agency, urge the anchor to collect gifts to achieve the purpose of getting cash</string>
+    <string name="income_guide_rule_2">2.Actively recruit new anchors to join the Agency</string>
+    
+    <!-- Salary Recharge Strings -->
+    <string name="salary_recharge">Salary Recharge</string>
+    <string name="salary_balance">Salary Balance</string>
+    <string name="recharge_package">Recharge Package</string>
+    <string name="salary_recharge_rules">Salary Recharge-এর নিয়ম</string>
+    <string name="rule_recharge_1">1. শুধুমাত্র নিজের Account এর জন্য Recharge করতে পারবেন।</string>
+    <string name="rule_recharge_2">2. Recharge সফল হলে Diamond/Coins আপনার Account এ যোগ হবে।</string>
+    <string name="rule_recharge_3">3. Salary Balance থেকে সংশ্লিষ্ট Amount কেটে নেওয়া হবে।</string>
+    <string name="rule_recharge_4">4. পর্যাপ্ত Salary Balance না থাকলে Recharge করতে পারবেন না।</string>
+    <string name="rule_recharge_5">5. সব Recharge Real-time এ Add হবে।</string>
+    <string name="recharge_package_notice">Recharge Package এবং Rate পরিবর্তন হতে পারে।</string>
+    
+    <!-- Cash Withdrawal Strings -->
+    <string name="bd_id_label">BD ID</string>
+    <string name="amount_diamond_label">Amount (Diamond)</string>
+    <string name="enter_amount_hint">এখানে Amount লিখুন</string>
+    <string name="minimum_withdrawal_label">Minimum Withdrawal</string>
+    <string name="min_withdrawal_value">10,500 ($1)</string>
+    <string name="apply_btn">Apply</string>
+    <string name="withdrawal_applied_success">Withdrawal request submitted successfully!</string>
+    <string name="please_enter_valid_amount">Please enter a valid amount</string>
+    
+    <!-- Coin Seller Strings -->
+    <string name="coin_seller_list_title">Coin Seller List</string>
+    <string name="search_seller_placeholder">Seller Search করুন...</string>
+    <string name="send_message_btn">Send Message</string>
+    <string name="transaction_history_title">Transaction History</string>
+    <string name="tab_all">All</string>
+    <string name="tab_recharge">Recharge</string>
+    <string name="tab_withdrawal">Withdrawal</string>
+    <string name="tab_income">Income</string>
+    <string name="seven_days_gmv">7 Days GMV</string>
+    <string name="total_gmv">Total GMV</string>
+    <string name="account_balance">Account Balance</string>
+    
+    <!-- Seller Details & Chat Strings -->
+    <string name="verified_seller_chip">Verified Seller</string>
+    <string name="official_seller_chip">Official Seller</string>
+    <string name="contact_seller_btn">Contact Seller</string>
+    <string name="online_status">Online</string>
+    <string name="demo_chat_msg_1">আসসালামু আলাইকুম।\nআমি 100,000 Diamonds নিতে চাই।\nকত সময় লাগবে?</string>
+    <string name="demo_chat_msg_2">ওয়ালাইকুম সালাম।\nজি, 5-10 মিনিটের মধ্যে দিয়ে দেবো।</string>
+    <string name="demo_chat_msg_3">ঠিক আছে। Payment কীভাবে করব?</string>
+    <string name="demo_chat_msg_4">bkash/nagad\nBoth accepted.</string>
+    <string name="demo_chat_msg_5">ঠিক আছে, পাঠিয়ে দিন।</string>
+    
+    <!-- How to Earn Steps Strings -->
+    <string name="how_to_earn_title">কীভাবে আয় করবেন</string>
+    <string name="step_1_title">Agency তৈরি করুন</string>
+    <string name="step_1_desc">একটি শক্তিশালী Agency তৈরি করুন।</string>
+    <string name="step_2_title">Host/Anchor Recruit করুন</string>
+    <string name="step_2_desc">নতুন Host/Anchor এতে যুক্ত করুন।</string>
+    <string name="step_3_title">Live-এ Gift সংগ্রহ করুন</string>
+    <string name="step_3_desc">Host/Anchor Live করে Gift সংগ্রহ করুন।</string>
+    <string name="step_4_title">Performance বাড়ান</string>
+    <string name="step_4_desc">ভালো Performance এর মাধ্যমে আয় বাড়ান।</string>
+    <string name="step_5_title">Income Withdraw করুন</string>
+    <string name="step_5_desc">আপনার Income Withdraw করুন এবং উপভোগ করুন।</string>
 </resources>

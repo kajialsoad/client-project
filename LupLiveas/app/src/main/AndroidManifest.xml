@@ -60,6 +60,30 @@
         android:theme="@style/Theme.Ultimate"
         tools:targetApi="31">
         <activity
+            android:name=".profile.activity.SalaryRechargeActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.SellerDetailsActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.ChatWithSellerActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.TransactionHistoryActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.PayoutGuideActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HowToEarnActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".profile.activity.CoupleFriendshipActivity"
             android:screenOrientation="portrait"
             android:exported="true" />

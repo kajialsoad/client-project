@@ -7,70 +7,289 @@
 
     </data>
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="#FAFAFB"
         android:fitsSystemWindows="true"
-        android:background="@drawable/main_bg"
         android:orientation="vertical"
         tools:context=".profile.activity.CoinSellerListActivity">
 
+        <!-- Top App Bar -->
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
-            android:gravity="center_vertical">
+            android:layout_height="52dp"
+            android:background="#FFFFFF"
+            android:elevation="1dp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
-                style="@style/toolBarBackImageStyle"
-                android:onClick="onClickBack" />
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:onClick="onClickBack"
+                android:padding="10dp"
+                android:src="@drawable/ic_back"
+                app:tint="#1D2129" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvTitle"
-                style="@style/toolBarTextStyle"
-                android:text="@string/coin_sellers_list" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="@string/coin_seller_list_title"
+                android:textColor="#1D2129"
+                android:textSize="17sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/btnTopFilter"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_filter_funnel"
+                    app:tint="#1D2129" />
+
+                <ImageView
+                    android:id="@+id/btnTopSearch"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="2dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="8dp"
+                    android:src="@drawable/icon_search"
+                    app:tint="#1D2129" />
+            </LinearLayout>
         </RelativeLayout>
 
-        <com.scwang.smart.refresh.layout.SmartRefreshLayout
-            android:id="@+id/swipe_refresh"
+        <!-- Search Bar Row -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_below="@id/topLayout">
-
-            <com.scwang.smart.refresh.header.ClassicsHeader
-                android:id="@+id/header"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@android:color/transparent"
-                app:layout_srlSpinnerStyle="Translate"
-                app:srlAccentColor="@color/pink"
-                app:srlDrawableArrow="@drawable/swipe_arrow"
-                app:srlEnableLastTime="false"
-                app:srlEnablePullToCloseTwoLevel="false"
-                app:srlEnableTwoLevel="false" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvRecharge"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:listitem="@layout/item_coin_seller" />
-
-            <com.scwang.smart.refresh.footer.ClassicsFooter
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:gravity="center" />
-        </com.scwang.smart.refresh.layout.SmartRefreshLayout>
-
-        <RelativeLayout
-            android:id="@+id/layoutNoData"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp">
 
-            <include layout="@layout/lyt_no_data" />
-        </RelativeLayout>
-    </RelativeLayout>
+            <!-- Search Input Box -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_search_seller"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/icon_search"
+                    app:tint="#86909C" />
+
+                <EditText
+                    android:id="@+id/etSearchSeller"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:background="@null"
+                    android:fontFamily="@font/airbnb_cereal_regular"
+                    android:hint="@string/search_seller_placeholder"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="#1D2129"
+                    android:textColorHint="#98A2B3"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Filter Icon Button -->
+            <FrameLayout
+                android:id="@+id/btnSearchFilter"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_search_seller">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_filter_funnel"
+                    app:tint="#4E5969" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- RecyclerView for Sellers -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <com.scwang.smart.refresh.layout.SmartRefreshLayout
+                android:id="@+id/swipe_refresh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <com.scwang.smart.refresh.header.ClassicsHeader
+                    android:id="@+id/header"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    app:layout_srlSpinnerStyle="Translate"
+                    app:srlAccentColor="@color/pink"
+                    app:srlDrawableArrow="@drawable/swipe_arrow"
+                    app:srlEnableLastTime="false"
+                    app:srlEnablePullToCloseTwoLevel="false"
+                    app:srlEnableTwoLevel="false" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvRecharge"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingBottom="12dp"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:listitem="@layout/item_coin_seller" />
+
+                <com.scwang.smart.refresh.footer.ClassicsFooter
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:gravity="center" />
+            </com.scwang.smart.refresh.layout.SmartRefreshLayout>
+
+            <RelativeLayout
+                android:id="@+id/layoutNoData"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone">
+
+                <include layout="@layout/lyt_no_data" />
+            </RelativeLayout>
+        </FrameLayout>
+
+        <!-- Bottom Transaction History Section -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:elevation="4dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="14dp">
+
+            <!-- Transaction History Header -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/ic_back"
+                    app:tint="#1D2129" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="@string/transaction_history_title"
+                    android:textColor="#1D2129"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:id="@+id/btnHistoryFilter"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/ic_filter_funnel"
+                    app:tint="#1D2129" />
+            </RelativeLayout>
+
+            <!-- Tabs: All, Recharge, Withdrawal, Income -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Tab All -->
+                <TextView
+                    android:id="@+id/tabAll"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tab_pill_selected"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
+                    android:text="@string/tab_all"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <!-- Tab Recharge -->
+                <TextView
+                    android:id="@+id/tabRecharge"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1.2"
+                    android:background="@drawable/bg_tab_pill_unselected"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/tab_recharge"
+                    android:textColor="#4E5969"
+                    android:textSize="13sp" />
+
+                <!-- Tab Withdrawal -->
+                <TextView
+                    android:id="@+id/tabWithdrawal"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1.3"
+                    android:background="@drawable/bg_tab_pill_unselected"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/tab_withdrawal"
+                    android:textColor="#4E5969"
+                    android:textSize="13sp" />
+
+                <!-- Tab Income -->
+                <TextView
+                    android:id="@+id/tabIncome"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1.1"
+                    android:background="@drawable/bg_tab_pill_unselected"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/tab_income"
+                    android:textColor="#4E5969"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 </layout>

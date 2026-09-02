@@ -77,5 +77,15 @@
     <color name="status_declined">#C62828</color>  <!-- red 800 -->
     <color name="status_unknown">#546E7A</color>
     <color name="light_gray_color">#4DAAAAAA</color>   <!-- blue-grey 600 -->
+    <color name="bg_page_light">#F8F9FB</color>
+    <color name="bg_card_gray">#F2F4F7</color>
+    <color name="text_black_title">#1D2129</color>
+    <color name="text_sub_gray">#86909C</color>
+    <color name="text_desc_gray">#4E5969</color>
+    <color name="link_teal">#009688</color>
+    <color name="btn_green_package">#00C853</color>
+    <color name="btn_purple_package">#6C5CE7</color>
+    <color name="btn_orange_package">#FF7043</color>
+    <color name="border_light_gray">#E5E6EB</color>
 </resources>
 
