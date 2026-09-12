@@ -195,5 +195,10 @@ AUDIO_ROOM_ANALYSIS.md
 Audio_Room_Testing_Guide.md
 CRASH_LOGGING_EXPLAINED.md
 PHONE_SIMULATOR_DYNAMIC_STATUS.md
-TESTER_CRASH_LOG_GUIDE.md
-USER_UPDATE_MESSAGE.md
+# Local database and runners
+data/
+admin/frontend/start_frontend.js
+deploy/mongo_tunnel.js
+
+# Google Drive sync temp folder
+.tmp.driveupload/
