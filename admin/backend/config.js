@@ -11,10 +11,10 @@ module.exports = {
   EMAIL: process.env.EMAIL || "LupLive@luplive.com",
 
   //Secret key for jwt
-  JWT_SECRET: process.env.JWT_SECRET || "BS67Rfb0Tf",
+  JWT_SECRET: process.env.JWT_SECRET,
 
   //Secret key for API
-  secretKey: process.env.SECRET_KEY || "BS67Rfb0Tf",
+  secretKey: process.env.SECRET_KEY,
 
   //baseURL
   baseURL: process.env.BASE_URL || "https://admin.luplive.com/",
@@ -39,5 +39,5 @@ module.exports = {
     process.env.PHONE_PANEL_PATH || "https://admin.luplive.com/phone-panel/",
 
   //Mongodb string
-  MongoDb_Connection_String: process.env.MONGODB_URI || "mongodb://admin:dbadmin123@72.61.242.35:27017/luplive?authSource=admin"
+  MongoDb_Connection_String: process.env.MONGODB_URI
 };

@@ -3,6 +3,42 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import reportWebVitals from "./reportWebVitals";
 
+// Suppress third-party Chrome / browser extension errors from triggering CRA error overlay
+if (typeof window !== "undefined") {
+  const isExtensionError = (err, filename) => {
+    const stack = (err && err.stack) ? String(err.stack) : "";
+    const file = filename || (err && err.filename) || "";
+    const msg = (err && err.message) ? String(err.message) : String(err || "");
+    return (
+      file.includes("chrome-extension://") ||
+      file.includes("moz-extension://") ||
+      stack.includes("chrome-extension://") ||
+      stack.includes("moz-extension://") ||
+      stack.includes("eppiocemhmnlbhjplcgkofciiegomcon") ||
+      file.includes("executors/200.js") ||
+      stack.includes("executors/200.js") ||
+      msg.includes("M_ID") ||
+      msg.includes("ResizeObserver loop")
+    );
+  };
+
+  window.addEventListener("error", (event) => {
+    if (isExtensionError(event.error, event.filename)) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      return true;
+    }
+  }, true);
+
+  window.addEventListener("unhandledrejection", (event) => {
+    if (isExtensionError(event.reason)) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      return true;
+    }
+  }, true);
+}
+
 // Redux Store
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";

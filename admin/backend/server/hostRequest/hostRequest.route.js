@@ -11,29 +11,29 @@ const upload = multer({ storage });
 //create host request by particular user
 route.post(
     "/createRequest",
-    checkAccessWithSecretKey(),
+    checkAccessWithSecretKey({ allowAppKey: false }),
     upload.fields([{ name: "profileImage" }, { name: "document" }]),
     HostRequestController.createRequest
 );
 
 //accept or decline host request by admin
-route.patch("/acceptOrDecline", checkAccessWithSecretKey(), HostRequestController.acceptOrDecline);
+route.patch("/acceptOrDecline", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.acceptOrDecline);
 
 //get all requests
-route.get("/index", checkAccessWithSecretKey(), HostRequestController.index);
+route.get("/index", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.index);
 
-//add agency
-route.patch("/addAgency",  HostRequestController.addAgency);
+//add agency - REQUIRES AUTHENTICATION (no static key allowed)
+route.patch("/addAgency", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.addAgency);
 
-route.get("/requestGetByAgency", checkAccessWithSecretKey(), HostRequestController.getAgencyWise);
+route.get("/requestGetByAgency", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.getAgencyWise);
 
 //host applications of one user (in-app Host Apply screen)
-route.get("/myRequests", checkAccessWithSecretKey(), HostRequestController.myRequests);
+route.get("/myRequests", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.myRequests);
 
 //agency invites a user to become its host (by app user ID)
-route.post("/invite", checkAccessWithSecretKey(), HostRequestController.invite);
+route.post("/invite", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.invite);
 
 //invited user accepts or declines the agency invitation
-route.patch("/respondToInvite", checkAccessWithSecretKey(), HostRequestController.respondToInvite);
+route.patch("/respondToInvite", checkAccessWithSecretKey({ allowAppKey: false }), HostRequestController.respondToInvite);
 
 module.exports = route;

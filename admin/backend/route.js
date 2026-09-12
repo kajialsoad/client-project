@@ -139,6 +139,14 @@ route.use("/hashtag", HashtagRoute);
 const LevelRoute = require("./server/level/level.route");
 route.use("/level", LevelRoute);
 
+//badge route
+const BadgeRoute = require("./server/badge/badge.route");
+route.use("/badge", BadgeRoute);
+
+//tags route
+const TagRoute = require("./server/tags/tag.route");
+route.use("/tags", TagRoute);
+
 //relationLevel route
 const RelationLevelRoute = require("./server/relationLevel/relationLevel.route");
 route.use("/relationLevel", RelationLevelRoute);
@@ -215,6 +223,9 @@ route.use("/hostSettlement", hostSettlementRoute);
 
 const agencySettlementRoute = require("./server/agencySettlementHistory/agencySettlementHistory.route");
 route.use("/agencySettlement", agencySettlementRoute);
+
+const cmSettlementRoute = require("./server/cmSettlement/cmSettlement.route");
+route.use("/cmSettlement", cmSettlementRoute);
 
 const agencyRedeemRoute = require("./server/agencyRedeem/agencyRedeem.route");
 route.use("/agencyRedeem", agencyRedeemRoute);

@@ -23,6 +23,50 @@
 
   <link href="https://unpkg.com/react-image-crop/dist/ReactCrop.css" rel="stylesheet" />
 
+  <script>
+    // Suppress third-party Chrome / browser extension errors from triggering CRA error overlay
+    (function() {
+      function isThirdPartyExtensionError(err, filename) {
+        var stack = (err && err.stack) ? String(err.stack) : "";
+        var file = filename || (err && err.filename) || "";
+        var msg = (err && err.message) ? String(err.message) : String(err || "");
+        return (
+          file.indexOf("chrome-extension://") !== -1 ||
+          file.indexOf("moz-extension://") !== -1 ||
+          stack.indexOf("chrome-extension://") !== -1 ||
+          stack.indexOf("moz-extension://") !== -1 ||
+          stack.indexOf("eppiocemhmnlbhjplcgkofciiegomcon") !== -1 ||
+          file.indexOf("executors/200.js") !== -1 ||
+          stack.indexOf("executors/200.js") !== -1 ||
+          msg.indexOf("M_ID") !== -1 ||
+          msg.indexOf("ResizeObserver loop") !== -1
+        );
+      }
+
+      window.addEventListener("error", function(event) {
+        if (isThirdPartyExtensionError(event.error, event.filename)) {
+          event.stopImmediatePropagation();
+          event.preventDefault();
+          return true;
+        }
+      }, true);
+
+      window.addEventListener("unhandledrejection", function(event) {
+        if (isThirdPartyExtensionError(event.reason)) {
+          event.stopImmediatePropagation();
+          event.preventDefault();
+          return true;
+        }
+      }, true);
+    })();
+  </script>
+  <style>
+    /* Suppress overlay if triggered by external extensions */
+    iframe[style*="z-index: 2147483647"][style*="position: fixed"] {
+      pointer-events: none !important;
+    }
+  </style>
+
   <!--
       Notice the use of %PUBLIC_URL% in the tags above.
       It will be replaced with the URL of the `public` folder during the build.

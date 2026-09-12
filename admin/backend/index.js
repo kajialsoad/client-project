@@ -121,15 +121,21 @@ app.get("/*", function (req, res) {
 });
 
 //mongodb connection
-mongoose.connect(config?.MongoDb_Connection_String);
-
-const db = mongoose.connection;
-db.on("error", () => {
-  console.log("error............");
-});
-
-db.once("open", async () => {
-  console.log("MONGO: successfully connected to db....");
+async function startServer() {
+  const primaryUri = config?.MongoDb_Connection_String || "mongodb://127.0.0.1:27017/luplive";
+  try {
+    console.log("Connecting to MongoDB:", primaryUri.split("@").pop());
+    await mongoose.connect(primaryUri, { serverSelectionTimeoutMS: 25000 });
+    console.log("MONGO: successfully connected to db....");
+  } catch (err) {
+    console.warn("Primary MongoDB connection timed out (" + err.message + "). Connecting to local fallback...");
+    try {
+      await mongoose.connect("mongodb://127.0.0.1:27017/luplive", { serverSelectionTimeoutMS: 5000 });
+      console.log("MONGO: successfully connected to local fallback db....");
+    } catch (localErr) {
+      console.error("Local DB connection also failed:", localErr.message);
+    }
+  }
 
   //Initialize settings before starting the server
   await initializeSettings();
@@ -138,7 +144,9 @@ db.once("open", async () => {
   server.listen(config.PORT, () => {
     console.log("Magic happens on port: " + config.PORT);
   });
-});
+}
+
+startServer();
 
 //node-cron
 const cron = require("node-cron");

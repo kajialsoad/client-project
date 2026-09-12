@@ -6,6 +6,13 @@ import { apiInstanceFetch } from "../util/api";
 import { baseURL, key } from "../util/Config";
 import axios from "axios";
 import CmGiftStorePanel from "../component/phone/CmGiftStorePanel";
+import CountryManagerPart from "./phoneSimulator/PhoneSimulatorCountryManager";
+import SubAdminPart from "./phoneSimulator/PhoneSimulatorSubAdmin";
+import BdPart from "./phoneSimulator/PhoneSimulatorBd";
+import AgencyPart from "./phoneSimulator/PhoneSimulatorAgency";
+import P2pPart from "./phoneSimulator/PhoneSimulatorP2p";
+import HostPart from "./phoneSimulator/PhoneSimulatorHost";
+import UserPart from "./phoneSimulator/PhoneSimulatorUser";
 
 const phoneFrameStyle = {
   width: "360px",
@@ -106,13 +113,139 @@ const circleIconStyle = (color) => ({
 
 
 const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProfileRefetch = false }) => {
-  // Simulator states
+  // Simulator states & Viewport mode: "mobile" | "tablet" | "desktop"
+  const [viewportMode, setViewportMode] = useState("mobile");
   const [phoneScreen, setPhoneScreen] = useState("grid");
   // Host salary (Live + Voice) progress shown inside the simulator
   const [salaryData, setSalaryData] = useState(null);
   const [salaryLoading, setSalaryLoading] = useState(false);
   // Nested open: BD My Profile → Agency button → open that agency's Android-like portal
   const [overlayUser, setOverlayUser] = useState(null);
+
+  const isDesktop = viewportMode === "desktop";
+  const isTablet = viewportMode === "tablet";
+
+  const gridItemStyle = (isActive) => ({
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: isDesktop ? "15px 8px" : isTablet ? "12px 6px" : "10px 4px",
+    borderRadius: isDesktop ? "16px" : "12px",
+    border: `1.5px solid ${isActive ? "rgba(155, 93, 229, 0.2)" : "rgba(0, 0, 0, 0.03)"}`,
+    backgroundColor: isActive ? "#ffffff" : "#fbfbfb",
+    boxShadow: isDesktop ? "0 2px 8px rgba(0, 0, 0, 0.04)" : "0 1px 3px rgba(0, 0, 0, 0.02)",
+    transition: "all 0.2s ease-in-out",
+    cursor: "pointer",
+    position: "relative",
+    opacity: isActive ? 1 : 0.6,
+    minHeight: isDesktop ? "96px" : isTablet ? "86px" : "78px",
+  });
+
+  const circleIconStyle = (color) => ({
+    width: isDesktop ? "50px" : isTablet ? "44px" : "40px",
+    height: isDesktop ? "50px" : isTablet ? "44px" : "40px",
+    borderRadius: "50%",
+    backgroundColor: color,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: "#ffffff",
+    fontSize: isDesktop ? "21px" : isTablet ? "19px" : "17px",
+    marginBottom: isDesktop ? "8px" : "6px",
+    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
+  });
+
+  const getDynamicFrameStyle = () => {
+    if (viewportMode === "desktop") {
+      return {
+        width: "100%",
+        maxWidth: "100%",
+        minHeight: "auto",
+        backgroundColor: "transparent",
+        borderRadius: "18px",
+        padding: "0px",
+        boxShadow: "none",
+        border: "none",
+        position: "relative",
+        margin: "0",
+        display: "flex",
+        flexDirection: "column",
+        transition: "all 0.3s ease-in-out",
+      };
+    }
+    if (viewportMode === "tablet") {
+      return {
+        width: "720px",
+        minHeight: "780px",
+        maxHeight: "860px",
+        backgroundColor: "#2d3436",
+        borderRadius: "28px",
+        padding: "12px",
+        boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+        border: "4px solid #4b6584",
+        position: "relative",
+        margin: "0 auto",
+        display: "flex",
+        flexDirection: "column",
+        transition: "all 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
+      };
+    }
+    // Default Mobile View
+    return {
+      width: "365px",
+      minHeight: "760px",
+      maxHeight: "820px",
+      backgroundColor: "#2d3436",
+      borderRadius: "40px",
+      padding: "12px",
+      boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+      border: "4px solid #4b6584",
+      position: "relative",
+      margin: "0 auto",
+      display: "flex",
+      flexDirection: "column",
+      transition: "all 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
+    };
+  };
+
+  const getDynamicScreenStyle = () => {
+    return {
+      flex: 1,
+      backgroundColor: "#f4f6fa",
+      borderRadius: viewportMode === "desktop" ? "18px" : viewportMode === "tablet" ? "20px" : "32px",
+      overflowY: "auto",
+      padding: viewportMode === "desktop" ? "24px 28px" : "20px 12px",
+      position: "relative",
+      display: "flex",
+      flexDirection: "column",
+      gap: "14px",
+      minHeight: viewportMode === "desktop" ? "calc(100vh - 170px)" : "auto",
+    };
+  };
+
+  // New Management Screens State
+  const [p2pTab, setP2pTab] = useState("pending");
+  const [p2pOnlineState, setP2pOnlineState] = useState(true);
+  const [p2pSellRateVal, setP2pSellRateVal] = useState("1100");
+  const [p2pBuyRateVal, setP2pBuyRateVal] = useState("1000");
+  const [p2pBkashVal, setP2pBkashVal] = useState("01703272159");
+  const [p2pNagadVal, setP2pNagadVal] = useState("01912345678");
+  const [p2pOrdersList, setP2pOrdersList] = useState([
+    { id: "P2P-8841", buyer: "Rahim (101253)", coins: 10000, price: 1100, method: "bKash Personal", trxId: "9X76B41NM", status: "pending", time: "10 mins ago" },
+    { id: "P2P-8842", buyer: "Tanvir (101402)", coins: 50000, price: 5500, method: "Nagad Personal", trxId: "8K33M99L", status: "pending", time: "25 mins ago" },
+    { id: "P2P-8839", buyer: "Kabir (101889)", coins: 20000, price: 2200, method: "bKash Personal", trxId: "7P44Q11R", status: "completed", time: "2 hrs ago" }
+  ]);
+  const [perfFilter, setPerfFilter] = useState("all");
+  const [agencyBroadcastTitle, setAgencyBroadcastTitle] = useState("");
+  const [agencyBroadcastBody, setAgencyBroadcastBody] = useState("");
+  const [agencyBroadcastHistory, setAgencyBroadcastHistory] = useState([
+    { id: 1, title: "Tonight 9 PM PK Tournament", body: "All active hosts must join live on time. Double rCoin rewards active!", time: "Today 12:30 PM", readCount: "42/48" }
+  ]);
+  const [territoryFrozen, setTerritoryFrozen] = useState(false);
+  const [missionClaimState, setMissionClaimState] = useState({ task1: false, task2: false });
+  const [hostScheduleTopic, setHostScheduleTopic] = useState("Friday Night Acoustic Special");
+  const [hostScheduleTime, setHostScheduleTime] = useState("2026-09-04T21:00");
 
   /**
    * Callers hand over very different shapes: the admin tables pass their own row
@@ -194,89 +327,85 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     effectiveUser._id,
   ]);
 
-  const isBDOrSubAdmin = useMemo(() => {
-    if (roleKey === "user") return false;
-    return (
-      roleKey === "bd" ||
-      roleKey === "sub_admin" ||
-      roleKey === "subadmin" ||
-      profileIdUpper.startsWith("BD") ||
-      profileIdUpper.startsWith("SUB")
-    );
-  }, [roleKey, profileIdUpper]);
 
   const isCoinSeller = useMemo(() => {
-    if (roleKey === "user") return false;
     return (
       roleKey === "coinseller" ||
       roleKey === "coin_seller" ||
       profileIdUpper.startsWith("CSL") ||
+      Boolean(effectiveUser.isCoinSeller) ||
       Boolean(effectiveUser.raw?.isCoinSeller)
     );
-  }, [roleKey, profileIdUpper, effectiveUser.raw]);
+  }, [roleKey, profileIdUpper, effectiveUser.isCoinSeller, effectiveUser.raw]);
 
   const isDirectSeller = useMemo(() => {
-    if (roleKey === "user") return false;
     return (
       roleKey === "directseller" ||
       roleKey === "direct_seller" ||
-      profileIdUpper.startsWith("DSL")
+      profileIdUpper.startsWith("DSL") ||
+      Boolean(effectiveUser.isDirectSeller) ||
+      Boolean(effectiveUser.raw?.isDirectSeller)
     );
-  }, [roleKey, profileIdUpper]);
+  }, [roleKey, profileIdUpper, effectiveUser.isDirectSeller, effectiveUser.raw]);
+
+  const isCountryManager = useMemo(() => {
+    return (
+      roleKey === "country_manager" ||
+      roleKey === "countrymanager" ||
+      roleKey === "superadmin" ||
+      profileIdUpper.startsWith("CM") ||
+      profileIdUpper.startsWith("SUP") ||
+      Boolean(effectiveUser.isCountryManager) ||
+      Boolean(effectiveUser.raw?.isCountryManager)
+    );
+  }, [roleKey, profileIdUpper, effectiveUser.isCountryManager, effectiveUser.raw]);
+
+  const isSubAdminRole = useMemo(() => {
+    return (
+      roleKey === "sub_admin" ||
+      roleKey === "subadmin" ||
+      profileIdUpper.startsWith("SUB") ||
+      Boolean(effectiveUser.isSubAdmin) ||
+      Boolean(effectiveUser.raw?.isSubAdmin)
+    );
+  }, [roleKey, profileIdUpper, effectiveUser.isSubAdmin, effectiveUser.raw]);
+  const isSubAdmin = isSubAdminRole;
 
   const isBD = useMemo(() => {
-    if (roleKey === "user") return false;
-    return roleKey === "bd" || profileIdUpper.startsWith("BD");
-  }, [roleKey, profileIdUpper]);
+    return (
+      roleKey === "bd" ||
+      profileIdUpper.startsWith("BD") ||
+      Boolean(effectiveUser.isBD) ||
+      Boolean(effectiveUser.raw?.isBD)
+    );
+  }, [roleKey, profileIdUpper, effectiveUser.isBD, effectiveUser.raw]);
+  const isBd = isBD;
 
-  // Seat roleType always wins. A BD/Sub Admin/CM panel must never flip to
-  // Agency/Host UI just because the linked app user also holds those seats.
-  const seatLockedRole = useMemo(
-    () =>
-      ["bd", "sub_admin", "subadmin", "country_manager", "direct_seller", "coinseller"].includes(
-        roleKey
-      ),
-    [roleKey]
-  );
+  const isBDOrSubAdmin = useMemo(() => {
+    return isBD || isSubAdmin;
+  }, [isBD, isSubAdmin]);
 
   const isAgency = useMemo(() => {
-    if (roleKey === "user" || seatLockedRole) return false;
+    if (isCountryManager || isSubAdmin || isBD || isDirectSeller || isCoinSeller) return false;
     return (
       roleKey === "agency" ||
       profileIdUpper.startsWith("AGE") ||
+      Boolean(effectiveUser.isAgency) ||
       Boolean(effectiveUser.raw?.isAgency)
     );
-  }, [roleKey, profileIdUpper, effectiveUser.raw, seatLockedRole]);
+  }, [roleKey, profileIdUpper, effectiveUser.isAgency, effectiveUser.raw, isCountryManager, isSubAdmin, isBD, isDirectSeller, isCoinSeller]);
 
   const isHost = useMemo(() => {
-    if (roleKey === "user" || seatLockedRole) return false;
-    if (roleKey === "agency") return false;
+    if (isCountryManager || isSubAdmin || isBD || isDirectSeller || isCoinSeller || isAgency) return false;
     return (
       roleKey === "host" ||
       profileIdUpper.startsWith("HST") ||
+      Boolean(effectiveUser.isHost) ||
       Boolean(effectiveUser.raw?.isHost)
     );
-  }, [roleKey, profileIdUpper, effectiveUser.raw, seatLockedRole]);
-
-  const isCountryManager = useMemo(() => {
-    if (roleKey === "user") return false;
-    return (
-      roleKey === "country_manager" ||
-      roleKey === "superadmin" ||
-      profileIdUpper.startsWith("CM") ||
-      profileIdUpper.startsWith("SUP")
-    );
-  }, [roleKey, profileIdUpper]);
-
-  const isSubAdminRole = useMemo(() => {
-    if (roleKey === "user") return false;
-    return (
-      roleKey === "sub_admin" || roleKey === "subadmin" || profileIdUpper.startsWith("SUB")
-    );
-  }, [roleKey, profileIdUpper]);
+  }, [roleKey, profileIdUpper, effectiveUser.isHost, effectiveUser.raw, isCountryManager, isSubAdmin, isBD, isDirectSeller, isCoinSeller, isAgency]);
 
   const isRegularUser = useMemo(() => {
-    if (roleKey === "user") return true;
     return (
       !isBDOrSubAdmin &&
       !isBD &&
@@ -287,7 +416,6 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       !isCountryManager
     );
   }, [
-    roleKey,
     isBDOrSubAdmin,
     isBD,
     isAgency,
@@ -1851,14 +1979,93 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
               </div>
             </div>
             )}
-            {/* Centered Phone Simulator */}
-            <div className={`d-flex justify-content-center align-items-center ${embedded ? "py-1" : "py-3"}`}>
-              <div style={phoneFrameStyle}>
-                {/* Phone Notch */}
-                <div style={phoneNotchStyle}></div>
+            {/* Viewport Mode Switcher (Mobile / Tablet / Desktop) */}
+            <div className="d-flex justify-content-center align-items-center mb-3">
+              <div
+                style={{
+                  backgroundColor: "#1e272e",
+                  borderRadius: "50px",
+                  padding: "4px",
+                  border: "1px solid #485460",
+                  display: "inline-flex",
+                  gap: "4px",
+                  boxShadow: "0 4px 15px rgba(0, 0, 0, 0.25)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewportMode("mobile")}
+                  style={{
+                    padding: "7px 18px",
+                    borderRadius: "40px",
+                    border: "none",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    transition: "all 0.2s ease",
+                    backgroundColor: viewportMode === "mobile" ? "#ff3b82" : "transparent",
+                    color: viewportMode === "mobile" ? "#ffffff" : "#a4b0be",
+                  }}
+                  title="Switch to Mobile Phone View (365px)"
+                >
+                  <i className="fas fa-mobile-alt"></i> Mobile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewportMode("tablet")}
+                  style={{
+                    padding: "7px 18px",
+                    borderRadius: "40px",
+                    border: "none",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    transition: "all 0.2s ease",
+                    backgroundColor: viewportMode === "tablet" ? "#3867d6" : "transparent",
+                    color: viewportMode === "tablet" ? "#ffffff" : "#a4b0be",
+                  }}
+                  title="Switch to Tablet View (750px)"
+                >
+                  <i className="fas fa-tablet-alt"></i> Tablet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewportMode("desktop")}
+                  style={{
+                    padding: "7px 20px",
+                    borderRadius: "40px",
+                    border: "none",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    transition: "all 0.2s ease",
+                    backgroundColor: viewportMode === "desktop" ? "#10ac84" : "transparent",
+                    color: viewportMode === "desktop" ? "#ffffff" : "#a4b0be",
+                  }}
+                  title="Switch to Full Desktop / Wide Dashboard View"
+                >
+                  <i className="fas fa-desktop"></i> Desktop (Expanded)
+                </button>
+              </div>
+            </div>
+
+            {/* Centered Phone / Tablet / Desktop Simulator */}
+            <div className={`d-flex justify-content-center align-items-center ${embedded ? "py-1" : "py-2"} ${viewportMode === "desktop" ? "w-100 px-0" : ""}`}>
+              <div style={getDynamicFrameStyle()} className={viewportMode === "desktop" ? "w-100" : ""}>
+                {/* Phone Notch (Hidden in Desktop mode) */}
+                {viewportMode !== "desktop" && <div style={phoneNotchStyle}></div>}
                 
-                {/* Phone Screen Container — static simulator UI (role buttons are dynamic) */}
-                <div style={phoneScreenStyle} className="phone-screen-scroll">
+                {/* Simulator Screen Container */}
+                <div style={getDynamicScreenStyle()} className={`phone-screen-scroll mode-${viewportMode}`}>
                   {phoneScreen === "grid" && (
                     <>
                       {/* User Profile Header Card */}
@@ -2045,6 +2252,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             </div>
                           )}
 
+                          {/* Sub Admin Regional Stats (Sub Admin only) */}
+                          {isSubAdminRole && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("subAdminRegional")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Regional Performance and BD Quota"
+                              >
+                                <div style={circleIconStyle("#e17055")}>
+                                  <i className="fas fa-map-marked-alt"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Regional Stats</span>
+                              </div>
+                            </div>
+                          )}
+
                           {/* BD Members — Sub Admin and Country Manager */}
                           {(isSubAdminRole || isCountryManager) && (
                             <div className="col-4">
@@ -2073,6 +2296,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   <i className="fas fa-building"></i>
                                 </div>
                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* BD Agency Performance Board (BD only) */}
+                          {isBD && (
+                            <div className="col-4">
+                              <div
+                                onClick={() => setPhoneScreen("bdAgencyBoard")}
+                                style={gridItemStyle(true)}
+                                title="Click to view Agency Live Streams and Overrides"
+                              >
+                                <div style={circleIconStyle("#6c5ce7")}>
+                                  <i className="fas fa-network-wired"></i>
+                                </div>
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency Board</span>
                               </div>
                             </div>
                           )}
@@ -2141,35 +2380,273 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                              </div>
                            )}
 
-                           {(isDirectSeller || isCountryManager) && (
-                             <div className="col-4">
-                               <div
-                                 onClick={() => setPhoneScreen("sendToUser")}
-                                 style={gridItemStyle(true)}
-                                 title="Send coins to User (real transfer)"
-                               >
-                                 <div style={circleIconStyle("#3867d6")}>
-                                   <i className="fas fa-coins"></i>
-                                 </div>
-                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send to User</span>
-                               </div>
-                             </div>
-                           )}
+                           {(isDirectSeller || isCountryManager || isCoinSeller) && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("sendToUser")}
+                                  style={gridItemStyle(true)}
+                                  title="Send coins to User (real transfer)"
+                                >
+                                  <div style={circleIconStyle("#3867d6")}>
+                                    <i className="fas fa-coins"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Send to User</span>
+                                </div>
+                              </div>
+                            )}
 
-                           {isCountryManager && (
-                             <div className="col-4">
-                               <div
-                                 onClick={() => setPhoneScreen("cmGiftStore")}
-                                 style={gridItemStyle(true)}
-                                 title="Assign Head Frames from real catalog"
-                               >
-                                 <div style={circleIconStyle("#9b5de5")}>
-                                   <i className="fas fa-store"></i>
-                                 </div>
-                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Gift Store</span>
-                               </div>
-                             </div>
-                           )}
+                            {/* P2P Order Management & Escrow Release (Coin / Direct Seller & CM) */}
+                            {(isCoinSeller || isDirectSeller || isCountryManager) && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("p2pOrders")}
+                                  style={gridItemStyle(true)}
+                                  title="Manage incoming P2P buyer orders and release coins"
+                                >
+                                  <div style={circleIconStyle("#ff7675")}>
+                                    <i className="fas fa-handshake"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>P2P Orders</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* P2P Rates & Payment Accounts (Coin / Direct Seller & CM) */}
+                            {(isCoinSeller || isDirectSeller || isCountryManager) && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("p2pSettings")}
+                                  style={gridItemStyle(true)}
+                                  title="Configure exchange rate and payment details"
+                                >
+                                  <div style={circleIconStyle("#6c5ce7")}>
+                                    <i className="fas fa-sliders-h"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>P2P Settings</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* P2P Completed Transaction Ledger */}
+                            {(isCoinSeller || isDirectSeller || isCountryManager) && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("p2pLedger")}
+                                  style={gridItemStyle(true)}
+                                  title="View completed P2P transaction history and profit"
+                                >
+                                  <div style={circleIconStyle("#10ac84")}>
+                                    <i className="fas fa-file-invoice-dollar"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>P2P Ledger</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* P2P Dispute Desk */}
+                            {(isCoinSeller || isDirectSeller || isCountryManager) && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("p2pDisputeDesk")}
+                                  style={gridItemStyle(true)}
+                                  title="Dispute and appeal resolution center"
+                                >
+                                  <div style={circleIconStyle("#d63031")}>
+                                    <i className="fas fa-gavel"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Disputes</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {isCountryManager && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("cmGiftStore")}
+                                  style={gridItemStyle(true)}
+                                  title="Assign Head Frames from real catalog"
+                                >
+                                  <div style={circleIconStyle("#9b5de5")}>
+                                    <i className="fas fa-store"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Gift Store</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Country Overview (Country Manager only) */}
+                            {isCountryManager && (
+                              <>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("countryOverview")}
+                                    style={gridItemStyle(true)}
+                                    title="National Territory Gross Volume & Live Stream Monitor"
+                                  >
+                                    <div style={circleIconStyle("#00cec9")}>
+                                      <i className="fas fa-globe-asia"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Overview</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("countryLiquidity")}
+                                    style={gridItemStyle(true)}
+                                    title="National Diamond Reserve & Seller Stock Health"
+                                  >
+                                    <div style={circleIconStyle("#3867d6")}>
+                                      <i className="fas fa-vault"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Coin Vault</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("subAdminRankings")}
+                                    style={gridItemStyle(true)}
+                                    title="Regional Sub-Admin & BD Leaderboard"
+                                  >
+                                    <div style={circleIconStyle("#f1c40f")}>
+                                      <i className="fas fa-medal"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Rankings</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("nationalBroadcast")}
+                                    style={gridItemStyle(true)}
+                                    title="Send Country-wide push alert"
+                                  >
+                                    <div style={circleIconStyle("#e84393")}>
+                                      <i className="fas fa-broadcast-tower"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Broadcast</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("countrySettlement")}
+                                    style={gridItemStyle(true)}
+                                    title="Territory disputes & large seller settlement approval"
+                                  >
+                                    <div style={circleIconStyle("#00b894")}>
+                                      <i className="fas fa-hand-holding-usd"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Settlement</span>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+
+                            {/* Sub Admin Center Features */}
+                            {(isSubAdminRole || isCountryManager) && (
+                              <>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("subAdminRegional")}
+                                    style={gridItemStyle(true)}
+                                    title="Regional Activity & Live Host Turnovers"
+                                  >
+                                    <div style={circleIconStyle("#3867d6")}>
+                                      <i className="fas fa-map-marked-alt"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Regional</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("bdQuotaTracker")}
+                                    style={gridItemStyle(true)}
+                                    title="BD Recruitment Quotas and Target Progress"
+                                  >
+                                    <div style={circleIconStyle("#ffa801")}>
+                                      <i className="fas fa-chart-pie"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>BD Quotas</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("regionalStock")}
+                                    style={gridItemStyle(true)}
+                                    title="Allocate Diamond stock to Direct Sellers"
+                                  >
+                                    <div style={circleIconStyle("#10ac84")}>
+                                      <i className="fas fa-boxes"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Stock Vault</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("regionalNotice")}
+                                    style={gridItemStyle(true)}
+                                    title="Broadcast notice to Regional BDs and Agencies"
+                                  >
+                                    <div style={circleIconStyle("#6c5ce7")}>
+                                      <i className="fas fa-bullhorn"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Notice Desk</span>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+
+                            {/* BD Center Features */}
+                            {(isBD || isCountryManager) && (
+                              <>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("bdAgencyBoard")}
+                                    style={gridItemStyle(true)}
+                                    title="BD Agency Roster and Live Status"
+                                  >
+                                    <div style={circleIconStyle("#0984e3")}>
+                                      <i className="fas fa-project-diagram"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency Board</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("agencyRecruitment")}
+                                    style={gridItemStyle(true)}
+                                    title="Review and approve new agency applications"
+                                  >
+                                    <div style={circleIconStyle("#10ac84")}>
+                                      <i className="fas fa-user-plus"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Recruit</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("bdBroadcast")}
+                                    style={gridItemStyle(true)}
+                                    title="Send broadcast alert to all agency owners"
+                                  >
+                                    <div style={circleIconStyle("#e84393")}>
+                                      <i className="fas fa-bullhorn"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>BD Broadcast</span>
+                                  </div>
+                                </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("bdCommissionLedger")}
+                                    style={gridItemStyle(true)}
+                                    title="BD 3% Override Commission breakdown"
+                                  >
+                                    <div style={circleIconStyle("#fdcb6e")}>
+                                      <i className="fas fa-file-invoice-dollar"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>3% Ledger</span>
+                                  </div>
+                                </div>
+                              </>
+                            )}
 
                            {/* Host Member (Agency, Host, Country Manager) */}
                            {(isAgency || isHost || isCountryManager) && (
@@ -2304,21 +2781,101 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                              </div>
                            )}
 
-                           {/* Record (Agency Only) */}
-                           {isAgency && (
-                             <div className="col-4">
-                               <div
-                                 onClick={() => setPhoneScreen("applyRecord")}
-                                 style={gridItemStyle(true)}
-                                 title="Click to view host applications"
-                               >
-                                 <div style={circleIconStyle("#3867d6")}>
-                                   <i className="fas fa-clipboard-list"></i>
-                                 </div>
-                                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Record</span>
-                               </div>
-                             </div>
-                           )}
+                            {/* Record (Agency Only) */}
+                            {isAgency && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("applyRecord")}
+                                  style={gridItemStyle(true)}
+                                  title="Click to view host applications"
+                                >
+                                  <div style={circleIconStyle("#3867d6")}>
+                                    <i className="fas fa-clipboard-list"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Record</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Host Performance & Valid Days Tracking (Agency Only) */}
+                            {isAgency && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("hostPerformance")}
+                                  style={gridItemStyle(true)}
+                                  title="Host live hours, valid days and targets"
+                                >
+                                  <div style={circleIconStyle("#10ac84")}>
+                                    <i className="fas fa-chart-line"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Performance</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Agency 15% Commission Ledger (Agency Only) */}
+                            {isAgency && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("agencyCommission")}
+                                  style={gridItemStyle(true)}
+                                  title="15% Agency team commission ledger and cashout"
+                                >
+                                  <div style={circleIconStyle("#fdcb6e")}>
+                                    <i className="fas fa-file-invoice-dollar"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Commission</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Host Policy Violations & Warning Tracker (Agency Only) */}
+                            {isAgency && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("hostViolations")}
+                                  style={gridItemStyle(true)}
+                                  title="Host policy violations, strikes and warnings"
+                                >
+                                  <div style={circleIconStyle("#d63031")}>
+                                    <i className="fas fa-exclamation-triangle"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Violations</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Agency Broadcast Notice to Hosts (Agency Only) */}
+                            {isAgency && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("agencyBroadcast")}
+                                  style={gridItemStyle(true)}
+                                  title="Send push notices to all agency hosts"
+                                >
+                                  <div style={circleIconStyle("#e84393")}>
+                                    <i className="fas fa-bullhorn"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Broadcast</span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Host Support Chat Desk (Agency Only) */}
+                            {isAgency && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("hostChatDesk")}
+                                  style={gridItemStyle(true)}
+                                  title="Direct host support chat desk"
+                                >
+                                  <div style={circleIconStyle("#6c5ce7")}>
+                                    <i className="fas fa-comments"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Desk</span>
+                                </div>
+                              </div>
+                            )}
 
                           {/* Salary (Host only) — Live + Voice, coins + $ */}
                           {isHost && (
@@ -2335,6 +2892,242 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             </div>
                           </div>
                           )}
+
+                           {/* Host Live Workspace (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostWorkspace")}
+                               style={gridItemStyle(true)}
+                               title="Daily live hours, valid days and target slabs"
+                             >
+                               <div style={circleIconStyle("#0984e3")}>
+                                 <i className="fas fa-video"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Workspace</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Top Fans & Gifters (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostTopFans")}
+                               style={gridItemStyle(true)}
+                               title="Top Gifters & Supporter Leaderboard"
+                             >
+                               <div style={circleIconStyle("#f1c40f")}>
+                                 <i className="fas fa-trophy"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Top Fans</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Daily Missions (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostMissions")}
+                               style={gridItemStyle(true)}
+                               title="Daily and weekly live streamer missions"
+                             >
+                               <div style={circleIconStyle("#00b894")}>
+                                 <i className="fas fa-tasks"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Missions</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host PK Battle Analytics (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostPkAnalytics")}
+                               style={gridItemStyle(true)}
+                               title="PK Battle win rate, streak and match history"
+                             >
+                               <div style={circleIconStyle("#e84393")}>
+                                 <i className="fas fa-crosshairs"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>PK Stats</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Live Schedule (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostLiveSchedule")}
+                               style={gridItemStyle(true)}
+                               title="Schedule upcoming live and notify followers"
+                             >
+                               <div style={circleIconStyle("#6c5ce7")}>
+                                 <i className="fas fa-calendar-alt"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Schedule</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Level 1-50 Growth & Privileges (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostLevelPrivileges")}
+                               style={gridItemStyle(true)}
+                               title="Host Level 1-50 Growth & Privileges"
+                             >
+                               <div style={circleIconStyle("#e84393")}>
+                                 <i className="fas fa-crown"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Host Level</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Real-time Viewer Analytics (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostViewerAnalytics")}
+                               style={gridItemStyle(true)}
+                               title="Real-time live room viewer stats"
+                             >
+                               <div style={circleIconStyle("#0984e3")}>
+                                 <i className="fas fa-eye"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Viewers</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Direct Agency Chat (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostAgencyChat")}
+                               style={gridItemStyle(true)}
+                               title="Direct 1-click chat with Agency Owner"
+                             >
+                               <div style={circleIconStyle("#25D366")}>
+                                 <i className="fab fa-whatsapp"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Agency Chat</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* Host Warning & Violation Center (Host only) */}
+                           {isHost && (
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("hostWarningCenter")}
+                               style={gridItemStyle(true)}
+                               title="Account health & community guidelines"
+                             >
+                               <div style={circleIconStyle("#10ac84")}>
+                                 <i className="fas fa-shield-alt"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Violations</span>
+                             </div>
+                           </div>
+                           )}
+
+                           {/* User Center Features (Accessible to All Users & Dual-Mode Hosts/Agencies) */}
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userBackpack")}
+                               style={gridItemStyle(true)}
+                               title="Avatar frames, entry rides, gift vouchers"
+                             >
+                               <div style={circleIconStyle("#6c5ce7")}>
+                                 <i className="fas fa-gift"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Backpack</span>
+                             </div>
+                           </div>
+
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userWealthLevel")}
+                               style={gridItemStyle(true)}
+                               title="Wealth Level 1-100 & Gifter Leaderboard"
+                             >
+                               <div style={circleIconStyle("#ffa801")}>
+                                 <i className="fas fa-gem"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Wealth Level</span>
+                             </div>
+                           </div>
+
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userDailyTasks")}
+                               style={gridItemStyle(true)}
+                               title="7-day check-in and free diamond tasks"
+                             >
+                               <div style={circleIconStyle("#10ac84")}>
+                                 <i className="fas fa-calendar-check"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Daily Tasks</span>
+                             </div>
+                           </div>
+
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userGuardianships")}
+                               style={gridItemStyle(true)}
+                               title="Guardian & Knight protection seat"
+                             >
+                               <div style={circleIconStyle("#ff9f43")}>
+                                 <i className="fas fa-user-shield"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Guardians</span>
+                             </div>
+                           </div>
+
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userAchievementMedals")}
+                               style={gridItemStyle(true)}
+                               title="Achievement Medals Showcase"
+                             >
+                               <div style={circleIconStyle("#f1c40f")}>
+                                 <i className="fas fa-award"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Medals</span>
+                             </div>
+                           </div>
+
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userMiniGames")}
+                               style={gridItemStyle(true)}
+                               title="Lucky Wheel & Diamond Mini Games"
+                             >
+                               <div style={circleIconStyle("#e84393")}>
+                                 <i className="fas fa-dice"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Lucky Games</span>
+                             </div>
+                           </div>
+
+                           <div className="col-4">
+                             <div
+                               onClick={() => setPhoneScreen("userStealthMode")}
+                               style={gridItemStyle(true)}
+                               title="Anonymous entry & stealth privacy"
+                             >
+                               <div style={circleIconStyle("#2f3542")}>
+                                 <i className="fas fa-user-secret"></i>
+                               </div>
+                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Stealth Mode</span>
+                             </div>
+                           </div>
 
                           {/* Platform Policy */}
                           <div className="col-4">
@@ -6360,6 +7153,80 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                       </div>
                     </div>
                   )}
+
+                  {/* Modular Role Sub-Screens (Country Manager, Sub Admin, BD, Agency, P2P, Host) */}
+                  <CountryManagerPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                    territoryFrozen={territoryFrozen}
+                    setTerritoryFrozen={setTerritoryFrozen}
+                  />
+
+                  <SubAdminPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                  />
+
+                  <BdPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                  />
+
+                  <AgencyPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                    perfFilter={perfFilter}
+                    setPerfFilter={setPerfFilter}
+                    agencyBroadcastTitle={agencyBroadcastTitle}
+                    setAgencyBroadcastTitle={setAgencyBroadcastTitle}
+                    agencyBroadcastBody={agencyBroadcastBody}
+                    setAgencyBroadcastBody={setAgencyBroadcastBody}
+                    agencyBroadcastHistory={agencyBroadcastHistory}
+                    setAgencyBroadcastHistory={setAgencyBroadcastHistory}
+                  />
+
+                  <P2pPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                    p2pTab={p2pTab}
+                    setP2pTab={setP2pTab}
+                    p2pOrdersList={p2pOrdersList}
+                    setP2pOrdersList={setP2pOrdersList}
+                    p2pOnlineState={p2pOnlineState}
+                    setP2pOnlineState={setP2pOnlineState}
+                    p2pSellRateVal={p2pSellRateVal}
+                    setP2pSellRateVal={setP2pSellRateVal}
+                    p2pBuyRateVal={p2pBuyRateVal}
+                    setP2pBuyRateVal={setP2pBuyRateVal}
+                    p2pBkashVal={p2pBkashVal}
+                    setP2pBkashVal={setP2pBkashVal}
+                    p2pNagadVal={p2pNagadVal}
+                    setP2pNagadVal={setP2pNagadVal}
+                  />
+
+                  <HostPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                    missionClaimState={missionClaimState}
+                    setMissionClaimState={setMissionClaimState}
+                    hostScheduleTopic={hostScheduleTopic}
+                    setHostScheduleTopic={setHostScheduleTopic}
+                    hostScheduleTime={hostScheduleTime}
+                    setHostScheduleTime={setHostScheduleTime}
+                  />
+
+                  <UserPart
+                    phoneScreen={phoneScreen}
+                    setPhoneScreen={setPhoneScreen}
+                    Toast={Toast}
+                    user={effectiveUser}
+                  />
                 </div>
               </div>
             </div>

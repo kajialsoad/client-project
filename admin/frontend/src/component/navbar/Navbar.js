@@ -341,6 +341,47 @@ const Navbar = () => {
                       <li className="pointer-cursor">
                         <a href="#!" onClick={preventAnchorNavigation} className="nav-link d-flex justify-content-between align-items-center" style={{ paddingLeft: '15px' }}>
                           <span className="d-flex align-items-center">
+                            <i className="fas fa-magic" style={{ marginRight: '10px', fontSize: '13px', color: '#ffb300' }}></i>
+                            Assets & Store (Upload)
+                          </span>
+                          <i className="fas fa-chevron-right dropdown-icon" style={{ fontSize: '10px' }}></i>
+                        </a>
+                        <ul className="" style={{ paddingLeft: '15px' }}>
+                          <li>
+                            <Link to="/admin/avatarFrame" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Avatar Frames
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/entryEffect" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Entry Effects (SVGA)
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/badge" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Badges
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/level" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Levels
+                            </Link>
+                          </li>
+                          <li>
+                            <Link to="/admin/theme" className="nav-link">
+                              <i className="far fa-circle" style={{ marginRight: '10px', fontSize: '10px' }}></i>
+                              Themes
+                            </Link>
+                          </li>
+                        </ul>
+                      </li>
+                      <li className="pointer-cursor">
+                        <a href="#!" onClick={preventAnchorNavigation} className="nav-link d-flex justify-content-between align-items-center" style={{ paddingLeft: '15px' }}>
+                          <span className="d-flex align-items-center">
                             <i className="fas fa-chart-bar" style={{ marginRight: '10px', fontSize: '13px' }}></i>
                             Report
                           </span>

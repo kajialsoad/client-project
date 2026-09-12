@@ -10,50 +10,52 @@ const upload = multer({
 
 const checkAccessWithKey = require('../../checkAccess');
 
-// get all svga or frame
-router.get('/all', SvgaController.index);
+// get all svga or frame (requires authentication for security)
+router.get('/all', checkAccessWithKey({ allowAppKey: false }), SvgaController.index);
 
-//get all svga or frame for android
-router.get('/get', SvgaController.get);
+//get all svga or frame for android (requires authentication)
+router.get('/get', checkAccessWithKey({ allowAppKey: false }), SvgaController.get);
 
-//create
+//create (admin only)
 router.post(
   '/create',
-  checkAccessWithKey(),
+  checkAccessWithKey({ requireAdmin: true }),
   upload.fields([{ name: 'imageVideo' }, { name: 'thumbnail' }]),
   SvgaController.store
 );
-//create
+
+//create frame (admin only)
 router.post(
   '/createFrame',
-  checkAccessWithKey(),
+  checkAccessWithKey({ requireAdmin: true }),
   upload.any(),
   SvgaController.frameStore
 );
-// update
+
+// update (admin only)
 router.patch(
   '/:Id',
-  checkAccessWithKey(),
+  checkAccessWithKey({ requireAdmin: true }),
   upload.fields([{ name: 'imageVideo' }, { name: 'thumbnail' }]),
   SvgaController.update
 );
 
-// delete
-router.delete('/:Id', checkAccessWithKey(), SvgaController.destroy);
+// delete (admin only)
+router.delete('/:Id', checkAccessWithKey({ requireAdmin: true }), SvgaController.destroy);
 
-// purchase
-router.post('/purchase', checkAccessWithKey(), SvgaController.purchase);
+// purchase (authenticated user)
+router.post('/purchase', checkAccessWithKey({ allowAppKey: false }), SvgaController.purchase);
 
-//user select the svga or frame
-router.post('/select', checkAccessWithKey(), SvgaController.select);
-// get all purchases of a user
-router.get('/user-purchases', SvgaController.getUserPurchases);
+//user select the svga or frame (authenticated user)
+router.post('/select', checkAccessWithKey({ allowAppKey: false }), SvgaController.select);
 
-// POST /frame/:Id/assign
-// body: { uniqueId: "10722148" }
+// get all purchases of a user (authenticated user)
+router.get('/user-purchases', checkAccessWithKey({ allowAppKey: false }), SvgaController.getUserPurchases);
+
+// POST /frame/:Id/assign (admin only - exclusive frame assignment)
 router.post(
   '/frame/:Id/assign',
-  checkAccessWithKey(),
+  checkAccessWithKey({ requireAdmin: true }),
   SvgaController.assignFrameExclusive
 );
 

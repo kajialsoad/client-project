@@ -133,7 +133,9 @@ public class UserProfileBottomSheet {
                 intent.putExtra("username", user.getUsername());
                 intent.putExtra("name", user.getName());
                 intent.putExtra("age", user.getAge());
-                intent.putExtra("level", user.getLevel().getName());
+                // Null-safe level name extraction
+                String levelName = user.getLevel() != null ? user.getLevel().getName() : "Level 1";
+                intent.putExtra("level", levelName != null ? levelName : "Level 1");
                 intent.putExtra("uniqueId", user.getUniqueId());
                 intent.putExtra("isFollow", user.isFollow());
                 intent.putExtra("userId", safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId());
@@ -245,14 +247,20 @@ public class UserProfileBottomSheet {
             }
 
             try {
+                // Null-safe avatar frame image handling
+                String avatarFrame = user.getAvatarFrameImage();
+                if (avatarFrame == null) {
+                    avatarFrame = ""; // Use empty string if null
+                }
+                
                 // Use standard frame padding for consistency across all pages
-                sheetDialogBinding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage());
+                sheetDialogBinding.imgUser.setUserImage(user.getImage(), avatarFrame);
 
                 // If equipped frame is a CP (couple) frame, show partner avatar inside its small ring.
                 sheetDialogBinding.imgUser.setCouplePartner(null);
                 com.live.luplive.utils.CoupleFrameResolver.resolve(
                         initialTargetId,
-                        user.getAvatarFrameImage(),
+                        avatarFrame,
                         partnerImage -> {
                             try {
                                 sheetDialogBinding.imgUser.setCouplePartner(partnerImage);
@@ -266,8 +274,11 @@ public class UserProfileBottomSheet {
             sheetDialogBinding.tvName.setText(user.getName());
             sheetDialogBinding.tvAge.setText("Age " + user.getAge());
             sheetDialogBinding.tvCountry.setText(safeString(user.getCountry()));
-            if (user.getLevel() != null) {
+            // Null-safe level display
+            if (user.getLevel() != null && user.getLevel().getName() != null) {
                 sheetDialogBinding.tvLevel.setText(user.getLevel().getName());
+            } else {
+                sheetDialogBinding.tvLevel.setText("Level 1");
             }
             sheetDialogBinding.tvPosts.setText(String.valueOf(user.getPost()));
             sheetDialogBinding.tvFollowrs.setText(String.valueOf(user.getFollowers()));

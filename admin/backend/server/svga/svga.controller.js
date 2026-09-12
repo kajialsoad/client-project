@@ -485,20 +485,19 @@ exports.destroy = async (req, res) => {
     }
     if (!model) return res.status(200).json({ status: false, message: `${type} does not Exist!` });
 
-    if (fs.existsSync(model.image)) {
-      fs.unlinkSync(model.image);
+    if (model?.image && fs.existsSync(model.image)) {
+      try { fs.unlinkSync(model.image); } catch (e) {}
     }
-    if (fs.existsSync(model?.thumbnail)) {
-      fs.unlinkSync(model.thumbnail);
+    if (model?.thumbnail && fs.existsSync(model.thumbnail)) {
+      try { fs.unlinkSync(model.thumbnail); } catch (e) {}
     }
-    Purchase.updateMany(query1, query2);
-    User.updateMany(query3, query4, (err, result) => {
-      if (err) {
-        console.error("error: ", err);
-      } else {
-        console.log(`Removed frame .`, result);
-      }
-    });
+    try {
+      await Purchase.updateMany(query1, query2);
+      const result = await User.updateMany(query3, query4);
+      console.log(`Removed frame .`, result);
+    } catch (updateErr) {
+      console.error("updateMany error: ", updateErr);
+    }
     model.isDelete = true;
     await model.save();
 

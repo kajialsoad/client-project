@@ -34,7 +34,9 @@ QA টেস্ট: `docs/LUP-CLIENT-QA-TASKS-BN.md`
 
 ---
 
-## P1 — জরুরি (High)
+## 
+
+---P1 — জরুরি (High)
 
 | # | কাজ | কে দেখবে | কী বাকি |
 |---|-----|-----------|---------|
@@ -45,8 +47,6 @@ QA টেস্ট: `docs/LUP-CLIENT-QA-TASKS-BN.md`
 | 7 | গিফট কমিশন **একই Agency চেইন** | Agency / BD | `hostAgency` vs HostProfile মিলছে না |
 | 8 | গিফট পাঠালে **Sender-এর Wallet হিস্ট্রি** | User | অনেক সময় outgoing রো হয় না |
 | 9 | Lucky gift — Salary কাউন্ট vs আসল rCoin | Host / Admin | হিসাব mismatch হতে পারে |
-
----
 
 ## P2 — পরে (Medium)
 

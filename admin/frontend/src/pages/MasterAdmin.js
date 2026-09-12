@@ -130,6 +130,74 @@ const MasterAdmin = () => {
             </div>
           </div>
 
+          {/* Master Admin Asset & Privilege Upload Hub */}
+          <div className="card mb-4" style={{ background: "linear-gradient(135deg, rgba(30,32,47,0.95), rgba(20,22,34,0.95))", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px" }}>
+            <div className="card-header pb-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <div className="d-flex align-items-center justify-content-between">
+                <div>
+                  <h4 className="text-light m-0 font-weight-bold">
+                    <i className="fas fa-magic text-warning me-2"></i> Dynamic Assets & Privilege Management
+                  </h4>
+                  <p className="text-muted small mb-0 mt-1">
+                    Upload & manage Frames, SVGA Entry Effects, Badges, and Levels. All updates sync dynamically across apps and simulators.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="card-body py-3">
+              <div className="row g-3">
+                <div className="col-12 col-sm-6 col-md-3">
+                  <div className="p-3 rounded text-center h-100 d-flex flex-column justify-content-between" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div>
+                      <div className="mb-2" style={{ fontSize: "28px" }}>🖼️</div>
+                      <h5 className="text-white mb-1">Avatar Frames</h5>
+                      <p className="text-muted small mb-3">Upload animated SVGA or PNG frames for user profiles</p>
+                    </div>
+                    <Link to="/admin/avatarFrame" className="btn btn-sm btn-outline-info w-100">
+                      <i className="fas fa-plus-circle me-1"></i> Upload & Manage
+                    </Link>
+                  </div>
+                </div>
+                <div className="col-12 col-sm-6 col-md-3">
+                  <div className="p-3 rounded text-center h-100 d-flex flex-column justify-content-between" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div>
+                      <div className="mb-2" style={{ fontSize: "28px" }}>🚀</div>
+                      <h5 className="text-white mb-1">Entry Effects</h5>
+                      <p className="text-muted small mb-3">Upload SVGA entrance cars & animations for live rooms</p>
+                    </div>
+                    <Link to="/admin/entryEffect" className="btn btn-sm btn-outline-warning w-100">
+                      <i className="fas fa-plus-circle me-1"></i> Upload & Manage
+                    </Link>
+                  </div>
+                </div>
+                <div className="col-12 col-sm-6 col-md-3">
+                  <div className="p-3 rounded text-center h-100 d-flex flex-column justify-content-between" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div>
+                      <div className="mb-2" style={{ fontSize: "28px" }}>🎖️</div>
+                      <h5 className="text-white mb-1">User Badges</h5>
+                      <p className="text-muted small mb-3">Create & upload achievement and VIP user badges</p>
+                    </div>
+                    <Link to="/admin/badge" className="btn btn-sm btn-outline-success w-100">
+                      <i className="fas fa-plus-circle me-1"></i> Upload & Manage
+                    </Link>
+                  </div>
+                </div>
+                <div className="col-12 col-sm-6 col-md-3">
+                  <div className="p-3 rounded text-center h-100 d-flex flex-column justify-content-between" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div>
+                      <div className="mb-2" style={{ fontSize: "28px" }}>🏆</div>
+                      <h5 className="text-white mb-1">Level System</h5>
+                      <p className="text-muted small mb-3">Upload level icons and configure coin thresholds</p>
+                    </div>
+                    <Link to="/admin/level" className="btn btn-sm btn-outline-primary w-100">
+                      <i className="fas fa-plus-circle me-1"></i> Upload & Manage
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="card mb-4" id="card">
             <div className="card-header pb-0">
               <div className="row my-3 align-items-center">

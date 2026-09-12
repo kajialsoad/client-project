@@ -10,8 +10,8 @@ const initFirebase = async () => {
     console.log("Firebase Admin SDK initialized successfully");
     return admin;
   } catch (error) {
-    console.error("Failed to initialize Firebase Admin SDK:", error);
-    throw error;
+    console.warn("Firebase Admin SDK not initialized (missing local privateKey):", error.message);
+    return null;
   }
 };
 

@@ -71,22 +71,8 @@ function App() {
       <Suspense fallback={null}>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
-            {login === null && (
-              <Route path="/" element={<Login />} />
-            )}
-
-            {login !== null && (
-              <>
-                <Route
-                  path="/"
-                  element={login ? <Login /> : <Registration />}
-                />
-                <Route
-                  path="/login"
-                  element={login ? <Login /> : <Registration />}
-                />
-              </>
-            )}
+            <Route path="/" element={<Login />} />
+            <Route path="/login" element={<Login />} />
             <Route path="/forgot" element={<ForgotPassword />} />
             <Route path="/changePassword/:id" element={<ChangePassword />} />
             <Route path="/unlock" element={<UnlockScreenPage />} />

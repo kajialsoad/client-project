@@ -385,9 +385,7 @@ public class ProfileActivity extends BaseActivity {
                 list.add(new ProfileRoot(R.drawable.ic_agency_badge, getString(R.string.cm_center_text), ACTION_COUNTRY_MANAGER));
             }
 
-            if (!hasAnyAssignedRolePanel()) {
-                list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_panel_text), ACTION_USER_PANEL));
-            }
+            list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_panel_text), ACTION_USER_PANEL));
 
             if (!hasAgencyAccess() && !hasHostAccess()) {
                 list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_request), ACTION_HOST_REQUEST));
@@ -484,10 +482,6 @@ public class ProfileActivity extends BaseActivity {
             }
             openWebCenter(user.getCountryManagerLoginString(), getString(R.string.cm_center_text), USER_PANEL_URL);
         } else if (ACTION_USER_PANEL.equals(type)) {
-            if (hasAnyAssignedRolePanel()) {
-                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
-                return;
-            }
             String panelUrl = USER_PANEL_URL + "?id=" + user.getId();
             openWebCenter(panelUrl, getString(R.string.user_panel_text), USER_PANEL_URL);
         } else if (ACTION_WALLET.equals(type)) {
