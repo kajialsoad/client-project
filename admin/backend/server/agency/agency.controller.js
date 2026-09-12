@@ -11,6 +11,7 @@ const jwt = require("jsonwebtoken");
 const { JWT_SECRET, baseURL } = require("../../config");
 
 const config = require("../../config");
+const { assertAgencyAccess, applyAgencyIndexScope } = require("../middleware/hierarchyAccess");
 
 //mongoose
 const mongoose = require("mongoose");
@@ -133,6 +134,8 @@ exports.update = async (req, res) => {
       return res.status(200).json({ status: false, message: "Agency not Found." });
     }
 
+    if (!(await assertAgencyAccess(req, res, agency))) return;
+
     if (req?.file) {
       const image = agency?.image.split("storage");
       if (image) {
@@ -179,6 +182,8 @@ exports.activeOrNot = async (req, res) => {
       return res.status(200).json({ status: false, message: "Agency not Found." });
     }
 
+    if (!(await assertAgencyAccess(req, res, agency))) return;
+
     const updatedAgency = await Agency.findOneAndUpdate({ _id: agencyId }, { isActive: !agency.isActive }, { new: true }).populate("user", "name image uniqueId");
 
     await User.findOneAndUpdate({ _id: agency.user }, { isAgency: !agency.isActive });
@@ -201,6 +206,11 @@ exports.index = async (req, res) => {
     }
     if (req.query.bdId) {
       filter.bd = req.query.bdId;
+    }
+
+    const scoped = await applyAgencyIndexScope(req, filter);
+    if (scoped.denied) {
+      return res.status(403).json({ status: false, message: scoped.message || "Unauthorized" });
     }
 
     const HostProfile = require("../hostProfile/hostProfile.model");
@@ -257,6 +267,8 @@ exports.agencyWiseHost = async (req, res) => {
     if (!agency) {
       return res.status(200).json({ status: false, message: "Agency not Found." });
     }
+
+    if (!(await assertAgencyAccess(req, res, agency))) return;
 
     const roomType =
       req.query.roomType !== undefined && req.query.roomType !== ""
@@ -384,6 +396,8 @@ exports.getAgencyProfile = async (req, res) => {
       return res.status(200).json({ status: false, message: "Agency does not found." });
     }
 
+    if (!(await assertAgencyAccess(req, res, agency))) return;
+
     return res.status(200).json({
       status: true,
       message: "Success",
@@ -409,6 +423,8 @@ exports.getUserRedeem = async (req, res) => {
     if (!agency) {
       return res.status(200).json({ status: false, message: "Agency not Found." });
     }
+
+    if (!(await assertAgencyAccess(req, res, agency))) return;
 
     let redeem;
     if (req.query.type.trim() === "pending") {
@@ -463,6 +479,8 @@ exports.agencyWiseHostHistory = async (req, res) => {
     if (!agency) {
       return res.status(200).json({ status: false, message: "Agency not Found." });
     }
+
+    if (!(await assertAgencyAccess(req, res, agency))) return;
 
     const userIds = agencyWiseHost.map((host) => host._id);
 
@@ -531,6 +549,8 @@ exports.createHost = async (req, res) => {
     if (!agency) {
       return res.status(200).json({ status: false, message: "agency not found." });
     }
+
+    if (!(await assertAgencyAccess(req, res, agency))) return;
 
     if (!user) {
       return res.status(200).json({ status: false, message: "User not found." });

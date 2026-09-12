@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F8F9FA"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical">
+
+        <!-- Top App Bar -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="#FFFFFF"
+            android:elevation="1dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:onClick="onClickBack"
+                android:padding="10dp"
+                android:src="@drawable/ic_back"
+                app:tint="#1D2129" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="KYC Verification"
+                android:textColor="#1D2129"
+                android:textSize="17sp" />
+        </RelativeLayout>
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:indeterminate="true"
+            android:indeterminateTint="#6C5CE7"
+            android:visibility="gone" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- KYC Status Banner -->
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/cardStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:id="@+id/tvStatusIcon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🛡️"
+                            android:textSize="26sp" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvStatusTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="Identity Verification"
+                                android:textColor="#1D2129"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/tvStatusDesc"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Verify your identity to unlock host earnings, coin transactions, and verified badges."
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <!-- Submission Form Container -->
+                <LinearLayout
+                    android:id="@+id/layoutForm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Personal Information Card -->
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        app:cardBackgroundColor="#FFFFFF"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="Personal Details"
+                                android:textColor="#1D2129"
+                                android:textSize="14sp" />
+
+                            <!-- Full Legal Name -->
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Full Legal Name (as on ID)"
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/etFullName"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_et_search"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:hint="e.g. Mohammad Rahim"
+                                android:paddingHorizontal="12dp"
+                                android:textColor="#1D2129"
+                                android:textColorHint="#98A2B3"
+                                android:textSize="13sp" />
+
+                            <!-- Nationality -->
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Nationality / Country"
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/etNationality"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_et_search"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:hint="e.g. Bangladesh"
+                                android:paddingHorizontal="12dp"
+                                android:textColor="#1D2129"
+                                android:textColorHint="#98A2B3"
+                                android:textSize="13sp" />
+
+                            <!-- Date of Birth -->
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Date of Birth"
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/etDob"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_et_search"
+                                android:focusable="false"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:hint="YYYY-MM-DD"
+                                android:paddingHorizontal="12dp"
+                                android:textColor="#1D2129"
+                                android:textColorHint="#98A2B3"
+                                android:textSize="13sp" />
+
+                            <!-- ID Type & ID Number -->
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Document Type"
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+
+                            <Spinner
+                                android:id="@+id/spIdType"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_et_search"
+                                android:paddingHorizontal="12dp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="ID / Document Number"
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/etIdNumber"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_et_search"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:hint="e.g. NID Number or Passport Number"
+                                android:paddingHorizontal="12dp"
+                                android:textColor="#1D2129"
+                                android:textColorHint="#98A2B3"
+                                android:textSize="13sp" />
+
+                            <!-- Phone -->
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Phone Number"
+                                android:textColor="#667085"
+                                android:textSize="12sp" />
+
+                            <EditText
+                                android:id="@+id/etPhone"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_et_search"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:hint="e.g. 017xxxxxxxx"
+                                android:inputType="phone"
+                                android:paddingHorizontal="12dp"
+                                android:textColor="#1D2129"
+                                android:textColorHint="#98A2B3"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <!-- Document Upload Cards (Front, Back, Selfie) -->
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        app:cardBackgroundColor="#FFFFFF"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="Document Photos"
+                                android:textColor="#1D2129"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="@font/airbnb_cereal_regular"
+                                android:text="Upload clear, non-blurry photos of your identity document."
+                                android:textColor="#667085"
+                                android:textSize="11sp" />
+
+                            <!-- Upload Grid -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="horizontal">
+
+                                <!-- Front -->
+                                <LinearLayout
+                                    android:id="@+id/btnUploadFront"
+                                    android:layout_width="0dp"
+                                    android:layout_height="100dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/shape_dashed_border"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:padding="6dp">
+
+                                    <ImageView
+                                        android:id="@+id/ivFrontPreview"
+                                        android:layout_width="40dp"
+                                        android:layout_height="40dp"
+                                        android:scaleType="centerCrop"
+                                        android:src="@drawable/ic_add_photo" />
+
+                                    <TextView
+                                        android:id="@+id/tvFrontLabel"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:fontFamily="@font/airbnb_cereal_bold"
+                                        android:text="ID Front"
+                                        android:textColor="#667085"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <!-- Back -->
+                                <LinearLayout
+                                    android:id="@+id/btnUploadBack"
+                                    android:layout_width="0dp"
+                                    android:layout_height="100dp"
+                                    android:layout_marginHorizontal="3dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/shape_dashed_border"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:padding="6dp">
+
+                                    <ImageView
+                                        android:id="@+id/ivBackPreview"
+                                        android:layout_width="40dp"
+                                        android:layout_height="40dp"
+                                        android:scaleType="centerCrop"
+                                        android:src="@drawable/ic_add_photo" />
+
+                                    <TextView
+                                        android:id="@+id/tvBackLabel"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:fontFamily="@font/airbnb_cereal_bold"
+                                        android:text="ID Back"
+                                        android:textColor="#667085"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <!-- Selfie -->
+                                <LinearLayout
+                                    android:id="@+id/btnUploadSelfie"
+                                    android:layout_width="0dp"
+                                    android:layout_height="100dp"
+                                    android:layout_marginStart="6dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/shape_dashed_border"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:padding="6dp">
+
+                                    <ImageView
+                                        android:id="@+id/ivSelfiePreview"
+                                        android:layout_width="40dp"
+                                        android:layout_height="40dp"
+                                        android:scaleType="centerCrop"
+                                        android:src="@drawable/ic_add_photo" />
+
+                                    <TextView
+                                        android:id="@+id/tvSelfieLabel"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:fontFamily="@font/airbnb_cereal_bold"
+                                        android:text="Selfie"
+                                        android:textColor="#667085"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <!-- Submit Button -->
+                    <TextView
+                        android:id="@+id/btnSubmitKyc"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginBottom="24dp"
+                        android:background="@drawable/bg_btn_contact_seller"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:text="Submit Verification"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

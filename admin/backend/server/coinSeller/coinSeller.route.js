@@ -24,5 +24,7 @@ route.get("/getCoinSellerUser",  checkAccessWithSecretKey(), CoinSellerControlle
 route.get("/profile",            checkAccessWithSecretKey(), CoinSellerController.getById);
 // Phone-panel: Direct Seller / Sub Admin / CM adds Coin Seller by User ID
 route.post("/panelCreate", checkAccessWithSecretKey(), CoinSellerController.panelCreate);
+// Phone-panel / Simulator: Update P2P merchant settings
+route.patch("/update", checkAccessWithSecretKey(), CoinSellerController.update);
 
 module.exports = route;

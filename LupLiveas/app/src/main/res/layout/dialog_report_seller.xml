@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_white_corner_15"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚠️"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/tvDialogTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/airbnb_cereal_bold"
+            android:text="Report Fraudulent Seller"
+            android:textColor="#D32F2F"
+            android:textSize="17sp" />
+
+        <ImageView
+            android:id="@+id/btnClose"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="4dp"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvSellerInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/airbnb_cereal_regular"
+        android:text="Reporting Seller: Karim Coin Hub (ID: CSL-901)"
+        android:textColor="#667085"
+        android:textSize="12sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="12dp"
+        android:background="#F0F2F5" />
+
+    <!-- Reason Dropdown / Spinner -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/airbnb_cereal_bold"
+        android:text="Dispute Reason"
+        android:textColor="#1D2129"
+        android:textSize="13sp" />
+
+    <Spinner
+        android:id="@+id/spReason"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_et_search"
+        android:paddingHorizontal="12dp" />
+
+    <!-- Transaction ID / Amount -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="@font/airbnb_cereal_bold"
+        android:text="Transaction ID / Order Ref / Amount"
+        android:textColor="#1D2129"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etTrxId"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_et_search"
+        android:fontFamily="@font/airbnb_cereal_regular"
+        android:hint="e.g. bKash TrxID, Nagad Txn, or Amount"
+        android:paddingHorizontal="12dp"
+        android:textColor="#1D2129"
+        android:textColorHint="#98A2B3"
+        android:textSize="13sp" />
+
+    <!-- Explanation / Description -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="@font/airbnb_cereal_bold"
+        android:text="Detailed Explanation"
+        android:textColor="#1D2129"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etMessage"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_et_search"
+        android:fontFamily="@font/airbnb_cereal_regular"
+        android:gravity="top|start"
+        android:hint="Describe what happened clearly (e.g. sent coins at 2:30 PM but seller blocked on WhatsApp)..."
+        android:padding="12dp"
+        android:textColor="#1D2129"
+        android:textColorHint="#98A2B3"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/airbnb_cereal_regular"
+        android:text="* Notice: False reports may result in account penalties. Both Master Admin and the Seller will be notified."
+        android:textColor="#F04438"
+        android:textSize="10.5sp" />
+
+    <!-- Action Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnCancel"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_gray_corner_8"
+            android:fontFamily="@font/airbnb_cereal_bold"
+            android:gravity="center"
+            android:text="Cancel"
+            android:textColor="#667085"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnSubmitReport"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1.5"
+            android:background="@drawable/shape_red_border_round"
+            android:fontFamily="@font/airbnb_cereal_bold"
+            android:gravity="center"
+            android:text="Submit Dispute"
+            android:textColor="#D32F2F"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

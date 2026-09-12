@@ -29,6 +29,95 @@ export const UserPart = ({
   const [dynamicGifts, setDynamicGifts] = useState([]);
   const [dynamicRelationLevels, setDynamicRelationLevels] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [equipBusyId, setEquipBusyId] = useState("");
+
+  // ── Server-Backed Daily Rewards, Wheel & KYC ──────────────────────
+  const [dailyRewardStatus, setDailyRewardStatus] = useState(null);
+  const [kycData, setKycData] = useState(null);
+  const [kycSubmitting, setKycSubmitting] = useState(false);
+  const [kycForm, setKycForm] = useState({
+    fullName: "",
+    nationality: "Bangladesh",
+    idType: "National ID (NID)",
+    idNumber: "",
+    phone: "",
+    address: "Dhaka, Bangladesh",
+  });
+
+  const resolveUserId = () =>
+    user?.userId?._id ||
+    user?.userId ||
+    user?.user?._id ||
+    user?.user ||
+    user?.id ||
+    user?._id ||
+    "";
+
+  const handleEquipItem = async (item, kind) => {
+    const userId = resolveUserId();
+    if (!userId) {
+      Toast("error", "No active user selected");
+      return;
+    }
+    if (!item?._id) {
+      Toast("error", "This item has no catalog id");
+      return;
+    }
+
+    const type = kind === "ride" ? "svga" : "frame";
+    const label = item.name || item._id;
+    setEquipBusyId(String(item._id));
+
+    try {
+      const selectRes = await apiInstanceFetch.post("svga/select", {
+        userId,
+        Id: item._id,
+        type,
+        selectType: true,
+      });
+
+      if (selectRes && selectRes.status) {
+        if (kind === "ride") setEquippedRide(label);
+        else setEquippedFrame(label);
+        Toast("success", `${label} equipped and synced to the app profile`);
+        return;
+      }
+
+      const needsPurchase = /purchase/i.test(String(selectRes?.message || ""));
+      if (!needsPurchase) {
+        Toast("error", selectRes?.message || "Failed to equip item");
+        return;
+      }
+
+      const purchaseRes = await apiInstanceFetch.post(`svga/purchase?type=${type}`, {
+        userId,
+        Id: item._id,
+      });
+      if (!purchaseRes || !purchaseRes.status) {
+        Toast("error", purchaseRes?.message || "Purchase failed. Equip from the Android store after buying.");
+        return;
+      }
+
+      const retry = await apiInstanceFetch.post("svga/select", {
+        userId,
+        Id: item._id,
+        type,
+        selectType: true,
+      });
+      if (retry && retry.status) {
+        if (kind === "ride") setEquippedRide(label);
+        else setEquippedFrame(label);
+        Toast("success", `${label} purchased, equipped, and synced to the app profile`);
+      } else {
+        Toast("error", retry?.message || "Purchased but failed to equip");
+      }
+    } catch (err) {
+      console.error("handleEquipItem error:", err);
+      Toast("error", "Failed to communicate with server");
+    } finally {
+      setEquipBusyId("");
+    }
+  };
 
   useEffect(() => {
     // 1. Fetch Dynamic Wealth Levels from Master Admin
@@ -47,9 +136,6 @@ export const UserPart = ({
       .then((res) => {
         if (res && res.status && Array.isArray(res.data)) {
           setDynamicFrames(res.data);
-          if (res.data.length > 0 && equippedFrame === "Default") {
-            setEquippedFrame(res.data[0].name || res.data[0]._id);
-          }
         }
       })
       .catch(() => {});
@@ -59,9 +145,6 @@ export const UserPart = ({
       .then((res) => {
         if (res && res.status && Array.isArray(res.data)) {
           setDynamicRides(res.data);
-          if (res.data.length > 0 && equippedRide === "Default") {
-            setEquippedRide(res.data[0].name || res.data[0]._id);
-          }
         }
       })
       .catch(() => {});
@@ -96,6 +179,140 @@ export const UserPart = ({
       .catch(() => {});
   }, []);
 
+  const fetchDailyRewardStatus = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    apiInstanceFetch.get(`dailyReward/status?userId=${targetUserId}`)
+      .then((res) => {
+        if (res && res.status) {
+          setDailyRewardStatus(res);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const fetchKycStatus = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    apiInstanceFetch.get(`kyc/myKyc?userId=${targetUserId}`)
+      .then((res) => {
+        if (res && res.kyc) {
+          setKycData(res.kyc);
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    fetchDailyRewardStatus();
+    fetchKycStatus();
+  }, [user]);
+
+  const handleClaimDailyReward = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    apiInstanceFetch.post("dailyReward/claim", { userId: targetUserId })
+      .then((res) => {
+        if (res && res.status) {
+          Toast("success", res.message || "Claimed reward!");
+          fetchDailyRewardStatus();
+        } else {
+          Toast("info", res?.message || "Already claimed today");
+        }
+      })
+      .catch(() => Toast("error", "Error claiming reward"));
+  };
+
+  const handleSpinWheel = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    setWheelSpinning(true);
+    apiInstanceFetch.post("dailyReward/spinWheel", { userId: targetUserId })
+      .then((res) => {
+        if (res && res.status) {
+          setWheelResult(res.prize);
+          Toast("success", res.prize);
+          setWheelHistory((prev) => [
+            { id: Date.now(), prize: res.prize, time: "Just now" },
+            ...prev,
+          ]);
+          fetchDailyRewardStatus();
+        } else {
+          Toast("error", res?.message || "Spin failed");
+        }
+      })
+      .catch(() => Toast("error", "Error spinning wheel"))
+      .finally(() => setWheelSpinning(false));
+  };
+
+  const handleSubmitKyc = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    if (!kycForm.fullName || !kycForm.idNumber) {
+      Toast("warn", "Please enter full legal name and ID number");
+      return;
+    }
+    setKycSubmitting(true);
+    apiInstanceFetch.post("kyc/submit", {
+      userId: targetUserId,
+      ...kycForm,
+    })
+      .then((res) => {
+        if (res && res.status) {
+          Toast("success", "KYC submitted successfully! Master Admin will review.");
+          fetchKycStatus();
+        } else {
+          Toast("error", res?.message || "Submission failed");
+        }
+      })
+      .catch(() => Toast("error", "Error submitting KYC"))
+      .finally(() => setKycSubmitting(false));
+  };
+
+  const [userDisputes, setUserDisputes] = useState([]);
+  const [loadingDisputes, setLoadingDisputes] = useState(false);
+  const [previewUserProofImg, setPreviewUserProofImg] = useState(null);
+
+  const fetchUserDisputes = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    setLoadingDisputes(true);
+    apiInstanceFetch
+      .get(`complain/userList?userId=${targetUserId}`)
+      .then((res) => {
+        if (res && res.status && Array.isArray(res.complain)) {
+          setUserDisputes(res.complain);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingDisputes(false));
+  };
+
+  useEffect(() => {
+    if (phoneScreen === "userDisputes") {
+      fetchUserDisputes();
+    }
+  }, [phoneScreen]);
+
+  useEffect(() => {
+    const frameRef = user?.avatarFrame?._id || user?.avatarFrame || "";
+    const frameImage = user?.avatarFrameImage || "";
+    if (dynamicFrames.length && (frameRef || frameImage)) {
+      const match = dynamicFrames.find(
+        (item) =>
+          String(item._id) === String(frameRef) ||
+          (frameImage && item.image === frameImage)
+      );
+      if (match) setEquippedFrame(match.name || match._id);
+    }
+
+    const rideRef = user?.liveJoinSvga?._id || user?.liveJoinSvga || "";
+    if (dynamicRides.length && rideRef) {
+      const match = dynamicRides.find((item) => String(item._id) === String(rideRef));
+      if (match) setEquippedRide(match.name || match._id);
+    }
+  }, [user, dynamicFrames, dynamicRides]);
+
   const getMediaUrl = (path) => {
     if (!path) return "";
     if (path.startsWith("http://") || path.startsWith("https://")) return path;
@@ -110,7 +327,9 @@ export const UserPart = ({
     phoneScreen !== "userGuardianships" &&
     phoneScreen !== "userAchievementMedals" &&
     phoneScreen !== "userMiniGames" &&
-    phoneScreen !== "userStealthMode"
+    phoneScreen !== "userStealthMode" &&
+    phoneScreen !== "userKycDesk" &&
+    phoneScreen !== "userDisputes"
   ) {
     return null;
   }
@@ -198,14 +417,12 @@ export const UserPart = ({
                           {item.validity ? `Valid for ${item.validity} Days` : "Permanent VIP"}
                         </div>
                         <button
-                          onClick={() => {
-                            setEquippedFrame(item.name || item._id);
-                            Toast("success", `${item.name} frame equipped!`);
-                          }}
+                          onClick={() => handleEquipItem(item, "frame")}
+                          disabled={equipBusyId === String(item._id)}
                           className={`btn btn-sm w-100 ${isCurrent ? "btn-success" : "btn-outline-primary"}`}
                           style={{ fontSize: "8.5px", fontWeight: "700", padding: "3px 0", borderRadius: "6px" }}
                         >
-                          {isCurrent ? "Equipped ✅" : "Equip"}
+                          {equipBusyId === String(item._id) ? "Saving…" : isCurrent ? "Equipped ✅" : "Equip"}
                         </button>
                       </div>
                     </div>
@@ -246,14 +463,12 @@ export const UserPart = ({
                           {item.effect || `Animated SVGA Entry Effect (${item.coin || 500} Coins)`}
                         </div>
                         <button
-                          onClick={() => {
-                            setEquippedRide(item.name || item._id);
-                            Toast("success", `${item.name} entry ride equipped!`);
-                          }}
+                          onClick={() => handleEquipItem(item, "ride")}
+                          disabled={equipBusyId === String(item._id)}
                           className={`btn btn-sm w-100 ${isCurrent ? "btn-success" : "btn-outline-primary"}`}
                           style={{ fontSize: "9px", fontWeight: "700", padding: "4px 0", borderRadius: "6px" }}
                         >
-                          {isCurrent ? "Equipped ✅" : "Equip Ride"}
+                          {equipBusyId === String(item._id) ? "Saving…" : isCurrent ? "Equipped ✅" : "Equip Ride"}
                         </button>
                       </div>
                     </div>
@@ -479,45 +694,47 @@ export const UserPart = ({
             </div>
 
             <div className="row g-2 text-center mb-2">
-              {[
-                { day: 1, reward: "5 💎", claimed: claimedDays[1], date: "01 Sep" },
-                { day: 2, reward: "10 💎", claimed: claimedDays[2], date: "02 Sep" },
-                { day: 3, reward: "15 💎", claimed: claimedDays[3], date: "Today (03 Sep)" },
-                { day: 4, reward: "25 💎", claimed: false, date: "04 Sep" },
-                { day: 5, reward: "50 💎", claimed: false, date: "05 Sep" },
-                { day: 6, reward: "100 💎", claimed: false, date: "06 Sep" },
-                { day: 7, reward: "🎁 Lucky Box + 200 💎", claimed: false, date: "07 Sep" },
-              ].map((d, idx) => (
-                <div key={idx} className={d.day === 7 ? "col-12" : "col-4"}>
-                  <div
-                    style={{
-                      padding: "8px 4px",
-                      backgroundColor: d.claimed ? "#d4edda" : d.day === 3 ? "#fff3cd" : "#f8f9fa",
-                      borderRadius: "8px",
-                      border: d.day === 3 ? "1.5px solid #ffa801" : "1px solid #f1f2f6",
-                    }}
-                  >
-                    <div style={{ fontSize: "8px", color: "#747d8c" }}>Day {d.day} ({d.date})</div>
-                    <div style={{ fontSize: "9px", fontWeight: "800", color: "#2f3542" }}>{d.reward}</div>
-                    {d.day === 3 && !d.claimed ? (
-                      <button
-                        onClick={() => {
-                          setClaimedDays({ ...claimedDays, 3: true });
-                          Toast("success", "Day 3 reward (15 Diamonds) claimed!");
-                        }}
-                        className="btn btn-warning btn-sm mt-1"
-                        style={{ fontSize: "7.5px", fontWeight: "700", padding: "2px 6px", borderRadius: "6px" }}
-                      >
-                        Claim
-                      </button>
-                    ) : (
-                      <span style={{ fontSize: "7px", color: d.claimed ? "#155724" : "#747d8c", fontWeight: "700" }}>
-                        {d.claimed ? "Claimed ✅" : "Locked"}
-                      </span>
-                    )}
+              {(dailyRewardStatus?.ladder || [
+                { day: 1, reward: 5, label: "5 💎" },
+                { day: 2, reward: 10, label: "10 💎" },
+                { day: 3, reward: 15, label: "15 💎" },
+                { day: 4, reward: 25, label: "25 💎" },
+                { day: 5, reward: 50, label: "50 💎" },
+                { day: 6, reward: 100, label: "100 💎" },
+                { day: 7, reward: 200, label: "200 💎 + Lucky Box" },
+              ]).map((d, idx) => {
+                const isClaimed = d.isClaimed;
+                const isCurrent = d.isCurrent;
+
+                return (
+                  <div key={idx} className={d.day === 7 ? "col-12" : "col-4"}>
+                    <div
+                      style={{
+                        padding: "8px 4px",
+                        backgroundColor: isClaimed ? "#d4edda" : isCurrent ? "#fff3cd" : "#f8f9fa",
+                        borderRadius: "8px",
+                        border: isCurrent ? "1.5px solid #ffa801" : "1px solid #f1f2f6",
+                      }}
+                    >
+                      <div style={{ fontSize: "8px", color: "#747d8c" }}>Day {d.day}</div>
+                      <div style={{ fontSize: "9px", fontWeight: "800", color: "#2f3542" }}>+{d.reward} 💎</div>
+                      {isCurrent && !dailyRewardStatus?.isClaimedToday ? (
+                        <button
+                          onClick={handleClaimDailyReward}
+                          className="btn btn-warning btn-sm mt-1"
+                          style={{ fontSize: "7.5px", fontWeight: "700", padding: "2px 6px", borderRadius: "6px" }}
+                        >
+                          Claim +{d.reward}
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: "7px", color: isClaimed ? "#155724" : "#747d8c", fontWeight: "700" }}>
+                          {isClaimed ? "Claimed ✅" : isCurrent && dailyRewardStatus?.isClaimedToday ? "Done Today ✅" : "Locked"}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -783,21 +1000,7 @@ export const UserPart = ({
 
             <button
               disabled={wheelSpinning}
-              onClick={() => {
-                setWheelSpinning(true);
-                setWheelResult(null);
-                setTimeout(() => {
-                  setWheelSpinning(false);
-                  const prizes = ["Won +50 Diamonds! 💎", "Won +200 Diamonds! 💎", "Won 3-Day VIP Avatar Frame! 👑", "Won +100 Diamonds! 💎"];
-                  const won = prizes[Math.floor(Math.random() * prizes.length)];
-                  setWheelResult(won);
-                  setWheelHistory([
-                    { id: Date.now(), prize: won, time: "03 Sep 2026, Just now" },
-                    ...wheelHistory,
-                  ]);
-                  Toast("success", won);
-                }, 1200);
-              }}
+              onClick={handleSpinWheel}
               className="btn btn-warning btn-sm w-100"
               style={{ fontSize: "10.5px", fontWeight: "800", borderRadius: "8px" }}
             >
@@ -893,6 +1096,321 @@ export const UserPart = ({
             </div>
           </div>
         </>
+      )}
+
+      {/* 8. KYC ID Verification Center */}
+      {phoneScreen === "userKycDesk" && (
+        <>
+          <div className="d-flex justify-content-between align-items-center mb-1">
+            <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>
+              KYC ID VERIFICATION
+            </span>
+            <button
+              onClick={() => setPhoneScreen("grid")}
+              className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+              style={{ fontSize: "11px", fontWeight: "700" }}
+            >
+              <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Profile
+            </button>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "16px",
+              padding: "16px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+              border: "1px solid #f1f2f6",
+            }}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", margin: 0 }}>Identity Verification</h6>
+                <span style={{ fontSize: "8px", color: "#747d8c" }}>Government-issued ID required for security</span>
+              </div>
+              <span
+                className={`badge ${
+                  kycData?.status === "APPROVED"
+                    ? "bg-success"
+                    : kycData?.status === "PENDING"
+                    ? "bg-warning text-dark"
+                    : kycData?.status === "REJECTED"
+                    ? "bg-danger"
+                    : "bg-secondary"
+                }`}
+                style={{ fontSize: "9px", padding: "4px 8px" }}
+              >
+                {kycData?.status === "APPROVED"
+                  ? "VERIFIED ✅"
+                  : kycData?.status === "PENDING"
+                  ? "UNDER REVIEW ⏳"
+                  : kycData?.status === "REJECTED"
+                  ? "REJECTED ❌"
+                  : "UNVERIFIED ⚠️"}
+              </span>
+            </div>
+
+            {kycData?.status === "APPROVED" ? (
+              <div style={{ textAlign: "center", padding: "16px 8px", backgroundColor: "#f0fff4", borderRadius: "10px", border: "1px solid #c6f6d5" }}>
+                <div style={{ fontSize: "24px", marginBottom: "4px" }}>🛡️</div>
+                <strong style={{ fontSize: "11px", color: "#22543d" }}>Account Fully Verified</strong>
+                <div style={{ fontSize: "8.5px", color: "#4a5568", marginTop: "2px" }}>
+                  Verified Name: {kycData.fullName} • ID: {kycData.idNumber}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div style={{ marginBottom: "8px" }}>
+                  <label style={{ fontSize: "8px", fontWeight: "700", color: "#747d8c" }}>Full Legal Name</label>
+                  <input
+                    type="text"
+                    value={kycForm.fullName}
+                    onChange={(e) => setKycForm({ ...kycForm, fullName: e.target.value })}
+                    placeholder="As shown on Government ID"
+                    className="form-control form-control-sm"
+                    style={{ fontSize: "10px" }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: "8px" }}>
+                  <label style={{ fontSize: "8px", fontWeight: "700", color: "#747d8c" }}>Document Type</label>
+                  <select
+                    value={kycForm.idType}
+                    onChange={(e) => setKycForm({ ...kycForm, idType: e.target.value })}
+                    className="form-select form-select-sm"
+                    style={{ fontSize: "10px" }}
+                  >
+                    <option value="NATIONAL_ID">National ID (NID)</option>
+                    <option value="PASSPORT">Passport</option>
+                    <option value="DRIVING_LICENSE">Driving License</option>
+                  </select>
+                </div>
+
+                <div style={{ marginBottom: "12px" }}>
+                  <label style={{ fontSize: "8px", fontWeight: "700", color: "#747d8c" }}>ID / Passport Number</label>
+                  <input
+                    type="text"
+                    value={kycForm.idNumber}
+                    onChange={(e) => setKycForm({ ...kycForm, idNumber: e.target.value })}
+                    placeholder="e.g. 19948274928"
+                    className="form-control form-control-sm"
+                    style={{ fontSize: "10px" }}
+                  />
+                </div>
+
+                <button
+                  disabled={kycSubmitting || kycData?.status === "PENDING"}
+                  onClick={handleSubmitKyc}
+                  className="btn btn-primary btn-sm w-100"
+                  style={{ fontSize: "10px", fontWeight: "800", borderRadius: "8px" }}
+                >
+                  {kycSubmitting ? "Submitting..." : kycData?.status === "PENDING" ? "Under Master Admin Review" : "Submit KYC for Approval"}
+                </button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* 9. User Disputes & Complaint Tracker */}
+      {phoneScreen === "userDisputes" && (
+        <>
+          <div className="d-flex justify-content-between align-items-center mb-1">
+            <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>
+              MY DISPUTES & COMPLAINTS
+            </span>
+            <button
+              onClick={() => setPhoneScreen("grid")}
+              className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+              style={{ fontSize: "11px", fontWeight: "700" }}
+            >
+              <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Profile
+            </button>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "16px",
+              padding: "16px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+              border: "1px solid #f1f2f6",
+            }}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#d63031", margin: 0 }}>
+                Active Tickets ({userDisputes.length})
+              </h6>
+              <button
+                onClick={fetchUserDisputes}
+                className="btn btn-sm btn-light p-1"
+                style={{ fontSize: "8px", fontWeight: "700" }}
+                title="Refresh"
+              >
+                🔄 Refresh
+              </button>
+            </div>
+            <p style={{ fontSize: "8.5px", color: "#747d8c", marginBottom: "12px" }}>
+              Track fraud reports and complaints you filed against Coin Sellers or Direct Sellers.
+            </p>
+
+            {loadingDisputes && (
+              <div style={{ textAlign: "center", padding: "10px", fontSize: "10px", color: "#747d8c" }}>
+                <i className="fas fa-spinner fa-spin me-1"></i> Loading tickets...
+              </div>
+            )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              {userDisputes.map((d, idx) => {
+                const isSolved = d.solved || d.status === "RESOLVED";
+                const isSellerReplied = d.status === "SELLER_REPLIED";
+                const buyerImg = d.image ? (d.image.startsWith("http") ? d.image : baseURL + "/" + d.image) : null;
+                const sellerImg = d.sellerProofImage ? (d.sellerProofImage.startsWith("http") ? d.sellerProofImage : baseURL + "/" + d.sellerProofImage) : null;
+
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: "10px 12px",
+                      backgroundColor: isSolved ? "#f0fff4" : isSellerReplied ? "#eff6ff" : "#fff8f8",
+                      borderRadius: "10px",
+                      border: isSolved ? "1px solid #c6f6d5" : isSellerReplied ? "1px solid #bfdbfe" : "1.5px solid #feb2b2",
+                    }}
+                  >
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <div>
+                        <strong style={{ fontSize: "10px", color: "#2f3542" }}>
+                          Dispute: {d.reason || d.message || "Payment Issue"}
+                        </strong>
+                        {d.sellerId && (
+                          <div style={{ fontSize: "8px", color: "#718096" }}>
+                            Seller: <span className="text-dark font-monospace fw-bold">{d.sellerId}</span>
+                          </div>
+                        )}
+                        {d.trxId && (
+                          <div style={{ fontSize: "8px", color: "#3182ce" }}>
+                            TrxID: {d.trxId} {d.amount ? `(৳${d.amount})` : ""}
+                          </div>
+                        )}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "7.5px",
+                          fontWeight: "800",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          backgroundColor: isSolved ? "#d4edda" : isSellerReplied ? "#dbeafe" : "#fed7d7",
+                          color: isSolved ? "#155724" : isSellerReplied ? "#1e40af" : "#9b2c2c",
+                        }}
+                      >
+                        {isSolved ? "SOLVED ✅" : isSellerReplied ? "SELLER RESPONDED 📸" : "UNDER AUDIT ⏳"}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: "8.5px", color: "#4a5568", marginTop: "4px" }}>
+                      <strong>Your Claim:</strong> {d.message}
+                    </div>
+
+                    {buyerImg && (
+                      <div style={{ marginTop: "4px" }}>
+                        <span style={{ fontSize: "7px", color: "#718096" }}>Your Screenshot:</span>
+                        <div>
+                          <img
+                            src={buyerImg}
+                            alt="my screenshot"
+                            onClick={() => setPreviewUserProofImg(buyerImg)}
+                            style={{ height: "42px", width: "42px", objectFit: "cover", borderRadius: "4px", cursor: "pointer" }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* SELLER RESPONSE */}
+                    {d.sellerReply ? (
+                      <div style={{ marginTop: "8px", padding: "6px 8px", backgroundColor: "#ffffff", borderRadius: "6px", border: "1px solid #bfdbfe" }}>
+                        <strong style={{ fontSize: "8.5px", color: "#1e40af" }}>🏪 Seller's Defense & Response:</strong>
+                        <div style={{ fontSize: "8.5px", color: "#2d3748", marginTop: "2px" }}>
+                          "{d.sellerReply}"
+                        </div>
+                        {sellerImg && (
+                          <div style={{ marginTop: "4px" }}>
+                            <span style={{ fontSize: "7.5px", color: "#2563eb", fontWeight: "700" }}>
+                              📸 Seller Uploaded Payment Proof:
+                            </span>
+                            <div style={{ marginTop: "2px" }}>
+                              <img
+                                src={sellerImg}
+                                alt="seller proof"
+                                onClick={() => setPreviewUserProofImg(sellerImg)}
+                                style={{ height: "50px", width: "50px", objectFit: "cover", borderRadius: "4px", border: "1.5px solid #2563eb", cursor: "pointer" }}
+                                title="Click to enlarge"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      !isSolved && (
+                        <div style={{ marginTop: "6px", fontSize: "7.5px", color: "#e17055" }}>
+                          ⏳ Waiting for seller to submit payment screenshot / explanation.
+                        </div>
+                      )
+                    )}
+
+                    <div style={{ fontSize: "7px", color: "#a0aec0", marginTop: "4px", textAlign: "right" }}>
+                      📅 {d.time || "Recent"}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {!loadingDisputes && userDisputes.length === 0 && (
+                <div style={{ textAlign: "center", padding: "20px 0", color: "#10ac84" }}>
+                  <div style={{ fontSize: "20px", marginBottom: "4px" }}>🛡️</div>
+                  <div style={{ fontSize: "11px", fontWeight: "800" }}>No Disputes Filed</div>
+                  <div style={{ fontSize: "8px", color: "#747d8c" }}>
+                    If an order is delayed or a seller does not fulfill coins, use "Report Seller" on their profile.
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Full Image Preview Modal */}
+      {previewUserProofImg && (
+        <div
+          onClick={() => setPreviewUserProofImg(null)}
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0,0,0,0.85)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 99999,
+            padding: "20px",
+          }}
+        >
+          <div style={{ position: "relative", maxWidth: "90%", maxHeight: "90%" }}>
+            <img
+              src={previewUserProofImg}
+              alt="Preview"
+              style={{ maxHeight: "80vh", maxWidth: "80vw", borderRadius: "8px", boxShadow: "0 0 20px rgba(255,255,255,0.2)" }}
+            />
+            <button
+              onClick={() => setPreviewUserProofImg(null)}
+              className="btn btn-danger btn-sm"
+              style={{ position: "absolute", top: "-10px", right: "-10px", borderRadius: "50%", width: "26px", height: "26px", padding: 0 }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

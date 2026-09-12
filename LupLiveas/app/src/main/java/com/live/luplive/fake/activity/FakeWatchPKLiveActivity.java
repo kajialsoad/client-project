@@ -38,6 +38,7 @@ import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.utils.Demo_contents;
 import com.live.luplive.viewModel.ViewModelFactory;
@@ -492,19 +493,9 @@ public class FakeWatchPKLiveActivity extends BaseActivity {
     }
 
     private void getCoin(GiftRoot.GiftItem gift) {
-        RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), gift.getCoin(), "", Const.LIVE)
-                .enqueue(new Callback<UserRoot>() {
-                    @Override
-                    public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            sessionManager.saveUser(response.body().getUser());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(Call<UserRoot> call, Throwable t) {
-                    }
-                });
+        String receiverId = host != null ? host.getId() : "";
+        String roomId = host != null ? host.getLiveStreamingId() : "";
+        new UserApiCall(this).sendRealGift(receiverId, gift, Const.LIVE, roomId, 0, null);
     }
 
     private void showGiftAnimation(int resId, int type) {

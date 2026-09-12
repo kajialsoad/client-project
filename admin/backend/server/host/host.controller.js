@@ -3,6 +3,21 @@ const Wallet = require("../wallet/wallet.model");
 const mongoose = require("mongoose");
 const LiveStreamingHistory = require("../liveStreamingHistory/liveStreamingHistory.model");
 const moment = require("moment");
+const { assertHostAccess, applyHostIndexScope } = require("../middleware/hierarchyAccess");
+
+const assertHostById = async (req, res, hostId, notFoundMessage = "Host does not found.") => {
+  if (!hostId) {
+    res.status(200).json({ status: false, message: "Host Id is required" });
+    return null;
+  }
+  const host = await Host.findById(hostId).select("isHost hostAgency");
+  if (!host || host.isHost !== true) {
+    res.status(200).json({ status: false, message: notFoundMessage });
+    return null;
+  }
+  if (!(await assertHostAccess(req, res, host))) return null;
+  return host;
+};
 
 exports.getProfile = async (req, res) => {
   try {
@@ -14,6 +29,8 @@ exports.getProfile = async (req, res) => {
     if (!host) {
       return res.status(200).json({ status: false, message: "Host does not found." });
     }
+
+    if (!(await assertHostAccess(req, res, host))) return;
 
     return res.status(200).json({ status: true, message: "Success", data: host });
   } catch (error) {
@@ -29,6 +46,7 @@ exports.topCreators = async (req, res) => {
     if (!hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, hostId))) return;
 
     if (!month) {
       return res.status(200).json({ status: false, message: "Month is required" });
@@ -114,6 +132,7 @@ exports.blockUnblock = async (req, res) => {
   try {
     const host = await Host.findById(req.query.hostId);
     if (!host) return res.status(200).json({ status: false, message: "host does not Exist!" });
+    if (!(await assertHostAccess(req, res, host))) return;
 
     // Toggle isHost status instead of isBlock
     // This allows user to login as regular user even when host is deactivated
@@ -141,6 +160,7 @@ exports.callHistory = async (req, res) => {
     if (!hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, hostId))) return;
 
     const callHistory = await Wallet.aggregate([
       {
@@ -190,6 +210,7 @@ exports.hostCallHistoryForAgency = async (req, res) => {
     if (!hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, hostId))) return;
 
     const startDate = moment(req.query.startDate, "YYYY-MM-DD").format("YYYY-MM-DD");
     const endDate = moment(req.query.endDate, "YYYY-MM-DD").format("YYYY-MM-DD");
@@ -251,6 +272,7 @@ exports.hostCoinEarningForAgency = async (req, res) => {
     if (!hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, hostId))) return;
 
     const topCreators = await Wallet.aggregate([
       {
@@ -323,10 +345,11 @@ exports.hostCoinEarningForAgency = async (req, res) => {
 
 exports.hostLiveHistoryForAgency = async (req, res) => {
   try {
-    const hostId = new mongoose.Types.ObjectId(req.query.hostId);
-    if (!hostId) {
+    if (!req.query.hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, req.query.hostId))) return;
+    const hostId = new mongoose.Types.ObjectId(req.query.hostId);
 
     const startDate = moment(req.query.startDate, "YYYY-MM-DD").format("YYYY-MM-DD");
     const endDate = moment(req.query.endDate, "YYYY-MM-DD").format("YYYY-MM-DD");
@@ -382,6 +405,7 @@ exports.liveStreaming = async (req, res) => {
     if (!hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, hostId))) return;
 
     const data = await LiveStreamingHistory.aggregate([
       {
@@ -441,6 +465,7 @@ exports.hostHistoryByDate = async (req, res) => {
     if (!hostId) {
       return res.status(200).json({ status: false, message: "Host Id is required" });
     }
+    if (!(await assertHostById(req, res, hostId))) return;
 
     const topCreators = await Wallet.aggregate([
       {
@@ -529,6 +554,8 @@ exports.index = async (req, res) => {
     if(req.query.rcoin === "desc"){
       sortQuery = { rcoin : -1}
     }
+
+    await applyHostIndexScope(req, matchQuery);
 
 
     const user = await Host.aggregate([

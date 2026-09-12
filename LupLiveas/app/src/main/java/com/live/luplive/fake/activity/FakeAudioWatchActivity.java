@@ -54,6 +54,7 @@ import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.utils.Demo_contents;
 import com.live.luplive.viewModel.ViewModelFactory;
@@ -481,11 +482,14 @@ public class FakeAudioWatchActivity extends BaseActivity {
                         }
                     }
 
+                    // settleGift only credits a valid Mongo ObjectId. Placeholder
+                    // seat ids (live_10001) would deduct diamonds and pay nobody.
+                    String hostReceiverId = host != null && host.getId() != null ? host.getId() : "";
                     giftViewModel.users.add(new UserSelectableClass(
                             new PkAudioLiveUserRoot.UsersItem.SeatItem(
                                     reservedImage, host.getCountry(), true,
                                     reservedName, false, 900001, 0, true,
-                                    "10001", -1, false, "live_10001")));
+                                    hostReceiverId, -1, false, hostReceiverId)));
                 }
 
                 emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
@@ -516,7 +520,6 @@ public class FakeAudioWatchActivity extends BaseActivity {
                     return;
                 }
                 Log.d(TAG, "initListener: giftViewModel.finelGift");
-                sendGiftFakeHost(giftItem);
 
                 if (!giftViewModel.userListAdapter.getCurrentList().isEmpty()) {
 
@@ -528,6 +531,12 @@ public class FakeAudioWatchActivity extends BaseActivity {
                     if (selectedUsers.isEmpty()) {
                         Toast.makeText(this, getString(R.string.select_at_least_one_user), Toast.LENGTH_SHORT).show();
                         return;
+                    }
+
+                    String roomId = host != null ? host.getLiveStreamingId() : "";
+                    UserApiCall giftApi = new UserApiCall(this);
+                    for (String receiverId : selectedUsers) {
+                        giftApi.sendRealGift(resolveHttpGiftReceiverId(receiverId), giftItem, Const.LIVE, roomId, 1, null);
                     }
 
                     String finalGiftLink = null;
@@ -600,22 +609,17 @@ public class FakeAudioWatchActivity extends BaseActivity {
     }
 
     private void sendGiftFakeHost(GiftRoot.GiftItem selectedGift) {
-        Call<UserRoot> call = RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), (selectedGift.getCoin() * selectedGift.getCount()) * giftViewModel.users.size(), "", Const.LIVE);
-        call.enqueue(new Callback<>() {
-            @Override
-            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
-                if (response.code() == 200) {
-                    if (response.body().isStatus() && response.body().getUser() != null) {
-                        sessionManager.saveUser(response.body().getUser());
-                    }
-                }
-            }
+        String receiverId = host != null ? host.getId() : "";
+        String roomId = host != null ? host.getLiveStreamingId() : "";
+        new UserApiCall(this).sendRealGift(receiverId, selectedGift, Const.LIVE, roomId, 1, null);
+    }
 
-            @Override
-            public void onFailure(Call<UserRoot> call, Throwable t) {
-                Log.d(TAG, "onFailure: getCoin ==  " + t.getMessage());
-            }
-        });
+    /** HTTP settlement ignores non-ObjectId receivers (deduct-only). */
+    private String resolveHttpGiftReceiverId(String receiverId) {
+        if (receiverId != null && receiverId.matches("[a-fA-F0-9]{24}")) {
+            return receiverId;
+        }
+        return host != null && host.getId() != null ? host.getId() : "";
     }
 
     private void showExitConfirmation() {

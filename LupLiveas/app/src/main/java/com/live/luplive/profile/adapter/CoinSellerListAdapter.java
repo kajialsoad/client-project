@@ -84,7 +84,9 @@ public class CoinSellerListAdapter extends ListAdapter<CoinSellerRoot.CoinSeller
 
             // Unique ID
             String uniqueId = item.getUniqueId();
-            binding.tvSellerId.setText(String.format("ID: %s", uniqueId != null ? uniqueId : "1074929"));
+            binding.tvSellerId.setText(uniqueId.isEmpty()
+                    ? context.getString(R.string.seller_id_unavailable)
+                    : String.format("ID: %s", uniqueId));
 
             // 3 Columns GMV & Balance
             binding.tv7DaysGmv.setText(item.getGmv7Days());
@@ -101,7 +103,7 @@ public class CoinSellerListAdapter extends ListAdapter<CoinSellerRoot.CoinSeller
             if (mobile != null && !mobile.isEmpty()) {
                 binding.tvWhatsappNumber.setText(String.format("WhatsApp: %s", mobile));
             } else {
-                binding.tvWhatsappNumber.setText("WhatsApp: 01703272159");
+                binding.tvWhatsappNumber.setText(context.getString(R.string.whatsapp_number_unavailable));
             }
 
             // Image

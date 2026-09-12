@@ -10,11 +10,10 @@ const upload = multer({
 
 const checkAccessWithKey = require('../../checkAccess');
 
-// get all svga or frame (requires authentication for security)
-router.get('/all', checkAccessWithKey({ allowAppKey: false }), SvgaController.index);
-
-//get all svga or frame for android (requires authentication)
-router.get('/get', checkAccessWithKey({ allowAppKey: false }), SvgaController.get);
+// Catalog reads: Android Retrofit and the public phone-panel only send the
+// static `key` header. JWT-only here 401s the backpack / store lists.
+router.get('/all', checkAccessWithKey({ allowAppKey: true }), SvgaController.index);
+router.get('/get', checkAccessWithKey({ allowAppKey: true }), SvgaController.get);
 
 //create (admin only)
 router.post(
@@ -43,14 +42,14 @@ router.patch(
 // delete (admin only)
 router.delete('/:Id', checkAccessWithKey({ requireAdmin: true }), SvgaController.destroy);
 
-// purchase (authenticated user)
-router.post('/purchase', checkAccessWithKey({ allowAppKey: false }), SvgaController.purchase);
+// purchase (Android app + phone simulator send the static key header)
+router.post('/purchase', checkAccessWithKey({ allowAppKey: true }), SvgaController.purchase);
 
-//user select the svga or frame (authenticated user)
-router.post('/select', checkAccessWithKey({ allowAppKey: false }), SvgaController.select);
+//user select the svga or frame (Android app + phone simulator)
+router.post('/select', checkAccessWithKey({ allowAppKey: true }), SvgaController.select);
 
-// get all purchases of a user (authenticated user)
-router.get('/user-purchases', checkAccessWithKey({ allowAppKey: false }), SvgaController.getUserPurchases);
+// Android MyBadgesActivity calls this with only the key header
+router.get('/user-purchases', checkAccessWithKey({ allowAppKey: true }), SvgaController.getUserPurchases);
 
 // POST /frame/:Id/assign (admin only - exclusive frame assignment)
 router.post(

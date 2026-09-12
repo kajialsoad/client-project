@@ -2188,6 +2188,48 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             </div>
                           </div>
 
+                          {/* Stealth Mode */}
+                          <div className="col-4">
+                            <div
+                              onClick={() => setPhoneScreen("userStealthMode")}
+                              style={gridItemStyle(true)}
+                              title="Anonymous entry & stealth privacy"
+                            >
+                              <div style={circleIconStyle("#2f3542")}>
+                                <i className="fas fa-user-secret"></i>
+                              </div>
+                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Stealth Mode</span>
+                            </div>
+                          </div>
+
+                          {/* KYC Verification */}
+                          <div className="col-4">
+                            <div
+                              onClick={() => setPhoneScreen("userKycDesk")}
+                              style={gridItemStyle(true)}
+                              title="Submit & Track KYC ID Verification"
+                            >
+                              <div style={circleIconStyle("#10ac84")}>
+                                <i className="fas fa-id-card"></i>
+                              </div>
+                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>KYC Verify</span>
+                            </div>
+                          </div>
+
+                          {/* My Disputes / Complaints */}
+                          <div className="col-4">
+                            <div
+                              onClick={() => setPhoneScreen("userDisputes")}
+                              style={gridItemStyle(true)}
+                              title="Track complaints filed against sellers"
+                            >
+                              <div style={circleIconStyle("#e74c3c")}>
+                                <i className="fas fa-balance-scale"></i>
+                              </div>
+                              <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>My Disputes</span>
+                            </div>
+                          </div>
+
                           {/* Buy Coin — coin chain + Country Manager */}
                           {(isCoinSeller || isDirectSeller || isCountryManager) && (
                             <div className="col-4">
@@ -7161,24 +7203,28 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                     Toast={Toast}
                     territoryFrozen={territoryFrozen}
                     setTerritoryFrozen={setTerritoryFrozen}
+                    user={effectiveUser}
                   />
 
                   <SubAdminPart
                     phoneScreen={phoneScreen}
                     setPhoneScreen={setPhoneScreen}
                     Toast={Toast}
+                    user={effectiveUser}
                   />
 
                   <BdPart
                     phoneScreen={phoneScreen}
                     setPhoneScreen={setPhoneScreen}
                     Toast={Toast}
+                    user={effectiveUser}
                   />
 
                   <AgencyPart
                     phoneScreen={phoneScreen}
                     setPhoneScreen={setPhoneScreen}
                     Toast={Toast}
+                    user={effectiveUser}
                     perfFilter={perfFilter}
                     setPerfFilter={setPerfFilter}
                     agencyBroadcastTitle={agencyBroadcastTitle}
@@ -7193,6 +7239,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                     phoneScreen={phoneScreen}
                     setPhoneScreen={setPhoneScreen}
                     Toast={Toast}
+                    user={effectiveUser}
+                    isDirectSeller={isDirectSeller}
+                    isCoinSeller={isCoinSeller}
                     p2pTab={p2pTab}
                     setP2pTab={setP2pTab}
                     p2pOrdersList={p2pOrdersList}

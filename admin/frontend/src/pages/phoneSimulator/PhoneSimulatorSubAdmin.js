@@ -6,6 +6,7 @@ export const SubAdminPart = ({
   phoneScreen,
   setPhoneScreen,
   Toast,
+  user,
 }) => {
   const [stockAmount, setStockAmount] = useState("500000");
   const [selectedSeller, setSelectedSeller] = useState("Seller DS-101 (Dhaka North)");
@@ -40,7 +41,11 @@ export const SubAdminPart = ({
       .catch(() => {});
 
     // 2. Agency list (for BD tracker)
-    apiInstanceFetch.get("agency/index?start=1&limit=200")
+    const viewerId = user?._id || user?.id || "";
+    const viewer = viewerId
+      ? `&viewerId=${encodeURIComponent(viewerId)}&role=sub_admin`
+      : "";
+    apiInstanceFetch.get(`agency/index?start=1&limit=200${viewer}`)
       .then((res) => {
         if (res?.status && Array.isArray(res.data)) setDynamicAgencies(res.data);
       })
@@ -54,7 +59,7 @@ export const SubAdminPart = ({
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "N/A";

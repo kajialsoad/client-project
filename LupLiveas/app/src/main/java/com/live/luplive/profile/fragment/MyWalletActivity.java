@@ -33,6 +33,7 @@ import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.profile.activity.CoinSellerListActivity;
 import com.live.luplive.profile.activity.RecordActivity;
+import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.profile.adapter.CoinPurchaseAdapter;
 import com.live.luplive.profile.modelclass.CreateUserStripe;
 import com.live.luplive.profile.modelclass.DiamondPlanRoot;
@@ -68,6 +69,7 @@ public class MyWalletActivity extends BaseActivity implements PurchasesUpdatedLi
     private String currentPlanId;
     private DiamondPlanRoot.DiamondPlanItem selectedPlan;
     private final List<String> paymentGateways = new ArrayList<>();
+    private UserApiCall userApiCall;
 
     private final ActivityResultLauncher<Intent> stripeLauncher =
             registerForActivityResult(
@@ -83,10 +85,19 @@ public class MyWalletActivity extends BaseActivity implements PurchasesUpdatedLi
         binding = DataBindingUtil.setContentView(this, R.layout.activity_my_wallet);
         getWindow().setStatusBarColor(Color.parseColor("#360D46"));
         sessionManager = new SessionManager(MyWalletActivity.this);
+        userApiCall = new UserApiCall(this);
         initStripe();
         setupBillingClient();
         initUi();
         fetchDiamondPlans();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (binding != null && sessionManager != null && sessionManager.getUser() != null) {
+            binding.tvMyCoins.setText(RayziUtils.formatCoin(sessionManager.getUser().getDiamond()));
+        }
     }
 
     /** Initialize Stripe PaymentSheet **/
@@ -116,7 +127,55 @@ public class MyWalletActivity extends BaseActivity implements PurchasesUpdatedLi
 
         binding.layoutMyIncome.setOnClickListener(v -> startActivity(new Intent(MyWalletActivity.this, MyIncomeActivity.class)));
 
+        binding.lytConvertRcoin.setOnClickListener(v -> showConvertPopup());
+
         binding.tvHistory.setOnClickListener(v -> startActivity(new Intent(MyWalletActivity.this, RecordActivity.class)));
+    }
+
+    private void showConvertPopup() {
+        if (sessionManager == null || sessionManager.getUser() == null || sessionManager.getSetting() == null) {
+            Toast.makeText(this, R.string.setting_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        double rate = sessionManager.getSetting().getRCoinForDiamond();
+        double maxCoin = sessionManager.getUser().getRCoin();
+        if (rate <= 0) {
+            Toast.makeText(this, R.string.setting_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (maxCoin < rate) {
+            Toast.makeText(this, R.string.no_rcoin_to_convert, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new PopupBuilder(this).showRcoinConvertPopup(false, maxCoin, rCoin -> {
+            if (rCoin < rate) {
+                Toast.makeText(this, getString(R.string.minimum_amount_is) + RayziUtils.formatCoin(rate), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (rCoin > maxCoin) {
+                Toast.makeText(this, R.string.no_rcoin_to_convert, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            customDialogClass.show();
+            userApiCall.convertRcoinToDiamond(rCoin, new UserApiCall.OnUserApiListener() {
+                @Override
+                public void onUserGot(UserRoot.User user) {
+                    customDialogClass.dismiss();
+                    binding.tvMyCoins.setText(RayziUtils.formatCoin(user.getDiamond()));
+                    Toast.makeText(MyWalletActivity.this, R.string.convert_success, Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
+                public void onUserStatusFailed(String message) {
+                    customDialogClass.dismiss();
+                    Toast.makeText(
+                            MyWalletActivity.this,
+                            message != null && !message.isEmpty() ? message : getString(R.string.enter_valid_rcoin),
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            });
+        });
     }
 
     /** Build and connect BillingClient **/

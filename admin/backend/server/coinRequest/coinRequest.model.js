@@ -20,6 +20,28 @@ const coinRequestSchema = new mongoose.Schema(
     },
     amount: { type: Number, default: 0, min: 0 }, // coins
     dollarAmount: { type: Number, default: 0, min: 0 },
+    bdtAmount: { type: Number, default: 0, min: 0 },
+    // Target seller who handles/fulfills this request (Coin Seller or Direct Seller)
+    targetSeller: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CoinSeller",
+      default: null,
+      index: true,
+    },
+    targetDirectSeller: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ManagementAccount",
+      default: null,
+      index: true,
+    },
+    sellerUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    paymentMethod: { type: String, default: "bKash", trim: true },
+    trxId: { type: String, default: "", trim: true },
     // RECHARGE: target user who will receive the coins (seller → receiver)
     receiverUserId: {
       type: mongoose.Schema.Types.ObjectId,

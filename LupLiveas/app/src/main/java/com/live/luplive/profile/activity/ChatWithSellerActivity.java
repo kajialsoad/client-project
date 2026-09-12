@@ -24,8 +24,8 @@ import java.util.Locale;
 public class ChatWithSellerActivity extends BaseActivity {
 
     private ActivityChatWithSellerBinding binding;
-    private String sellerName = "SUMMU";
-    private String sellerFlag = "🇧🇩";
+    private String sellerName = "";
+    private String sellerFlag = "";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {

@@ -44,6 +44,7 @@ import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.utils.SvgaCacheManager;
 import com.live.luplive.viewModel.ViewModelFactory;
 import com.google.android.exoplayer2.Player;
@@ -89,6 +90,7 @@ public class FakeVideoCallActivity extends AppCompatActivity {
     private LinearLayoutManager giftLm;
     private Uri defaultRawUri;
     private Uri currentSourceUri;
+    private String receiverUserId = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -224,21 +226,15 @@ public class FakeVideoCallActivity extends AppCompatActivity {
     }
 
     private void getCoin(GiftRoot.GiftItem selectedGift) {
-        Call<UserRoot> call = RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), selectedGift.getCoin(), "", Const.CALL_GIFT);
-        call.enqueue(new Callback<>() {
+        new UserApiCall(this).sendRealGift(receiverUserId, selectedGift, Const.CALL_GIFT, "", 0, new UserApiCall.OnUserApiListener() {
             @Override
-            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
-                if (response.code() == 200) {
-                    if (response.body().isStatus() && response.body().getUser() != null) {
-                        sessionManager.saveUser(response.body().getUser());
-                        Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
-                    }
-                }
+            public void onUserGot(UserRoot.User user) {
+                Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
             }
 
             @Override
-            public void onFailure(Call<UserRoot> call, Throwable t) {
-                t.printStackTrace();
+            public void onUserStatusFailed(String message) {
+                Log.w(TAG, "sendRealGift failed: " + message);
             }
         });
     }
@@ -262,11 +258,13 @@ public class FakeVideoCallActivity extends AppCompatActivity {
         if (userJson != null) {
             if (isFromRandom) {
                 GuestProfileRoot.User guestUser = new Gson().fromJson(userJson, GuestProfileRoot.User.class);
+                receiverUserId = guestUser.getId();
                 bindUserDetails(guestUser.getUniqueId(), guestUser.getName(), guestUser.getImage(), guestUser.getAvatarFrameImage());
             } else {
                 int randomUniqueId = new Random().nextInt(900000) + 100000;
 
                 ChatUserListRoot.ChatUserItem chatUser = new Gson().fromJson(userJson, ChatUserListRoot.ChatUserItem.class);
+                receiverUserId = chatUser.getUserId();
                 bindUserDetails(String.valueOf(randomUniqueId), chatUser.getName(), chatUser.getImage(), chatUser.getAvatarFrameImage());
             }
         }

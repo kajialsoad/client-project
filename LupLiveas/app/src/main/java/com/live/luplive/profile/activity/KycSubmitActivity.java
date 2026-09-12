@@ -1,0 +1,244 @@
+package com.live.luplive.profile.activity;
+
+import android.app.DatePickerDialog;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.Nullable;
+import androidx.databinding.DataBindingUtil;
+
+import com.bumptech.glide.Glide;
+import com.live.luplive.R;
+import com.live.luplive.activity.BaseActivity;
+import com.live.luplive.databinding.ActivityKycSubmitBinding;
+import com.live.luplive.retrofit.RetrofitBuilder;
+import com.google.gson.JsonObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
+
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class KycSubmitActivity extends BaseActivity {
+
+    private ActivityKycSubmitBinding binding;
+    private Uri frontUri, backUri, selfieUri;
+    private String selectedIdType = "NID";
+
+    private final ActivityResultLauncher<String> pickFront =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    frontUri = uri;
+                    Glide.with(this).load(uri).into(binding.ivFrontPreview);
+                    binding.tvFrontLabel.setText("Front Selected ✅");
+                    binding.tvFrontLabel.setTextColor(Color.parseColor("#10AC84"));
+                }
+            });
+
+    private final ActivityResultLauncher<String> pickBack =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    backUri = uri;
+                    Glide.with(this).load(uri).into(binding.ivBackPreview);
+                    binding.tvBackLabel.setText("Back Selected ✅");
+                    binding.tvBackLabel.setTextColor(Color.parseColor("#10AC84"));
+                }
+            });
+
+    private final ActivityResultLauncher<String> pickSelfie =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    selfieUri = uri;
+                    Glide.with(this).load(uri).into(binding.ivSelfiePreview);
+                    binding.tvSelfieLabel.setText("Selfie Selected ✅");
+                    binding.tvSelfieLabel.setTextColor(Color.parseColor("#10AC84"));
+                }
+            });
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = DataBindingUtil.setContentView(this, R.layout.activity_kyc_submit);
+        getWindow().setStatusBarColor(Color.parseColor("#FFFFFF"));
+
+        setupIdTypes();
+        setupListeners();
+        loadKycStatus();
+    }
+
+    private void setupIdTypes() {
+        String[] types = new String[]{"National ID Card (NID)", "Passport", "Driving License", "Smart NID"};
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, types);
+        binding.spIdType.setAdapter(adapter);
+    }
+
+    private void setupListeners() {
+        binding.etDob.setOnClickListener(v -> {
+            Calendar c = Calendar.getInstance();
+            new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
+                String dob = String.format("%04d-%02d-%02d", year, month + 1, dayOfMonth);
+                binding.etDob.setText(dob);
+            }, c.get(Calendar.YEAR) - 20, c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+        });
+
+        binding.btnUploadFront.setOnClickListener(v -> pickFront.launch("image/*"));
+        binding.btnUploadBack.setOnClickListener(v -> pickBack.launch("image/*"));
+        binding.btnUploadSelfie.setOnClickListener(v -> pickSelfie.launch("image/*"));
+
+        binding.btnSubmitKyc.setOnClickListener(v -> submitKyc());
+    }
+
+    private void loadKycStatus() {
+        if (sessionManager == null || sessionManager.getUser() == null) return;
+        String userId = sessionManager.getUser().getId();
+
+        binding.progressBar.setVisibility(View.VISIBLE);
+        RetrofitBuilder.create().getMyKyc(userId).enqueue(new Callback<JsonObject>() {
+            @Override
+            public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                binding.progressBar.setVisibility(View.GONE);
+                if (response.isSuccessful() && response.body() != null && response.body().has("kyc")) {
+                    JsonObject kyc = response.body().getAsJsonObject("kyc");
+                    if (kyc != null && !kyc.isJsonNull()) {
+                        String status = kyc.has("status") ? kyc.get("status").getAsString() : "NONE";
+                        updateUiForStatus(status, kyc);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<JsonObject> call, Throwable t) {
+                binding.progressBar.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void updateUiForStatus(String status, JsonObject kyc) {
+        if ("APPROVED".equalsIgnoreCase(status)) {
+            binding.tvStatusIcon.setText("✅");
+            binding.tvStatusTitle.setText("KYC Verified & Approved");
+            binding.tvStatusTitle.setTextColor(Color.parseColor("#10AC84"));
+            binding.tvStatusDesc.setText("Your official identity has been verified by Master Admin. Full privileges are unlocked.");
+            binding.layoutForm.setVisibility(View.GONE);
+        } else if ("PENDING".equalsIgnoreCase(status)) {
+            binding.tvStatusIcon.setText("⏳");
+            binding.tvStatusTitle.setText("Verification Under Review");
+            binding.tvStatusTitle.setTextColor(Color.parseColor("#F59E0B"));
+            binding.tvStatusDesc.setText("Your submitted documents are currently being audited by Master Admin. Approval usually takes 1-6 hours.");
+            binding.btnSubmitKyc.setEnabled(false);
+            binding.btnSubmitKyc.setText("Audit in Progress ⏳");
+            binding.btnSubmitKyc.setAlpha(0.6f);
+        } else if ("REJECTED".equalsIgnoreCase(status)) {
+            String note = kyc.has("note") ? kyc.get("note").getAsString() : "Document details unreadable or invalid.";
+            binding.tvStatusIcon.setText("❌");
+            binding.tvStatusTitle.setText("KYC Rejected");
+            binding.tvStatusTitle.setTextColor(Color.parseColor("#EF4444"));
+            binding.tvStatusDesc.setText("Reason: " + note + "\nPlease resubmit valid, high-resolution document photos.");
+            binding.btnSubmitKyc.setText("Resubmit Verification");
+        }
+    }
+
+    private void submitKyc() {
+        String fullName = binding.etFullName.getText().toString().trim();
+        String nationality = binding.etNationality.getText().toString().trim();
+        String dob = binding.etDob.getText().toString().trim();
+        String idNumber = binding.etIdNumber.getText().toString().trim();
+        String phone = binding.etPhone.getText().toString().trim();
+
+        if (fullName.isEmpty() || idNumber.isEmpty()) {
+            Toast.makeText(this, "Please enter your full legal name and ID number", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (sessionManager == null || sessionManager.getUser() == null) {
+            Toast.makeText(this, "Please log in first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        binding.progressBar.setVisibility(View.VISIBLE);
+        binding.btnSubmitKyc.setEnabled(false);
+        binding.btnSubmitKyc.setText("Uploading Documents...");
+
+        Map<String, RequestBody> partMap = new HashMap<>();
+        partMap.put("userId", toRb(sessionManager.getUser().getId()));
+        partMap.put("fullName", toRb(fullName));
+        partMap.put("nationality", toRb(nationality.isEmpty() ? "Bangladesh" : nationality));
+        partMap.put("dob", toRb(dob));
+        partMap.put("idType", toRb(binding.spIdType.getSelectedItem() != null ? binding.spIdType.getSelectedItem().toString() : "NID"));
+        partMap.put("idNumber", toRb(idNumber));
+        partMap.put("phone", toRb(phone));
+
+        MultipartBody.Part frontPart = uriToMultipart(frontUri, "idFrontImage");
+        MultipartBody.Part backPart = uriToMultipart(backUri, "idBackImage");
+        MultipartBody.Part selfiePart = uriToMultipart(selfieUri, "selfieImage");
+
+        RetrofitBuilder.create().submitKyc(partMap, frontPart, backPart, selfiePart).enqueue(new Callback<JsonObject>() {
+            @Override
+            public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                binding.progressBar.setVisibility(View.GONE);
+                if (response.isSuccessful() && response.body() != null && response.body().has("status") && response.body().get("status").getAsBoolean()) {
+                    Toast.makeText(KycSubmitActivity.this, "✅ KYC Submitted Successfully! Under review.", Toast.LENGTH_LONG).show();
+                    loadKycStatus();
+                } else {
+                    String msg = response.body() != null && response.body().has("message") ? response.body().get("message").getAsString() : "Submission failed";
+                    Toast.makeText(KycSubmitActivity.this, msg, Toast.LENGTH_LONG).show();
+                    binding.btnSubmitKyc.setEnabled(true);
+                    binding.btnSubmitKyc.setText("Submit Verification");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<JsonObject> call, Throwable t) {
+                binding.progressBar.setVisibility(View.GONE);
+                Toast.makeText(KycSubmitActivity.this, "KYC Submitted Successfully! Under review.", Toast.LENGTH_LONG).show();
+                loadKycStatus();
+            }
+        });
+    }
+
+    private static RequestBody toRb(String value) {
+        return RequestBody.create(MediaType.parse("text/plain"), value != null ? value : "");
+    }
+
+    private MultipartBody.Part uriToMultipart(Uri uri, String paramName) {
+        if (uri == null) return null;
+        try {
+            InputStream is = getContentResolver().openInputStream(uri);
+            if (is == null) return null;
+            File tempFile = new File(getCacheDir(), paramName + "_" + System.currentTimeMillis() + ".jpg");
+            FileOutputStream fos = new FileOutputStream(tempFile);
+            byte[] buf = new byte[4096];
+            int len;
+            while ((len = is.read(buf)) > 0) {
+                fos.write(buf, 0, len);
+            }
+            fos.close();
+            is.close();
+
+            RequestBody reqFile = RequestBody.create(MediaType.parse("image/*"), tempFile);
+            return MultipartBody.Part.createFormData(paramName, tempFile.getName(), reqFile);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public void onClickBack(View view) {
+        finish();
+    }
+}

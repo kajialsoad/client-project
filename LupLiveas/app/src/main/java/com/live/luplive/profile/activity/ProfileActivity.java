@@ -415,6 +415,7 @@ public class ProfileActivity extends BaseActivity {
         list.add(new ProfileRoot(R.drawable.ic_stores, getString(R.string.store), ACTION_STORE));
         list.add(new ProfileRoot(R.drawable.ic_free_coins, getString(R.string.free_coins), ACTION_INVITE_FRIEND));
         list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_level), ACTION_LEVEL));
+        list.add(new ProfileRoot(R.drawable.host_request, "KYC Verification", "kyc_verification"));
         list.add(new ProfileRoot(R.drawable.settingnew, getString(R.string.settings), ACTION_SETTINGS));
 
         return list;
@@ -514,8 +515,8 @@ public class ProfileActivity extends BaseActivity {
             startActivity(new Intent(this, MyLevelListActivity.class));
         } else if (ACTION_SETTINGS.equals(type)) {
             startActivity(new Intent(ProfileActivity.this, SettingActivity.class));
-        } else if (ACTION_VERIFIED_ACCOUNT.equals(type)) {
-            Toast.makeText(this, R.string.link_not_available, Toast.LENGTH_SHORT).show();
+        } else if (ACTION_VERIFIED_ACCOUNT.equals(type) || "kyc_verification".equals(type)) {
+            startActivity(new Intent(ProfileActivity.this, KycSubmitActivity.class));
         }
     }
 

@@ -22,7 +22,7 @@ router.patch("/activeOrNot", checkAccessWithSecretKey(), AgencyController.active
 router.get("/index", checkAccessWithSecretKey(), AgencyController.index);
 
 //get agency wise host
-router.get("/agencyWiseHost",  AgencyController.agencyWiseHost);
+router.get("/agencyWiseHost", checkAccessWithSecretKey(), AgencyController.agencyWiseHost);
 
 //get all agency with agency code dropdown (client)
 router.get("/getAgency", checkAccessWithSecretKey(), AgencyController.getAgency);
@@ -31,7 +31,7 @@ router.get("/getAgency", checkAccessWithSecretKey(), AgencyController.getAgency)
 router.post("/login", checkAccessWithSecretKey(), AgencyController.login);
 
 //get agency profile
-router.get("/getAgencyProfile", AgencyController.getAgencyProfile);
+router.get("/getAgencyProfile", checkAccessWithSecretKey(), AgencyController.getAgencyProfile);
 
 //get user's redeem requests who is under particular agency
 router.get("/getUserRedeem", checkAccessWithSecretKey(), AgencyController.getUserRedeem);
@@ -41,7 +41,7 @@ router.get("/agencyWiseHostHistory", checkAccessWithSecretKey(), AgencyControlle
 
 
 
-router.post("/createHost",  AgencyController.createHost);
+router.post("/createHost", checkAccessWithSecretKey(), AgencyController.createHost);
 
 router.get("/getAgency", checkAccessWithSecretKey(), AgencyController.getAgency);
 

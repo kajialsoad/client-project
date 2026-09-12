@@ -27,6 +27,7 @@ export const HostPart = ({
   const [dynamicAgencyInfo, setDynamicAgencyInfo] = useState(null);
   const [dynamicTopFans, setDynamicTopFans] = useState([]);
   const [dynamicGiftHistory, setDynamicGiftHistory] = useState([]);
+  const [dynamicPkAnalytics, setDynamicPkAnalytics] = useState(null);
 
   // ── Data Fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -54,6 +55,15 @@ export const HostPart = ({
 
     // 3. Load top fans from broadcast/gift history
     loadTopFans(topFanPeriod);
+
+    // 4. Fetch dynamic PK analytics
+    apiInstanceFetch.get("pkGiftHistory/hostAnalytics")
+      .then((res) => {
+        if (res && res.status && res.analytics) {
+          setDynamicPkAnalytics(res.analytics);
+        }
+      })
+      .catch(() => {});
 
     setLoading(false);
   }, []);
@@ -486,36 +496,47 @@ export const HostPart = ({
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <div className="text-center mb-3">
-              <div style={{ fontSize: "24px", fontWeight: "800", color: "#3867d6" }}>78.2%</div>
-              <div style={{ fontSize: "9.5px", color: "#747d8c", fontWeight: "600" }}>Overall Win Rate (142 Matches)</div>
+              <div style={{ fontSize: "24px", fontWeight: "800", color: "#3867d6" }}>
+                {dynamicPkAnalytics?.victories ? dynamicPkAnalytics.victories.split(" ")[1]?.replace("(", "")?.replace(")", "") || "78.2%" : "78.2%"}
+              </div>
+              <div style={{ fontSize: "9.5px", color: "#747d8c", fontWeight: "600" }}>
+                Overall Win Rate ({dynamicPkAnalytics?.totalBattles || "142 Battles"})
+              </div>
             </div>
             <div className="row g-2 text-center">
               <div className="col-4">
                 <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Total Battles</div>
-                <div style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542" }}>142</div>
+                <div style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542" }}>
+                  {dynamicPkAnalytics?.totalBattles || "142"}
+                </div>
               </div>
               <div className="col-4">
                 <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Victories</div>
-                <div style={{ fontSize: "12px", fontWeight: "800", color: "#10ac84" }}>111 🏆</div>
+                <div style={{ fontSize: "12px", fontWeight: "800", color: "#10ac84" }}>
+                  {dynamicPkAnalytics?.victories || "111 🏆"}
+                </div>
               </div>
               <div className="col-4">
                 <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Defeats</div>
-                <div style={{ fontSize: "12px", fontWeight: "800", color: "#d63031" }}>31</div>
+                <div style={{ fontSize: "12px", fontWeight: "800", color: "#d63031" }}>
+                  {dynamicPkAnalytics?.defeats ?? 31}
+                </div>
               </div>
             </div>
             <div style={{ textAlign: "center", marginTop: "10px", fontSize: "9.5px", fontWeight: "700", color: "#ffa801", padding: "4px", backgroundColor: "#fff3cd", borderRadius: "6px" }}>
-              Current Active Streak: 🔥 6 Wins in a row
+              Current Active Streak: {dynamicPkAnalytics?.activeStreak || "🔥 6 Wins in a row"}
             </div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Recent PK Match History</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {[
-                { vs: "Shadow King", myScore: "125,000", opScore: "98,000", result: "VICTORY", coin: "+12,500 rCoins", mvp: "Apex Legend (80k pts)", date: formatDate(new Date().toISOString()), duration: "5m 00s" },
-                { vs: "Neon Knight", myScore: "140,000", opScore: "85,000", result: "VICTORY", coin: "+14,000 rCoins", mvp: "Tanvir Boss (65k pts)", date: formatDate(new Date(Date.now() - 86400000).toISOString()), duration: "5m 00s" },
-                { vs: "Queen Sarah", myScore: "78,000", opScore: "92,000", result: "DEFEAT", coin: "+7,800 rCoins", mvp: "Cypher King (45k pts)", date: formatDate(new Date(Date.now() - 172800000).toISOString()), duration: "5m 00s" },
-              ].map((match, idx) => (
+              {(
+                dynamicPkAnalytics?.recentMatches || [
+                  { vs: "Neon Knight", myScore: "140,000", opScore: "85,000", result: "VICTORY", coin: "+14,000 rCoins", mvp: "Tanvir Boss (65k pts)", date: formatDate(new Date().toISOString()), duration: "5m 00s" },
+                  { vs: "Queen Sarah", myScore: "78,000", opScore: "92,000", result: "DEFEAT", coin: "+7,800 rCoins", mvp: "Cypher King (45k pts)", date: formatDate(new Date(Date.now() - 86400000).toISOString()), duration: "5m 00s" },
+                ]
+              ).map((match, idx) => (
                 <div key={idx} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
                     <span style={{ fontSize: "10.5px", fontWeight: "700", color: "#2f3542" }}>vs. @{match.vs}</span>

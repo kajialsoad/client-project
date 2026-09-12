@@ -6,6 +6,7 @@ export const AgencyPart = ({
   phoneScreen,
   setPhoneScreen,
   Toast,
+  user,
   perfFilter,
   setPerfFilter,
   agencyBroadcastTitle,
@@ -40,17 +41,20 @@ export const AgencyPart = ({
   useEffect(() => {
     setLoading(true);
 
-    // 1. Fetch all agencies (we use agency data to show hosts)
-    apiInstanceFetch.get("agency/index?start=1&limit=50")
+    const agencyId = user?._id || user?.id || "";
+    const viewer = agencyId
+      ? `&viewerId=${encodeURIComponent(agencyId)}&role=agency`
+      : "";
+
+    // Only this agency's hosts — never the first row of the global agency list
+    apiInstanceFetch.get(`agency/index?start=1&limit=1${viewer}`)
       .then((res) => {
         if (res && res.status && Array.isArray(res.data) && res.data.length > 0) {
-          const firstAgency = res.data[0];
-          // Fetch hosts for first agency
-          apiInstanceFetch.get(`agency/agencyWiseHost?agencyId=${firstAgency._id}&start=1&limit=100`)
+          const ownAgency = res.data.find((row) => String(row._id) === String(agencyId)) || res.data[0];
+          apiInstanceFetch.get(`agency/agencyWiseHost?agencyId=${ownAgency._id}${viewer}&start=1&limit=100`)
             .then((hostRes) => {
               if (hostRes && hostRes.status && Array.isArray(hostRes.data)) {
                 setDynamicHosts(hostRes.data);
-                // Set initial host for violation dropdown
                 if (hostRes.data.length > 0) {
                   const firstHost = hostRes.data[0];
                   setSelectedHostViolate(`${firstHost.user?.name || firstHost.name || "Host"} (${firstHost.user?.uniqueId || "N/A"})`);
@@ -60,9 +64,8 @@ export const AgencyPart = ({
             })
             .catch(() => {});
 
-          // Set agency profile from first agency
-          setDynamicAgencyProfile(firstAgency);
-          setWithdrawAmount(((firstAgency.rCoin || firstAgency.withdrawableCoin || 0) / 100).toFixed(0));
+          setDynamicAgencyProfile(ownAgency);
+          setWithdrawAmount(((ownAgency.rCoin || ownAgency.withdrawableCoin || 0) / 100).toFixed(0));
         }
       })
       .catch(() => {});
@@ -85,7 +88,7 @@ export const AgencyPart = ({
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   // ── Media URL helper ───────────────────────────────────────────────────────
   const getMediaUrl = (path) => {

@@ -290,4 +290,7 @@ route.use("/share", ShareRoute);
 const ReferralSettingRoute = require("./server/referralSetting/referralSetting.route");
 route.use("/referralSetting", ReferralSettingRoute);
 
+const DailyRewardRoute = require("./server/dailyReward/dailyReward.route");
+route.use("/dailyReward", DailyRewardRoute);
+
 module.exports = route;

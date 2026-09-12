@@ -346,21 +346,16 @@ public class FakeChatActivity extends BaseActivity {
     }
 
     private void sendGiftFakeHost(GiftRoot.GiftItem selectedGift) {
-        Call<UserRoot> call = RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), selectedGift.getCoin(), "", Const.CHAT_GIFT);
-        call.enqueue(new Callback<UserRoot>() {
+        String receiverId = chatUser != null ? chatUser.getUserId() : "";
+        new UserApiCall(this).sendRealGift(receiverId, selectedGift, Const.CHAT_GIFT, "", 0, new UserApiCall.OnUserApiListener() {
             @Override
-            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
-                if (response.code() == 200) {
-                    if (response.body().isStatus() && response.body().getUser() != null) {
-                        sessionManager.saveUser(response.body().getUser());
-                        Log.d(TAG, "onResponse: diamonds = " + String.format(Locale.US, "%.2f", sessionManager.getUser().getDiamond()));
-                    }
-                }
+            public void onUserGot(UserRoot.User user) {
+                Log.d(TAG, "onResponse: diamonds = " + String.format(Locale.US, "%.2f", sessionManager.getUser().getDiamond()));
             }
 
             @Override
-            public void onFailure(Call<UserRoot> call, Throwable t) {
-                t.printStackTrace();
+            public void onUserStatusFailed(String message) {
+                Log.w(TAG, "sendRealGift failed: " + message);
             }
         });
     }

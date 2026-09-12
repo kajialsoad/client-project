@@ -64,6 +64,10 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".profile.activity.MySalaryActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".profile.activity.SellerDetailsActivity"
             android:screenOrientation="portrait"
             android:exported="false" />
@@ -481,6 +485,14 @@
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+        <activity
+            android:name=".profile.activity.MySalaryActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".profile.activity.KycSubmitActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"

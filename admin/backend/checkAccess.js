@@ -3,21 +3,25 @@ const config = require("./config");
 const Admin = require("./server/admin/admin.model");
 const Staff = require("./server/staff/staff.model");
 const ManagementAccount = require("./server/managementAccount/managementAccount.model");
+const Agency = require("./server/agency/agency.model");
+const User = require("./server/user/user.model");
 
 /**
- * Enhanced Access Control:
- * - Mobile app users must authenticate with JWT (not static key)
- * - Static key is ONLY for server-to-server or legacy migration
- * - Admin operations require proper role verification
- * 
- * @param {Object} options - Authorization options
- * @param {boolean} options.allowAppKey - Allow static API key (default: false)
- * @param {string[]} options.requireRoles - Required management roles (e.g., ['admin', 'sub_admin'])
- * @param {boolean} options.requireAdmin - Shortcut for requireRoles: ['admin']
+ * Access control for app + admin + portal callers.
+ *
+ * `checkAccessWithKey()` is used on every Android Retrofit route, and the app
+ * only sends the static `key` header. Default allowAppKey must stay true so
+ * those routes keep working. Admin-only routes pass requireAdmin / requireRoles
+ * which still reject a bare API key.
+ *
+ * @param {Object} options
+ * @param {boolean} options.allowAppKey - Allow static API key (default: true)
+ * @param {string[]} options.requireRoles
+ * @param {boolean} options.requireAdmin
  */
 module.exports = (options = {}) => {
   const { 
-    allowAppKey = false,
+    allowAppKey = true,
     requireRoles = [],
     requireAdmin = false
   } = options;
@@ -88,18 +92,46 @@ module.exports = (options = {}) => {
           });
         }
         userType = "admin";
+      } else if (decoded.type === "portal") {
+        user = await User.findById(decoded._id).select("isBlock");
+        if (!user || user.isBlock) {
+          return res.status(401).json({
+            status: false,
+            error: "User account is inactive",
+          });
+        }
+        userType = "portal";
       } else {
-        // Management account (BD, Agency, Sub Admin, Country Manager, etc.)
+        // Management account (BD, Sub Admin, Country Manager, etc.)
         user = await ManagementAccount.findById(decoded._id).select(
           "passwordChangedAt isActive roleType user"
         );
-        if (!user || !user.isActive) {
-          return res.status(401).json({ 
-            status: false, 
-            error: "Management account is inactive" 
-          });
+        if (user && user.isActive !== false) {
+          userType = "management";
+        } else {
+          // Legacy admin JWTs have no `type` field.
+          const adminDoc = await Admin.findById(decoded._id).select("passwordChangedAt");
+          if (adminDoc) {
+            user = adminDoc;
+            userType = "admin";
+          } else {
+            const agency = await Agency.findById(decoded._id).select("isActive user");
+            if (!agency || agency.isActive === false) {
+              return res.status(401).json({
+                status: false,
+                error: "Management account is inactive",
+              });
+            }
+            user = {
+              _id: agency._id,
+              roleType: "agency",
+              isActive: true,
+              user: agency.user,
+              passwordChangedAt: null,
+            };
+            userType = "agency";
+          }
         }
-        userType = "management";
       }
 
       // Password change invalidation
@@ -140,7 +172,13 @@ module.exports = (options = {}) => {
       req.auth = {
         userId: decoded._id,
         userType,
-        roleType: user.roleType || null,
+        roleType: user.roleType || (userType === "portal" ? "user" : null),
+        linkedUserId:
+          userType === "portal"
+            ? decoded._id
+            : user.user
+            ? String(user.user._id || user.user)
+            : null,
         authSource: "jwt"
       };
 

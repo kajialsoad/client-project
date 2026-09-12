@@ -94,22 +94,18 @@ const ComplainRequest = (props) => {
       <div className="card-body card-overflow">
         {/* <div className="d-sm-flex align-items-center justify-content-between mb-4"></div> */}
 
-        <table className="table table-striped">
+        <table className="table table-striped table-hover align-middle">
           <thead>
             <tr>
               <th>No.</th>
-              <th>User</th>
-              <th>Complain Image</th>
-              <th>Message</th>
-              <th>Contact</th>
+              <th>Buyer</th>
+              <th>Target Seller</th>
+              <th>Dispute / TrxID</th>
+              <th>Buyer Proof</th>
+              <th>Seller Status & Proof</th>
               <th>CreatedAt</th>
               <th>Solved</th>
               <th>Details</th>
-
-              {/* <th>Created At</th>
-              <th>Updated At</th>
-              <th>Edit</th>
-              <th>Delete</th> */}
             </tr>
           </thead>
           <tbody>
@@ -121,50 +117,125 @@ const ComplainRequest = (props) => {
                 )
                 : data
               ).map((data, index) => {
+                const isSolved = data.solved || data.status === "RESOLVED";
+                const isSellerReplied = data.status === "SELLER_REPLIED";
+                const buyerImg = data?.image ? (data.image.startsWith("http") ? data.image : baseURL + (data.image.startsWith("/") ? data.image : "/" + data.image)) : null;
+                const sellerProofImg = data?.sellerProofImage ? (data.sellerProofImage.startsWith("http") ? data.sellerProofImage : baseURL + (data.sellerProofImage.startsWith("/") ? data.sellerProofImage : "/" + data.sellerProofImage)) : null;
+
                 return (
                   <tr key={index}>
                     <td>{index + 1}</td>
-                    <td className="d-flex align-items-center justify-content-center">
-                      <img
-                        height="50px"
-                        width="50px"
-                        alt="app"
-                        src={data?.userId?.image ? data?.userId?.image : Male}
-                        style={{
-                          boxShadow: "0 5px 15px 0 rgb(105 103 103 / 0%)",
-                          border: "2px solid #fff",
-                          borderRadius: 10,
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                        className=""
-                      />
-                      <span className="ms-2 d-flex align-items-center">
-                        {data?.userId?.name}
-                      </span>
-                    </td>
-                    <td className="mx-auto">
-                      <div className="d-flex justify-content-center">
+                    <td>
+                      <div className="d-flex align-items-center">
                         <img
-                          height="50px"
-                          width="50px"
-                          alt="app"
+                          height="42px"
+                          width="42px"
+                          alt="buyer"
                           src={data?.userId?.image ? data?.userId?.image : Male}
                           style={{
-                            boxShadow: "0 5px 15px 0 rgb(105 103 103 / 0%)",
-                            border: "2px solid #fff",
-                            borderRadius: 10,
+                            boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+                            border: "1.5px solid #0d6efd",
+                            borderRadius: "50%",
                             objectFit: "cover",
-                            display: "block",
                           }}
-                          className=""
                         />
+                        <div className="ms-2">
+                          <div className="fw-bold" style={{ fontSize: "12px" }}>{data?.userId?.name || "User"}</div>
+                          <div className="text-muted" style={{ fontSize: "10.5px" }}>ID: {data?.userId?.uniqueId || "N/A"}</div>
+                        </div>
                       </div>
                     </td>
 
-                    <td>{data?.message ? data?.message : "-"}</td>
-                    <td>{data?.contact ? data?.contact : "-"}</td>
                     <td>
+                      {data?.sellerUser ? (
+                        <div>
+                          <div className="fw-bold text-dark" style={{ fontSize: "12px" }}>
+                            {data.sellerUser.name || "Seller"}
+                          </div>
+                          <span className="badge bg-secondary" style={{ fontSize: "9px" }}>
+                            {data.sellerRole === "direct_seller" ? "Direct Seller" : "Coin Seller"}
+                          </span>
+                          <div className="text-muted" style={{ fontSize: "10px" }}>ID: {data.sellerUser.uniqueId || data.sellerId || "N/A"}</div>
+                        </div>
+                      ) : data?.sellerId ? (
+                        <div>
+                          <span className="badge bg-warning text-dark" style={{ fontSize: "10px" }}>
+                            Seller ID: {data.sellerId}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="badge bg-light text-muted" style={{ fontSize: "10px" }}>General Support</span>
+                      )}
+                    </td>
+
+                    <td style={{ maxWidth: "220px" }}>
+                      <div className="fw-semibold text-danger" style={{ fontSize: "11.5px" }}>
+                        {data?.reason || data?.message || "-"}
+                      </div>
+                      {data?.trxId && (
+                        <div className="text-primary font-monospace fw-bold" style={{ fontSize: "10.5px" }}>
+                          Trx: {data.trxId} {data.amount ? `(৳${data.amount})` : ""}
+                        </div>
+                      )}
+                      {data?.contact && (
+                        <div className="text-muted" style={{ fontSize: "10px" }}>Contact: {data.contact}</div>
+                      )}
+                    </td>
+
+                    <td>
+                      {buyerImg ? (
+                        <a href={buyerImg} target="_blank" rel="noreferrer" title="Click to view full screenshot">
+                          <img
+                            height="42px"
+                            width="42px"
+                            alt="buyer proof"
+                            src={buyerImg}
+                            style={{
+                              borderRadius: "6px",
+                              border: "1.5px solid #0d6efd",
+                              objectFit: "cover",
+                            }}
+                          />
+                        </a>
+                      ) : (
+                        <span className="text-muted" style={{ fontSize: "11px" }}>None</span>
+                      )}
+                    </td>
+
+                    <td>
+                      {isSolved ? (
+                        <span className="badge bg-success" style={{ fontSize: "10px" }}>Solved ✅</span>
+                      ) : isSellerReplied ? (
+                        <div>
+                          <span className="badge bg-info text-dark" style={{ fontSize: "10px" }}>
+                            Replied with Proof 📸
+                          </span>
+                          {sellerProofImg && (
+                            <div className="mt-1">
+                              <a href={sellerProofImg} target="_blank" rel="noreferrer">
+                                <img
+                                  height="36px"
+                                  width="36px"
+                                  alt="seller proof"
+                                  src={sellerProofImg}
+                                  style={{
+                                    borderRadius: "6px",
+                                    border: "1.5px solid #198754",
+                                    objectFit: "cover",
+                                  }}
+                                />
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="badge bg-warning text-dark" style={{ fontSize: "10px" }}>
+                          Awaiting Seller ⏳
+                        </span>
+                      )}
+                    </td>
+
+                    <td style={{ fontSize: "11px", color: "#6c757d" }}>
                       {dayjs(data.createdAt).format("DD MMM, YYYY")}
                     </td>
 
@@ -179,8 +250,7 @@ const ComplainRequest = (props) => {
                           <p
                             style={{
                               fontSize: 12,
-                              marginLeft: `${data.solved ? "5px" : "35px"
-                                }`,
+                              marginLeft: `${data.solved ? "5px" : "35px"}`,
                               color: "#000",
                               marginTop: "6px",
                             }}
@@ -190,27 +260,26 @@ const ComplainRequest = (props) => {
                         </span>
                       </label>
                     </td>
+
                     <td>
-                      <Tooltip title="Complain Details">
+                      <Tooltip title="View Complete Dispute & Evidence">
                         <button
                           type="button"
                           className="btn btn-sm btn-info"
                           onClick={() => handleViewComplainDetail(data)}
+                          style={{ borderRadius: "6px" }}
                         >
-                          <i className="fas fa-info-circle fa-lg"></i>
+                          <i className="fas fa-search-plus"></i> View
                         </button>
                       </Tooltip>
                     </td>
-
-
-
                   </tr>
                 );
               })
             ) : (
               <tr>
-                <td colSpan="8" align="center">
-                  Nothing to show!!
+                <td colSpan="9" align="center" className="py-4 text-muted">
+                  No dispute or complaint records found
                 </td>
               </tr>
             )}

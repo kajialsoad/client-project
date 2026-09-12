@@ -705,7 +705,7 @@ exports.getOne = async (req, res) => {
     if (mongoose.isValidObjectId(req.params.id)) {
       const appUser = await User.findById(req.params.id)
         .select(
-          "name image uniqueId country isBlock isHost isAgency isCoinSeller isBD isReseller isSubAdmin isCountryManager diamond rCoin hostAgency agency bankDetails"
+          "name image uniqueId country isBlock isHost isAgency isCoinSeller isBD isReseller isSubAdmin isCountryManager diamond rCoin hostAgency agency bankDetails avatarFrame avatarFrameImage liveJoinSvga"
         )
         .populate("hostAgency", "name uniqueId image")
         .lean();
@@ -758,6 +758,9 @@ exports.getOne = async (req, res) => {
             isCountryManager: resolved.flags.isCountryManager,
             diamond: appUser.diamond || 0,
             rCoin: appUser.rCoin || 0,
+            avatarFrame: appUser.avatarFrame || null,
+            avatarFrameImage: appUser.avatarFrameImage || "",
+            liveJoinSvga: appUser.liveJoinSvga || null,
             hostAgency: appUser.hostAgency || null,
             bankDetails: appUser.bankDetails || "",
             isActive: appUser.isBlock !== true,

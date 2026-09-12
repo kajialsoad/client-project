@@ -8,6 +8,7 @@ export const CountryManagerPart = ({
   Toast,
   territoryFrozen,
   setTerritoryFrozen,
+  user,
 }) => {
   const [nationalMsg, setNationalMsg] = useState("");
   const [nationalTarget, setNationalTarget] = useState("all");
@@ -40,7 +41,11 @@ export const CountryManagerPart = ({
       .catch(() => {});
 
     // 2. Fetch agencies for overview
-    apiInstanceFetch.get("agency/index?start=1&limit=100")
+    const viewerId = user?._id || user?.id || "";
+    const viewer = viewerId
+      ? `&viewerId=${encodeURIComponent(viewerId)}&role=country_manager`
+      : "";
+    apiInstanceFetch.get(`agency/index?start=1&limit=100${viewer}`)
       .then((res) => {
         if (res && res.status && Array.isArray(res.data)) {
           setDynamicAgencies(res.data);
@@ -59,7 +64,7 @@ export const CountryManagerPart = ({
 
     // 4. Fetch CM settlements from database
     loadSettlements();
-  }, []);
+  }, [user]);
 
   // Load settlements from API
   const loadSettlements = () => {

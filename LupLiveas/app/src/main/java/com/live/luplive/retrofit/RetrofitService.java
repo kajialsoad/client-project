@@ -50,6 +50,7 @@ import com.live.luplive.profile.modelclass.HistoryListRoot;
 import com.live.luplive.profile.modelclass.LevelRoot;
 import com.live.luplive.profile.modelclass.RelationshipRoot;
 import com.live.luplive.profile.modelclass.ReedemListRoot;
+import com.live.luplive.profile.modelclass.SalaryProgressRoot;
 import com.live.luplive.profile.modelclass.SettingRoot;
 import com.live.luplive.profile.modelclass.SvgaListRoot;
 import com.live.luplive.profile.modelclass.VipPlanRoot;
@@ -202,6 +203,9 @@ public interface RetrofitService {
     @GET("/history/sendGiftFakeHost")
     Call<UserRoot> sendGiftFakeHost(@Query("senderUserId") String senderUserId, @Query("coin") double coin, @Query("receiverUserId") String receiverUserId, @Query("type") String type);
 
+    @POST("/history/addGift")
+    Call<UserRoot> sendRealGift(@Body JsonObject giftPayload);
+
     @DELETE("/chat/deleteMessage")
     Call<RestResponse> deleteChat(@Query("chatId") String chatId);
 
@@ -272,6 +276,9 @@ public interface RetrofitService {
     Call<RestResponse> addSupport(
             @PartMap Map<String, RequestBody> partMap,
             @Part MultipartBody.Part requestBody);
+
+    @POST("/complain")
+    Call<RestResponse> submitComplain(@Body JsonObject jsonObject);
 
     @GET("/complain/userList")
     Call<ComplainRoot> getComplains(@Query("userId") String userid);
@@ -376,6 +383,21 @@ public interface RetrofitService {
 
     @POST("/history/convertRcoinToDiamond")
     Call<UserRoot> convertRcoinToDiamond(@Body JsonObject jsonObject);
+
+    @GET("/salaryProgress/myProgress")
+    Call<SalaryProgressRoot> getSalaryProgress(@Query("userId") String userId);
+
+    @GET("/kyc/myKyc")
+    Call<JsonObject> getMyKyc(@Query("userId") String userId);
+
+    @Multipart
+    @POST("/kyc/submit")
+    Call<JsonObject> submitKyc(
+            @PartMap Map<String, RequestBody> partMap,
+            @Part MultipartBody.Part idFrontImage,
+            @Part MultipartBody.Part idBackImage,
+            @Part MultipartBody.Part selfieImage
+    );
 
     @GET("/coinSeller")
     Call<CoinSellerRoot> getCoinSellerList(@Query("userId") String userId);

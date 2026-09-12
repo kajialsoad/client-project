@@ -8,6 +8,10 @@ const checkAccessWithKey = require("../../checkAccess");
 router.post("/create", checkAccessWithKey(), CoinRequestController.create);
 router.get("/myRequests", checkAccessWithKey(), CoinRequestController.myRequests);
 
+// Seller-facing (Coin Seller / Direct Seller Portals)
+router.get("/sellerRequests", checkAccessWithKey(), CoinRequestController.sellerRequests);
+router.post("/releaseCoins", checkAccessWithKey(), CoinRequestController.releaseCoins);
+
 // Admin / review
 router.get("/", checkAccessWithKey(), CoinRequestController.index);
 router.patch("/:id/status", checkAccessWithKey(), CoinRequestController.updateStatus);

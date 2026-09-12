@@ -124,7 +124,6 @@
                         android:paddingHorizontal="20dp"
                         android:paddingVertical="24dp">
 
-                        <!-- Button 1: Recharge by salary -->
                         <TextView
                             android:id="@+id/btnRechargeSalary"
                             android:layout_width="match_parent"
@@ -132,7 +131,19 @@
                             android:background="@drawable/bg_income_button"
                             android:fontFamily="@font/airbnb_cereal_medium"
                             android:gravity="center"
-                            android:text="@string/recharge_by_salary"
+                            android:text="@string/my_salary"
+                            android:textColor="#333333"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/btnConvertToDiamond"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_income_button"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:text="@string/convert_rcoin_to_diamond"
                             android:textColor="#333333"
                             android:textSize="15sp" />
 
@@ -149,7 +160,33 @@
                             android:textColor="#333333"
                             android:textSize="15sp" />
 
-                        <!-- Button 3: Shipping agent withdrawal -->
+                        <TextView
+                            android:id="@+id/btnSellerCenter"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_gradient_shipping_agent"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:gravity="center"
+                            android:text="@string/coin_seller_center_text"
+                            android:textColor="#1D2129"
+                            android:textSize="15sp"
+                            android:visibility="gone"
+                            tools:visibility="visible" />
+
+                        <TextView
+                            android:id="@+id/btnResellerCenter"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_income_button"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:gravity="center"
+                            android:text="@string/direct_seller_center_text"
+                            android:textColor="#1D2129"
+                            android:textSize="15sp"
+                            android:visibility="gone" />
+
                         <TextView
                             android:id="@+id/btnShippingAgent"
                             android:layout_width="match_parent"
@@ -158,12 +195,12 @@
                             android:background="@drawable/bg_gradient_shipping_agent"
                             android:fontFamily="@font/airbnb_cereal_bold"
                             android:gravity="center"
-                            android:text="@string/shipping_agent_withdrawal"
+                            android:text="@string/buy_withdraw_via_coin_seller"
                             android:textColor="#1D2129"
                             android:textSize="15sp" />
 
-                        <!-- Note under buttons -->
                         <TextView
+                            android:id="@+id/tvShippingAgentNote"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16dp"

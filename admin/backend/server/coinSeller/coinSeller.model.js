@@ -15,6 +15,12 @@ const coinSellerSchema = new mongoose.Schema(
     },
     coin: { type: Number, default: 0 }, //balancing coin of coinseller
     spendCoin: { type: Number, default: 0 },
+    isOnline: { type: Boolean, default: true },
+    sellRate: { type: Number, default: 0 },
+    buyRate: { type: Number, default: 0 },
+    bKash: { type: String, default: "" },
+    nagad: { type: String, default: "" },
+    countryFlag: { type: String, default: "🇧🇩" },
     isActive: { type: Boolean, default: true },
     isDelete: { type: Boolean, default: false },
   },

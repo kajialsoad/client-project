@@ -77,15 +77,47 @@ public class CoinSellerRoot {
         @SerializedName("updatedAt")
         private String updatedAt;
 
-        // Rich demo / UI fields
+        @SerializedName("country")
+        private String country;
+
+        @SerializedName("countryFlag")
         private String countryFlag;
-        private String gmv7Days = "< 10K $";
-        private String gmvTotal = "> 10K $";
-        private String accountBalance = "< 1M";
-        private String coinVolume = "186.1M";
-        private String orderCount = "1.57K";
-        private String successRate = "98.1%";
-        private boolean isVerified = true;
+
+        @SerializedName("gmv7Days")
+        private String gmv7Days;
+
+        @SerializedName("gmvTotal")
+        private String gmvTotal;
+
+        @SerializedName("accountBalance")
+        private String accountBalance;
+
+        @SerializedName("coinVolume")
+        private String coinVolume;
+
+        @SerializedName("orderCount")
+        private String orderCount;
+
+        @SerializedName("successRate")
+        private String successRate;
+
+        @SerializedName("isVerified")
+        private boolean isVerified;
+
+        @SerializedName("isOnline")
+        private boolean isOnline = true;
+
+        @SerializedName("sellRate")
+        private double sellRate;
+
+        @SerializedName("buyRate")
+        private double buyRate;
+
+        @SerializedName("bKash")
+        private String bKash = "";
+
+        @SerializedName("nagad")
+        private String nagad = "";
 
         public CoinSellerItem() {
         }
@@ -158,7 +190,11 @@ public class CoinSellerRoot {
         }
 
         public String getUniqueId() {
-            return uniqueId != null && !uniqueId.isEmpty() ? uniqueId : (id != null ? id : "1074929");
+            return uniqueId != null && !uniqueId.isEmpty() ? uniqueId : (id != null ? id : "");
+        }
+
+        public String getCountry() {
+            return country != null ? country : "";
         }
 
         public void setUniqueId(String uniqueId) {
@@ -186,7 +222,7 @@ public class CoinSellerRoot {
         }
 
         public String getGmv7Days() {
-            return gmv7Days != null ? gmv7Days : "< 10K $";
+            return gmv7Days != null && !gmv7Days.isEmpty() ? gmv7Days : "0";
         }
 
         public void setGmv7Days(String gmv7Days) {
@@ -194,7 +230,7 @@ public class CoinSellerRoot {
         }
 
         public String getGmvTotal() {
-            return gmvTotal != null ? gmvTotal : "> 10K $";
+            return gmvTotal != null && !gmvTotal.isEmpty() ? gmvTotal : "0";
         }
 
         public void setGmvTotal(String gmvTotal) {
@@ -202,7 +238,7 @@ public class CoinSellerRoot {
         }
 
         public String getAccountBalance() {
-            return accountBalance != null ? accountBalance : "< 1M";
+            return accountBalance != null && !accountBalance.isEmpty() ? accountBalance : "0";
         }
 
         public void setAccountBalance(String accountBalance) {
@@ -210,7 +246,7 @@ public class CoinSellerRoot {
         }
 
         public String getCoinVolume() {
-            return coinVolume != null ? coinVolume : "186.1M";
+            return coinVolume != null && !coinVolume.isEmpty() ? coinVolume : "0";
         }
 
         public void setCoinVolume(String coinVolume) {
@@ -218,7 +254,7 @@ public class CoinSellerRoot {
         }
 
         public String getOrderCount() {
-            return orderCount != null ? orderCount : "1.57K";
+            return orderCount != null && !orderCount.isEmpty() ? orderCount : "0";
         }
 
         public void setOrderCount(String orderCount) {
@@ -226,7 +262,7 @@ public class CoinSellerRoot {
         }
 
         public String getSuccessRate() {
-            return successRate != null ? successRate : "98.1%";
+            return successRate != null && !successRate.isEmpty() ? successRate : "0%";
         }
 
         public void setSuccessRate(String successRate) {
@@ -239,6 +275,26 @@ public class CoinSellerRoot {
 
         public void setVerified(boolean verified) {
             isVerified = verified;
+        }
+
+        public boolean isOnline() {
+            return isOnline;
+        }
+
+        public double getSellRate() {
+            return sellRate;
+        }
+
+        public double getBuyRate() {
+            return buyRate;
+        }
+
+        public String getBKash() {
+            return bKash != null ? bKash : "";
+        }
+
+        public String getNagad() {
+            return nagad != null ? nagad : "";
         }
 
         @Override

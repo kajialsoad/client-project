@@ -53,6 +53,7 @@ import com.live.luplive.modelclass.WatchLiveViewModel;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.utils.Demo_contents;
 import com.live.luplive.viewModel.ViewModelFactory;
@@ -403,21 +404,17 @@ public class FakeWatchLiveActivity extends BaseActivity {
     }
 
     private void getCoin(GiftRoot.GiftItem selectedGift) {
-        Call<UserRoot> call = RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), selectedGift.getCoin(), "", Const.LIVE);
-        call.enqueue(new Callback<>() {
+        String receiverId = fakeHost != null ? fakeHost.getId() : "";
+        String roomId = fakeHost != null ? fakeHost.getLiveStreamingId() : "";
+        new UserApiCall(this).sendRealGift(receiverId, selectedGift, Const.LIVE, roomId, 0, new UserApiCall.OnUserApiListener() {
             @Override
-            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
-                if (response.code() == 200) {
-                    if (response.body().isStatus() && response.body().getUser() != null) {
-                        sessionManager.saveUser(response.body().getUser());
-                        Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
-                    }
-                }
+            public void onUserGot(UserRoot.User user) {
+                Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
             }
 
             @Override
-            public void onFailure(Call<UserRoot> call, Throwable t) {
-                t.printStackTrace();
+            public void onUserStatusFailed(String message) {
+                Log.w(TAG, "sendRealGift failed: " + message);
             }
         });
     }

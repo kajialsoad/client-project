@@ -6,6 +6,9 @@ export const P2pPart = ({
   phoneScreen,
   setPhoneScreen,
   Toast,
+  user,
+  isDirectSeller,
+  isCoinSeller,
   p2pTab,
   setP2pTab,
   p2pOrdersList,
@@ -33,6 +36,23 @@ export const P2pPart = ({
   const [loading, setLoading] = useState(false);
   const [dynamicCoinSellerProfile, setDynamicCoinSellerProfile] = useState(null);
   const [dynamicTransactions, setDynamicTransactions] = useState([]);
+  const [proofFileMap, setProofFileMap] = useState({});
+  const [proofPreviewMap, setProofPreviewMap] = useState({});
+  const [previewModalImg, setPreviewModalImg] = useState(null);
+
+  const fetchLiveDisputes = (sellerDoc) => {
+    const sId = sellerDoc?._id || sellerDoc?.uniqueId || user?._id || user?.id || user?.uniqueId;
+    const uId = user?.user?._id || user?.userId || user?._id || user?.id;
+    if (!sId && !uId) return;
+
+    apiInstanceFetch.get(`complain/sellerDisputes?sellerId=${sId || ""}&userId=${uId || ""}`)
+      .then((dispRes) => {
+        if (dispRes && dispRes.status && Array.isArray(dispRes.disputes)) {
+          setDisputeTickets(dispRes.disputes);
+        }
+      })
+      .catch(() => {});
+  };
 
   // ── Data Fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -49,11 +69,65 @@ export const P2pPart = ({
           if (seller.bKash) setP2pBkashVal(seller.bKash);
           if (seller.nagad) setP2pNagadVal(seller.nagad);
           if (seller.isOnline !== undefined) setP2pOnlineState(seller.isOnline);
+
+          // 1. Fetch live incoming buyer requests for this seller
+          apiInstanceFetch.get(`coinRequest/sellerRequests?sellerId=${seller._id || seller.uniqueId}`)
+            .then((reqRes) => {
+              if (reqRes && reqRes.status && Array.isArray(reqRes.data)) {
+                const liveOrders = reqRes.data.map((item) => ({
+                  id: String(item._id),
+                  buyer: item.user?.name || `User ${item.user?.uniqueId || "N/A"}`,
+                  buyerUniqueId: item.user?.uniqueId || "",
+                  time: formatDate(item.createdAt),
+                  coins: item.amount || 0,
+                  price: item.bdtAmount || Math.round((item.amount || 0) * 1.1),
+                  method: item.paymentMethod || "bKash",
+                  trxId: item.trxId || "N/A",
+                  status: item.status === "APPROVED" ? "completed" : "pending",
+                }));
+                if (liveOrders.length > 0) {
+                  setP2pOrdersList(liveOrders);
+                }
+              }
+            })
+            .catch(() => {});
+
+          // 2. Fetch completed seller transactions (ledger)
+          const targetUserId = seller.userId || seller.user?._id || seller._id;
+          apiInstanceFetch.get(`coinSellerHistory/historyOfCoinSellerToUser?userId=${targetUserId}`)
+            .then((histRes) => {
+              if (histRes && histRes.status && Array.isArray(histRes.history)) {
+                const liveDeals = histRes.history.map((tx) => ({
+                  id: String(tx._id).slice(-6),
+                  buyer: tx.name || `User ${tx.uniqueId || "N/A"}`,
+                  coins: `${(tx.coin || 0).toLocaleString()} Diamonds`,
+                  fiat: `৳${Math.round((tx.coin || 0) * 1.1).toLocaleString()} BDT`,
+                  method: "bKash",
+                  profit: `+৳${Math.round((tx.coin || 0) * 0.1).toLocaleString()}`,
+                  date: tx.date || "Completed",
+                }));
+                setDynamicTransactions(liveDeals);
+              }
+            })
+            .catch(() => {});
+
+          // 3. Fetch live seller disputes
+          fetchLiveDisputes(seller);
+        } else {
+          fetchLiveDisputes(null);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        fetchLiveDisputes(null);
+      })
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
+
+  useEffect(() => {
+    if (phoneScreen === "p2pDisputeDesk") {
+      fetchLiveDisputes(dynamicCoinSellerProfile);
+    }
+  }, [phoneScreen]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "N/A";
@@ -64,13 +138,64 @@ export const P2pPart = ({
     } catch { return dateStr; }
   };
 
-  const sellerName = dynamicCoinSellerProfile?.name || "Karim Coin Hub";
-  const sellerId = dynamicCoinSellerProfile?.uniqueId || "CSL-901";
-  const sellerBalance = dynamicCoinSellerProfile?.currentCoin || dynamicCoinSellerProfile?.rCoin || 0;
+  const sellerName = dynamicCoinSellerProfile?.name || user?.name || "Karim Coin Hub";
+  const sellerId = dynamicCoinSellerProfile?.uniqueId || user?.uniqueId || "CSL-901";
+  const sellerBalance = dynamicCoinSellerProfile?.currentCoin || dynamicCoinSellerProfile?.rCoin || user?.walletCoin || user?.rCoin || 0;
   const sellerBalanceUsd = (sellerBalance / 100).toFixed(2);
 
-  // No fallback ledger - show empty if no data
-  const displayLedger = dynamicTransactions;
+  const [replyTextMap, setReplyTextMap] = useState({});
+  const [replySubmittingId, setReplySubmittingId] = useState(null);
+
+  const handleSellerReply = (complainId) => {
+    const text = replyTextMap[complainId];
+    const file = proofFileMap[complainId];
+    if (!text && !file) {
+      Toast("warn", "Please enter your explanation or attach proof screenshot");
+      return;
+    }
+
+    setReplySubmittingId(complainId);
+
+    const formData = new FormData();
+    formData.append("complainId", complainId);
+    formData.append(
+      "sellerReply",
+      text && text.trim() ? text.trim() : "আমি কাজটা করে দিয়েছি এবং পেমেন্ট ট্রানজেকশন স্ক্রিনশট পাঠালাম।"
+    );
+    if (file) {
+      formData.append("image", file);
+    }
+
+    apiInstanceFetch
+      .post("complain/sellerReply", formData)
+      .then((res) => {
+        if (res && res.status) {
+          Toast("success", "Resolution reply & payment proof screenshot submitted to Master Admin & Buyer!");
+          const updatedReply = text && text.trim() ? text.trim() : "Resolution explanation with screenshot submitted";
+          const updatedImg = res.complain?.sellerProofImage || proofPreviewMap[complainId] || "";
+
+          setDisputeTickets((prev) =>
+            prev.map((d) =>
+              (d._id === complainId || d.complainId === complainId)
+                ? {
+                    ...d,
+                    status: "SELLER_REPLIED",
+                    sellerReply: updatedReply,
+                    sellerProofImage: updatedImg,
+                    sellerRepliedAt: new Date(),
+                  }
+                : d
+            )
+          );
+        } else {
+          Toast("error", res?.message || "Failed to submit reply");
+        }
+      })
+      .catch(() => Toast("error", "Network error submitting reply"))
+      .finally(() => setReplySubmittingId(null));
+  };
+
+  const displayDisputes = disputeTickets;
 
   if (
     phoneScreen !== "p2pOrders" &&
@@ -141,9 +266,32 @@ export const P2pPart = ({
                 {order.status === "pending" && (
                   <div className="d-flex gap-2">
                     <button
-                      onClick={() => {
-                        setP2pOrdersList((prev) => prev.map((item) => item.id === order.id ? { ...item, status: "completed" } : item));
-                        Toast("success", `${order.coins?.toLocaleString()} Diamonds released to buyer!`);
+                      onClick={async () => {
+                        try {
+                          const res = await apiInstanceFetch.post("coinRequest/releaseCoins", {
+                            requestId: order.id,
+                            sellerId: dynamicCoinSellerProfile?._id,
+                          });
+                          if (res && res.status) {
+                            setP2pOrdersList((prev) =>
+                              prev.map((item) =>
+                                item.id === order.id ? { ...item, status: "completed" } : item
+                              )
+                            );
+                            if (res.data?.sellerBalance !== undefined) {
+                              setDynamicCoinSellerProfile((prev) => ({
+                                ...prev,
+                                coin: res.data.sellerBalance,
+                                currentCoin: res.data.sellerBalance,
+                              }));
+                            }
+                            Toast("success", res.message || `${order.coins?.toLocaleString()} Diamonds released to buyer!`);
+                          } else {
+                            Toast("error", res?.message || "Failed to release coins");
+                          }
+                        } catch (err) {
+                          Toast("error", err?.message || "Error releasing coins");
+                        }
                       }}
                       className="btn btn-success btn-sm flex-fill"
                       style={{ fontSize: "10px", fontWeight: "800", borderRadius: "8px" }}
@@ -180,7 +328,10 @@ export const P2pPart = ({
               <button
                 onClick={() => {
                   setP2pOnlineState(!p2pOnlineState);
-                  apiInstanceFetch.patch("coinSeller/update", { isOnline: !p2pOnlineState }).catch(() => {});
+                  apiInstanceFetch.patch("coinSeller/update", {
+                    coinSellerId: dynamicCoinSellerProfile?._id,
+                    isOnline: !p2pOnlineState,
+                  }).catch(() => {});
                   Toast("info", p2pOnlineState ? "You are now OFFLINE on user recharge list." : "You are now ONLINE!");
                 }}
                 className={`btn btn-sm ${p2pOnlineState ? "btn-success" : "btn-secondary"}`}
@@ -231,7 +382,13 @@ export const P2pPart = ({
             </div>
             <button
               onClick={() => {
-                apiInstanceFetch.patch("coinSeller/update", { sellRate: parseInt(p2pSellRateVal), buyRate: parseInt(p2pBuyRateVal), bKash: p2pBkashVal, nagad: p2pNagadVal }).catch(() => {});
+                apiInstanceFetch.patch("coinSeller/update", {
+                  coinSellerId: dynamicCoinSellerProfile?._id,
+                  sellRate: parseInt(p2pSellRateVal),
+                  buyRate: parseInt(p2pBuyRateVal),
+                  bKash: p2pBkashVal,
+                  nagad: p2pNagadVal,
+                }).catch(() => {});
                 Toast("success", "P2P rates & payment settings updated successfully!");
               }}
               className="btn btn-primary btn-sm w-100"
@@ -305,47 +462,209 @@ export const P2pPart = ({
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
-            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#d63031", marginBottom: "12px" }}>File Dispute for Order #{disputeOrder}</h6>
-            <div style={{ marginBottom: "8px" }}>
-              <label style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "700" }}>Dispute Reason</label>
-              <select value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} className="form-select form-select-sm" style={{ fontSize: "10px" }}>
-                <option>Fake TrxID submitted by buyer</option>
-                <option>Amount received is less than ordered value</option>
-                <option>Buyer did not send payment within 15 minutes</option>
-                <option>Other banking issue</option>
-              </select>
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#d63031", margin: 0 }}>
+                ⚠️ Active Buyer Disputes & Complaints ({displayDisputes.length})
+              </h6>
+              <span style={{ fontSize: "8px", fontWeight: "700", color: "#e17055" }}>Master Admin Overseeing</span>
             </div>
-            <div style={{ marginBottom: "12px" }}>
-              <label style={{ fontSize: "8.5px", color: "#747d8c", fontWeight: "700" }}>Attach Evidence (bKash/Nagad Statement)</label>
-              <input type="file" className="form-control form-control-sm" style={{ fontSize: "9px" }} />
+            <p style={{ fontSize: "8.5px", color: "#747d8c", marginBottom: "12px" }}>
+              Complaints submitted by buyers regarding your orders. Respond promptly with explanation and transaction proof to prevent account suspension.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              {displayDisputes.map((t, idx) => {
+                const isReplied = t.status === "SELLER_REPLIED";
+                const isSolved = t.solved || t.status === "RESOLVED";
+                const complainId = t._id || t.complainId;
+                const buyerProofUrl = t.buyerProofImage || t.image;
+                const sellerProofUrl = t.sellerProofImage;
+
+                return (
+                  <div key={idx} style={{ padding: "10px 12px", backgroundColor: isSolved ? "#f0fff4" : isReplied ? "#f8f9fa" : "#fff8f8", borderRadius: "10px", border: isSolved ? "1px solid #c6f6d5" : isReplied ? "1px solid #e2e8f0" : "1.5px solid #feb2b2" }}>
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <div>
+                        <strong style={{ fontSize: "10.5px", color: "#2f3542" }}>Buyer: {t.buyerName} ({t.buyerUniqueId})</strong>
+                        {t.trxId && <div style={{ fontSize: "8px", color: "#3182ce" }}>Order / TrxID: <strong>{t.trxId}</strong> {t.amount ? `(৳${t.amount})` : ""}</div>}
+                      </div>
+                      <span style={{ fontSize: "7.5px", fontWeight: "800", padding: "2px 6px", borderRadius: "4px", backgroundColor: isSolved ? "#d4edda" : isReplied ? "#e2e8f0" : "#fed7d7", color: isSolved ? "#155724" : isReplied ? "#4a5568" : "#9b2c2c" }}>
+                        {isSolved ? "RESOLVED ✅" : isReplied ? "PROOF SENT 📸" : "ACTION REQUIRED ⚠️"}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: "9px", color: "#4a5568", marginTop: "4px" }}>
+                      <strong>Buyer Complaint:</strong> {t.message || t.reason || "Payment dispute"}
+                    </div>
+                    {t.contact && <div style={{ fontSize: "7.5px", color: "#718096", marginTop: "2px" }}>Buyer Contact: {t.contact}</div>}
+
+                    {buyerProofUrl && (
+                      <div style={{ marginTop: "6px" }}>
+                        <span style={{ fontSize: "7.5px", color: "#4a5568", fontWeight: "700" }}>Buyer Attached Evidence:</span>
+                        <div style={{ marginTop: "2px" }}>
+                          <img
+                            src={buyerProofUrl.startsWith("http") ? buyerProofUrl : baseURL + (buyerProofUrl.startsWith("/") ? buyerProofUrl : "/" + buyerProofUrl)}
+                            alt="buyer evidence"
+                            onClick={() => setPreviewModalImg(buyerProofUrl.startsWith("http") ? buyerProofUrl : baseURL + (buyerProofUrl.startsWith("/") ? buyerProofUrl : "/" + buyerProofUrl))}
+                            style={{ height: "46px", width: "46px", objectFit: "cover", borderRadius: "6px", border: "1px solid #cbd5e0", cursor: "pointer" }}
+                            title="Click to enlarge"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {t.sellerReply ? (
+                      <div style={{ marginTop: "8px", padding: "8px", backgroundColor: "#f0fff4", borderRadius: "8px", border: "1px solid #c6f6d5" }}>
+                        <strong style={{ fontSize: "9px", color: "#22543d" }}>Your Submitted Defense:</strong>
+                        <div style={{ fontSize: "8.5px", color: "#2d3748", marginTop: "2px" }}>"{t.sellerReply}"</div>
+                        {sellerProofUrl && (
+                          <div style={{ marginTop: "6px" }}>
+                            <span style={{ fontSize: "7.5px", color: "#2f855a", fontWeight: "700" }}>Your Payment Proof Screenshot:</span>
+                            <div style={{ marginTop: "2px" }}>
+                              <img
+                                src={sellerProofUrl.startsWith("http") || sellerProofUrl.startsWith("blob:") ? sellerProofUrl : baseURL + (sellerProofUrl.startsWith("/") ? sellerProofUrl : "/" + sellerProofUrl)}
+                                alt="seller proof"
+                                onClick={() => setPreviewModalImg(sellerProofUrl.startsWith("http") || sellerProofUrl.startsWith("blob:") ? sellerProofUrl : baseURL + (sellerProofUrl.startsWith("/") ? sellerProofUrl : "/" + sellerProofUrl))}
+                                style={{ height: "55px", width: "55px", objectFit: "cover", borderRadius: "6px", border: "1.5px solid #38a169", cursor: "pointer" }}
+                                title="Click to enlarge"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        <div style={{ fontSize: "7px", color: "#718096", marginTop: "4px" }}>Status: Under Master Admin final verification</div>
+                      </div>
+                    ) : (
+                      !isSolved && (
+                        <div style={{ marginTop: "8px", paddingTop: "8px", borderTop: "1px dashed #feb2b2" }}>
+                          <label style={{ fontSize: "8px", fontWeight: "700", color: "#c53030", marginBottom: "4px", display: "block" }}>
+                            Quick Response & Explanation:
+                          </label>
+
+                          <div className="d-flex flex-wrap gap-1 mb-2">
+                            {[
+                              "ভাই সরি, কাজটা করে দিয়েছি (স্ক্রিনশট পাঠালাম)",
+                              "আমি কাজটা করে দিয়ে স্ক্রিনশট পাঠাইছি",
+                              "টাকা পাঠানো সম্পন্ন, ট্রানজেকশন প্রুফ দিলাম",
+                            ].map((preset, pIdx) => (
+                              <button
+                                key={pIdx}
+                                type="button"
+                                onClick={() => setReplyTextMap({ ...replyTextMap, [complainId]: preset })}
+                                className="btn btn-outline-secondary btn-sm p-1"
+                                style={{ fontSize: "7px", borderRadius: "4px", textAlign: "left" }}
+                              >
+                                {preset}
+                              </button>
+                            ))}
+                          </div>
+
+                          <textarea
+                            rows={2}
+                            value={replyTextMap[complainId] || ""}
+                            onChange={(e) => setReplyTextMap({ ...replyTextMap, [complainId]: e.target.value })}
+                            placeholder="Type explanation or custom note..."
+                            className="form-control form-control-sm mb-2"
+                            style={{ fontSize: "8.5px" }}
+                          />
+
+                          <div style={{ marginBottom: "8px" }}>
+                            <label style={{ fontSize: "7.5px", fontWeight: "700", color: "#2d3748", display: "block", marginBottom: "2px" }}>
+                              📸 Attach Payment Proof Screenshot (bKash/Nagad Trx):
+                            </label>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) {
+                                  setProofFileMap({ ...proofFileMap, [complainId]: f });
+                                  setProofPreviewMap({ ...proofPreviewMap, [complainId]: URL.createObjectURL(f) });
+                                }
+                              }}
+                              className="form-control form-control-sm"
+                              style={{ fontSize: "8px", padding: "3px 6px" }}
+                            />
+                            {proofPreviewMap[complainId] && (
+                              <div style={{ marginTop: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
+                                <img
+                                  src={proofPreviewMap[complainId]}
+                                  alt="preview"
+                                  style={{ height: "40px", width: "40px", objectFit: "cover", borderRadius: "4px", border: "1px solid #10ac84" }}
+                                />
+                                <span style={{ fontSize: "7.5px", color: "#10ac84", fontWeight: "700" }}>✅ Screenshot Selected</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newF = { ...proofFileMap }; delete newF[complainId]; setProofFileMap(newF);
+                                    const newP = { ...proofPreviewMap }; delete newP[complainId]; setProofPreviewMap(newP);
+                                  }}
+                                  className="btn btn-sm btn-link text-danger p-0"
+                                  style={{ fontSize: "7.5px" }}
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          <button
+                            disabled={replySubmittingId === complainId}
+                            onClick={() => handleSellerReply(complainId)}
+                            className="btn btn-danger btn-sm w-100"
+                            style={{ fontSize: "8.5px", fontWeight: "800", padding: "5px 0", borderRadius: "6px" }}
+                          >
+                            {replySubmittingId === complainId ? "Submitting Proof..." : "Submit Proof to Master Admin & Resolve 🚀"}
+                          </button>
+                        </div>
+                      )
+                    )}
+                  </div>
+                );
+              })}
+
+              {displayDisputes.length === 0 && (
+                <div style={{ textAlign: "center", padding: "20px 0", color: "#10ac84" }}>
+                  <div style={{ fontSize: "20px", marginBottom: "4px" }}>🛡️</div>
+                  <div style={{ fontSize: "11px", fontWeight: "800" }}>No Disputes on Your Account</div>
+                  <div style={{ fontSize: "8px", color: "#747d8c" }}>Your account is in good standing. Fast releases maintain 100% score!</div>
+                </div>
+              )}
             </div>
-            <button
-              onClick={() => {
-                setDisputeTickets([{ id: `DISP-${Math.floor(Math.random() * 900 + 100)}`, order: disputeOrder, buyer: "Buyer Account", reason: disputeReason, date: "Just now", status: "Under Admin Audit ⏳", adminNotes: "Submitted by seller" }, ...disputeTickets]);
-                Toast("warn", "Dispute submitted! Admin will audit the TrxID and escrow funds are frozen.");
-              }}
-              className="btn btn-danger btn-sm w-100"
-              style={{ fontSize: "10px", fontWeight: "800", borderRadius: "8px" }}
-            >
-              Submit Dispute to Admin
-            </button>
           </div>
 
-          <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
-            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Dispute Tickets History</h6>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {disputeTickets.map((t) => (
-                <div key={t.id} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
-                  <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>Ticket #{t.id} ({t.order})</span>
-                    <span style={{ fontSize: "7.5px", fontWeight: "700", color: "#d63031" }}>{t.status}</span>
-                  </div>
-                  <div style={{ fontSize: "8.5px", color: "#2f3542", marginBottom: "2px" }}>Reason: {t.reason}</div>
-                  <div style={{ fontSize: "7.5px", color: "#747d8c" }}>📅 {t.date} • Admin Note: {t.adminNotes}</div>
-                </div>
-              ))}
+          {/* Enlarge Image Modal */}
+          {previewModalImg && (
+            <div
+              onClick={() => setPreviewModalImg(null)}
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: "rgba(0,0,0,0.85)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 99999,
+                padding: "20px",
+              }}
+            >
+              <div style={{ position: "relative", maxWidth: "90%", maxHeight: "90%" }}>
+                <img
+                  src={previewModalImg}
+                  alt="Proof"
+                  style={{ maxHeight: "80vh", maxWidth: "80vw", borderRadius: "8px", boxShadow: "0 0 20px rgba(255,255,255,0.2)" }}
+                />
+                <button
+                  onClick={() => setPreviewModalImg(null)}
+                  className="btn btn-danger btn-sm"
+                  style={{ position: "absolute", top: "-10px", right: "-10px", borderRadius: "50%", width: "26px", height: "26px", padding: 0 }}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
     </div>

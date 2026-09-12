@@ -6,11 +6,11 @@ const TeenPattiHistory = require("../../gameModels/teenPattiHistory");
 const RouletteCasinoHistory = require("../../gameModels/rouletteGameHistory");
 const FerryWheelHistory = require("../../gameModels/ferryWheelGameHistory");
 const Block = require("../block/block.model");
-const Gift = require("../gift/gift.model");
 
 const mongoose = require("mongoose");
 
 const LiveStreamingHistory = require("../liveStreamingHistory/liveStreamingHistory.model");
+const { settleGift } = require("../giftHistory/giftService");
 const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
 
 const moment = require("moment");
@@ -1244,85 +1244,42 @@ exports.historyLive = async (req, res) => {
   }
 };
 
+const giftPayloadFromReq = (req) => {
+  const src = { ...(req.query || {}), ...(req.body || {}) };
+  return {
+    senderUserId: src.senderUserId,
+    receiverUserId: src.receiverUserId,
+    giftId: src.giftId,
+    coin: src.coin,
+    giftCount: src.giftCount || src.count,
+    type: src.type,
+    roomId: src.roomId || src.liveStreamingId,
+    roomType: src.roomType,
+    liveType: src.liveType,
+  };
+};
+
+exports.addGift = async (req, res) => {
+  try {
+    const result = await settleGift(giftPayloadFromReq(req));
+    return res.status(200).json({
+      status: result.status,
+      message: result.message,
+      user: result.user,
+    });
+  } catch (error) {
+    console.error("addGift Error:", error);
+    return res.status(500).json({ status: false, message: error.message || "Server Error" });
+  }
+};
+
 exports.sendGiftFakeHost = async (req, res) => {
   try {
-    if (!req.query.senderUserId && !req.query.coin) {
-      return res.send({
-        status: true,
-        message: "invalid details",
-      });
-    }
-
-    const senderUser = await User.findById(req.query.senderUserId).populate("level");
-    if (!senderUser) {
-      return res.send({
-        status: true,
-        message: "senderUser dose not exist",
-      });
-    }
-
-    if (senderUser.diamond < req.query.coin) {
-      return res.send({
-        status: true,
-        message: "inSufficient diamond",
-      });
-    }
-
-    console.log("senderUser.spentCoin", senderUser.spentCoin);
-    console.log("parseInt(req.query.coin)", parseInt(req.query.coin));
-
-    senderUser.diamond -= parseInt(req.query.coin);
-    senderUser.spentCoin += parseInt(req.query.coin);
-    await senderUser.save();
-
-    if (req.query.type == "live") {
-      const outgoing = new Wallet();
-      outgoing.userId = senderUser._id;
-      outgoing.diamond = parseInt(req.query.coin);
-      outgoing.type = 0;
-      outgoing.isIncome = false;
-      outgoing.otherUserId = null;
-      outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
-      await outgoing.save();
-    }
-
-    if (req.query.type == "call") {
-      const outgoing = new Wallet();
-      outgoing.userId = senderUser._id;
-      outgoing.diamond = parseInt(req.query.coin);
-      outgoing.type = 3;
-      outgoing.isIncome = false;
-      outgoing.otherUserId = null;
-      outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
-      await outgoing.save();
-    }
-
-    if (req.query.type.trim().toLowerCase() == "callgift") {
-      const outgoing = new Wallet();
-      outgoing.userId = senderUser._id;
-      outgoing.diamond = parseInt(req.query.coin);
-      outgoing.type = 19;
-      outgoing.isIncome = false;
-      outgoing.otherUserId = null;
-      outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
-      await outgoing.save();
-    }
-
-    if (req.query.type.trim().toLowerCase() == "chatgift") {
-      const outgoing = new Wallet();
-      outgoing.userId = senderUser._id;
-      outgoing.diamond = parseInt(req.query.coin);
-      outgoing.type = 18;
-      outgoing.isIncome = false;
-      outgoing.otherUserId = null;
-      outgoing.date = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
-      await outgoing.save();
-    }
-
-    return res.send({
-      status: true,
-      message: "success",
-      user: senderUser,
+    const result = await settleGift(giftPayloadFromReq(req));
+    return res.status(200).json({
+      status: result.status,
+      message: result.message,
+      user: result.user,
     });
   } catch (error) {
     console.log(error);

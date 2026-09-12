@@ -3,13 +3,16 @@ package com.live.luplive.retrofit;
 import android.content.Context;
 import android.util.Log;
 
+import com.live.luplive.Const;
 import com.live.luplive.SessionManager;
 import com.live.luplive.chat.modelclass.ChatSuggestion;
 import com.live.luplive.chat.modelclass.ChatTopicRoot;
 import com.live.luplive.guestuser.model.FollowUnfollowResponse;
 import com.live.luplive.modelclass.BlockUnblockRoot;
+import com.live.luplive.live.model.GiftRoot;
 import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.UserRoot;
+import com.live.luplive.profile.modelclass.SalaryProgressRoot;
 import com.google.gson.JsonObject;
 
 import java.util.List;
@@ -28,7 +31,6 @@ public class UserApiCall {
         this.context = context;
         sessionManager = new SessionManager(context);
     }
-
 
     public void getUser(OnUserApiListener onUserApiListener) {
         String userId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : null;
@@ -181,6 +183,44 @@ public class UserApiCall {
             public void onFailure(Call<GuestProfileRoot> call, Throwable t) {
                 Log.e(TAG, "getGuestProfile: Network failure - " + t.getLocalizedMessage(), t);
                 onGuestUserApiListener.onFailure();
+            }
+        });
+    }
+
+    public void sendRealGift(String receiverUserId, GiftRoot.GiftItem gift, String type, String roomId, int roomType, OnUserApiListener listener) {
+        if (sessionManager.getUser() == null || gift == null) {
+            if (listener != null) listener.onUserStatusFailed("Missing user or gift");
+            return;
+        }
+
+        int count = Math.max(gift.getCount(), 1);
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("senderUserId", sessionManager.getUser().getId());
+        jsonObject.addProperty("receiverUserId", receiverUserId != null ? receiverUserId : "");
+        jsonObject.addProperty("giftId", gift.getId());
+        jsonObject.addProperty("count", count);
+        jsonObject.addProperty("coin", gift.getCoin() * count);
+        jsonObject.addProperty("roomId", roomId != null ? roomId : "");
+        jsonObject.addProperty("roomType", roomType);
+        jsonObject.addProperty("type", type != null ? type : Const.LIVE);
+
+        RetrofitBuilder.create().sendRealGift(jsonObject).enqueue(new Callback<UserRoot>() {
+            @Override
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus() && response.body().getUser() != null) {
+                    sessionManager.saveUser(response.body().getUser());
+                    if (listener != null) listener.onUserGot(response.body().getUser());
+                } else if (listener != null) {
+                    String message = response.body() != null ? response.body().getMessage() : "Gift failed";
+                    listener.onUserStatusFailed(message);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                if (listener != null) {
+                    listener.onUserStatusFailed(t.getMessage() != null ? t.getMessage() : "Network error");
+                }
             }
         });
     }
@@ -372,6 +412,71 @@ public class UserApiCall {
         void onSuggestionsFetched(List<ChatSuggestion.DataItem> suggestions);
 
         void onFailure();
+    }
+
+    public void convertRcoinToDiamond(int rCoin, OnUserApiListener listener) {
+        if (sessionManager.getUser() == null) {
+            if (listener != null) listener.onUserStatusFailed("User not found");
+            return;
+        }
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty("userId", sessionManager.getUser().getId());
+        jsonObject.addProperty("rCoin", rCoin);
+
+        RetrofitBuilder.create().convertRcoinToDiamond(jsonObject).enqueue(new Callback<UserRoot>() {
+            @Override
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()
+                        && response.body().getUser() != null) {
+                    sessionManager.saveUser(response.body().getUser());
+                    if (listener != null) listener.onUserGot(response.body().getUser());
+                } else if (listener != null) {
+                    String message = response.body() != null ? response.body().getMessage() : "Convert failed";
+                    listener.onUserStatusFailed(message);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                if (listener != null) {
+                    listener.onUserStatusFailed(t.getMessage() != null ? t.getMessage() : "Network error");
+                }
+            }
+        });
+    }
+
+    public void getSalaryProgress(OnSalaryProgressListener listener) {
+        if (sessionManager.getUser() == null) {
+            if (listener != null) listener.onFailure("User not found");
+            return;
+        }
+        RetrofitBuilder.create()
+                .getSalaryProgress(sessionManager.getUser().getId())
+                .enqueue(new Callback<SalaryProgressRoot>() {
+                    @Override
+                    public void onResponse(Call<SalaryProgressRoot> call, Response<SalaryProgressRoot> response) {
+                        if (response.isSuccessful() && response.body() != null && response.body().isStatus()
+                                && response.body().getData() != null) {
+                            if (listener != null) listener.onSuccess(response.body().getData());
+                        } else if (listener != null) {
+                            String message = response.body() != null ? response.body().getMessage() : "Salary load failed";
+                            listener.onFailure(message);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<SalaryProgressRoot> call, Throwable t) {
+                        if (listener != null) {
+                            listener.onFailure(t.getMessage() != null ? t.getMessage() : "Network error");
+                        }
+                    }
+                });
+    }
+
+    public interface OnSalaryProgressListener {
+        void onSuccess(SalaryProgressRoot.Data data);
+
+        void onFailure(String message);
     }
 
 }

@@ -6,5 +6,6 @@ const PkGiftHistoryController = require("./pkGiftHistory.controller");
 const checkAccessWithKey = require("../../checkAccess");
 
 router.get("/", checkAccessWithKey(), PkGiftHistoryController.get);
+router.get("/hostAnalytics", checkAccessWithKey(), PkGiftHistoryController.hostAnalytics);
 
 module.exports = router;

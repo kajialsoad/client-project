@@ -2,10 +2,18 @@ import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
 import { baseURL } from "../../util/Config";
 
+const viewerQuery = (user) => {
+  const id = user?._id || user?.id || "";
+  const role = String(user?.roleType || user?.role || "bd").toLowerCase();
+  if (!id) return "";
+  return `&viewerId=${encodeURIComponent(id)}&role=${encodeURIComponent(role)}`;
+};
+
 export const BdPart = ({
   phoneScreen,
   setPhoneScreen,
   Toast,
+  user,
 }) => {
   const [bdNoticeTitle, setBdNoticeTitle] = useState("");
   const [bdNoticeBody, setBdNoticeBody] = useState("");
@@ -24,7 +32,7 @@ export const BdPart = ({
     setLoading(true);
 
     // 1. Fetch all agencies under this BD
-    apiInstanceFetch.get("agency/index?start=1&limit=100")
+    apiInstanceFetch.get(`agency/index?start=1&limit=100${viewerQuery(user)}`)
       .then((res) => {
         if (res && res.status && Array.isArray(res.data)) {
           setDynamicAgencies(res.data);
@@ -63,7 +71,7 @@ export const BdPart = ({
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   // ── Media URL helper ───────────────────────────────────────────────────────
   const getMediaUrl = (path) => {

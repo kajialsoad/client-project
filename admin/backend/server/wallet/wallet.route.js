@@ -27,8 +27,11 @@ router.post("/liveAnalytic", checkAccessWithKey(), WalletController.liveAnalytic
 
 router.post("/live", checkAccessWithKey(), WalletController.historyLive);
 
-//send gift fake host [coin cut]
-router.get("/sendGiftFakeHost", checkAccessWithKey(), WalletController.sendGiftFakeHost);
+//send gift fake host [coin cut] — settles for real when receiverUserId is present
+router.get("/sendGiftFakeHost", checkAccessWithKey({ allowAppKey: true }), WalletController.sendGiftFakeHost);
+
+// real HTTP gift: deduct diamonds, credit host rCoin, commission + GiftHistory
+router.post("/addGift", checkAccessWithKey({ allowAppKey: true }), WalletController.addGift);
 
 // teenPatti game history
 router.get("/teenPatti", checkAccessWithKey(), WalletController.teenPatti);

@@ -59,6 +59,30 @@ public class ComplainRoot {
         @SerializedName("updatedAt")
         private String updatedAt;
 
+        @SerializedName("sellerReply")
+        private String sellerReply;
+
+        @SerializedName("sellerProofImage")
+        private String sellerProofImage;
+
+        @SerializedName("sellerRepliedAt")
+        private String sellerRepliedAt;
+
+        @SerializedName("reason")
+        private String reason;
+
+        @SerializedName("trxId")
+        private String trxId;
+
+        @SerializedName("amount")
+        private double amount;
+
+        @SerializedName("status")
+        private String status;
+
+        @SerializedName("reportType")
+        private String reportType;
+
         public String getImage() {
             return image;
         }
@@ -101,6 +125,38 @@ public class ComplainRoot {
 
         public String getUpdatedAt() {
             return updatedAt;
+        }
+
+        public String getSellerReply() {
+            return sellerReply;
+        }
+
+        public String getSellerProofImage() {
+            return sellerProofImage;
+        }
+
+        public String getSellerRepliedAt() {
+            return sellerRepliedAt;
+        }
+
+        public String getReason() {
+            return reason;
+        }
+
+        public String getTrxId() {
+            return trxId;
+        }
+
+        public double getAmount() {
+            return amount;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public String getReportType() {
+            return reportType;
         }
     }
 }

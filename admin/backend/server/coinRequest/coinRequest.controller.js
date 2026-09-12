@@ -50,12 +50,45 @@ exports.create = async (req, res) => {
       receiverUserId = req.body.receiverUserId;
     }
 
+    // Resolve target seller if provided
+    let targetSeller = null;
+    let targetDirectSeller = null;
+    let sellerUser = null;
+    const sellerParam = req.body.sellerId || req.body.targetSellerId || req.query.sellerId;
+    if (sellerParam) {
+      if (mongoose.isValidObjectId(sellerParam)) {
+        const cs = await CoinSeller.findById(sellerParam).select("_id user").lean();
+        if (cs) {
+          targetSeller = cs._id;
+          sellerUser = cs.user;
+        } else {
+          const ma = await ManagementAccount.findById(sellerParam).select("_id user roleType").lean();
+          if (ma) {
+            targetDirectSeller = ma._id;
+            sellerUser = ma.user;
+          }
+        }
+      } else {
+        const cs = await CoinSeller.findOne({ uniqueId: sellerParam }).select("_id user").lean();
+        if (cs) {
+          targetSeller = cs._id;
+          sellerUser = cs.user;
+        }
+      }
+    }
+
     const doc = await CoinRequest.create({
       user: resolvedUserId,
       roleType: req.body.roleType || "",
       type,
       amount,
       dollarAmount: Number(req.body.dollarAmount) || 0,
+      bdtAmount: Number(req.body.bdtAmount) || 0,
+      targetSeller,
+      targetDirectSeller,
+      sellerUser,
+      paymentMethod: (req.body.paymentMethod || "bKash").trim(),
+      trxId: (req.body.trxId || "").trim(),
       receiverUserId,
       note: (req.body.note || "").trim(),
       status: "PENDING",
@@ -68,6 +101,176 @@ exports.create = async (req, res) => {
     });
   } catch (error) {
     console.error("coinRequest.create", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+// Seller-facing: get orders directed to this seller
+exports.sellerRequests = async (req, res) => {
+  try {
+    const sellerId = req.query.sellerId || req.query.coinSellerId || req.query.userId;
+    const status = req.query.status ? String(req.query.status).toUpperCase() : null;
+
+    let filter = {};
+    if (sellerId) {
+      if (mongoose.isValidObjectId(sellerId)) {
+        const sellerObjId = new mongoose.Types.ObjectId(sellerId);
+        filter.$or = [
+          { targetSeller: sellerObjId },
+          { targetDirectSeller: sellerObjId },
+          { sellerUser: sellerObjId },
+        ];
+      } else {
+        const cs = await CoinSeller.findOne({ uniqueId: sellerId }).select("_id user").lean();
+        if (cs) {
+          filter.$or = [{ targetSeller: cs._id }, { sellerUser: cs.user }];
+        }
+      }
+    }
+
+    if (status && ["PENDING", "APPROVED", "REJECTED"].includes(status)) {
+      filter.status = status;
+    }
+
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const requests = await CoinRequest.find(filter)
+      .populate("user", "name uniqueId image country mobile")
+      .populate("targetSeller", "uniqueId mobileNumber coin")
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
+
+    return res.status(200).json({
+      status: true,
+      message: "Success",
+      data: requests,
+    });
+  } catch (error) {
+    console.error("coinRequest.sellerRequests", error);
+    return res.status(500).json({ status: false, message: error.message });
+  }
+};
+
+// Seller-facing: confirm order and release coins to buyer
+exports.releaseCoins = async (req, res) => {
+  try {
+    const requestId = req.body.requestId || req.body.id;
+    if (!mongoose.isValidObjectId(requestId)) {
+      return res.status(200).json({ status: false, message: "Valid requestId is required" });
+    }
+
+    const request = await CoinRequest.findById(requestId);
+    if (!request) {
+      return res.status(200).json({ status: false, message: "Order request not found" });
+    }
+
+    if (request.status === "APPROVED") {
+      return res.status(200).json({ status: false, message: "This order has already been completed" });
+    }
+
+    // Resolve seller pool
+    let seller = null;
+    if (request.targetSeller) {
+      seller = await CoinSeller.findOne({ _id: request.targetSeller, isDelete: false });
+    }
+    if (!seller && req.body.sellerId && mongoose.isValidObjectId(req.body.sellerId)) {
+      seller = await CoinSeller.findOne({ _id: req.body.sellerId, isDelete: false });
+    }
+    if (!seller && request.sellerUser) {
+      seller = await CoinSeller.findOne({ user: request.sellerUser, isDelete: false });
+    }
+    if (!seller) {
+      seller = await CoinSeller.findOne({ isActive: true, isDelete: false });
+    }
+
+    if (!seller) {
+      return res.status(200).json({ status: false, message: "Seller account not found" });
+    }
+
+    const amount = Number(request.amount) || 0;
+    if (amount <= 0) {
+      return res.status(200).json({ status: false, message: "Invalid coin amount" });
+    }
+
+    if (seller.coin < amount) {
+      return res.status(200).json({
+        status: false,
+        message: `Insufficient seller coin balance! You have ${seller.coin.toLocaleString()} coins, need ${amount.toLocaleString()}.`,
+      });
+    }
+
+    // Deduct coins from seller, credit diamonds to buyer
+    const buyerUserId = request.user;
+    const buyer = await User.findById(buyerUserId);
+    if (!buyer) {
+      return res.status(200).json({ status: false, message: "Buyer user account not found" });
+    }
+
+    seller.coin -= amount;
+    seller.spendCoin = (seller.spendCoin || 0) + amount;
+    await seller.save();
+
+    buyer.diamond = (buyer.diamond || 0) + amount;
+    buyer.purchasedCoin = (buyer.purchasedCoin || 0) + amount;
+    await buyer.save();
+
+    const nowDate = new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
+
+    // Record in CoinSellerHistory
+    await CoinSellerHistory.create({
+      coinSeller: seller._id,
+      user: buyer._id,
+      coin: amount,
+      isIncome: false,
+      date: nowDate,
+    });
+
+    // Record in Wallet
+    const Wallet = require("../wallet/wallet.model");
+    await Wallet.create({
+      type: 12, // offline / coin seller recharge
+      userId: buyer._id,
+      diamond: amount,
+      date: nowDate,
+    });
+
+    request.status = "APPROVED";
+    request.reviewedAt = new Date();
+    request.reviewNote = `Released by seller ${seller.uniqueId || seller._id}`;
+    await request.save();
+
+    // FCM Notification to buyer
+    if (buyer.fcmToken) {
+      try {
+        const adminPromise = await require("../../util/privateKey");
+        await adminPromise.messaging().send({
+          token: buyer.fcmToken,
+          notification: {
+            title: "Coins Received! 🎉",
+            body: `You have received ${amount.toLocaleString()} diamonds from seller.`,
+          },
+          data: {
+            type: "coin_received",
+            amount: String(amount),
+          },
+        });
+      } catch (err) {
+        console.warn("FCM error on coin release:", err.message);
+      }
+    }
+
+    return res.status(200).json({
+      status: true,
+      message: `${amount.toLocaleString()} diamonds successfully released to ${buyer.name || "buyer"}!`,
+      data: {
+        requestId: request._id,
+        sellerBalance: seller.coin,
+        buyerId: buyer._id,
+        amount,
+      },
+    });
+  } catch (error) {
+    console.error("coinRequest.releaseCoins", error);
     return res.status(500).json({ status: false, message: error.message });
   }
 };

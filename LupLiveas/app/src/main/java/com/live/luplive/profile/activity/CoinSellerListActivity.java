@@ -2,7 +2,6 @@ package com.live.luplive.profile.activity;
 
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -57,31 +56,34 @@ public class CoinSellerListActivity extends BaseActivity {
 
     private void setupListeners() {
         coinSellerListAdapter.setOnCoinPlanClickListener(coinPlan -> {
-            if (coinPlan != null) {
-                Intent intent = new Intent(CoinSellerListActivity.this, SellerDetailsActivity.class);
-                intent.putExtra("seller_name", coinPlan.getName());
-                intent.putExtra("seller_flag", coinPlan.getCountryFlag());
-                intent.putExtra("seller_id", coinPlan.getUniqueId());
-                intent.putExtra("mobile_number", coinPlan.getMobileNo());
-                intent.putExtra("country_code", coinPlan.getCountryCode());
-                intent.putExtra("seller_image", coinPlan.getImage());
-                startActivity(intent);
+            if (coinPlan == null) {
+                return;
             }
+            Intent intent = new Intent(CoinSellerListActivity.this, SellerDetailsActivity.class);
+            intent.putExtra(SellerDetailsActivity.EXTRA_SELLER_NAME, coinPlan.getName());
+            intent.putExtra(SellerDetailsActivity.EXTRA_SELLER_FLAG, coinPlan.getCountryFlag());
+            intent.putExtra(SellerDetailsActivity.EXTRA_SELLER_ID, coinPlan.getUniqueId());
+            intent.putExtra(SellerDetailsActivity.EXTRA_MOBILE_NUMBER, coinPlan.getMobileNo());
+            intent.putExtra(SellerDetailsActivity.EXTRA_COUNTRY_CODE, coinPlan.getCountryCode());
+            intent.putExtra(SellerDetailsActivity.EXTRA_SELLER_IMAGE, coinPlan.getImage());
+            intent.putExtra(SellerDetailsActivity.EXTRA_COUNTRY, coinPlan.getCountry());
+            intent.putExtra(SellerDetailsActivity.EXTRA_COIN_VOLUME, coinPlan.getCoinVolume());
+            intent.putExtra(SellerDetailsActivity.EXTRA_ORDER_COUNT, coinPlan.getOrderCount());
+            intent.putExtra(SellerDetailsActivity.EXTRA_SUCCESS_RATE, coinPlan.getSuccessRate());
+            intent.putExtra(SellerDetailsActivity.EXTRA_GMV_7DAYS, coinPlan.getGmv7Days());
+            intent.putExtra(SellerDetailsActivity.EXTRA_GMV_TOTAL, coinPlan.getGmvTotal());
+            intent.putExtra(SellerDetailsActivity.EXTRA_ACCOUNT_BALANCE, coinPlan.getAccountBalance());
+            intent.putExtra(SellerDetailsActivity.EXTRA_IS_VERIFIED, coinPlan.isVerified());
+            startActivity(intent);
         });
 
-        binding.swipeRefresh.setOnRefreshListener(refreshLayout -> {
-            fetchCoinSellers();
-        });
+        binding.swipeRefresh.setOnRefreshListener(refreshLayout -> fetchCoinSellers());
 
-        // Top Filter & Search
-        binding.btnTopFilter.setOnClickListener(v -> {
-            startActivity(new Intent(CoinSellerListActivity.this, TransactionHistoryActivity.class));
-        });
-        binding.btnHistoryFilter.setOnClickListener(v -> {
-            startActivity(new Intent(CoinSellerListActivity.this, TransactionHistoryActivity.class));
-        });
+        binding.btnTopFilter.setOnClickListener(v ->
+                startActivity(new Intent(CoinSellerListActivity.this, TransactionHistoryActivity.class)));
+        binding.btnHistoryFilter.setOnClickListener(v ->
+                startActivity(new Intent(CoinSellerListActivity.this, TransactionHistoryActivity.class)));
 
-        // Search text watcher
         binding.etSearchSeller.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -95,7 +97,6 @@ public class CoinSellerListActivity extends BaseActivity {
             public void afterTextChanged(Editable s) {}
         });
 
-        // Tabs
         binding.tabAll.setOnClickListener(v -> selectTab(binding.tabAll));
         binding.tabRecharge.setOnClickListener(v -> selectTab(binding.tabRecharge));
         binding.tabWithdrawal.setOnClickListener(v -> selectTab(binding.tabWithdrawal));
@@ -117,7 +118,7 @@ public class CoinSellerListActivity extends BaseActivity {
 
     private void fetchCoinSellers() {
         if (sessionManager == null || sessionManager.getUser() == null) {
-            loadDemoSellers();
+            showEmptySellers();
             return;
         }
 
@@ -137,10 +138,11 @@ public class CoinSellerListActivity extends BaseActivity {
                         coinSellerListAdapter.submitList(new ArrayList<>(allSellersList));
                         binding.layoutNoData.setVisibility(View.GONE);
                     } else {
-                        loadDemoSellers();
+                        showEmptySellers();
                     }
                 } else {
-                    loadDemoSellers();
+                    showEmptySellers();
+                    Toast.makeText(CoinSellerListActivity.this, R.string.no_coin_sellers, Toast.LENGTH_SHORT).show();
                 }
             }
 
@@ -150,43 +152,22 @@ public class CoinSellerListActivity extends BaseActivity {
                 customDialogClass.dismiss();
                 binding.swipeRefresh.finishRefresh();
                 binding.swipeRefresh.finishLoadMore();
-                loadDemoSellers();
+                showEmptySellers();
+                Toast.makeText(CoinSellerListActivity.this, R.string.no_coin_sellers, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void loadDemoSellers() {
-        List<CoinSellerRoot.CoinSellerItem> demoList = new ArrayList<>();
-
-        // 1. SUMMU 🇧🇩 ✔
-        demoList.add(new CoinSellerRoot.CoinSellerItem(
-                "demo_1", "1074929", "SUMMU", "🇧🇩", "+880", "01703272159",
-                "< 10K $", "> 10K $", "< 1M",
-                "186.1M", "1.57K", "98.1%", true, ""
-        ));
-
-        // 2. Sunil G R 🇮🇳
-        demoList.add(new CoinSellerRoot.CoinSellerItem(
-                "demo_2", "1209674", "Sunil G R", "🇮🇳", "+91", "9168701688",
-                "< 10K $", "> 10K $", "< 1M",
-                "4.22M", "81", "97.6%", false, ""
-        ));
-
-        // 3. Mr ZAHID 🇧🇩
-        demoList.add(new CoinSellerRoot.CoinSellerItem(
-                "demo_3", "1160445", "Mr ZAHID", "🇧🇩", "+880", "01856012345",
-                "< 10K $", "> 10K $", "< 1M",
-                "105.3M", "1.61K", "99.2%", false, ""
-        ));
-
-        allSellersList = demoList;
-        coinSellerListAdapter.submitList(new ArrayList<>(allSellersList));
-        binding.layoutNoData.setVisibility(View.GONE);
+    private void showEmptySellers() {
+        allSellersList = new ArrayList<>();
+        coinSellerListAdapter.submitList(new ArrayList<>());
+        binding.layoutNoData.setVisibility(View.VISIBLE);
     }
 
     private void filterSellers(String query) {
         if (query == null || query.trim().isEmpty()) {
             coinSellerListAdapter.submitList(new ArrayList<>(allSellersList));
+            binding.layoutNoData.setVisibility(allSellersList.isEmpty() ? View.VISIBLE : View.GONE);
             return;
         }
 
@@ -200,34 +181,7 @@ public class CoinSellerListActivity extends BaseActivity {
             }
         }
         coinSellerListAdapter.submitList(filtered);
-    }
-
-    private void openWhatsApp(String countryCode, String mobileNumber) {
-        if (mobileNumber == null || mobileNumber.isEmpty()) {
-            mobileNumber = "01703272159";
-        }
-
-        String phoneNumber = mobileNumber.replace("+", "").replace("-", "").replace(" ", "");
-        if (!phoneNumber.startsWith("880") && !phoneNumber.startsWith("91") && !phoneNumber.startsWith("88")) {
-            if (countryCode != null && !countryCode.isEmpty()) {
-                String cleanCc = countryCode.replace("+", "");
-                if (phoneNumber.startsWith("0")) {
-                    phoneNumber = cleanCc + phoneNumber.substring(1);
-                } else {
-                    phoneNumber = cleanCc + phoneNumber;
-                }
-            } else {
-                phoneNumber = "880" + (phoneNumber.startsWith("0") ? phoneNumber.substring(1) : phoneNumber);
-            }
-        }
-
-        Uri uri = Uri.parse("https://api.whatsapp.com/send?phone=" + phoneNumber + "&text=Hello%20I%20want%20to%20withdraw%20coins");
-        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-        try {
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.whatsapp_not_installed), Toast.LENGTH_SHORT).show();
-        }
+        binding.layoutNoData.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     public void onClickBack(View view) {
