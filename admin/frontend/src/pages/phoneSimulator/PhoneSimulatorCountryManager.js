@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
 import { baseURL } from "../../util/Config";
+import RoleAnalyticsChart from "../../component/phone/RoleAnalyticsChart";
 
 export const CountryManagerPart = ({
   phoneScreen,
@@ -26,6 +27,27 @@ export const CountryManagerPart = ({
   const [dynamicDashboard, setDynamicDashboard] = useState(null);
   const [dynamicAgencies, setDynamicAgencies] = useState([]);
   const [dynamicCoinSellers, setDynamicCoinSellers] = useState([]);
+
+  // ── Analytics Dashboard State ──────────────────────────────────────────────
+  const [cmPeriod, setCmPeriod] = useState("daily");
+  const [cmAnalyticsData, setCmAnalyticsData] = useState(null);
+  const [cmAnalyticsLoading, setCmAnalyticsLoading] = useState(false);
+
+  useEffect(() => {
+    if (phoneScreen === "cmAnalyticsDashboard") {
+      setCmAnalyticsLoading(true);
+      const uid = user?._id || user?.id || "";
+      apiInstanceFetch
+        .get(`dashboard/roleAnalytics?role=countryManager&userId=${encodeURIComponent(uid)}&period=${cmPeriod}`)
+        .then((res) => {
+          if (res && res.status) {
+            setCmAnalyticsData(res);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setCmAnalyticsLoading(false));
+    }
+  }, [phoneScreen, cmPeriod, user]);
 
   // ── Data Fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -136,7 +158,8 @@ export const CountryManagerPart = ({
     phoneScreen !== "countryLiquidity" &&
     phoneScreen !== "subAdminRankings" &&
     phoneScreen !== "nationalBroadcast" &&
-    phoneScreen !== "countrySettlement"
+    phoneScreen !== "countrySettlement" &&
+    phoneScreen !== "cmAnalyticsDashboard"
   ) {
     return null;
   }
@@ -446,6 +469,202 @@ export const CountryManagerPart = ({
               ))}
               </div>
             )}
+          </div>
+        </>
+      )}
+
+      {/* 6. Country Manager Deep Analytics Dashboard */}
+      {phoneScreen === "cmAnalyticsDashboard" && (
+        <>
+          <div className="d-flex justify-content-between align-items-center mb-1">
+            <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>
+              🇧🇩 CM NATIONAL ANALYTICS
+            </span>
+            <button
+              onClick={() => setPhoneScreen("grid")}
+              className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+              style={{ fontSize: "11px", fontWeight: "700" }}
+            >
+              <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Hub
+            </button>
+          </div>
+
+          {/* 4 KPI Summary Cards */}
+          <div className="row g-2 mb-2">
+            <div className="col-6">
+              <div
+                style={{
+                  background: "linear-gradient(135deg, #1e3799, #0984e3)",
+                  borderRadius: "14px",
+                  padding: "10px 12px",
+                  color: "#fff",
+                  boxShadow: "0 4px 12px rgba(9,132,227,0.25)",
+                }}
+              >
+                <div style={{ fontSize: "8.5px", opacity: 0.85, fontWeight: "600" }}>National GMV Volume</div>
+                <div style={{ fontSize: "14px", fontWeight: "800", marginTop: "2px" }}>
+                  {cmAnalyticsData?.kpi?.totalGMV
+                    ? `${(cmAnalyticsData.kpi.totalGMV / 1000000).toFixed(2)}M 💎`
+                    : `${(nationalGrossCoins / 1000000).toFixed(2)}M 💎`}
+                </div>
+                <div style={{ fontSize: "8px", opacity: 0.9, marginTop: "2px" }}>
+                  ≈ ${cmAnalyticsData?.kpi?.totalGMV ? (cmAnalyticsData.kpi.totalGMV / 100).toLocaleString() : nationalGrossUsd} USD
+                </div>
+              </div>
+            </div>
+
+            <div className="col-6">
+              <div
+                style={{
+                  background: "linear-gradient(135deg, #009432, #10ac84)",
+                  borderRadius: "14px",
+                  padding: "10px 12px",
+                  color: "#fff",
+                  boxShadow: "0 4px 12px rgba(16,172,132,0.25)",
+                }}
+              >
+                <div style={{ fontSize: "8.5px", opacity: 0.85, fontWeight: "600" }}>CM 2% Territory Override</div>
+                <div style={{ fontSize: "14px", fontWeight: "800", marginTop: "2px" }}>
+                  {cmAnalyticsData?.kpi?.cmCommissionBDT
+                    ? `৳${Number(cmAnalyticsData.kpi.cmCommissionBDT).toLocaleString()}`
+                    : displayCmIncomeBDT}
+                </div>
+                <div style={{ fontSize: "8px", opacity: 0.9, marginTop: "2px" }}>
+                  ≈ ${cmAnalyticsData?.kpi?.cmCommissionDiamonds ? (cmAnalyticsData.kpi.cmCommissionDiamonds / 100).toFixed(2) : cmCommission} USD
+                </div>
+              </div>
+            </div>
+
+            <div className="col-6">
+              <div
+                style={{
+                  backgroundColor: "#ffffff",
+                  borderRadius: "12px",
+                  padding: "10px 12px",
+                  border: "1px solid #e1e8ed",
+                }}
+              >
+                <div style={{ fontSize: "8px", color: "#747d8c", fontWeight: "700" }}>Active Agencies</div>
+                <div style={{ fontSize: "13px", fontWeight: "800", color: "#3867d6" }}>
+                  {cmAnalyticsData?.kpi?.totalAgencies || totalAgencies} Agencies
+                </div>
+                <div style={{ fontSize: "7.5px", color: "#10ac84" }}>
+                  {cmAnalyticsData?.kpi?.totalHosts || totalHosts} Registered Hosts
+                </div>
+              </div>
+            </div>
+
+            <div className="col-6">
+              <div
+                style={{
+                  backgroundColor: "#ffffff",
+                  borderRadius: "12px",
+                  padding: "10px 12px",
+                  border: "1px solid #e1e8ed",
+                }}
+              >
+                <div style={{ fontSize: "8px", color: "#747d8c", fontWeight: "700" }}>Authorized P2P Sellers</div>
+                <div style={{ fontSize: "13px", fontWeight: "800", color: "#ffa801" }}>
+                  {cmAnalyticsData?.kpi?.totalSellers || totalSellers} Merchants
+                </div>
+                <div style={{ fontSize: "7.5px", color: "#747d8c" }}>
+                  100% Territory Online
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive SVG Chart */}
+          <RoleAnalyticsChart
+            title="National GMV & Stream Turnover"
+            subtitle={`Gross diamond volume across Bangladesh (${cmPeriod === "daily" ? "hourly windows" : cmPeriod === "weekly" ? "last 7 days" : "monthly cycles"})`}
+            data={cmAnalyticsData?.timeline || []}
+            selectedPeriod={cmPeriod}
+            onPeriodChange={(p) => setCmPeriod(p)}
+            theme="blue"
+            loading={cmAnalyticsLoading}
+            metricLabel="National Turnover"
+            unit="💎"
+          />
+
+          {/* Regional Territory Breakdown */}
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "16px",
+              padding: "14px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+              border: "1px solid #f1f2f6",
+            }}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <span style={{ fontSize: "10.5px", fontWeight: "800", color: "#2f3542" }}>
+                Regional GMV Distribution (Divisions)
+              </span>
+              <span style={{ fontSize: "8px", color: "#747d8c" }}>8 Divisions</span>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {(cmAnalyticsData?.breakdown && cmAnalyticsData.breakdown.length > 0
+                ? cmAnalyticsData.breakdown
+                : [
+                    { name: "Dhaka Central & Metro", volume: 4850000, count: 24, pct: 45 },
+                    { name: "Chittagong Division", volume: 2800000, count: 14, pct: 26 },
+                    { name: "Sylhet Division", volume: 1650000, count: 8, pct: 15 },
+                    { name: "Rajshahi & Khulna", volume: 1500000, count: 12, pct: 14 },
+                  ]
+              ).map((reg, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    backgroundColor: "#f8f9fa",
+                    borderRadius: "10px",
+                    padding: "8px 10px",
+                  }}
+                >
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>
+                      {idx + 1}. {reg.name}
+                    </span>
+                    <span style={{ fontSize: "9.5px", fontWeight: "800", color: "#0984e3" }}>
+                      {Number(reg.volume || 0).toLocaleString()} 💎
+                    </span>
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center mb-1" style={{ fontSize: "8px", color: "#747d8c" }}>
+                    <span>{reg.count || 0} Agencies Active</span>
+                    <span>{reg.pct || Math.min(100, Math.round(((reg.volume || 0) / (nationalGrossCoins || 1)) * 100))}% of GMV</span>
+                  </div>
+                  <div style={{ height: "4px", backgroundColor: "#e2e8f0", borderRadius: "2px", overflow: "hidden" }}>
+                    <div
+                      style={{
+                        height: "100%",
+                        width: `${reg.pct || Math.min(100, Math.round(((reg.volume || 0) / (nationalGrossCoins || 1)) * 100))}%`,
+                        backgroundColor: "#0984e3",
+                        borderRadius: "2px",
+                      }}
+                    ></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Action Jump Buttons */}
+          <div className="d-flex gap-2">
+            <button
+              onClick={() => setPhoneScreen("countryOverview")}
+              className="btn btn-outline-primary btn-sm flex-fill"
+              style={{ fontSize: "9.5px", fontWeight: "700", borderRadius: "8px" }}
+            >
+              Territory Control
+            </button>
+            <button
+              onClick={() => setPhoneScreen("countryLiquidity")}
+              className="btn btn-primary btn-sm flex-fill"
+              style={{ fontSize: "9.5px", fontWeight: "700", borderRadius: "8px" }}
+            >
+              Liquidity Central Vault
+            </button>
           </div>
         </>
       )}

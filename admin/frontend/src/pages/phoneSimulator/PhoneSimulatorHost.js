@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
 import { baseURL } from "../../util/Config";
+import RoleAnalyticsChart from "../../component/phone/RoleAnalyticsChart";
 
 export const HostPart = ({
   phoneScreen,
   setPhoneScreen,
   Toast,
+  user,
   missionClaimState,
   setMissionClaimState,
   hostScheduleTopic,
@@ -28,6 +30,27 @@ export const HostPart = ({
   const [dynamicTopFans, setDynamicTopFans] = useState([]);
   const [dynamicGiftHistory, setDynamicGiftHistory] = useState([]);
   const [dynamicPkAnalytics, setDynamicPkAnalytics] = useState(null);
+
+  // ── Host Analytics Dashboard State ─────────────────────────────────────────
+  const [hostPeriod, setHostPeriod] = useState("daily");
+  const [hostAnalyticsData, setHostAnalyticsData] = useState(null);
+  const [hostAnalyticsLoading, setHostAnalyticsLoading] = useState(false);
+
+  useEffect(() => {
+    if (phoneScreen === "hostAnalyticsDashboard") {
+      setHostAnalyticsLoading(true);
+      const uid = user?._id || user?.id || "";
+      apiInstanceFetch
+        .get(`dashboard/roleAnalytics?role=host&userId=${encodeURIComponent(uid)}&period=${hostPeriod}`)
+        .then((res) => {
+          if (res && res.status) {
+            setHostAnalyticsData(res);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setHostAnalyticsLoading(false));
+    }
+  }, [phoneScreen, hostPeriod, user]);
 
   // ── Data Fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -202,7 +225,8 @@ export const HostPart = ({
     phoneScreen !== "hostLevelPrivileges" &&
     phoneScreen !== "hostViewerAnalytics" &&
     phoneScreen !== "hostAgencyChat" &&
-    phoneScreen !== "hostWarningCenter"
+    phoneScreen !== "hostWarningCenter" &&
+    phoneScreen !== "hostAnalyticsDashboard"
   ) {
     return null;
   }
@@ -213,6 +237,130 @@ export const HostPart = ({
         <div style={{ textAlign: "center", padding: "8px", fontSize: "10px", color: "#747d8c" }}>
           <i className="fas fa-spinner fa-spin me-1"></i> Loading host data...
         </div>
+      )}
+
+      {/* 0. Host Dedicated Performance & Salary Analytics with Interactive Graphs */}
+      {phoneScreen === "hostAnalyticsDashboard" && (
+        <>
+          <div className="d-flex justify-content-between align-items-center mb-1">
+            <span style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", letterSpacing: "0.5px" }}>
+              HOST PERFORMANCE & SALARY TRACKER
+            </span>
+            <button
+              onClick={() => setPhoneScreen("grid")}
+              className="btn btn-sm d-flex align-items-center gap-1 text-primary p-0 border-0 bg-none"
+              style={{ fontSize: "11px", fontWeight: "700" }}
+            >
+              <i className="fas fa-chevron-left" style={{ fontSize: "9px" }}></i> Back to Dashboard
+            </button>
+          </div>
+
+          {/* Quick Metrics Bar */}
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "16px",
+              padding: "14px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+              border: "1px solid #f1f2f6",
+            }}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <span style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>Host Career Stats</span>
+              <span style={{ fontSize: "8px", fontWeight: "700", color: "#6c5ce7", backgroundColor: "#ede9fe", padding: "2px 6px", borderRadius: "6px" }}>
+                Active Host Verified ⭐
+              </span>
+            </div>
+            <div className="row g-2 text-center">
+              <div className="col-3">
+                <div style={{ fontSize: "7.5px", color: "#747d8c" }}>Diamonds</div>
+                <div style={{ fontSize: "13px", fontWeight: "800", color: "#6c5ce7" }}>
+                  {(hostAnalyticsData?.summary?.totalDiamondsEarned || totalCoinSum).toLocaleString()}
+                </div>
+                <div style={{ fontSize: "6.5px", color: "#a29bfe" }}>Gifts Collected 💎</div>
+              </div>
+              <div className="col-3">
+                <div style={{ fontSize: "7.5px", color: "#747d8c" }}>Stream Time</div>
+                <div style={{ fontSize: "13px", fontWeight: "800", color: "#10ac84" }}>
+                  {hostAnalyticsData?.summary?.totalHoursStreamed || totalStreamHours} hrs
+                </div>
+                <div style={{ fontSize: "6.5px", color: "#10ac84" }}>Live on Mic</div>
+              </div>
+              <div className="col-3">
+                <div style={{ fontSize: "7.5px", color: "#747d8c" }}>Salary Target</div>
+                <div style={{ fontSize: "13px", fontWeight: "800", color: "#3867d6" }}>
+                  {hostAnalyticsData?.summary?.targetHoursProgress || "85%"}
+                </div>
+                <div style={{ fontSize: "6.5px", color: "#3867d6" }}>Monthly Quota</div>
+              </div>
+              <div className="col-3">
+                <div style={{ fontSize: "7.5px", color: "#747d8c" }}>PK Win Rate</div>
+                <div style={{ fontSize: "13px", fontWeight: "800", color: "#e17055" }}>
+                  {hostAnalyticsData?.summary?.pkWinRate || "78%"}
+                </div>
+                <div style={{ fontSize: "6.5px", color: "#e17055" }}>
+                  Streak: {hostAnalyticsData?.summary?.currentStreak || "4W"} 🔥
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Chart */}
+          <RoleAnalyticsChart
+            title="Diamond Earnings & Live Hours"
+            subtitle={`Visual ${hostPeriod} performance analytics`}
+            period={hostPeriod}
+            onPeriodChange={(p) => setHostPeriod(p)}
+            labels={hostAnalyticsData?.chartData?.labels || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+            data={hostAnalyticsData?.chartData?.volumeSeries || [8500, 14200, 11000, 22000, 19500, 28000, 36000]}
+            metricName="Diamonds"
+            theme="purple"
+            loading={hostAnalyticsLoading}
+            extraKpis={
+              <div className="d-flex justify-content-between align-items-center" style={{ fontSize: "8.5px" }}>
+                <span style={{ color: "#747d8c" }}>
+                  Period Live Time: <strong style={{ color: "#6c5ce7" }}>{hostAnalyticsData?.chartData?.earningsSeries ? hostAnalyticsData.chartData.earningsSeries.reduce((a, b) => a + b, 0) : 38} hrs</strong>
+                </span>
+                <span style={{ color: "#10ac84", fontWeight: "700" }}>Target on Track 🎯</span>
+              </div>
+            }
+          />
+
+          {/* Monthly Target Progress Bar */}
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "16px",
+              padding: "16px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+              border: "1px solid #f1f2f6",
+            }}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", margin: 0 }}>
+                Monthly Host Salary Quota
+              </h6>
+              <span style={{ fontSize: "9px", fontWeight: "800", color: "#10ac84" }}>
+                {hostAnalyticsData?.summary?.targetHoursProgress || "85%"} Achieved
+              </span>
+            </div>
+            <div style={{ height: "10px", width: "100%", backgroundColor: "#e2e8f0", borderRadius: "10px", overflow: "hidden", marginBottom: "8px" }}>
+              <div
+                style={{
+                  height: "100%",
+                  width: hostAnalyticsData?.summary?.targetHoursProgress || "85%",
+                  background: "linear-gradient(90deg, #6c5ce7, #00cec9)",
+                  borderRadius: "10px",
+                  transition: "width 0.5s ease",
+                }}
+              />
+            </div>
+            <div className="d-flex justify-content-between" style={{ fontSize: "8px", color: "#747d8c" }}>
+              <span>Completed: {hostAnalyticsData?.summary?.totalHoursStreamed || totalStreamHours} / 40 Valid Hours</span>
+              <span>Target: 100,000 Diamonds</span>
+            </div>
+          </div>
+        </>
       )}
 
       {/* 1. Host Live Workspace & Slabs */}

@@ -2437,6 +2437,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                               </div>
                             )}
 
+                            {/* P2P Analytics Dashboard (Coin / Direct Seller & CM) */}
+                            {(isCoinSeller || isDirectSeller || isCountryManager) && (
+                              <div className="col-4">
+                                <div
+                                  onClick={() => setPhoneScreen("p2pAnalyticsDashboard")}
+                                  style={gridItemStyle(true)}
+                                  title="Coin Seller Sales Volume & Profit Analytics"
+                                >
+                                  <div style={circleIconStyle("#e67e22")}>
+                                    <i className="fas fa-chart-line"></i>
+                                  </div>
+                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Analytics</span>
+                                </div>
+                              </div>
+                            )}
+
                             {/* P2P Order Management & Escrow Release (Coin / Direct Seller & CM) */}
                             {(isCoinSeller || isDirectSeller || isCountryManager) && (
                               <div className="col-4">
@@ -2519,6 +2535,18 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             {/* Country Overview (Country Manager only) */}
                             {isCountryManager && (
                               <>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("cmAnalyticsDashboard")}
+                                    style={gridItemStyle(true)}
+                                    title="National GMV & Territory Analytics Dashboard"
+                                  >
+                                    <div style={circleIconStyle("#2980b9")}>
+                                      <i className="fas fa-chart-pie"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>CM Analytics</span>
+                                  </div>
+                                </div>
                                 <div className="col-4">
                                   <div
                                     onClick={() => setPhoneScreen("countryOverview")}
@@ -2639,6 +2667,18 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                             {/* BD Center Features */}
                             {(isBD || isCountryManager) && (
                               <>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("bdAnalyticsDashboard")}
+                                    style={gridItemStyle(true)}
+                                    title="BD Realtime Analytics & Revenue Graphs"
+                                  >
+                                    <div style={circleIconStyle("#10ac84")}>
+                                      <i className="fas fa-chart-line"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Analytics</span>
+                                  </div>
+                                </div>
                                 <div className="col-4">
                                   <div
                                     onClick={() => setPhoneScreen("bdAgencyBoard")}
@@ -2841,18 +2881,32 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
 
                             {/* Host Performance & Valid Days Tracking (Agency Only) */}
                             {isAgency && (
-                              <div className="col-4">
-                                <div
-                                  onClick={() => setPhoneScreen("hostPerformance")}
-                                  style={gridItemStyle(true)}
-                                  title="Host live hours, valid days and targets"
-                                >
-                                  <div style={circleIconStyle("#10ac84")}>
-                                    <i className="fas fa-chart-line"></i>
+                              <>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("agencyAnalyticsDashboard")}
+                                    style={gridItemStyle(true)}
+                                    title="Agency Host Revenue & Growth Analytics"
+                                  >
+                                    <div style={circleIconStyle("#8e44ad")}>
+                                      <i className="fas fa-chart-bar"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Analytics</span>
                                   </div>
-                                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Performance</span>
                                 </div>
-                              </div>
+                                <div className="col-4">
+                                  <div
+                                    onClick={() => setPhoneScreen("hostPerformance")}
+                                    style={gridItemStyle(true)}
+                                    title="Host live hours, valid days and targets"
+                                  >
+                                    <div style={circleIconStyle("#10ac84")}>
+                                      <i className="fas fa-chart-line"></i>
+                                    </div>
+                                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Performance</span>
+                                  </div>
+                                </div>
+                              </>
                             )}
 
                             {/* Agency 15% Commission Ledger (Agency Only) */}
@@ -2935,20 +2989,34 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                           </div>
                           )}
 
-                           {/* Host Live Workspace (Host only) */}
+                           {/* Host Live Workspace & Analytics (Host only) */}
                            {isHost && (
-                           <div className="col-4">
-                             <div
-                               onClick={() => setPhoneScreen("hostWorkspace")}
-                               style={gridItemStyle(true)}
-                               title="Daily live hours, valid days and target slabs"
-                             >
-                               <div style={circleIconStyle("#0984e3")}>
-                                 <i className="fas fa-video"></i>
+                             <>
+                               <div className="col-4">
+                                 <div
+                                   onClick={() => setPhoneScreen("hostAnalyticsDashboard")}
+                                   style={gridItemStyle(true)}
+                                   title="Host Earnings & Stream Performance Analytics"
+                                 >
+                                   <div style={circleIconStyle("#9b59b6")}>
+                                     <i className="fas fa-chart-pie"></i>
+                                   </div>
+                                   <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Analytics</span>
+                                 </div>
                                </div>
-                               <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Workspace</span>
-                             </div>
-                           </div>
+                               <div className="col-4">
+                                 <div
+                                   onClick={() => setPhoneScreen("hostWorkspace")}
+                                   style={gridItemStyle(true)}
+                                   title="Daily live hours, valid days and target slabs"
+                                 >
+                                   <div style={circleIconStyle("#0984e3")}>
+                                     <i className="fas fa-video"></i>
+                                   </div>
+                                   <span style={{ fontSize: "11px", fontWeight: "700", color: "#2f3542", textAlign: "center" }}>Workspace</span>
+                                 </div>
+                               </div>
+                             </>
                            )}
 
                            {/* Host Top Fans & Gifters (Host only) */}
