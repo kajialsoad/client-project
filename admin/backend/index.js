@@ -122,7 +122,7 @@ app.get("/*", function (req, res) {
 
 //mongodb connection
 async function startServer() {
-  const primaryUri = config?.MongoDb_Connection_String || "mongodb://127.0.0.1:27017/luplive";
+  const primaryUri = config?.MongoDb_Connection_String || "mongodb://admin:dbadmin123@127.0.0.1:27017/luplive?authSource=admin";
   try {
     console.log("Connecting to MongoDB:", primaryUri.split("@").pop());
     await mongoose.connect(primaryUri, { serverSelectionTimeoutMS: 25000 });
@@ -130,7 +130,7 @@ async function startServer() {
   } catch (err) {
     console.warn("Primary MongoDB connection timed out (" + err.message + "). Connecting to local fallback...");
     try {
-      await mongoose.connect("mongodb://127.0.0.1:27017/luplive", { serverSelectionTimeoutMS: 5000 });
+      await mongoose.connect("mongodb://admin:dbadmin123@127.0.0.1:27017/luplive?authSource=admin", { serverSelectionTimeoutMS: 5000 });
       console.log("MONGO: successfully connected to local fallback db....");
     } catch (localErr) {
       console.error("Local DB connection also failed:", localErr.message);

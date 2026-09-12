@@ -11,7 +11,7 @@ const { Resend } = require("resend");
 
 const Login = require("../login/login.model");
 
-const shouldValidatePurchaseCode = () => process.env.ENFORCE_PURCHASE_CODE === "true" || process.env.NODE_ENV === "production";
+const shouldValidatePurchaseCode = () => process.env.ENFORCE_PURCHASE_CODE === "true";
 
 function _0x474f(_0x57b85d, _0x384e48) {
   const _0x58ab1d = _0x43e2();

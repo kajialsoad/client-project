@@ -182,7 +182,7 @@ public class SellerDetailsActivity extends BaseActivity {
 
             com.google.gson.JsonObject jsonObject = new com.google.gson.JsonObject();
             jsonObject.addProperty("userId", sessionManager.getUser().getId());
-            jsonObject.addProperty("contact", sessionManager.getUser().getMobileNumber() != null ? sessionManager.getUser().getMobileNumber() : "User " + sessionManager.getUser().getUniqueId());
+            jsonObject.addProperty("contact", sessionManager.getUser().getIdentity() != null ? sessionManager.getUser().getIdentity() : "User " + sessionManager.getUser().getUniqueId());
             jsonObject.addProperty("sellerId", sellerId);
             jsonObject.addProperty("reportType", "seller_fraud");
             jsonObject.addProperty("reason", reason);

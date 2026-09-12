@@ -39,5 +39,5 @@ module.exports = {
     process.env.PHONE_PANEL_PATH || "https://admin.luplive.com/phone-panel/",
 
   //Mongodb string
-  MongoDb_Connection_String: process.env.MONGODB_URI
+  MongoDb_Connection_String: process.env.MONGODB_URI || "mongodb://admin:dbadmin123@127.0.0.1:27017/luplive?authSource=admin"
 };

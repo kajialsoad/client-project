@@ -3,7 +3,6 @@ package com.live.luplive.retrofit;
 import android.content.Context;
 import android.util.Log;
 
-import com.live.luplive.Const;
 import com.live.luplive.SessionManager;
 import com.live.luplive.chat.modelclass.ChatSuggestion;
 import com.live.luplive.chat.modelclass.ChatTopicRoot;

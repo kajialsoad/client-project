@@ -75,6 +75,7 @@ public class KycSubmitActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_kyc_submit);
         getWindow().setStatusBarColor(Color.parseColor("#FFFFFF"));
+        binding.tvStatusIcon.setText("🛡");
 
         setupIdTypes();
         setupListeners();
