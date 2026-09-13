@@ -385,6 +385,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   }, [isBD, isSubAdmin]);
 
   const isAgency = useMemo(() => {
+    if (roleKey === "agency") return true;
+    if (roleKey && roleKey !== "agency") return false;
     if (isCountryManager || isSubAdmin || isBD || isDirectSeller || isCoinSeller) return false;
     return (
       roleKey === "agency" ||
@@ -395,6 +397,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   }, [roleKey, profileIdUpper, effectiveUser.isAgency, effectiveUser.raw, isCountryManager, isSubAdmin, isBD, isDirectSeller, isCoinSeller]);
 
   const isHost = useMemo(() => {
+    if (roleKey === "host") return true;
+    if (roleKey && roleKey !== "host") return false;
     if (isCountryManager || isSubAdmin || isBD || isDirectSeller || isCoinSeller || isAgency) return false;
     return (
       roleKey === "host" ||
@@ -425,6 +429,13 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   ]);
 
   const getUserRoleLabel = () => {
+    if (roleKey === "host") return "Host";
+    if (roleKey === "agency") return "Agency";
+    if (roleKey === "bd") return "BD User";
+    if (roleKey === "sub_admin" || roleKey === "subadmin") return "Sub Admin";
+    if (roleKey === "country_manager" || roleKey === "countrymanager" || roleKey === "superadmin") return "Country Manager";
+    if (roleKey === "directseller" || roleKey === "direct_seller" || roleKey === "reseller") return "Direct Seller";
+    if (roleKey === "coinseller" || roleKey === "coin_seller") return "Coin Seller";
     // Match the seat being viewed (BD panel must say BD, never Agency).
     if (isCountryManager) return "Country Manager";
     if (isBD) return "BD User";
@@ -7326,6 +7337,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                   />
 
                   <HostPart
+                    user={effectiveUser}
                     phoneScreen={phoneScreen}
                     setPhoneScreen={setPhoneScreen}
                     Toast={Toast}

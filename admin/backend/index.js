@@ -96,6 +96,7 @@ global.updateSettingFile = (settingData) => {
 //route.js
 const Route = require("./route");
 app.use("/", Route);
+app.use("/api", Route);
 
 // Handle preflight OPTIONS requests (after routes)
 app.options('*', (req, res) => {

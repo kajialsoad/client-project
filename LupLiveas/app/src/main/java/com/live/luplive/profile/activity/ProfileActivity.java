@@ -65,6 +65,8 @@ public class ProfileActivity extends BaseActivity {
     private static final String ACTION_COIN_SELLER = "coin_seller";
     private static final String ACTION_AGENCY = "agency";
     private static final String ACTION_HOST = "host";
+    private static final String ACTION_HOST_MISSIONS = "host_missions";
+    private static final String ACTION_HOST_SCHEDULE = "host_schedule";
     private static final String ACTION_BD = "bd";
     private static final String ACTION_RESELLER = "reseller";
     private static final String ACTION_COIN_SELLER_CENTER = "coin_seller_center";
@@ -84,7 +86,6 @@ public class ProfileActivity extends BaseActivity {
     // Production portal roots. Stored values may be old dev/LAN addresses;
     // click handlers always rebuild their origin from these trusted roots.
     private static final String AGENCY_PORTAL_URL = "https://agency.luplive.com/";
-    private static final String HOST_PORTAL_URL = "https://host.luplive.com/";
     private static final String BD_PORTAL_URL = "https://bd.luplive.com/";
     private static final String RESELLER_PORTAL_URL = "https://reseller.luplive.com/";
     private static final String COIN_SELLER_PORTAL_URL = "https://coinseller.luplive.com/";
@@ -354,6 +355,8 @@ public class ProfileActivity extends BaseActivity {
         if (isDemoVersion) {
             list.add(new ProfileRoot(R.drawable.ic_agency_center, getString(R.string.demo_agency_center), ACTION_AGENCY));
             list.add(new ProfileRoot(R.drawable.ic_host_center, getString(R.string.demo_host_center_text), ACTION_HOST));
+            list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_missions), ACTION_HOST_MISSIONS));
+            list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_live_schedule), ACTION_HOST_SCHEDULE));
             list.add(new ProfileRoot(R.drawable.ic_host_request, getString(R.string.host_request), ACTION_HOST_REQUEST));
         } else {
             // Strict RBAC: only assigned + active seats. Users with no seat
@@ -364,6 +367,8 @@ public class ProfileActivity extends BaseActivity {
 
             if (hasHostAccess()) {
                 list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_center), ACTION_HOST));
+                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_missions), ACTION_HOST_MISSIONS));
+                list.add(new ProfileRoot(R.drawable.host_request, getString(R.string.host_live_schedule), ACTION_HOST_SCHEDULE));
             }
 
             if (hasBdAccess()) {
@@ -446,6 +451,18 @@ public class ProfileActivity extends BaseActivity {
                 return;
             }
             startActivity(new Intent(ProfileActivity.this, HostCenterActivity.class));
+        } else if (ACTION_HOST_MISSIONS.equals(type)) {
+            if (!hasHostAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(ProfileActivity.this, HostMissionsActivity.class));
+        } else if (ACTION_HOST_SCHEDULE.equals(type)) {
+            if (!hasHostAccess()) {
+                Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(ProfileActivity.this, HostLiveScheduleActivity.class));
         } else if (ACTION_BD.equals(type)) {
             if (!hasBdAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();

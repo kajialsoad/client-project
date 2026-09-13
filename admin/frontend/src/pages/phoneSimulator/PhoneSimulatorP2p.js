@@ -76,6 +76,59 @@ export const P2pPart = ({
       .catch(() => {});
   };
 
+  const formatDate = (dateStr) => {
+    if (!dateStr) return "N/A";
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) + ", " +
+             d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+    } catch { return dateStr; }
+  };
+
+  const mapHistoryRows = (history) =>
+    (Array.isArray(history) ? history : []).map((tx) => {
+      const coinAmount = Number(tx.coin || 0);
+      const fiatAmount = Math.round(coinAmount * 1.1);
+      const profitAmount = Math.round(coinAmount * 0.1);
+      return {
+        id: String(tx._id || "").slice(-6) || "—",
+        buyer: tx.name || `User ${tx.uniqueId || "N/A"}`,
+        coins: `${coinAmount.toLocaleString()} Diamonds`,
+        fiat: `৳${fiatAmount.toLocaleString()} BDT`,
+        method: tx.method || "bKash",
+        profit: `+৳${profitAmount.toLocaleString()}`,
+        date: tx.date || formatDate(tx.createdAt) || "Completed",
+        timestamp: tx.createdAt || tx.date || null,
+        coinAmount,
+        fiatAmount,
+        profitAmount,
+      };
+    });
+
+  const loadSellerLedger = (sellerDoc) => {
+    const ownerUserId =
+      sellerDoc?.user?._id ||
+      sellerDoc?.user ||
+      sellerDoc?.userId ||
+      user?.userId ||
+      user?._id ||
+      user?.id;
+    if (!ownerUserId) {
+      setDynamicTransactions([]);
+      return;
+    }
+    apiInstanceFetch
+      .get(`coinSellerHistory/historyOfCoinSellerToUser?userId=${ownerUserId}`)
+      .then((histRes) => {
+        if (histRes && histRes.status && Array.isArray(histRes.history)) {
+          setDynamicTransactions(mapHistoryRows(histRes.history));
+        } else {
+          setDynamicTransactions([]);
+        }
+      })
+      .catch(() => setDynamicTransactions([]));
+  };
+
   // ── Data Fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
     setLoading(true);
@@ -83,8 +136,21 @@ export const P2pPart = ({
     apiInstanceFetch.get("coinSeller")
       .then((res) => {
         const sellers = res?.coinSeller || res?.data || [];
-        if (Array.isArray(sellers) && sellers.length > 0) {
-          const seller = sellers[0];
+        const myIds = [user?._id, user?.id, user?.userId, user?.user?._id, user?.user]
+          .filter(Boolean)
+          .map(String);
+        const myUnique = String(user?.uniqueId || "");
+        const seller = (Array.isArray(sellers) ? sellers : []).find((row) => {
+          const ids = [row._id, row.userId, row.user?._id, row.user]
+            .filter(Boolean)
+            .map(String);
+          return (
+            ids.some((id) => myIds.includes(id)) ||
+            (myUnique && String(row.uniqueId) === myUnique)
+          );
+        }) || null;
+
+        if (seller) {
           setDynamicCoinSellerProfile(seller);
           if (seller.sellRate) setP2pSellRateVal(String(seller.sellRate));
           if (seller.buyRate) setP2pBuyRateVal(String(seller.buyRate));
@@ -92,7 +158,6 @@ export const P2pPart = ({
           if (seller.nagad) setP2pNagadVal(seller.nagad);
           if (seller.isOnline !== undefined) setP2pOnlineState(seller.isOnline);
 
-          // 1. Fetch live incoming buyer requests for this seller
           apiInstanceFetch.get(`coinRequest/sellerRequests?sellerId=${seller._id || seller.uniqueId}`)
             .then((reqRes) => {
               if (reqRes && reqRes.status && Array.isArray(reqRes.data)) {
@@ -114,32 +179,15 @@ export const P2pPart = ({
             })
             .catch(() => {});
 
-          // 2. Fetch completed seller transactions (ledger)
-          const targetUserId = seller.userId || seller.user?._id || seller._id;
-          apiInstanceFetch.get(`coinSellerHistory/historyOfCoinSellerToUser?userId=${targetUserId}`)
-            .then((histRes) => {
-              if (histRes && histRes.status && Array.isArray(histRes.history)) {
-                const liveDeals = histRes.history.map((tx) => ({
-                  id: String(tx._id).slice(-6),
-                  buyer: tx.name || `User ${tx.uniqueId || "N/A"}`,
-                  coins: `${(tx.coin || 0).toLocaleString()} Diamonds`,
-                  fiat: `৳${Math.round((tx.coin || 0) * 1.1).toLocaleString()} BDT`,
-                  method: "bKash",
-                  profit: `+৳${Math.round((tx.coin || 0) * 0.1).toLocaleString()}`,
-                  date: tx.date || "Completed",
-                }));
-                setDynamicTransactions(liveDeals);
-              }
-            })
-            .catch(() => {});
-
-          // 3. Fetch live seller disputes
+          loadSellerLedger(seller);
           fetchLiveDisputes(seller);
         } else {
+          loadSellerLedger(null);
           fetchLiveDisputes(null);
         }
       })
       .catch(() => {
+        loadSellerLedger(null);
         fetchLiveDisputes(null);
       })
       .finally(() => setLoading(false));
@@ -151,19 +199,26 @@ export const P2pPart = ({
     }
   }, [phoneScreen]);
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "N/A";
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) + ", " +
-             d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
-    } catch { return dateStr; }
-  };
-
-  const sellerName = dynamicCoinSellerProfile?.name || user?.name || "Karim Coin Hub";
-  const sellerId = dynamicCoinSellerProfile?.uniqueId || user?.uniqueId || "CSL-901";
+  const sellerName = dynamicCoinSellerProfile?.name || user?.name || "Coin Seller";
+  const sellerId = dynamicCoinSellerProfile?.uniqueId || user?.uniqueId || "—";
   const sellerBalance = dynamicCoinSellerProfile?.currentCoin || dynamicCoinSellerProfile?.rCoin || user?.walletCoin || user?.rCoin || 0;
   const sellerBalanceUsd = (sellerBalance / 100).toFixed(2);
+
+  const displayLedger = (Array.isArray(dynamicTransactions) ? dynamicTransactions : []).filter((row) => {
+    if (ledgerDateFilter === "all") return true;
+    const raw = row.timestamp;
+    if (!raw) return ledgerDateFilter !== "today";
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return ledgerDateFilter !== "today";
+    const now = new Date();
+    if (ledgerDateFilter === "today") {
+      return parsed.toDateString() === now.toDateString();
+    }
+    return parsed.getMonth() === now.getMonth() && parsed.getFullYear() === now.getFullYear();
+  });
+  const ledgerCoinTotal = displayLedger.reduce((sum, row) => sum + (Number(row.coinAmount) || 0), 0);
+  const ledgerFiatTotal = displayLedger.reduce((sum, row) => sum + (Number(row.fiatAmount) || 0), 0);
+  const ledgerProfitTotal = displayLedger.reduce((sum, row) => sum + (Number(row.profitAmount) || 0), 0);
 
   const [replyTextMap, setReplyTextMap] = useState({});
   const [replySubmittingId, setReplySubmittingId] = useState(null);
@@ -443,9 +498,16 @@ export const P2pPart = ({
               </select>
             </div>
             <div style={{ fontSize: "18px", fontWeight: "800", color: "#2f3542" }}>
-              150,000 Diamonds <span style={{ fontSize: "12px", color: "#10ac84" }}>(৳16,500 BDT)</span>
+              {ledgerCoinTotal.toLocaleString()} Diamonds{" "}
+              <span style={{ fontSize: "12px", color: "#10ac84" }}>
+                (৳{ledgerFiatTotal.toLocaleString()} BDT)
+              </span>
             </div>
-            <div style={{ fontSize: "9px", color: "#10ac84", fontWeight: "700", marginTop: "4px" }}>Net Retail Spread Margin Earned: +৳1,500 BDT (10% profit margin)</div>
+            <div style={{ fontSize: "9px", color: "#10ac84", fontWeight: "700", marginTop: "4px" }}>
+              {displayLedger.length === 0
+                ? "No completed P2P volume in this period."
+                : `Net retail spread: +৳${ledgerProfitTotal.toLocaleString()} BDT`}
+            </div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>

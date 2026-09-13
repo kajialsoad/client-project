@@ -27,9 +27,9 @@ import com.live.luplive.retrofit.UserApiCall;
 
 public class MyIncomeActivity extends BaseActivity {
 
-    private static final String AGENCY_PORTAL_URL = "https://agency.luplive.com/";
-    private static final String RESELLER_PORTAL_URL = "https://reseller.luplive.com/";
-    private static final String COIN_SELLER_PORTAL_URL = "https://coinseller.luplive.com/";
+    private static final String AGENCY_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
+    private static final String RESELLER_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
+    private static final String COIN_SELLER_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
 
     private ActivityMyIncomeBinding binding;
     private PopupBuilder popupBuilder;
