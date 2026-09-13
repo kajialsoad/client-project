@@ -130,14 +130,54 @@
   background: #1f1f2b;
 }
 
+html,
+body {
+  background-color: #121217 !important;
+}
+
 .back__style {
-  width: "100%";
-  height: "100%";
-  background-size: "cover";
-  background-attachment: "fixed";
+  width: 100%;
+  min-height: 100vh;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   margin: 0;
   padding: 0;
   background-image: url("../images/login.png");
+}
+
+.login-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #121217;
+  padding: 20px 0;
+}
+
+.login-page .container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-page .container .row {
+  width: 100%;
+  margin: 0 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-page .container .row .login-box-container {
+  top: 0;
+  transform: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .icon_margin {

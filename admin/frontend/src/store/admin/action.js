@@ -41,6 +41,7 @@ export const login = (data) => (dispatch) => {
       }
     })
     .catch((error) => {
+      Toast("error", error?.response?.data?.message || error?.message || "Login failed");
     });
 };
 

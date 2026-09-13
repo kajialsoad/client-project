@@ -30,7 +30,7 @@ const UpdateCode = (props) => {
   };
   return (
     <>
-      <div className="login-page back__style">
+      <div className="login-page back__style" style={{ minHeight: "100vh", display: "flex", alignItems: "center" }}>
         <div className="container">
           <div className="row justify-content-md-center">
             <div className="col-md-12 col-lg-4">
