@@ -585,11 +585,11 @@ export const AgencyPart = ({
               Recent Commission Credits & Payouts
             </h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {fallbackCommHistory.map((row, idx) => (
+              {(dynamicCommissionHistory || []).map((row, idx) => (
                 <div key={idx} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>{row.desc}</span>
-                    <strong style={{ fontSize: "10px", color: row.amt.startsWith("+") ? "#10ac84" : "#d63031" }}>{row.amt}</strong>
+                    <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>{row.desc || row.note || "Commission"}</span>
+                    <strong style={{ fontSize: "10px", color: String(row.amt || row.amount || "").startsWith("+") ? "#10ac84" : "#d63031" }}>{row.amt || row.amount || ""}</strong>
                   </div>
                   <div className="d-flex justify-content-between" style={{ fontSize: "8px", color: "#747d8c" }}>
                     <span>Ref: #{row.ref}</span>

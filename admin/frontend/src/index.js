@@ -2,6 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import reportWebVitals from "./reportWebVitals";
+import { Provider } from "react-redux";
+import { PersistGate } from "redux-persist/integration/react";
+import { store, persistor } from "./store/provider";
+import axios from "axios";
+import { baseURL, key } from "./util/Config";
+import { CLOSE_SPINNER_PROGRESS, OPEN_SPINNER_PROGRESS } from "./store/spinner/types";
+import { UNSET_ADMIN } from "./store/admin/types";
 
 // Suppress third-party Chrome / browser extension errors from triggering CRA error overlay
 if (typeof window !== "undefined") {
@@ -38,19 +45,6 @@ if (typeof window !== "undefined") {
     }
   }, true);
 }
-
-// Redux Store
-import { Provider } from "react-redux";
-import { PersistGate } from "redux-persist/integration/react";
-import { store, persistor } from "./store/provider";
-
-// Axios Configuration
-import axios from "axios";
-import { baseURL, key } from "./util/Config";
-
-// Spinner Action Types
-import { CLOSE_SPINNER_PROGRESS, OPEN_SPINNER_PROGRESS } from "./store/spinner/types";
-import { UNSET_ADMIN } from "./store/admin/types";
 
 const token = sessionStorage.getItem("token");
 

@@ -465,14 +465,14 @@ export const HostPart = ({
               <div className="col-3">
                 <div style={{ fontSize: "7.5px", color: "#747d8c" }}>Diamonds</div>
                 <div style={{ fontSize: "13px", fontWeight: "800", color: "#6c5ce7" }}>
-                  {(hostAnalyticsData?.summary?.totalDiamondsEarned || totalCoinSum).toLocaleString()}
+                  {(hostAnalyticsData?.summary?.totalDiamondsEarned || 0).toLocaleString()}
                 </div>
                 <div style={{ fontSize: "6.5px", color: "#a29bfe" }}>Gifts Collected 💎</div>
               </div>
               <div className="col-3">
                 <div style={{ fontSize: "7.5px", color: "#747d8c" }}>Stream Time</div>
                 <div style={{ fontSize: "13px", fontWeight: "800", color: "#10ac84" }}>
-                  {hostAnalyticsData?.summary?.totalHoursStreamed || totalStreamHours} hrs
+                  {hostAnalyticsData?.summary?.totalHoursStreamed || 0} hrs
                 </div>
                 <div style={{ fontSize: "6.5px", color: "#10ac84" }}>Live on Mic</div>
               </div>
@@ -546,7 +546,7 @@ export const HostPart = ({
               />
             </div>
             <div className="d-flex justify-content-between" style={{ fontSize: "8px", color: "#747d8c" }}>
-              <span>Completed: {hostAnalyticsData?.summary?.totalHoursStreamed || totalStreamHours} / 40 Valid Hours</span>
+              <span>Completed: {hostAnalyticsData?.summary?.totalHoursStreamed || 0} / 40 Valid Hours</span>
               <span>Target: 100,000 Diamonds</span>
             </div>
           </div>
