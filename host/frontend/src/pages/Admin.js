@@ -28,7 +28,7 @@ const Admin = () => {
       window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1";
     const base = isLocal ? "http://localhost:5001" : "https://admin.luplive.com";
-    setSimulatorUrl(`${base}/phone-panel?id=${encodeURIComponent(hostId)}`);
+    setSimulatorUrl(`${base}/phone-panel?id=${encodeURIComponent(hostId)}&role=host`);
   }, []);
 
   if (loadError) {

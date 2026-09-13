@@ -17,12 +17,12 @@ import com.live.luplive.databinding.ActivityMyIncomeBinding;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.profile.activity.CoinSellerListActivity;
+import com.live.luplive.profile.activity.CashOutActivity;
 import com.live.luplive.profile.activity.HowToEarnActivity;
 import com.live.luplive.profile.activity.MySalaryActivity;
 import com.live.luplive.profile.activity.PayoutGuideActivity;
 import com.live.luplive.profile.activity.TransactionHistoryActivity;
 import com.live.luplive.profile.activity.WebActivity;
-import com.live.luplive.profile.dialog.CashWithdrawalDialog;
 import com.live.luplive.retrofit.UserApiCall;
 
 public class MyIncomeActivity extends BaseActivity {
@@ -62,12 +62,8 @@ public class MyIncomeActivity extends BaseActivity {
 
         binding.btnConvertToDiamond.setOnClickListener(v -> showConvertPopup());
 
-        binding.btnCashWithdrawal.setOnClickListener(v -> {
-            CashWithdrawalDialog dialog = new CashWithdrawalDialog(MyIncomeActivity.this);
-            dialog.setOnWithdrawalAppliedListener(amount ->
-                    Toast.makeText(MyIncomeActivity.this, getString(R.string.withdrawal_applied_success), Toast.LENGTH_LONG).show());
-            dialog.show();
-        });
+        binding.btnCashWithdrawal.setOnClickListener(v ->
+                startActivity(new Intent(MyIncomeActivity.this, CashOutActivity.class)));
 
         binding.btnSellerCenter.setOnClickListener(v -> {
             UserRoot.User user = currentUser();

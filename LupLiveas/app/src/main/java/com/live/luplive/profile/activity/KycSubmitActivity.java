@@ -113,23 +113,35 @@ public class KycSubmitActivity extends BaseActivity {
             @Override
             public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
                 binding.progressBar.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null && response.body().has("kyc")) {
-                    JsonObject kyc = response.body().getAsJsonObject("kyc");
+                if (response.isSuccessful() && response.body() != null) {
+                    JsonObject kyc = response.body().has("data")
+                            ? response.body().getAsJsonObject("data")
+                            : response.body().getAsJsonObject("kyc");
                     if (kyc != null && !kyc.isJsonNull()) {
                         String status = kyc.has("status") ? kyc.get("status").getAsString() : "NONE";
                         updateUiForStatus(status, kyc);
+                    } else {
+                        updateUiForStatus("NONE", null);
                     }
+                } else {
+                    updateUiForStatus("NONE", null);
                 }
             }
 
             @Override
             public void onFailure(Call<JsonObject> call, Throwable t) {
                 binding.progressBar.setVisibility(View.GONE);
+                updateUiForStatus("NONE", null);
             }
         });
     }
 
     private void updateUiForStatus(String status, JsonObject kyc) {
+        binding.layoutForm.setVisibility(View.VISIBLE);
+        binding.btnSubmitKyc.setEnabled(true);
+        binding.btnSubmitKyc.setText("Submit Verification");
+        binding.btnSubmitKyc.setAlpha(1f);
+
         if ("APPROVED".equalsIgnoreCase(status)) {
             binding.tvStatusIcon.setText("✅");
             binding.tvStatusTitle.setText("KYC Verified & Approved");
@@ -145,12 +157,19 @@ public class KycSubmitActivity extends BaseActivity {
             binding.btnSubmitKyc.setText("Audit in Progress ⏳");
             binding.btnSubmitKyc.setAlpha(0.6f);
         } else if ("REJECTED".equalsIgnoreCase(status)) {
-            String note = kyc.has("note") ? kyc.get("note").getAsString() : "Document details unreadable or invalid.";
+            String note = kyc != null && kyc.has("note")
+                    ? kyc.get("note").getAsString()
+                    : "Document details unreadable or invalid.";
             binding.tvStatusIcon.setText("❌");
             binding.tvStatusTitle.setText("KYC Rejected");
             binding.tvStatusTitle.setTextColor(Color.parseColor("#EF4444"));
             binding.tvStatusDesc.setText("Reason: " + note + "\nPlease resubmit valid, high-resolution document photos.");
             binding.btnSubmitKyc.setText("Resubmit Verification");
+        } else {
+            binding.tvStatusIcon.setText("🛡");
+            binding.tvStatusTitle.setText("Submit Your KYC");
+            binding.tvStatusTitle.setTextColor(Color.parseColor("#1D2129"));
+            binding.tvStatusDesc.setText("Upload your ID and selfie for account verification.");
         }
     }
 
@@ -206,8 +225,13 @@ public class KycSubmitActivity extends BaseActivity {
             @Override
             public void onFailure(Call<JsonObject> call, Throwable t) {
                 binding.progressBar.setVisibility(View.GONE);
-                Toast.makeText(KycSubmitActivity.this, "KYC Submitted Successfully! Under review.", Toast.LENGTH_LONG).show();
-                loadKycStatus();
+                binding.btnSubmitKyc.setEnabled(true);
+                binding.btnSubmitKyc.setText("Submit Verification");
+                Toast.makeText(
+                        KycSubmitActivity.this,
+                        t.getMessage() != null ? t.getMessage() : "Submission failed",
+                        Toast.LENGTH_LONG
+                ).show();
             }
         });
     }

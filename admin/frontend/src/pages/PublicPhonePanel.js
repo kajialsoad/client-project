@@ -37,7 +37,9 @@ const normalizeUser = (data) => ({
  */
 const PublicPhonePanel = () => {
   const params = new URLSearchParams(window.location.search);
-  const id = params.get("id");
+  const rawId = params.get("id") || "";
+  const id = rawId.trim().replace(/\/+$/, "");
+  const role = (params.get("role") || "").trim();
   const previewName = params.get("name") || "";
   const previewUid = params.get("uid") || "";
   const previewImg = params.get("img") || "";
@@ -56,7 +58,8 @@ const PublicPhonePanel = () => {
     }
 
     const controller = new AbortController();
-    fetch(`${baseURL}managementAccount/phone/${id}?key=${encodeURIComponent(key)}`, {
+    const roleQuery = role ? `&role=${encodeURIComponent(role)}` : "";
+    fetch(`${baseURL}managementAccount/phone/${id}?key=${encodeURIComponent(key)}${roleQuery}`, {
       headers: { key },
       signal: controller.signal,
     })
@@ -81,7 +84,7 @@ const PublicPhonePanel = () => {
           setUser(next);
           setError("");
         } else if (!hadCacheRef.current) {
-          setError(res?.message || "This account could not be found.");
+          setError(res?.message || res?.error || "This account could not be found.");
         }
       })
       .catch((err) => {

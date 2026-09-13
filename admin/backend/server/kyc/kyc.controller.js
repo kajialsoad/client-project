@@ -104,7 +104,11 @@ exports.myKyc = async (req, res) => {
       return res.status(200).json({ status: false, message: "Valid userId is required" });
     }
     const data = await Kyc.findOne({ user: userId }).lean();
-    return res.status(200).json({ status: true, data: data || null });
+    return res.status(200).json({
+      status: true,
+      data: data || null,
+      kyc: data || null,
+    });
   } catch (error) {
     console.error("kyc.myKyc", error);
     return res.status(500).json({ status: false, message: error.message });

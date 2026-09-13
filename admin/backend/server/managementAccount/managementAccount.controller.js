@@ -596,13 +596,13 @@ exports.getOne = async (req, res) => {
       if (preferredRole) {
         row = seats.find((s) => s.roleType === preferredRole) || null;
       }
-      if (!row) {
+      if (!row && !["host", "agency", "coinseller"].includes(preferredRole)) {
         for (const roleType of priority) {
           row = seats.find((s) => s.roleType === roleType);
           if (row) break;
         }
+        if (!row && seats.length) row = seats[0];
       }
-      if (!row && seats.length) row = seats[0];
     }
 
     if (row) {

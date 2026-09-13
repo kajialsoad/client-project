@@ -66,16 +66,13 @@ public class CashWithdrawalDialog extends Dialog {
     private void setupData() {
         if (sessionManager != null && sessionManager.getUser() != null) {
             String bdId = sessionManager.getUser().getUniqueId();
-            if (bdId == null || bdId.isEmpty()) {
-                bdId = "1161208";
-            }
-            binding.tvBdId.setText(bdId);
+            binding.tvBdId.setText((bdId == null || bdId.isEmpty()) ? "-" : bdId);
 
             double rCoin = sessionManager.getUser().getRCoin();
             binding.tvResidualIncomeVal.setText(RayziUtils.formatCoin(rCoin));
         } else {
-            binding.tvBdId.setText("1161208");
-            binding.tvResidualIncomeVal.setText("326");
+            binding.tvBdId.setText("-");
+            binding.tvResidualIncomeVal.setText("0");
         }
     }
 

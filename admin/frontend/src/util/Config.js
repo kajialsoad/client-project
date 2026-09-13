@@ -7,6 +7,6 @@ exports.baseURL = isDevelopment
 
 // SECURITY: This key must match backend SECRET_KEY
 // For production, load from build-time environment variable
-exports.key = process.env.REACT_APP_API_KEY || "89cd2771c024e239b8394eae307003b755c75e42acd2da41d9280a884d0846e0";
+exports.key = process.env.REACT_APP_API_KEY || "BS67Rfb0Tf";
 exports.projectName = "LupLive"
 
