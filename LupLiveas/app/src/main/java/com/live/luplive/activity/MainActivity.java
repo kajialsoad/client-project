@@ -63,6 +63,7 @@ import com.live.luplive.reels.model.ReliteRoot;
 import com.live.luplive.reels.utils.MyExoPlayer;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
+import com.live.luplive.share.RoomInviteHelper;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.live.utils.LiveHandler;
 import com.live.luplive.utils.NetWorkChangeReceiver;
@@ -219,64 +220,104 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
         String roomType = intent.getStringExtra("DEEP_LINK_ROOM_TYPE");
         String refCode = intent.getStringExtra("DEEP_LINK_REF_CODE");
 
-        // Also check raw uri if opened directly into MainActivity
         android.net.Uri uri = intent.getData();
         if (uri != null) {
             Log.d(TAG, "MainActivity direct DeepLink URI: " + uri.toString());
-            String rId = uri.getQueryParameter("roomId");
-            if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("room");
-            if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("contentId");
-
-            String rType = uri.getQueryParameter("type");
-            String rCode = uri.getQueryParameter("code");
-            if (rCode == null || rCode.isEmpty()) rCode = uri.getQueryParameter("ref");
-
-            List<String> pathSegments = uri.getPathSegments();
-            if (pathSegments != null && !pathSegments.isEmpty()) {
-                for (int i = 0; i < pathSegments.size(); i++) {
-                    String seg = pathSegments.get(i);
-                    if ("room".equalsIgnoreCase(seg) && i + 1 < pathSegments.size()) {
-                        if (rId == null || rId.isEmpty()) rId = pathSegments.get(i + 1);
-                    } else if (seg.startsWith("RAF") || (seg.matches("\\d{4,}") && !seg.equals(rId))) {
-                        if (rCode == null || rCode.isEmpty()) rCode = seg;
-                    } else if (seg.length() == 24 && (rId == null || rId.isEmpty())) {
-                        rId = seg;
-                    }
-                }
-            }
-
-            if (rId != null && !rId.isEmpty()) roomId = rId;
-            if (rType != null && !rType.isEmpty()) roomType = rType;
-            if (rCode != null && !rCode.isEmpty()) refCode = rCode;
+            RoomInviteHelper.Parsed parsed = RoomInviteHelper.parseUri(uri);
+            if (!TextUtils.isEmpty(parsed.roomId)) roomId = parsed.roomId;
+            if (!TextUtils.isEmpty(parsed.roomType)) roomType = parsed.roomType;
+            if (!TextUtils.isEmpty(parsed.refCode)) refCode = parsed.refCode;
         }
 
-        // Clean up intent to prevent duplicate triggers
+        if (TextUtils.isEmpty(roomId)) {
+            RoomInviteHelper.Parsed pending = RoomInviteHelper.takePending(this);
+            if (!TextUtils.isEmpty(pending.roomId)) roomId = pending.roomId;
+            if (!TextUtils.isEmpty(pending.roomType) && TextUtils.isEmpty(roomType)) roomType = pending.roomType;
+            if (!TextUtils.isEmpty(pending.refCode) && TextUtils.isEmpty(refCode)) refCode = pending.refCode;
+        } else {
+            RoomInviteHelper.takePending(this);
+        }
+
         intent.removeExtra("DEEP_LINK_ROOM_ID");
         intent.removeExtra("DEEP_LINK_ROOM_TYPE");
         intent.removeExtra("DEEP_LINK_REF_CODE");
 
-        if (roomId != null && !roomId.isEmpty()) {
+        if (!TextUtils.isEmpty(roomId)) {
             final String finalRoomId = roomId;
-            final String finalRoomType = roomType != null ? roomType : "voice_room";
+            final String finalRoomType = !TextUtils.isEmpty(roomType) ? roomType : "voice_room";
+            final String finalRefCode = refCode != null ? refCode : "";
             Log.d(TAG, "Triggering deep link join: roomId=" + finalRoomId + ", roomType=" + finalRoomType);
-
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                joinRoomByDeepLink(finalRoomId, finalRoomType);
+                joinRoomByDeepLink(finalRoomId, finalRoomType, finalRefCode, 0);
             }, 600L);
         }
     }
 
-    private void joinRoomByDeepLink(String roomId, String roomType) {
+    private void joinRoomByDeepLink(String roomId, String roomType, String refCode, int retry) {
         if (isFinishing() || isDestroyed()) return;
-        Toast.makeText(this, "Joining room...", Toast.LENGTH_SHORT).show();
+        if (retry == 0) {
+            Toast.makeText(this, "Joining room...", Toast.LENGTH_SHORT).show();
+        }
 
+        RetrofitBuilder.create().resolveRoomInvite(refCode, roomId, "").enqueue(new Callback<JsonObject>() {
+            @Override
+            public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                if (response.isSuccessful() && response.body() != null
+                        && response.body().has("status")
+                        && response.body().get("status").getAsBoolean()
+                        && response.body().has("isLive")
+                        && response.body().get("isLive").getAsBoolean()) {
+                    openResolvedLiveRoom(response.body());
+                    return;
+                }
+                joinRoomBySocket(roomId, roomType, retry);
+            }
+
+            @Override
+            public void onFailure(Call<JsonObject> call, Throwable t) {
+                joinRoomBySocket(roomId, roomType, retry);
+            }
+        });
+    }
+
+    private void openResolvedLiveRoom(JsonObject body) {
+        try {
+            boolean isAudio = body.has("isAudio") && body.get("isAudio").getAsBoolean();
+            JsonObject liveUserData = body.has("liveUser") && body.get("liveUser").isJsonObject()
+                    ? body.getAsJsonObject("liveUser") : null;
+            if (isAudio) {
+                LiveStreamRoot.LiveUser userDummy = liveUserData != null
+                        ? new Gson().fromJson(liveUserData.toString(), LiveStreamRoot.LiveUser.class)
+                        : new LiveStreamRoot.LiveUser();
+                Intent audioIntent = new Intent(MainActivity.this, WatchAudioLiveActivity.class);
+                audioIntent.putExtra(Const.DATA, new Gson().toJson(userDummy));
+                startActivity(audioIntent);
+            } else {
+                PkAudioLiveUserRoot.UsersItem socketUser = liveUserData != null
+                        ? new Gson().fromJson(liveUserData.toString(), PkAudioLiveUserRoot.UsersItem.class)
+                        : new PkAudioLiveUserRoot.UsersItem();
+                Intent videoIntent = new Intent(MainActivity.this, HostPKLiveActivity.class);
+                videoIntent.putExtra(Const.IS_HOST, false);
+                videoIntent.putExtra(Const.DATA, new Gson().toJson(socketUser));
+                startActivity(videoIntent);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error opening resolved live room", e);
+        }
+    }
+
+    private void joinRoomBySocket(String roomId, String roomType, int retry) {
         try {
             boolean isAudio = "voice_room".equalsIgnoreCase(roomType) || "audio".equalsIgnoreCase(roomType);
             JSONObject json = new JSONObject();
             json.put("liveStreamingId", roomId);
             json.put("type", isAudio ? "audio" : "other");
+            if (sessionManager.getUser() != null) {
+                json.put("joinUserId", sessionManager.getUser().getId());
+            }
 
-            if (MySocketManager.getInstance().getSocket() != null) {
+            if (MySocketManager.getInstance().getSocket() != null
+                    && MySocketManager.getInstance().getSocket().connected()) {
                 MySocketManager.getInstance().getSocket().emit("singleLiveUser", json);
 
                 MySocketManager.getInstance().getSocket().once(Const.DUMMY, args -> {
@@ -313,6 +354,13 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                         Toast.makeText(MainActivity.this, "This live room has ended", Toast.LENGTH_SHORT).show();
                     });
                 });
+            } else if (retry < 8) {
+                new Handler(Looper.getMainLooper()).postDelayed(
+                        () -> joinRoomBySocket(roomId, roomType, retry + 1),
+                        800L
+                );
+            } else {
+                Toast.makeText(this, "Unable to join room at this time", Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
             Log.e(TAG, "Error initiating deep link room join", e);

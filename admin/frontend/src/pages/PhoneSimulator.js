@@ -1,4 +1,4 @@
-import React, {useState, useMemo, useEffect} from "react";
+import React, {useState, useMemo, useEffect, lazy, Suspense} from "react";
 import {Link} from "react-router-dom";
 import {Toast} from "../util/Toast";
 import { getManagementTree } from "../store/managementAccount/action";
@@ -6,13 +6,14 @@ import { apiInstanceFetch } from "../util/api";
 import { baseURL, key } from "../util/Config";
 import axios from "axios";
 import CmGiftStorePanel from "../component/phone/CmGiftStorePanel";
-import CountryManagerPart from "./phoneSimulator/PhoneSimulatorCountryManager";
-import SubAdminPart from "./phoneSimulator/PhoneSimulatorSubAdmin";
-import BdPart from "./phoneSimulator/PhoneSimulatorBd";
-import AgencyPart from "./phoneSimulator/PhoneSimulatorAgency";
-import P2pPart from "./phoneSimulator/PhoneSimulatorP2p";
-import HostPart from "./phoneSimulator/PhoneSimulatorHost";
-import UserPart from "./phoneSimulator/PhoneSimulatorUser";
+
+const CountryManagerPart = lazy(() => import("./phoneSimulator/PhoneSimulatorCountryManager"));
+const SubAdminPart = lazy(() => import("./phoneSimulator/PhoneSimulatorSubAdmin"));
+const BdPart = lazy(() => import("./phoneSimulator/PhoneSimulatorBd"));
+const AgencyPart = lazy(() => import("./phoneSimulator/PhoneSimulatorAgency"));
+const P2pPart = lazy(() => import("./phoneSimulator/PhoneSimulatorP2p"));
+const HostPart = lazy(() => import("./phoneSimulator/PhoneSimulatorHost"));
+const UserPart = lazy(() => import("./phoneSimulator/PhoneSimulatorUser"));
 
 const phoneFrameStyle = {
   width: "360px",
@@ -7274,85 +7275,94 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                     </div>
                   )}
 
-                  {/* Modular Role Sub-Screens (Country Manager, Sub Admin, BD, Agency, P2P, Host) */}
-                  <CountryManagerPart
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    territoryFrozen={territoryFrozen}
-                    setTerritoryFrozen={setTerritoryFrozen}
-                    user={effectiveUser}
-                  />
-
-                  <SubAdminPart
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    user={effectiveUser}
-                  />
-
-                  <BdPart
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    user={effectiveUser}
-                  />
-
-                  <AgencyPart
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    user={effectiveUser}
-                    perfFilter={perfFilter}
-                    setPerfFilter={setPerfFilter}
-                    agencyBroadcastTitle={agencyBroadcastTitle}
-                    setAgencyBroadcastTitle={setAgencyBroadcastTitle}
-                    agencyBroadcastBody={agencyBroadcastBody}
-                    setAgencyBroadcastBody={setAgencyBroadcastBody}
-                    agencyBroadcastHistory={agencyBroadcastHistory}
-                    setAgencyBroadcastHistory={setAgencyBroadcastHistory}
-                  />
-
-                  <P2pPart
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    user={effectiveUser}
-                    isDirectSeller={isDirectSeller}
-                    isCoinSeller={isCoinSeller}
-                    p2pTab={p2pTab}
-                    setP2pTab={setP2pTab}
-                    p2pOrdersList={p2pOrdersList}
-                    setP2pOrdersList={setP2pOrdersList}
-                    p2pOnlineState={p2pOnlineState}
-                    setP2pOnlineState={setP2pOnlineState}
-                    p2pSellRateVal={p2pSellRateVal}
-                    setP2pSellRateVal={setP2pSellRateVal}
-                    p2pBuyRateVal={p2pBuyRateVal}
-                    setP2pBuyRateVal={setP2pBuyRateVal}
-                    p2pBkashVal={p2pBkashVal}
-                    setP2pBkashVal={setP2pBkashVal}
-                    p2pNagadVal={p2pNagadVal}
-                    setP2pNagadVal={setP2pNagadVal}
-                  />
-
-                  <HostPart
-                    user={effectiveUser}
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    hostScheduleTopic={hostScheduleTopic}
-                    setHostScheduleTopic={setHostScheduleTopic}
-                    hostScheduleTime={hostScheduleTime}
-                    setHostScheduleTime={setHostScheduleTime}
-                  />
-
-                  <UserPart
-                    phoneScreen={phoneScreen}
-                    setPhoneScreen={setPhoneScreen}
-                    Toast={Toast}
-                    user={effectiveUser}
-                  />
+                  <Suspense fallback={null}>
+                    {isCountryManager && (
+                      <CountryManagerPart
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        territoryFrozen={territoryFrozen}
+                        setTerritoryFrozen={setTerritoryFrozen}
+                        user={effectiveUser}
+                      />
+                    )}
+                    {isSubAdmin && (
+                      <SubAdminPart
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        user={effectiveUser}
+                      />
+                    )}
+                    {isBD && (
+                      <BdPart
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        user={effectiveUser}
+                      />
+                    )}
+                    {isAgency && (
+                      <AgencyPart
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        user={effectiveUser}
+                        perfFilter={perfFilter}
+                        setPerfFilter={setPerfFilter}
+                        agencyBroadcastTitle={agencyBroadcastTitle}
+                        setAgencyBroadcastTitle={setAgencyBroadcastTitle}
+                        agencyBroadcastBody={agencyBroadcastBody}
+                        setAgencyBroadcastBody={setAgencyBroadcastBody}
+                        agencyBroadcastHistory={agencyBroadcastHistory}
+                        setAgencyBroadcastHistory={setAgencyBroadcastHistory}
+                      />
+                    )}
+                    {(isDirectSeller || isCoinSeller) && (
+                      <P2pPart
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        user={effectiveUser}
+                        isDirectSeller={isDirectSeller}
+                        isCoinSeller={isCoinSeller}
+                        p2pTab={p2pTab}
+                        setP2pTab={setP2pTab}
+                        p2pOrdersList={p2pOrdersList}
+                        setP2pOrdersList={setP2pOrdersList}
+                        p2pOnlineState={p2pOnlineState}
+                        setP2pOnlineState={setP2pOnlineState}
+                        p2pSellRateVal={p2pSellRateVal}
+                        setP2pSellRateVal={setP2pSellRateVal}
+                        p2pBuyRateVal={p2pBuyRateVal}
+                        setP2pBuyRateVal={setP2pBuyRateVal}
+                        p2pBkashVal={p2pBkashVal}
+                        setP2pBkashVal={setP2pBkashVal}
+                        p2pNagadVal={p2pNagadVal}
+                        setP2pNagadVal={setP2pNagadVal}
+                      />
+                    )}
+                    {isHost && (
+                      <HostPart
+                        user={effectiveUser}
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        hostScheduleTopic={hostScheduleTopic}
+                        setHostScheduleTopic={setHostScheduleTopic}
+                        hostScheduleTime={hostScheduleTime}
+                        setHostScheduleTime={setHostScheduleTime}
+                      />
+                    )}
+                    {isRegularUser && (
+                      <UserPart
+                        phoneScreen={phoneScreen}
+                        setPhoneScreen={setPhoneScreen}
+                        Toast={Toast}
+                        user={effectiveUser}
+                      />
+                    )}
+                  </Suspense>
                 </div>
               </div>
             </div>

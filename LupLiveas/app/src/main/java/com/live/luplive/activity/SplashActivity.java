@@ -15,6 +15,7 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -46,6 +47,7 @@ import com.live.luplive.profile.modelclass.SettingRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.retrofit.UserApiCall;
+import com.live.luplive.share.RoomInviteHelper;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
@@ -93,42 +95,13 @@ public class SplashActivity extends BaseActivity {
 
     private void parseDeepLink(Intent intent) {
         if (intent == null) return;
-        android.net.Uri uri = intent.getData();
-        if (uri != null) {
-            Log.d(TAG, "DeepLink URI received in Splash: " + uri.toString());
-            try {
-                // 1. Query parameters
-                String rId = uri.getQueryParameter("roomId");
-                if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("room");
-                if (rId == null || rId.isEmpty()) rId = uri.getQueryParameter("contentId");
-
-                String rType = uri.getQueryParameter("type");
-                String rCode = uri.getQueryParameter("code");
-                if (rCode == null || rCode.isEmpty()) rCode = uri.getQueryParameter("ref");
-
-                // 2. Path segments
-                List<String> pathSegments = uri.getPathSegments();
-                if (pathSegments != null && !pathSegments.isEmpty()) {
-                    for (int i = 0; i < pathSegments.size(); i++) {
-                        String seg = pathSegments.get(i);
-                        if ("room".equalsIgnoreCase(seg) && i + 1 < pathSegments.size()) {
-                            if (rId == null || rId.isEmpty()) rId = pathSegments.get(i + 1);
-                        } else if (seg.startsWith("RAF") || (seg.matches("\\d{4,}") && !seg.equals(rId))) {
-                            if (rCode == null || rCode.isEmpty()) rCode = seg;
-                        } else if (seg.length() == 24 && (rId == null || rId.isEmpty())) {
-                            rId = seg;
-                        }
-                    }
-                }
-
-                if (rId != null && !rId.isEmpty()) deepLinkRoomId = rId;
-                if (rType != null && !rType.isEmpty()) deepLinkRoomType = rType;
-                if (rCode != null && !rCode.isEmpty()) deepLinkRefCode = rCode;
-
-                Log.d(TAG, "Parsed DeepLink: roomId=" + deepLinkRoomId + ", roomType=" + deepLinkRoomType + ", refCode=" + deepLinkRefCode);
-            } catch (Exception e) {
-                Log.e(TAG, "Error parsing deep link uri", e);
-            }
+        RoomInviteHelper.Parsed parsed = RoomInviteHelper.parseUri(intent.getData());
+        if (parsed.hasRoom() || !TextUtils.isEmpty(parsed.refCode)) {
+            if (!TextUtils.isEmpty(parsed.roomId)) deepLinkRoomId = parsed.roomId;
+            if (!TextUtils.isEmpty(parsed.roomType)) deepLinkRoomType = parsed.roomType;
+            if (!TextUtils.isEmpty(parsed.refCode)) deepLinkRefCode = parsed.refCode;
+            RoomInviteHelper.savePending(this, parsed);
+            Log.d(TAG, "Parsed DeepLink: roomId=" + deepLinkRoomId + ", roomType=" + deepLinkRoomType + ", refCode=" + deepLinkRefCode);
         }
     }
 

@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
@@ -32,6 +34,10 @@ public class WebActivity extends BaseActivity {
     private boolean loadingFinished = true;
     private boolean redirect = false;
     private boolean isToolbar = false;
+    private boolean spinnerDismissed = false;
+    private final Handler spinnerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable hideSpinnerRunnable = this::hideSpinner;
+    private static final int SPINNER_TIMEOUT_MS = 4000;
     // Guards to prevent 401 / auth redirect loops (Req 7)
     private int authRetryCount = 0;
     private static final int MAX_AUTH_RETRY = 1;
@@ -120,7 +126,21 @@ public class WebActivity extends BaseActivity {
         
         // Log the URL being loaded
         android.util.Log.d("WebActivity", "Loading URL: " + url);
+        scheduleSpinnerTimeout();
         binding.webview.loadUrl(url);
+    }
+
+    private void scheduleSpinnerTimeout() {
+        spinnerHandler.removeCallbacks(hideSpinnerRunnable);
+        spinnerHandler.postDelayed(hideSpinnerRunnable, SPINNER_TIMEOUT_MS);
+    }
+
+    private void hideSpinner() {
+        spinnerDismissed = true;
+        spinnerHandler.removeCallbacks(hideSpinnerRunnable);
+        if (binding != null && binding.pd != null) {
+            binding.pd.setVisibility(View.GONE);
+        }
     }
 
     private class SafeWebViewClient extends WebViewClient {
@@ -149,7 +169,7 @@ public class WebActivity extends BaseActivity {
                     authRetryCount++;
                     reinjectCredentialsAndReload(view);
                 } else {
-                    binding.pd.setVisibility(View.GONE);
+                    hideSpinner();
                     Toast.makeText(WebActivity.this,
                             getString(R.string.link_not_available),
                             Toast.LENGTH_LONG).show();
@@ -178,14 +198,22 @@ public class WebActivity extends BaseActivity {
         public void onPageStarted(WebView view, String url, Bitmap facIcon) {
             android.util.Log.d("WebActivity", "Page started: " + url);
             loadingFinished = false;
-            binding.pd.setVisibility(View.VISIBLE);
+            if (!spinnerDismissed) {
+                binding.pd.setVisibility(View.VISIBLE);
+                scheduleSpinnerTimeout();
+            }
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            hideSpinner();
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             android.util.Log.d("WebActivity", "Page finished: " + url);
             if (!redirect) loadingFinished = true;
-            binding.pd.setVisibility(View.GONE);
+            hideSpinner();
             redirect = false;
 
             if (url != null && (url.contains("homePage") || url.contains("phone-panel"))) {
@@ -314,5 +342,11 @@ public class WebActivity extends BaseActivity {
     public void onBackPressed() {
         super.onBackPressed();
         finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        spinnerHandler.removeCallbacks(hideSpinnerRunnable);
+        super.onDestroy();
     }
 }

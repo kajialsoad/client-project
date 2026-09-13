@@ -441,7 +441,7 @@ public class ProfileActivity extends BaseActivity {
                 return;
             }
             openWebCenter(
-                    user.getAgencyLoginString(),
+                    buildRolePortalUrl(user.getAgencyLoginString(), user.getId(), "agency"),
                     getString(R.string.agency_menu),
                     AGENCY_PORTAL_URL
             );
@@ -450,7 +450,11 @@ public class ProfileActivity extends BaseActivity {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            startActivity(new Intent(ProfileActivity.this, HostCenterActivity.class));
+            openWebCenter(
+                    hostPortalUrl(),
+                    getString(R.string.host_center),
+                    USER_PANEL_URL
+            );
         } else if (ACTION_HOST_MISSIONS.equals(type)) {
             if (!hasHostAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
@@ -469,7 +473,7 @@ public class ProfileActivity extends BaseActivity {
                 return;
             }
             openWebCenter(
-                    user.getBdLoginString(),
+                    buildRolePortalUrl(user.getBdLoginString(), user.getId(), "bd"),
                     getString(R.string.bd_center_text),
                     BD_PORTAL_URL
             );
@@ -478,28 +482,47 @@ public class ProfileActivity extends BaseActivity {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(user.getResellerLoginString(), getString(R.string.direct_seller_center_text), RESELLER_PORTAL_URL);
+            openWebCenter(
+                    buildRolePortalUrl(user.getResellerLoginString(), user.getId(), "direct_seller"),
+                    getString(R.string.direct_seller_center_text),
+                    RESELLER_PORTAL_URL
+            );
         } else if (ACTION_COIN_SELLER_CENTER.equals(type)) {
             if (!hasCoinSellerAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(user.getCoinSellerLoginString(), getString(R.string.coin_seller_center_text), COIN_SELLER_PORTAL_URL);
+            openWebCenter(
+                    buildRolePortalUrl(user.getCoinSellerLoginString(), user.getId(), "coinseller"),
+                    getString(R.string.coin_seller_center_text),
+                    COIN_SELLER_PORTAL_URL
+            );
         } else if (ACTION_SUB_ADMIN.equals(type)) {
             if (!hasSubAdminAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(user.getSubAdminLoginString(), getString(R.string.sub_admin_center_text), USER_PANEL_URL);
+            openWebCenter(
+                    buildRolePortalUrl(user.getSubAdminLoginString(), user.getId(), "sub_admin"),
+                    getString(R.string.sub_admin_center_text),
+                    USER_PANEL_URL
+            );
         } else if (ACTION_COUNTRY_MANAGER.equals(type)) {
             if (!hasCountryManagerAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(user.getCountryManagerLoginString(), getString(R.string.cm_center_text), USER_PANEL_URL);
+            openWebCenter(
+                    buildRolePortalUrl(user.getCountryManagerLoginString(), user.getId(), "country_manager"),
+                    getString(R.string.cm_center_text),
+                    USER_PANEL_URL
+            );
         } else if (ACTION_USER_PANEL.equals(type)) {
-            String panelUrl = USER_PANEL_URL + "?id=" + user.getId();
-            openWebCenter(panelUrl, getString(R.string.user_panel_text), USER_PANEL_URL);
+            openWebCenter(
+                    buildRolePortalUrl(null, user.getId(), "user"),
+                    getString(R.string.user_panel_text),
+                    USER_PANEL_URL
+            );
         } else if (ACTION_WALLET.equals(type)) {
             startActivity(new Intent(this, MyWalletActivity.class));
         } else if (ACTION_MY_INCOME.equals(type)) {

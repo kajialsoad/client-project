@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
-import PhoneSimulator from "./PhoneSimulator";
+import React, { useEffect, useRef, useState, lazy, Suspense } from "react";
 import PhonePanelSkeleton from "../component/phone/PhonePanelSkeleton";
 import { baseURL, key } from "../util/Config";
+
+const PhoneSimulator = lazy(() => import("./PhoneSimulator"));
 
 const cacheKey = (id) => `phone-panel-profile:${id}`;
 
@@ -96,7 +97,7 @@ const PublicPhonePanel = () => {
       .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [id, isMongoObjectId]);
+  }, [id, isMongoObjectId, role]);
 
   if (!id || id === "null" || id === "undefined" || !isMongoObjectId) {
     return (
@@ -135,25 +136,35 @@ const PublicPhonePanel = () => {
 
   return (
     <div style={{ minHeight: "100vh", background: "#1a1a2e", padding: loading ? "20px 0 0" : "20px 0" }}>
-      <PhoneSimulator
-        user={user}
-        embedded
-        skipProfileRefetch
-        onBack={() => {
-          try {
-            if (window.Android && window.Android.showToast) {
-              window.Android.showToast("");
+      <Suspense
+        fallback={
+          <PhonePanelSkeleton
+            name={user.name}
+            uniqueId={user.uniqueId}
+            image={user.image}
+          />
+        }
+      >
+        <PhoneSimulator
+          user={user}
+          embedded
+          skipProfileRefetch
+          onBack={() => {
+            try {
+              if (window.Android && window.Android.showToast) {
+                window.Android.showToast("");
+              }
+            } catch (e) {
+              /* ignore */
             }
-          } catch (e) {
-            /* ignore */
-          }
-        }}
-        onUpdateUser={(u) => {
-          const next = normalizeUser(u);
-          writeCache(id, next);
-          setUser(next);
-        }}
-      />
+          }}
+          onUpdateUser={(u) => {
+            const next = normalizeUser(u);
+            writeCache(id, next);
+            setUser(next);
+          }}
+        />
+      </Suspense>
     </div>
   );
 };

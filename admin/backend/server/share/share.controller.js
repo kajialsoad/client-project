@@ -88,8 +88,14 @@ exports.getRoomMembers = async (req, res) => {
     const { liveStreamingId, channel } = req.query;
     let members = [];
 
-    if (liveStreamingId && mongoose.isValidObjectId(liveStreamingId)) {
-      const live = await LiveUser.findById(liveStreamingId)
+    if (liveStreamingId) {
+      const or = [{ liveStreamingId: String(liveStreamingId) }];
+      if (mongoose.isValidObjectId(liveStreamingId)) {
+        const oid = new mongoose.Types.ObjectId(liveStreamingId);
+        or.push({ liveStreamingId: oid });
+        or.push({ _id: oid });
+      }
+      const live = await LiveUser.findOne({ $or: or })
         .populate("view.userId", "name username uniqueId image isOnline")
         .lean();
       if (live && live.view) {

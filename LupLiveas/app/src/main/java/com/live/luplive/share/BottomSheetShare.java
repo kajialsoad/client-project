@@ -52,8 +52,8 @@ public class BottomSheetShare {
         this.context = context;
         this.contentType = contentType != null ? contentType : "live_room";
         this.contentId = contentId != null ? contentId : "";
-        this.title = title != null ? title : "Live Room";
-        this.hostName = hostName != null ? hostName : "Host";
+        this.title = RoomInviteHelper.sanitizeLine(title != null ? title : "Live Room");
+        this.hostName = RoomInviteHelper.sanitizeLine(hostName != null ? hostName : "Host");
         this.thumbnail = thumbnail != null ? thumbnail : "";
         this.sessionManager = new SessionManager(context);
         String refCode = "";
@@ -64,33 +64,7 @@ public class BottomSheetShare {
                 refCode = "RAF" + sessionManager.getUser().getUniqueId();
             }
         }
-        String generatedUrl;
-        try {
-            StringBuilder sb = new StringBuilder("https://admin.luplive.com/invite/");
-            if (!refCode.isEmpty()) {
-                sb.append(refCode);
-            } else {
-                sb.append("room");
-            }
-            sb.append("?roomId=").append(java.net.URLEncoder.encode(this.contentId, "UTF-8"));
-            sb.append("&type=").append(java.net.URLEncoder.encode(this.contentType, "UTF-8"));
-            if (this.title != null && !this.title.isEmpty()) {
-                sb.append("&title=").append(java.net.URLEncoder.encode(this.title, "UTF-8"));
-            }
-            if (this.hostName != null && !this.hostName.isEmpty()) {
-                sb.append("&host=").append(java.net.URLEncoder.encode(this.hostName, "UTF-8"));
-            }
-            if (this.thumbnail != null && !this.thumbnail.isEmpty()) {
-                sb.append("&image=").append(java.net.URLEncoder.encode(this.thumbnail, "UTF-8"));
-            }
-            if (!refCode.isEmpty()) {
-                sb.append("&ref=").append(java.net.URLEncoder.encode(refCode, "UTF-8"));
-            }
-            generatedUrl = sb.toString();
-        } catch (Exception e) {
-            generatedUrl = "https://admin.luplive.com/invite/" + (!refCode.isEmpty() ? refCode : this.contentId);
-        }
-        this.shareUrl = generatedUrl;
+        this.shareUrl = RoomInviteHelper.buildShareUrl(this.contentId, this.contentType, refCode);
 
         this.dialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         this.dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);

@@ -2130,10 +2130,27 @@ io.on("connect", async (socket) => {
     let liveUser = data.userId
       ? await LiveUser.findOne({ liveUserId: data.userId })
       : null;
-    if (!liveUser && data.liveStreamingId) {
-      liveUser = await LiveUser.findOne({ liveStreamingId: data.liveStreamingId, audio: true });
+    if (data.liveStreamingId) {
+      const sid = data.liveStreamingId;
+      const or = [{ liveStreamingId: sid }];
+      if (mongoose.isValidObjectId(sid)) {
+        const oid = new mongoose.Types.ObjectId(sid);
+        or.push({ liveStreamingId: oid });
+        or.push({ _id: oid });
+      }
+      liveUser = await LiveUser.findOne({ $or: or });
     }
-    if (!liveUser) return io.in("globalRoom:" + data.joinUserId).emit("isLiveUser", data);
+    if (!liveUser) {
+      socket.emit("isLiveUser", data);
+      if (data.joinUserId) {
+        io.in("globalRoom:" + data.joinUserId).emit("isLiveUser", data);
+      }
+      return;
+    }
+
+    if (!data.type) {
+      data.type = liveUser.audio ? "audio" : "other";
+    }
 
     const hostGlobalRoom = "globalRoom:" + (liveUser.liveUserId?.toString() || data.userId || "");
     const socket1 = await io.in(hostGlobalRoom).fetchSockets();

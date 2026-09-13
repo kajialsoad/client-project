@@ -68,7 +68,11 @@ public class MyIncomeActivity extends BaseActivity {
         binding.btnSellerCenter.setOnClickListener(v -> {
             UserRoot.User user = currentUser();
             if (hasCoinSellerAccess(user)) {
-                openWebCenter(user.getCoinSellerLoginString(), getString(R.string.coin_seller_center_text), COIN_SELLER_PORTAL_URL);
+                openWebCenter(
+                        buildRolePortalUrl(user.getCoinSellerLoginString(), user.getId(), "coinseller"),
+                        getString(R.string.coin_seller_center_text),
+                        COIN_SELLER_PORTAL_URL
+                );
             } else {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
             }
@@ -77,7 +81,11 @@ public class MyIncomeActivity extends BaseActivity {
         binding.btnResellerCenter.setOnClickListener(v -> {
             UserRoot.User user = currentUser();
             if (hasResellerAccess(user)) {
-                openWebCenter(user.getResellerLoginString(), getString(R.string.direct_seller_center_text), RESELLER_PORTAL_URL);
+                openWebCenter(
+                        buildRolePortalUrl(user.getResellerLoginString(), user.getId(), "direct_seller"),
+                        getString(R.string.direct_seller_center_text),
+                        RESELLER_PORTAL_URL
+                );
             } else {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
             }
@@ -100,7 +108,11 @@ public class MyIncomeActivity extends BaseActivity {
         binding.tvContactAgency.setOnClickListener(v -> {
             UserRoot.User user = currentUser();
             if (hasAgencyAccess(user)) {
-                openWebCenter(user.getAgencyLoginString(), getString(R.string.agency_center_text), AGENCY_PORTAL_URL);
+                openWebCenter(
+                        buildRolePortalUrl(user.getAgencyLoginString(), user.getId(), "agency"),
+                        getString(R.string.agency_center_text),
+                        AGENCY_PORTAL_URL
+                );
             } else {
                 startActivity(new Intent(MyIncomeActivity.this, HowToEarnActivity.class));
             }
@@ -168,6 +180,27 @@ public class MyIncomeActivity extends BaseActivity {
 
     private boolean hasCoinSellerAccess(UserRoot.User user) {
         return user != null && user.isCoinSeller() && isUsableLogin(user.getCoinSellerLoginString());
+    }
+
+    private String extractQueryId(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "";
+        try {
+            String id = Uri.parse(raw).getQueryParameter("id");
+            return id != null ? id : "";
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private String buildRolePortalUrl(String rawLoginString, String userId, String role) {
+        String targetId = extractQueryId(rawLoginString);
+        if (targetId == null || targetId.isEmpty()) {
+            targetId = userId;
+        }
+        if (targetId == null || targetId.isEmpty()) {
+            return "";
+        }
+        return AGENCY_PORTAL_URL + "?id=" + targetId + "&role=" + role;
     }
 
     private void openWebCenter(String url, String title, String trustedPortalBase) {

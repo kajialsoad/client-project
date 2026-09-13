@@ -61,12 +61,15 @@ axios.defaults.baseURL = baseURL;
 axios.defaults.headers.common["Authorization"] = token;
 axios.defaults.headers.common["key"] = key;
 
-const isPublicPhonePanel = () => window.location.pathname.includes("phone-panel");
+const isPublicUnauthedPath = () => {
+  const path = window.location.pathname || "";
+  return path.includes("phone-panel") || path.startsWith("/invite");
+};
 
 // Axios Interceptors
 axios.interceptors.request.use(
   (req) => {
-    if (!isPublicPhonePanel()) {
+    if (!isPublicUnauthedPath()) {
       store.dispatch({ type: OPEN_SPINNER_PROGRESS });
     }
     if (req.method && req.method.toLowerCase() === "get") {
@@ -76,7 +79,7 @@ axios.interceptors.request.use(
   },
   (error) => {
     console.error("Request Error:", error);
-    if (!isPublicPhonePanel()) {
+    if (!isPublicUnauthedPath()) {
       store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
     }
     return Promise.reject(error);
@@ -85,7 +88,7 @@ axios.interceptors.request.use(
 
 axios.interceptors.response.use(
   (res) => {
-    if (!isPublicPhonePanel()) {
+    if (!isPublicUnauthedPath()) {
       store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
     }
     return res;
@@ -97,7 +100,7 @@ axios.interceptors.response.use(
     
     // Global 401 Error Handling (Token Invalidated)
     if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-      if (!isPublicPhonePanel()) {
+      if (!isPublicUnauthedPath()) {
         sessionStorage.clear();
         localStorage.clear();
         store.dispatch({ type: UNSET_ADMIN });
@@ -105,7 +108,7 @@ axios.interceptors.response.use(
       }
     }
 
-    if (!isPublicPhonePanel()) {
+    if (!isPublicUnauthedPath()) {
       store.dispatch({ type: CLOSE_SPINNER_PROGRESS });
     }
     return Promise.reject(err);
@@ -114,11 +117,18 @@ axios.interceptors.response.use(
 
 // ReactDOM Render
 const root = ReactDOM.createRoot(document.getElementById("root"));
+const phonePanelBoot = (
+  <div style={{ minHeight: "100vh", background: "#1a1a2e" }} />
+);
 root.render(
   <Provider store={store}>
-    <PersistGate loading={null} persistor={persistor}>
+    {isPublicUnauthedPath() ? (
       <App />
-    </PersistGate>
+    ) : (
+      <PersistGate loading={phonePanelBoot} persistor={persistor}>
+        <App />
+      </PersistGate>
+    )}
   </Provider>
 );
 

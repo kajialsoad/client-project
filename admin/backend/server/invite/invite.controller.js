@@ -412,62 +412,99 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
+function sanitizeDisplay(str, maxLen = 80) {
+  if (!str) return "";
+  return String(str)
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function safeImageUrl(url) {
+  const value = String(url || "").trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  return "https://admin.luplive.com/storage/male.png";
+}
+
+async function findLiveUserByCandidate(candidateId) {
+  if (!candidateId) return null;
+  const or = [];
+  const asString = String(candidateId);
+  or.push({ liveStreamingId: asString });
+  or.push({ liveUserId: asString });
+  if (mongoose.isValidObjectId(asString)) {
+    const oid = new mongoose.Types.ObjectId(asString);
+    or.push({ liveStreamingId: oid });
+    or.push({ liveUserId: oid });
+    or.push({ _id: oid });
+  }
+  return LiveUser.findOne({ $or: or }).lean();
+}
+
+async function findLiveUserByReferralCode(rawCode) {
+  if (!rawCode) return null;
+  const isNum = !Number.isNaN(Number(rawCode)) && String(rawCode).trim() !== "";
+  const referrer = await User.findOne({
+    $or: [
+      { referralCode: rawCode },
+      ...(isNum ? [{ uniqueId: Number(rawCode) }] : []),
+    ],
+  })
+    .select("_id name username image")
+    .lean();
+  if (!referrer) return null;
+  const liveUser = await LiveUser.findOne({
+    $or: [{ liveUserId: referrer._id }, { liveUserId: referrer._id.toString() }],
+  }).lean();
+  return { referrer, liveUser };
+}
+
 exports.renderInvitePage = async (req, res) => {
   try {
     const rawCode = req.params.code || req.params.roomId || "";
-    const roomId = req.query.roomId || req.query.room || req.query.contentId || (req.params.roomId ? req.params.roomId : "");
+    const roomId =
+      req.query.roomId ||
+      req.query.room ||
+      req.query.contentId ||
+      (req.params.roomId ? req.params.roomId : "");
     const roomType = req.query.type || (req.query.audio === "true" ? "voice_room" : "live_room");
-    const passedTitle = req.query.title || "";
-    const passedHost = req.query.host || "";
+    const passedTitle = sanitizeDisplay(req.query.title || "");
+    const passedHost = sanitizeDisplay(req.query.host || "");
     const passedImage = req.query.image || "";
 
     let resolvedTitle = passedTitle || "LupLive Room";
     let resolvedHost = passedHost || "LupLive Host";
-    let resolvedImage = passedImage || "https://admin.luplive.com/storage/male.png";
+    let resolvedImage = safeImageUrl(passedImage);
     let resolvedType = roomType;
     let resolvedRoomId = roomId;
-    let refCode = rawCode.startsWith("RAF") ? rawCode : (req.query.ref || req.query.code || "");
+    let refCode = req.query.ref || req.query.code || "";
+    if (!refCode && rawCode && rawCode !== "room" && !mongoose.isValidObjectId(rawCode)) {
+      refCode = rawCode;
+    }
 
-    // If roomId or rawCode is an ObjectId, check if it's an active LiveUser
     const candidateId = roomId || (mongoose.isValidObjectId(rawCode) ? rawCode : null);
-    if (candidateId) {
-      const liveUser = await LiveUser.findOne({
-        $or: [
-          ...(mongoose.isValidObjectId(candidateId) ? [{ liveStreamingId: candidateId }, { _id: candidateId }, { liveUserId: candidateId }] : []),
-        ],
-      }).lean();
+    let liveUser = await findLiveUserByCandidate(candidateId);
 
-      if (liveUser) {
-        resolvedRoomId = String(liveUser.liveStreamingId || liveUser._id);
-        resolvedTitle = liveUser.roomName || `${liveUser.name || "Host"}'s Live Room`;
-        resolvedHost = liveUser.name || liveUser.username || "Host";
-        resolvedImage = liveUser.roomImage || liveUser.image || resolvedImage;
-        resolvedType = liveUser.audio || liveUser.liveType === 1 ? "voice_room" : "live_room";
+    if (!liveUser && refCode) {
+      const byRef = await findLiveUserByReferralCode(refCode);
+      if (byRef?.liveUser) liveUser = byRef.liveUser;
+      if (byRef?.referrer && (!resolvedHost || resolvedHost === "LupLive Host")) {
+        resolvedHost = byRef.referrer.name || byRef.referrer.username || "Friend";
+        if (byRef.referrer.image) resolvedImage = safeImageUrl(byRef.referrer.image);
       }
     }
 
-    // If refCode is present, check the referrer
-    if (refCode) {
-      const isNum = !isNaN(refCode);
-      const referrer = await User.findOne({
-        $or: [
-          { referralCode: refCode },
-          ...(isNum ? [{ uniqueId: Number(refCode) }] : []),
-        ],
-      }).select("name username uniqueId image").lean();
-
-      if (referrer && (!resolvedHost || resolvedHost === "LupLive Host")) {
-        resolvedHost = referrer.name || referrer.username || "Friend";
-        if (referrer.image) resolvedImage = referrer.image;
-        if (!resolvedTitle || resolvedTitle === "LupLive Room") {
-          resolvedTitle = `${resolvedHost} invited you to LupLive!`;
-        }
-      }
+    if (liveUser) {
+      resolvedRoomId = String(liveUser.liveStreamingId || liveUser._id);
+      resolvedTitle = sanitizeDisplay(liveUser.roomName || `${liveUser.name || "Host"}'s Live Room`) || resolvedTitle;
+      resolvedHost = sanitizeDisplay(liveUser.name || liveUser.username || resolvedHost) || resolvedHost;
+      resolvedImage = safeImageUrl(liveUser.roomImage || liveUser.image || resolvedImage);
+      resolvedType = liveUser.audio || liveUser.liveType === 1 ? "voice_room" : "live_room";
     }
 
-    // Construct app deep links
-    const appSchemeUri = `luplive://room?roomId=${encodeURIComponent(resolvedRoomId)}&type=${encodeURIComponent(resolvedType)}&code=${encodeURIComponent(refCode)}`;
-    const androidIntentUri = `intent://room?roomId=${encodeURIComponent(resolvedRoomId)}&type=${encodeURIComponent(resolvedType)}&code=${encodeURIComponent(refCode)}#Intent;scheme=luplive;package=com.live.luplive;S.browser_fallback_url=${encodeURIComponent(`https://admin.luplive.com/invite/${rawCode}`)};end;`;
+    const appSchemeUri = `luplive://room?roomId=${encodeURIComponent(resolvedRoomId || "")}&type=${encodeURIComponent(resolvedType || "voice_room")}&code=${encodeURIComponent(refCode || "")}`;
+    const androidIntentUri = `intent://room?roomId=${encodeURIComponent(resolvedRoomId || "")}&type=${encodeURIComponent(resolvedType || "voice_room")}&code=${encodeURIComponent(refCode || "")}#Intent;scheme=luplive;package=com.live.luplive;end;`;
 
     // Track click
     if (refCode) {
@@ -627,22 +664,26 @@ exports.renderInvitePage = async (req, res) => {
   <script>
     const intentUrl = "${androidIntentUri}";
     const schemeUrl = "${appSchemeUri}";
-
+    function isInAppBrowser() {
+      return /FBAN|FBAV|Instagram|WhatsApp|Line|Twitter|Messenger|MicroMessenger/i.test(navigator.userAgent || "");
+    }
     function openApp() {
       window.location.href = intentUrl;
-      setTimeout(() => {
+      setTimeout(function () {
         window.location.href = schemeUrl;
-      }, 600);
+      }, 700);
     }
-
-    // Auto redirect when opened in browser
-    window.addEventListener("DOMContentLoaded", () => {
-      openApp();
+    window.addEventListener("DOMContentLoaded", function () {
+      if (!isInAppBrowser() && ${resolvedRoomId ? "true" : "false"}) {
+        openApp();
+      }
     });
   </script>
 </body>
 </html>`;
 
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     return res.status(200).send(html);
   } catch (error) {
     console.error("invite.renderInvitePage", error);
@@ -652,52 +693,19 @@ exports.renderInvitePage = async (req, res) => {
 
 exports.resolveRoomInvite = async (req, res) => {
   try {
-    const rawCode = req.params.code || req.query.code || req.query.roomId || req.query.ref || "";
+    const rawCode = req.params.code || req.query.code || req.query.ref || "";
     const roomId = req.query.roomId || req.query.room || req.query.contentId || "";
     const hostId = req.query.hostId || req.query.userId || "";
 
-    let liveUser = null;
+    let liveUser = await findLiveUserByCandidate(roomId || (mongoose.isValidObjectId(rawCode) ? rawCode : null));
 
-    // 1. If explicit roomId or rawCode is valid ObjectId
-    const candidateId = roomId || (mongoose.isValidObjectId(rawCode) ? rawCode : null);
-    if (candidateId) {
-      liveUser = await LiveUser.findOne({
-        $or: [
-          { liveStreamingId: candidateId },
-          { _id: new mongoose.Types.ObjectId(candidateId) },
-          { liveUserId: candidateId },
-        ],
-      }).lean();
+    if (!liveUser && hostId) {
+      liveUser = await findLiveUserByCandidate(hostId);
     }
 
-    // 2. If not found by candidateId, try finding by hostId
-    if (!liveUser && hostId && mongoose.isValidObjectId(hostId)) {
-      liveUser = await LiveUser.findOne({
-        $or: [
-          { liveUserId: hostId },
-          { _id: new mongoose.Types.ObjectId(hostId) },
-        ],
-      }).lean();
-    }
-
-    // 3. If not found, try finding referrer User by referralCode or uniqueId, then check their active LiveUser
     if (!liveUser && rawCode) {
-      const isNum = !isNaN(rawCode);
-      const referrer = await User.findOne({
-        $or: [
-          { referralCode: rawCode },
-          ...(isNum ? [{ uniqueId: Number(rawCode) }] : []),
-        ],
-      }).select("_id name username image").lean();
-
-      if (referrer) {
-        liveUser = await LiveUser.findOne({
-          $or: [
-            { liveUserId: referrer._id.toString() },
-            { _id: referrer._id },
-          ],
-        }).lean();
-      }
+      const byRef = await findLiveUserByReferralCode(rawCode);
+      if (byRef && byRef.liveUser) liveUser = byRef.liveUser;
     }
 
     if (liveUser) {

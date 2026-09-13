@@ -76,6 +76,7 @@ import com.live.luplive.profile.modelclass.RelationshipRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.retrofit.UserApiCall;
+import com.live.luplive.share.RoomInviteHelper;
 import com.google.gson.JsonObject;
 import com.live.luplive.socket.ChatHandler;
 import com.live.luplive.socket.MySocketManager;
@@ -839,37 +840,10 @@ public class ChatActivity extends BaseActivity {
         String hostId = (senderId != null && !senderId.isEmpty()) ? senderId : (guestUser != null ? guestUser.getUserId() : "");
 
         try {
-            java.util.regex.Pattern urlPattern = java.util.regex.Pattern.compile("(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+|luplive://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)");
-            java.util.regex.Matcher matcher = urlPattern.matcher(urlOrText);
-            if (matcher.find()) {
-                String foundUrl = matcher.group();
-                Uri uri = Uri.parse(foundUrl);
-                if (uri != null) {
-                    extractedRoomId = uri.getQueryParameter("roomId");
-                    if (extractedRoomId == null || extractedRoomId.isEmpty()) extractedRoomId = uri.getQueryParameter("room");
-                    if (extractedRoomId == null || extractedRoomId.isEmpty()) extractedRoomId = uri.getQueryParameter("contentId");
-
-                    extractedRoomType = uri.getQueryParameter("type");
-                    extractedCode = uri.getQueryParameter("code");
-                    if (extractedCode == null || extractedCode.isEmpty()) extractedCode = uri.getQueryParameter("ref");
-
-                    List<String> pathSegments = uri.getPathSegments();
-                    if (pathSegments != null && !pathSegments.isEmpty()) {
-                        for (int i = 0; i < pathSegments.size(); i++) {
-                            String seg = pathSegments.get(i);
-                            if ("room".equalsIgnoreCase(seg) && i + 1 < pathSegments.size()) {
-                                if (extractedRoomId == null || extractedRoomId.isEmpty()) extractedRoomId = pathSegments.get(i + 1);
-                            } else if (seg.startsWith("RAF") || (seg.matches("\\d{4,}") && !seg.equals(extractedRoomId))) {
-                                if (extractedCode == null || extractedCode.isEmpty()) extractedCode = seg;
-                            } else if (seg.length() == 24 && (extractedRoomId == null || extractedRoomId.isEmpty())) {
-                                extractedRoomId = seg;
-                            } else if (i == pathSegments.size() - 1 && (extractedCode == null || extractedCode.isEmpty()) && !seg.equalsIgnoreCase("invite") && !seg.equalsIgnoreCase("room")) {
-                                extractedCode = seg;
-                            }
-                        }
-                    }
-                }
-            }
+            RoomInviteHelper.Parsed parsed = RoomInviteHelper.parseFromText(urlOrText);
+            extractedRoomId = parsed.roomId;
+            extractedRoomType = parsed.roomType;
+            extractedCode = parsed.refCode;
         } catch (Exception e) {
             Log.e(TAG, "Error parsing invite url/text", e);
         }
@@ -951,10 +925,13 @@ public class ChatActivity extends BaseActivity {
 
     private void joinViaSocket(String roomId, String roomType) {
         try {
-            boolean isAudio = "voice_room".equalsIgnoreCase(roomType) || "audio".equalsIgnoreCase(roomType) || "live_room".equalsIgnoreCase(roomType);
+            boolean isAudio = "voice_room".equalsIgnoreCase(roomType) || "audio".equalsIgnoreCase(roomType);
             JSONObject json = new JSONObject();
             json.put("liveStreamingId", roomId);
             json.put("type", isAudio ? "audio" : "other");
+            if (sessionManager != null && sessionManager.getUser() != null) {
+                json.put("joinUserId", sessionManager.getUser().getId());
+            }
 
             if (MySocketManager.getInstance().getSocket() != null) {
                 MySocketManager.getInstance().getSocket().emit("singleLiveUser", json);
