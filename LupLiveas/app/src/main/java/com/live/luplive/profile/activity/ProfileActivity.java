@@ -542,6 +542,17 @@ public class ProfileActivity extends BaseActivity {
         return buildRolePortalUrl(user.getHostLoginString(), user.getId(), "host");
     }
 
+    private String extractQueryId(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "";
+        try {
+            android.net.Uri uri = android.net.Uri.parse(raw);
+            String id = uri.getQueryParameter("id");
+            return id != null ? id : "";
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
     private String buildRolePortalUrl(String rawLoginString, String userId, String role) {
         String targetId = extractQueryId(rawLoginString);
         if (targetId == null || targetId.isEmpty()) {
