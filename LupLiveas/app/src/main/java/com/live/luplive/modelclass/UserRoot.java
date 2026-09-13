@@ -282,6 +282,12 @@ public class UserRoot {
         @SerializedName("isVIP")
         private boolean isVIP;
 
+        @SerializedName("isStealth")
+        private boolean isStealth;
+
+        @SerializedName("hideWallet")
+        private boolean hideWallet;
+
         @SerializedName("token")
         private String token;
 
@@ -311,6 +317,12 @@ public class UserRoot {
 
         @SerializedName("enableToLive")
         private boolean enableToLive;
+
+        @SerializedName("canGoLive")
+        private Boolean canGoLive;
+
+        @SerializedName("canSendGift")
+        private Boolean canSendGift;
 
         @SerializedName("coverImage")
         private String coverImage;
@@ -421,6 +433,10 @@ public class UserRoot {
             return isHost;
         }
 
+        public void setHost(boolean isHost) {
+            this.isHost = isHost;
+        }
+
         public boolean isBD() {
             return isBD;
         }
@@ -512,6 +528,10 @@ public class UserRoot {
             return isBlock;
         }
 
+        public void setIsBlock(boolean isBlock) {
+            this.isBlock = isBlock;
+        }
+
         public String getGender() {
             return gender;
         }
@@ -592,6 +612,10 @@ public class UserRoot {
             return image;
         }
 
+        public void setImage(String image) {
+            this.image = image;
+        }
+
         public boolean isIsBusy() {
             return isBusy;
         }
@@ -610,6 +634,22 @@ public class UserRoot {
 
         public boolean isIsVIP() {
             return isVIP;
+        }
+
+        public boolean isStealth() {
+            return isStealth;
+        }
+
+        public void setStealth(boolean isStealth) {
+            this.isStealth = isStealth;
+        }
+
+        public boolean isHideWallet() {
+            return hideWallet;
+        }
+
+        public void setHideWallet(boolean hideWallet) {
+            this.hideWallet = hideWallet;
         }
 
         public String getToken() {
@@ -634,6 +674,10 @@ public class UserRoot {
             return name;
         }
 
+        public void setName(String name) {
+            this.name = name;
+        }
+
         public String getId() {
             return id;
         }
@@ -652,6 +696,22 @@ public class UserRoot {
 
         public void setEnableToLive(boolean enableToLive) {
             this.enableToLive = enableToLive;
+        }
+
+        public boolean getCanGoLive() {
+            return canGoLive == null || canGoLive;
+        }
+
+        public void setCanGoLive(Boolean canGoLive) {
+            this.canGoLive = canGoLive;
+        }
+
+        public boolean getCanSendGift() {
+            return canSendGift == null || canSendGift;
+        }
+
+        public void setCanSendGift(Boolean canSendGift) {
+            this.canSendGift = canSendGift;
         }
 
         public static class LiveJoinSvga {

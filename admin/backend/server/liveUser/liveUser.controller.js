@@ -1,12 +1,13 @@
 const LiveUser = require("./liveUser.model");
 const User = require("../user/user.model");
-const Follower = require("../follower/follower.model");
 const LiveStreamingHistory = require("../liveStreamingHistory/liveStreamingHistory.model");
 const FansRanking = require("../fansRanking/fansRanking.model");
 const Wallet = require("../wallet/wallet.model");
 const Agency = require("../agency/agency.model");
 const Setting = require("../setting/setting.model");
 const { startWorkSession, endWorkSession } = require("../salary/salary.service");
+const { sendFavoriteLiveNotification } = require("../notification/liveNotification.service");
+const { assertCanGoLive } = require("../permission/permission.service");
 
 const mongoose = require("mongoose");
 const { RtcTokenBuilder, RtcRole } = require("agora-access-token");
@@ -405,6 +406,15 @@ exports.userIsLive = async (req, res) => {
       return res.status(200).json({ status: false, message: "User does not Exist!" });
     }
 
+    try {
+      await assertCanGoLive(userId);
+    } catch (permissionError) {
+      return res.status(200).json({
+        status: false,
+        message: permissionError.message || "Live streaming is disabled for this account",
+      });
+    }
+
     user.isOnline = true;
     user.isBusy = true;
     user.token = token;
@@ -511,68 +521,29 @@ exports.userIsLive = async (req, res) => {
       liveUser: { ...createLiveUser._doc, view: getParticipantCount(createLiveUser) },
     });
 
-    const followers = await Follower.find({
-      toUserId: user._id,
-    }).populate({
-      path: "fromUserId",
-      select: "name fcmToken isBlock notification ",
+    await sendFavoriteLiveNotification({
+      hostUserId: user._id,
+      title: `${user?.name} is Live`,
+      data: {
+        data: JSON.stringify({
+          _id: LiveUserData._id,
+          liveUserId: LiveUserData.liveUserId,
+          name: LiveUserData.name,
+          country: LiveUserData.country,
+          image: LiveUserData.image,
+          token: LiveUserData.token,
+          channel: LiveUserData.channel,
+          rCoin: LiveUserData.rCoin,
+          diamond: LiveUserData.diamond,
+          username: LiveUserData.username,
+          isVIP: LiveUserData.isVIP,
+          age: LiveUserData.age,
+          liveStreamingId: LiveUserData.liveStreamingId,
+          view: String(getParticipantCount(LiveUserData)),
+        }),
+        type: "LIVE",
+      },
     });
-
-    for (let i = 0; i < followers.length; i += 1000) {
-      const filteredFollowers = followers.filter((data) => data.fromUserId && !data.fromUserId.isBlock && data.fromUserId.notification?.favoriteLive);
-      const batchHosts = filteredFollowers.slice(i, i + 1000);
-      const registrationTokens = batchHosts
-        .map((data) => (typeof data?.fromUserId?.fcmToken === "string" ? data.fromUserId.fcmToken.trim() : ""))
-        .filter(Boolean);
-
-      if (registrationTokens.length) {
-        const adminPromise = await admin;
-
-        const payload = {
-          tokens: registrationTokens,
-          notification: {
-            title: `${user?.name} is Live`,
-          },
-          data: {
-            data: JSON.stringify({
-              _id: LiveUserData._id,
-              liveUserId: LiveUserData.liveUserId,
-              name: LiveUserData.name,
-              country: LiveUserData.country,
-              image: LiveUserData.image,
-              token: LiveUserData.token,
-              channel: LiveUserData.channel,
-              rCoin: LiveUserData.rCoin,
-              diamond: LiveUserData.diamond,
-              username: LiveUserData.username,
-              isVIP: LiveUserData.isVIP,
-              age: LiveUserData.age,
-              liveStreamingId: LiveUserData.liveStreamingId,
-              view: String(getParticipantCount(LiveUserData)),
-            }),
-            type: "LIVE",
-          },
-        };
-
-        adminPromise
-          .messaging()
-          .sendEachForMulticast(payload)
-          .then((response) => {
-            console.log("Successfully sent with response: ", response);
-
-            if (response.failureCount > 0) {
-              response.responses.forEach((res, index) => {
-                if (!res.success) {
-                  console.error(`Error for token ${registrationTokens[index]}:`, res.error.message);
-                }
-              });
-            }
-          })
-          .catch((error) => {
-            console.log("Error sending message:      ", error);
-          });
-      }
-    }
   } catch (error) {
     console.log(error);
     return res.status(500).json({ status: false, error: error.message || "Internal Server Error" });

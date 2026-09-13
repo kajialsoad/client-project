@@ -13,6 +13,9 @@ export const UserPart = ({
   const [equippedRide, setEquippedRide] = useState("Default");
   const [stealthEnabled, setStealthEnabled] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
+  const [stealthIsVip, setStealthIsVip] = useState(false);
+  const [stealthMessage, setStealthMessage] = useState("Buy a VIP premium package to use Stealth Mode");
+  const [stealthLoading, setStealthLoading] = useState(false);
   const [claimedDays, setClaimedDays] = useState({ 1: true, 2: true, 3: false });
   const [wheelSpinning, setWheelSpinning] = useState(false);
   const [wheelResult, setWheelResult] = useState(null);
@@ -292,7 +295,67 @@ export const UserPart = ({
     if (phoneScreen === "userDisputes") {
       fetchUserDisputes();
     }
-  }, [phoneScreen]);
+    if (phoneScreen === "userStealthMode") {
+      loadStealthStatus();
+    }
+  }, [phoneScreen, user]);
+
+  const loadStealthStatus = () => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    setStealthLoading(true);
+    apiInstanceFetch
+      .get(`stealth/status?userId=${encodeURIComponent(targetUserId)}`)
+      .then((res) => {
+        const data = res && res.data ? res.data : {};
+        setStealthIsVip(Boolean(data.isVIP));
+        setStealthEnabled(Boolean(data.isStealth));
+        setHideBalance(Boolean(data.hideWallet));
+        setStealthMessage(data.message || res?.message || "Buy a VIP premium package to use Stealth Mode");
+      })
+      .catch(() => {
+        setStealthIsVip(false);
+        setStealthEnabled(false);
+        setHideBalance(false);
+        setStealthMessage("Buy a VIP premium package to use Stealth Mode");
+      })
+      .finally(() => setStealthLoading(false));
+  };
+
+  const saveStealthSettings = (nextStealth, nextHideWallet) => {
+    const targetUserId = resolveUserId();
+    if (!targetUserId) return;
+    if (!stealthIsVip) {
+      setStealthEnabled(false);
+      setHideBalance(false);
+      Toast("error", "Buy a VIP premium package to use Stealth Mode");
+      return;
+    }
+    setStealthLoading(true);
+    apiInstanceFetch
+      .patch("stealth/settings", {
+        userId: targetUserId,
+        isStealth: nextStealth,
+        hideWallet: nextHideWallet,
+      })
+      .then((res) => {
+        if (res && res.status && res.data) {
+          setStealthIsVip(Boolean(res.data.isVIP));
+          setStealthEnabled(Boolean(res.data.isStealth));
+          setHideBalance(Boolean(res.data.hideWallet));
+          setStealthMessage(res.data.message || res.message);
+          Toast("success", res.message || "Stealth settings updated");
+        } else {
+          Toast("error", res?.message || "Buy a VIP premium package to use Stealth Mode");
+          loadStealthStatus();
+        }
+      })
+      .catch(() => {
+        Toast("error", "Could not update Stealth Mode");
+        loadStealthStatus();
+      })
+      .finally(() => setStealthLoading(false));
+  };
 
   useEffect(() => {
     const frameRef = user?.avatarFrame?._id || user?.avatarFrame || "";
@@ -1060,6 +1123,9 @@ export const UserPart = ({
             <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "12px" }}>
               VIP Privacy & Stealth Settings
             </h6>
+            <div style={{ fontSize: "9px", color: stealthIsVip ? "#10ac84" : "#d63031", fontWeight: "700", marginBottom: "12px" }}>
+              {stealthLoading ? "Loading stealth status..." : stealthMessage}
+            </div>
 
             <div className="d-flex justify-content-between align-items-center mb-3">
               <div>
@@ -1067,10 +1133,8 @@ export const UserPart = ({
                 <div style={{ fontSize: "8px", color: "#747d8c" }}>Hide name when entering live rooms (Shown as "Mysterious VIP")</div>
               </div>
               <button
-                onClick={() => {
-                  setStealthEnabled(!stealthEnabled);
-                  Toast("info", stealthEnabled ? "Anonymous entry disabled." : "Anonymous entry enabled!");
-                }}
+                onClick={() => saveStealthSettings(!stealthEnabled, hideBalance)}
+                disabled={stealthLoading}
                 className={`btn btn-sm ${stealthEnabled ? "btn-success" : "btn-secondary"}`}
                 style={{ fontSize: "8.5px", fontWeight: "700", borderRadius: "20px", padding: "2px 10px" }}
               >
@@ -1084,10 +1148,8 @@ export const UserPart = ({
                 <div style={{ fontSize: "8px", color: "#747d8c" }}>Hide diamond and coin balance from profile visitors</div>
               </div>
               <button
-                onClick={() => {
-                  setHideBalance(!hideBalance);
-                  Toast("info", hideBalance ? "Balance visible." : "Balance hidden on profile!");
-                }}
+                onClick={() => saveStealthSettings(stealthEnabled, !hideBalance)}
+                disabled={stealthLoading}
                 className={`btn btn-sm ${hideBalance ? "btn-success" : "btn-secondary"}`}
                 style={{ fontSize: "8.5px", fontWeight: "700", borderRadius: "20px", padding: "2px 10px" }}
               >

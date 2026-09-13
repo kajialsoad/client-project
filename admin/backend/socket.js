@@ -33,6 +33,8 @@ const moment = require("moment");
 
 const { offlineUser, recalculateUserLevel } = require("./server/user/user.controller");
 const { startWorkSession, endWorkSession } = require("./server/salary/salary.service");
+const { recordPkBattle } = require("./server/pkBattle/pkBattle.service");
+const { applyStealthToJoin } = require("./server/stealth/stealth.service");
 
 //defaultSeats
 const { default: defaultSeats } = require("./util/defaultUpdatedSeat");
@@ -1139,6 +1141,11 @@ io.on("connect", async (socket) => {
       return;
     }
 
+    if (senderUser.isBlock || senderUser.canSendGift === false || settingJSON?.giftEnabled === false) {
+      io.in("globalRoom:" + data?.senderUserId).emit("gift", null, "Gift sending is disabled for this account");
+      return;
+    }
+
     if (!giftExist) {
       console.log("Gift does not found");
       io.in("globalRoom:" + data?.senderUserId).emit("gift", null, "Gift not found");
@@ -1693,6 +1700,8 @@ io.on("connect", async (socket) => {
     socket1?.length ? socket1[0].join(data.liveStreamingId) : console.log("socket1 not able to join in addView");
 
     if (liveUser) {
+      const isRoomHost = String(liveUser.liveUserId || "") === String(data.userId || "");
+      const joinPayload = applyStealthToJoin(user, data, isRoomHost);
       const isVIPVal = user ? !!user.isVIP : (data.isVIP === true || data.isVIP === "true" || data.isVIP === 1 || data.isVIP === "1");
       const isCoinSellerVal = user ? !!user.isCoinSeller : (data.isCoinSeller === true || data.isCoinSeller === "true" || data.isCoinSeller === 1 || data.isCoinSeller === "1");
       const isAgencyVal = user ? !!user.isAgency : (data.isAgency === true || data.isAgency === "true" || data.isAgency === 1 || data.isAgency === "1");
@@ -1700,6 +1709,11 @@ io.on("connect", async (socket) => {
       const levelVal = user ? user.level : data.level;
       const tagsVal = user ? user.tags : data.tags;
       const badgesVal = user ? user.badges : data.badges;
+      const viewName = joinPayload.name || data.name;
+      const viewImage = joinPayload.image || "";
+      const viewFrame = joinPayload.avatarFrame || "";
+
+      Object.assign(data, joinPayload);
 
       const joinedUserExist = await LiveUser.findOne({
         _id: liveUser._id,
@@ -1712,10 +1726,10 @@ io.on("connect", async (socket) => {
           {
             $set: {
               "view.$.userId": data.userId,
-              "view.$.image": data.image,
-              "view.$.name": data.name,
+              "view.$.image": viewImage,
+              "view.$.name": viewName,
               "view.$.gender": data.gender,
-              "view.$.avatarFrameImage": data.avatarFrame ? data.avatarFrame : "",
+              "view.$.avatarFrameImage": viewFrame,
               "view.$.country": data.country,
               "view.$.isVIP": isVIPVal,
               "view.$.isCoinSeller": isCoinSellerVal,
@@ -1733,11 +1747,11 @@ io.on("connect", async (socket) => {
       } else {
         liveUser.view.push({
           userId: data.userId,
-          image: data.image,
+          image: viewImage,
           country: data.country,
           gender: data.gender,
-          avatarFrameImage: data.avatarFrame ? data.avatarFrame : "",
-          name: data.name,
+          avatarFrameImage: viewFrame,
+          name: viewName,
           isVIP: isVIPVal,
           isCoinSeller: isCoinSellerVal,
           isAgency: isAgencyVal,
@@ -1953,6 +1967,8 @@ io.on("connect", async (socket) => {
         await LiveUser.findOneAndUpdate({ _id: liveUser._id }, { "pkConfig.isWinner": 1 }, { new: true });
         await LiveUser.findOneAndUpdate({ liveUserId: liveUser?.pkConfig.host2Id }, { "pkConfig.isWinner": 2 }, { new: true });
       }
+
+      await recordPkBattle(liveUser, "HOST_END");
 
       const responseForUser1 = await LiveUser.aggregate([
         {
@@ -2548,6 +2564,8 @@ io.on("connect", async (socket) => {
         await LiveUser.findOneAndUpdate({ liveUserId: liveUser?.pkConfig.host2Id }, { "pkConfig.isWinner": 0 }, { new: true });
         await LiveUser.findOneAndUpdate({ _id: liveUser._id }, { "pkConfig.isWinner": 0 }, { new: true });
       }
+
+      await recordPkBattle(liveUser, data?.LIVE_CUT_IN_BETWEEN ? "LIVE_CUT" : "TIMER");
 
       const responseForUser1 = await LiveUser.aggregate([
         {

@@ -64,6 +64,7 @@ const settingSchema = new mongoose.Schema(
     isAppActive: { type: Boolean, default: true },
     homeBackgroundVideo: { type: String, default: "" },
     isLiveEnabled: { type: Boolean, default: true },
+    giftEnabled: { type: Boolean, default: true },
     version: { type: Number, default: 1 },
     paymentGateway: { type: Array, default: [] },
     freeDiamondForAd: { type: Number, default: 20 },

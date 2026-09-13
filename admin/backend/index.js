@@ -153,6 +153,7 @@ const cron = require("node-cron");
 
 //import model
 const User = require("./server/user/user.model");
+const { processDueLiveSchedules } = require("./server/liveSchedule/liveSchedule.service");
 
 //Schedule a task to update user's daily watch Ads
 cron.schedule("0 0 * * *", async () => {
@@ -168,4 +169,12 @@ cron.schedule("0 0 * * *", async () => {
       },
     }
   );
+});
+
+cron.schedule("* * * * *", async () => {
+  try {
+    await processDueLiveSchedules();
+  } catch (error) {
+    console.error("Scheduled live notification cron error:", error);
+  }
 });

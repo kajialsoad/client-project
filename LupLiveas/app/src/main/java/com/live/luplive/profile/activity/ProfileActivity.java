@@ -75,6 +75,7 @@ public class ProfileActivity extends BaseActivity {
     private static final String ACTION_STORE = "store";
     private static final String ACTION_VERIFIED_ACCOUNT = "verified_account";
     private static final String ACTION_INVITE_FRIEND = "invite_friend";
+    private static final String ACTION_DAILY_REWARDS = "daily_rewards";
     private static final String ACTION_MY_POST = "my_post";
     private static final String ACTION_MY_REELS = "my_reels";
     private static final String ACTION_LEVEL = "level";
@@ -313,7 +314,7 @@ public class ProfileActivity extends BaseActivity {
     }
 
     private boolean hasHostAccess() {
-        return user != null && user.isHost() && isUsableLogin(user.getHostLoginString());
+        return user != null && user.isHost();
     }
 
     private boolean hasBdAccess() {
@@ -414,6 +415,7 @@ public class ProfileActivity extends BaseActivity {
         list.add(new ProfileRoot(R.drawable.ic_my_post1s, getString(R.string.my_posts), ACTION_MY_POST));
         list.add(new ProfileRoot(R.drawable.ic_stores, getString(R.string.store), ACTION_STORE));
         list.add(new ProfileRoot(R.drawable.ic_free_coins, getString(R.string.free_coins), ACTION_INVITE_FRIEND));
+        list.add(new ProfileRoot(R.drawable.ic_free_coins, getString(R.string.daily_rewards), ACTION_DAILY_REWARDS));
         list.add(new ProfileRoot(R.drawable.ic_user_levels, getString(R.string.user_level), ACTION_LEVEL));
         list.add(new ProfileRoot(R.drawable.host_request, "KYC Verification", "kyc_verification"));
         list.add(new ProfileRoot(R.drawable.settingnew, getString(R.string.settings), ACTION_SETTINGS));
@@ -443,11 +445,7 @@ public class ProfileActivity extends BaseActivity {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                 return;
             }
-            openWebCenter(
-                    user.getHostLoginString(),
-                    getString(R.string.host_menu),
-                    HOST_PORTAL_URL
-            );
+            startActivity(new Intent(ProfileActivity.this, HostCenterActivity.class));
         } else if (ACTION_BD.equals(type)) {
             if (!hasBdAccess()) {
                 Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
@@ -505,6 +503,8 @@ public class ProfileActivity extends BaseActivity {
             startActivity(new Intent(this, StoreActivity.class));
         } else if (ACTION_INVITE_FRIEND.equals(type)) {
             startActivity(new Intent(this, com.live.luplive.share.InviteReferralActivity.class));
+        } else if (ACTION_DAILY_REWARDS.equals(type)) {
+            startActivity(new Intent(ProfileActivity.this, DailyRewardActivity.class));
         } else if ("become_vip".equals(type)) {
             startActivity(new Intent(this, VipPlanActivity.class));
         } else if ("achievements".equals(type)) {

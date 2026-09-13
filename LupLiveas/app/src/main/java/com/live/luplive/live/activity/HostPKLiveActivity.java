@@ -29,6 +29,8 @@ import androidx.lifecycle.ViewModelProviders;
 import com.bumptech.glide.Glide;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.R;
+import com.live.luplive.permission.PermissionManager;
+import com.live.luplive.permission.StealthHelper;
 import com.live.luplive.RayziUtils;
 import com.live.luplive.SessionManager;
 import com.live.luplive.activity.BaseActivity;
@@ -2062,6 +2064,10 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
 
         giftViewModel.finalGift.observe(this, giftItem -> {
             if (giftItem != null) {
+                if (!PermissionManager.canSendGift(sessionManager)) {
+                    Toast.makeText(HostPKLiveActivity.this, PermissionManager.giftDeniedMessage(this), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 if (sessionManager.getUser().getDiamond() < giftItem.getCoin() * giftItem.getCount()) {
                     Toast.makeText(HostPKLiveActivity.this, getString(R.string.you_not_have_enough_diamonds_to_send_gift), Toast.LENGTH_SHORT).show();
                     return;
@@ -2710,6 +2716,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             jsonObject.put("userName", sessionManager.getUser().getName());
             jsonObject.put("avatarFrame", sessionManager.getUser().getAvatarFrameImage());
             jsonObject.put("entrySvga", sessionManager.getUser().getSvgaImage());
+            StealthHelper.applyToJoinPayload(jsonObject, sessionManager.getUser(), isHost);
             Log.d(TAG, "addLessView: " + jsonObject);
             if (isAdd) {
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_VIEW, jsonObject);

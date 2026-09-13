@@ -11,7 +11,7 @@ const Agency = require("../agency/agency.model");
 const ManagementAccount = require("../managementAccount/managementAccount.model");
 const CoinSeller = require("../coinSeller/coinSeller.model");
 const LiveStreamingHistory = require("../liveStreamingHistory/liveStreamingHistory.model");
-const PkGiftHistory = require("../pkGiftHistory/pkGiftHistory.model");
+const PkBattleHistory = require("../pkBattle/pkBattleHistory.model");
 const Wallet = require("../wallet/wallet.model");
 const CoinRequest = require("../coinRequest/coinRequest.model");
 const CommissionRate = require("../commissionRate/commissionRate.model");
@@ -293,7 +293,7 @@ exports.getRoleAnalytics = async (req, res) => {
 
       // PK Battle Analytics
       const pkQuery = hostId ? { $or: [{ host1Id: hostId }, { host2Id: hostId }] } : {};
-      const pkMatches = await PkGiftHistory.find(pkQuery).sort({ createdAt: -1 }).limit(30);
+      const pkMatches = await PkBattleHistory.find(pkQuery).sort({ endedAt: -1 }).limit(30);
 
       const totalPk = pkMatches.length;
       const pkWins = pkMatches.filter((m) => hostId && String(m.winnerHostId) === String(hostId)).length;
@@ -331,9 +331,9 @@ exports.getRoleAnalytics = async (req, res) => {
         },
         breakdown: pkMatches.slice(0, 5).map((m) => ({
           matchId: m._id,
-          diamonds: m.totalDiamonds || 0,
+          diamonds: Number(m.host1Score || 0) + Number(m.host2Score || 0),
           won: hostId ? String(m.winnerHostId) === String(hostId) : true,
-          date: dayjs(m.createdAt).format("DD MMM, HH:mm"),
+          date: dayjs(m.endedAt || m.createdAt).format("DD MMM, HH:mm"),
         })),
       });
     }

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import com.live.luplive.SessionManager;
+import com.live.luplive.permission.PermissionManager;
 import com.live.luplive.chat.modelclass.ChatSuggestion;
 import com.live.luplive.chat.modelclass.ChatTopicRoot;
 import com.live.luplive.guestuser.model.FollowUnfollowResponse;
@@ -189,6 +190,12 @@ public class UserApiCall {
     public void sendRealGift(String receiverUserId, GiftRoot.GiftItem gift, String type, String roomId, int roomType, OnUserApiListener listener) {
         if (sessionManager.getUser() == null || gift == null) {
             if (listener != null) listener.onUserStatusFailed("Missing user or gift");
+            return;
+        }
+        if (!PermissionManager.canSendGift(sessionManager)) {
+            if (listener != null) {
+                listener.onUserStatusFailed(PermissionManager.giftDeniedMessage(context));
+            }
             return;
         }
 

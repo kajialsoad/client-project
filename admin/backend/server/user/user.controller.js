@@ -1470,6 +1470,8 @@ exports.checkPlan = async (req, res) => {
         const diffTime = moment(new Date()).diff(moment(new Date(user.plan.planStartDate)), "day");
         if (diffTime > plan.validity) {
           user.isVIP = false;
+          user.isStealth = false;
+          user.hideWallet = false;
           user.plan.planStartDate = null;
           user.plan.planId = null;
         }
@@ -1478,6 +1480,8 @@ exports.checkPlan = async (req, res) => {
         const diffTime = moment(new Date()).diff(moment(new Date(user.plan.planStartDate)), "month");
         if (diffTime >= plan.validity) {
           user.isVIP = false;
+          user.isStealth = false;
+          user.hideWallet = false;
           user.plan.planStartDate = null;
           user.plan.planId = null;
         }
@@ -1486,6 +1490,8 @@ exports.checkPlan = async (req, res) => {
         const diffTime = moment(new Date()).diff(moment(new Date(user.plan.planStartDate)), "year");
         if (diffTime >= plan.validity) {
           user.isVIP = false;
+          user.isStealth = false;
+          user.hideWallet = false;
           user.plan.planStartDate = null;
           user.plan.planId = null;
         }

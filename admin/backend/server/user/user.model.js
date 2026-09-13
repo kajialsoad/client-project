@@ -62,6 +62,8 @@ const userSchema = new mongoose.Schema(
     avatarFrameImage: { type: String, default: "" },
 
     enableToLive: { type: Boolean, default: true },
+    canGoLive: { type: Boolean, default: true },
+    canSendGift: { type: Boolean, default: true },
 
     diamond: { type: Number, default: 0 },
     rCoin: { type: Number, default: 0 },
@@ -80,6 +82,8 @@ const userSchema = new mongoose.Schema(
     },
 
     isVIP: { type: Boolean, default: false },
+    isStealth: { type: Boolean, default: false },
+    hideWallet: { type: Boolean, default: false },
 
     // Portal password (bcrypt hash) used for uniqueId + password portal login.
     // `select: false` so it is never returned by ordinary profile queries.

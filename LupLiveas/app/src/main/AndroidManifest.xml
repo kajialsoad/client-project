@@ -68,6 +68,38 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".profile.activity.DailyRewardActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostCenterActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostMissionsActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostLiveScheduleActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostTopFansActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostPkHistoryActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostHubDetailActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.StealthModeActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".profile.activity.SellerDetailsActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

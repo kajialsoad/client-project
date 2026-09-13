@@ -290,6 +290,21 @@ route.use("/share", ShareRoute);
 const ReferralSettingRoute = require("./server/referralSetting/referralSetting.route");
 route.use("/referralSetting", ReferralSettingRoute);
 
+const HostMissionRoute = require("./server/hostMission/hostMission.route");
+route.use("/hostMission", HostMissionRoute);
+
+const LiveScheduleRoute = require("./server/liveSchedule/liveSchedule.route");
+route.use("/liveSchedule", LiveScheduleRoute);
+
+const HostCenterRoute = require("./server/hostCenter/hostCenter.route");
+route.use("/hostCenter", HostCenterRoute);
+
+const PermissionRoute = require("./server/permission/permission.route");
+route.use("/permission", PermissionRoute);
+
+const StealthRoute = require("./server/stealth/stealth.route");
+route.use("/stealth", StealthRoute);
+
 const DailyRewardRoute = require("./server/dailyReward/dailyReward.route");
 route.use("/dailyReward", DailyRewardRoute);
 

@@ -387,6 +387,51 @@ public interface RetrofitService {
     @GET("/salaryProgress/myProgress")
     Call<SalaryProgressRoot> getSalaryProgress(@Query("userId") String userId);
 
+    @GET("/dailyReward/status")
+    Call<JsonObject> getDailyRewardStatus(@Query("userId") String userId);
+
+    @GET("/dailyReward/history")
+    Call<JsonObject> getDailyRewardHistory(@Query("userId") String userId);
+
+    @POST("/dailyReward/claim")
+    Call<JsonObject> claimDailyReward(@Body JsonObject jsonObject);
+
+    @POST("/dailyReward/spinWheel")
+    Call<JsonObject> spinDailyRewardWheel(@Body JsonObject jsonObject);
+
+    @GET("/hostMission/status")
+    Call<JsonObject> getHostMissionStatus(@Query("userId") String userId);
+
+    @POST("/hostMission/claim")
+    Call<JsonObject> claimHostMission(@Body JsonObject jsonObject);
+
+    @GET("/liveSchedule")
+    Call<JsonObject> getLiveSchedules(@Query("userId") String userId);
+
+    @POST("/liveSchedule")
+    Call<JsonObject> createLiveSchedule(@Body JsonObject jsonObject);
+
+    @PATCH("/liveSchedule/{id}/cancel")
+    Call<JsonObject> cancelLiveSchedule(@Path("id") String scheduleId, @Body JsonObject jsonObject);
+
+    @GET("/liveUser/fansRanking")
+    Call<JsonObject> getHostFansRanking(@Query("userId") String userId, @Query("type") String type);
+
+    @GET("/pkGiftHistory/hostAnalytics")
+    Call<JsonObject> getHostPkAnalytics(@Query("userId") String userId);
+
+    @GET("/hostCenter/hub")
+    Call<JsonObject> getHostCenterHub(@Query("userId") String userId);
+
+    @GET("/permission/status")
+    Call<JsonObject> getPermissionStatus(@Query("userId") String userId);
+
+    @GET("/stealth/status")
+    Call<JsonObject> getStealthStatus(@Query("userId") String userId);
+
+    @PATCH("/stealth/settings")
+    Call<JsonObject> updateStealthSettings(@Body JsonObject jsonObject);
+
     @GET("/kyc/myKyc")
     Call<JsonObject> getMyKyc(@Query("userId") String userId);
 

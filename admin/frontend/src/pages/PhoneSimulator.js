@@ -243,9 +243,8 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     { id: 1, title: "Tonight 9 PM PK Tournament", body: "All active hosts must join live on time. Double rCoin rewards active!", time: "Today 12:30 PM", readCount: "42/48" }
   ]);
   const [territoryFrozen, setTerritoryFrozen] = useState(false);
-  const [missionClaimState, setMissionClaimState] = useState({ task1: false, task2: false });
   const [hostScheduleTopic, setHostScheduleTopic] = useState("Friday Night Acoustic Special");
-  const [hostScheduleTime, setHostScheduleTime] = useState("2026-09-04T21:00");
+  const [hostScheduleTime, setHostScheduleTime] = useState("");
 
   /**
    * Callers hand over very different shapes: the admin tables pass their own row
@@ -7330,8 +7329,6 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                     phoneScreen={phoneScreen}
                     setPhoneScreen={setPhoneScreen}
                     Toast={Toast}
-                    missionClaimState={missionClaimState}
-                    setMissionClaimState={setMissionClaimState}
                     hostScheduleTopic={hostScheduleTopic}
                     setHostScheduleTopic={setHostScheduleTopic}
                     hostScheduleTime={hostScheduleTime}

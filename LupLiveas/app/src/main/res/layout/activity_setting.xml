@@ -92,6 +92,37 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/lytStealth"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_12sdp"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:background="@drawable/card_back"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/_5sdp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="@dimen/_40sdp"
+                        android:layout_height="@dimen/_40sdp"
+                        android:src="@drawable/vip_call_icon" />
+
+                    <TextView
+                        style="@style/commonTextStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_10sdp"
+                        android:layout_weight="1"
+                        android:drawableTint="@color/black"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:gravity="start"
+                        android:text="@string/stealth_mode"
+                        android:textColor="@color/black"
+                        android:textSize="@dimen/_14sdp"
+                        app:drawableEndCompat="@drawable/ic_next" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/lytSupport"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

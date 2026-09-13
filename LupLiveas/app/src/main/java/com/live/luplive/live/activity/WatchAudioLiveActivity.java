@@ -75,6 +75,7 @@ import com.live.luplive.MainApplication;
 import com.live.luplive.R;
 import com.live.luplive.RayziUtils;
 import com.live.luplive.SessionManager;
+import com.live.luplive.permission.StealthHelper;
 import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.agora.AgoraBaseActivity;
 import com.live.luplive.agora.stats.RemoteStatsData;
@@ -3812,7 +3813,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 LiveStramComment liveStreamComment1 = new LiveStramComment(getString(R.string.announcement_welcome_to_room), sessionManager.getUser(), true, host.getLiveStreamingId(), "", "comment", "");
                 viewModel.liveStramCommentAdapter.addSingleComment(liveStreamComment1);
             }
-            LiveStramComment liveStramComment = new LiveStramComment("", sessionManager.getUser(), true, host.getLiveStreamingId(), "", "comment", "");
+            boolean isRoomHost = host != null
+                    && sessionManager.getUser() != null
+                    && sessionManager.getUser().getId() != null
+                    && sessionManager.getUser().getId().equals(host.getLiveUserId());
+            LiveStramComment liveStramComment = new LiveStramComment("", StealthHelper.publicJoinUser(sessionManager.getUser(), isRoomHost), true, host.getLiveStreamingId(), "", "comment", "");
             if (!sessionManager.getBooleanValue("isUserKeep")) {
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_COMMENT_AUDIO, new Gson().toJson(liveStramComment));
             }
@@ -4284,6 +4289,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             jsonObject.put("isUserBackgroundLive", sessionManager.getIsUserBackgroundLive());
             jsonObject.put("fcmToken", sessionManager.getUser().getFcmToken());
             jsonObject.put("notification", sessionManager.isNotificationOn());
+            boolean isRoomHost = host != null
+                    && sessionManager.getUser() != null
+                    && sessionManager.getUser().getId() != null
+                    && sessionManager.getUser().getId().equals(host.getLiveUserId());
+            StealthHelper.applyToJoinPayload(jsonObject, sessionManager.getUser(), isRoomHost);
             if (isAdd) {
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_ADD_VIEW, jsonObject);
             } else {

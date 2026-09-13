@@ -53,6 +53,7 @@ import com.live.luplive.live.model.ThemeRoot;
 import com.live.luplive.modelclass.LiveStatusRoot;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.notification.FcmTokenSyncHelper;
+import com.live.luplive.permission.PermissionManager;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.post.model.PostRoot;
 import com.live.luplive.profile.modelclass.SvgaListRoot;
@@ -718,6 +719,7 @@ public class MainActivity extends BaseActivity implements MyRewardAds.RewardAdLi
                 boolean isLiveEnabled = response.body().isLiveEnabled();
                 sessionManager.setGlobalLiveEnabled(isLiveEnabled);
                 applyLiveIconVisibility(isLiveEnabled);
+                PermissionManager.refresh(sessionManager, null);
             }
 
             @Override

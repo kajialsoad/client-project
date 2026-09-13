@@ -37,6 +37,9 @@ public class SettingRoot {
         @SerializedName("isLiveEnabled")
         private boolean isLiveEnabled = true;
 
+        @SerializedName("giftEnabled")
+        private boolean giftEnabled = true;
+
         @SerializedName("callCharge")
         private double callCharge;
 
@@ -199,6 +202,18 @@ public class SettingRoot {
         }
         public boolean isLiveEnabled() {
             return isLiveEnabled;
+        }
+
+        public void setLiveEnabled(boolean isLiveEnabled) {
+            this.isLiveEnabled = isLiveEnabled;
+        }
+
+        public boolean isGiftEnabled() {
+            return giftEnabled;
+        }
+
+        public void setGiftEnabled(boolean giftEnabled) {
+            this.giftEnabled = giftEnabled;
         }
         public List<Game> getGame() {
             return game;

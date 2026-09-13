@@ -102,6 +102,10 @@ public class SettingActivity extends BaseActivity {
             binding.switchNotification.setChecked(sessionManager.isNotificationOn());
         }
 
+        binding.lytStealth.setOnClickListener(v ->
+                startActivity(new Intent(this, StealthModeActivity.class))
+        );
+
         binding.lytSupport.setOnClickListener(v ->
                 startActivity(new Intent(this, CreateComplainActivity.class))
         );

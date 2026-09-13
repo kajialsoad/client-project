@@ -8,18 +8,23 @@ export const HostPart = ({
   setPhoneScreen,
   Toast,
   user,
-  missionClaimState,
-  setMissionClaimState,
   hostScheduleTopic,
   setHostScheduleTopic,
   hostScheduleTime,
   setHostScheduleTime,
 }) => {
   const [topFanPeriod, setTopFanPeriod] = useState("today");
-  const [agencyChatMessage, setAgencyChatMessage] = useState("");
-  const [agencyChatList, setAgencyChatList] = useState([]);
   const [workspaceDateFilter, setWorkspaceDateFilter] = useState("current");
   const [scheduleList, setScheduleList] = useState([]);
+  const [hostMissions, setHostMissions] = useState([]);
+  const [missionSummary, setMissionSummary] = useState(null);
+  const [missionLoading, setMissionLoading] = useState(false);
+  const [claimingMissionCode, setClaimingMissionCode] = useState("");
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
+  const [cancellingScheduleId, setCancellingScheduleId] = useState("");
+  const [hostHub, setHostHub] = useState(null);
+  const [hostHubLoading, setHostHubLoading] = useState(false);
 
   // ── Dynamic State ──────────────────────────────────────────────────────────
   const [loading, setLoading] = useState(false);
@@ -36,6 +41,137 @@ export const HostPart = ({
   const [hostAnalyticsData, setHostAnalyticsData] = useState(null);
   const [hostAnalyticsLoading, setHostAnalyticsLoading] = useState(false);
 
+  const resolveHostUserId = () => user?._id || user?.id || user?.user?._id || user?.user?.id || "";
+
+  const formatMissionProgress = (mission) => {
+    const current = Number(mission?.currentValue || 0);
+    const target = Number(mission?.targetValue || 0);
+
+    if (mission?.metricType === "LIVE_MINUTES") {
+      return `${current.toFixed(0)} / ${target.toFixed(0)} mins (${Math.round(Number(mission?.progressPercent || 0))}%)`;
+    }
+    if (mission?.metricType === "LIVE_HOURS") {
+      return `${current.toFixed(2)} / ${target.toFixed(2)} hours (${Math.round(Number(mission?.progressPercent || 0))}%)`;
+    }
+    return `${current.toLocaleString()} / ${target.toLocaleString()} rCoins (${Math.round(Number(mission?.progressPercent || 0))}%)`;
+  };
+
+  const getMissionPeriodLabel = (periodType) =>
+    periodType === "DAILY" ? "Resets daily" : "Tracks current week";
+
+  const loadHostMissions = () => {
+    const hostId = resolveHostUserId();
+    if (!hostId) return;
+
+    setMissionLoading(true);
+    apiInstanceFetch
+      .get(`hostMission/status?userId=${encodeURIComponent(hostId)}`)
+      .then((res) => {
+        if (res && res.status && res.data) {
+          setHostMissions(Array.isArray(res.data.missions) ? res.data.missions : []);
+          setMissionSummary(res.data.summary || null);
+        } else {
+          setHostMissions([]);
+          setMissionSummary(null);
+        }
+      })
+      .catch(() => {
+        setHostMissions([]);
+        setMissionSummary(null);
+      })
+      .finally(() => setMissionLoading(false));
+  };
+
+  const claimMission = (missionCode) => {
+    const hostId = resolveHostUserId();
+    if (!hostId || !missionCode) return;
+
+    setClaimingMissionCode(missionCode);
+    apiInstanceFetch
+      .post("hostMission/claim", { userId: hostId, missionCode })
+      .then((res) => {
+        if (res && res.status) {
+          Toast("success", res.message || "Mission reward claimed");
+          loadHostMissions();
+        } else {
+          Toast("error", res?.message || "Mission claim failed");
+        }
+      })
+      .catch(() => Toast("error", "Mission claim failed"))
+      .finally(() => setClaimingMissionCode(""));
+  };
+
+  const loadLiveSchedules = () => {
+    const hostId = resolveHostUserId();
+    if (!hostId) return;
+
+    setScheduleLoading(true);
+    apiInstanceFetch
+      .get(`liveSchedule?userId=${encodeURIComponent(hostId)}`)
+      .then((res) => {
+        if (res && res.status && res.data) {
+          setScheduleList(Array.isArray(res.data.schedules) ? res.data.schedules : []);
+        } else {
+          setScheduleList([]);
+        }
+      })
+      .catch(() => setScheduleList([]))
+      .finally(() => setScheduleLoading(false));
+  };
+
+  const createLiveSchedule = () => {
+    const hostId = resolveHostUserId();
+    if (!hostId) return;
+    if (!hostScheduleTopic.trim()) {
+      Toast("error", "Please enter stream title.");
+      return;
+    }
+    if (!hostScheduleTime) {
+      Toast("error", "Please choose broadcast time.");
+      return;
+    }
+
+    setScheduleSubmitting(true);
+    apiInstanceFetch
+      .post("liveSchedule", {
+        userId: hostId,
+        title: hostScheduleTopic.trim(),
+        scheduledAt: new Date(hostScheduleTime).toISOString(),
+        timezone: "Asia/Dhaka",
+      })
+      .then((res) => {
+        if (res && res.status) {
+          Toast("success", res.message || "Live schedule created");
+          setHostScheduleTopic("");
+          setHostScheduleTime("");
+          loadLiveSchedules();
+        } else {
+          Toast("error", res?.message || "Failed to schedule live");
+        }
+      })
+      .catch(() => Toast("error", "Failed to schedule live"))
+      .finally(() => setScheduleSubmitting(false));
+  };
+
+  const cancelLiveSchedule = (scheduleId) => {
+    const hostId = resolveHostUserId();
+    if (!hostId || !scheduleId) return;
+
+    setCancellingScheduleId(scheduleId);
+    apiInstanceFetch
+      .patch(`liveSchedule/${scheduleId}/cancel`, { userId: hostId })
+      .then((res) => {
+        if (res && res.status) {
+          Toast("success", res.message || "Schedule cancelled");
+          loadLiveSchedules();
+        } else {
+          Toast("error", res?.message || "Failed to cancel schedule");
+        }
+      })
+      .catch(() => Toast("error", "Failed to cancel schedule"))
+      .finally(() => setCancellingScheduleId(""));
+  };
+
   useEffect(() => {
     if (phoneScreen === "hostAnalyticsDashboard") {
       setHostAnalyticsLoading(true);
@@ -51,6 +187,58 @@ export const HostPart = ({
         .finally(() => setHostAnalyticsLoading(false));
     }
   }, [phoneScreen, hostPeriod, user]);
+
+  const loadHostHub = () => {
+    const hostId = resolveHostUserId();
+    if (!hostId) return;
+
+    setHostHubLoading(true);
+    apiInstanceFetch
+      .get(`hostCenter/hub?userId=${encodeURIComponent(hostId)}`)
+      .then((res) => {
+        if (res && res.status && res.data) {
+          setHostHub(res.data);
+        } else {
+          setHostHub(null);
+        }
+      })
+      .catch(() => setHostHub(null))
+      .finally(() => setHostHubLoading(false));
+  };
+
+  useEffect(() => {
+    if (phoneScreen === "hostMissions") {
+      loadHostMissions();
+    }
+    if (phoneScreen === "hostLiveSchedule") {
+      loadLiveSchedules();
+    }
+    if (
+      phoneScreen === "hostLevelPrivileges" ||
+      phoneScreen === "hostViewerAnalytics" ||
+      phoneScreen === "hostAgencyChat" ||
+      phoneScreen === "hostWarningCenter"
+    ) {
+      loadHostHub();
+    }
+    if (phoneScreen === "hostPkAnalytics") {
+      const hostId = resolveHostUserId();
+      if (!hostId) {
+        setDynamicPkAnalytics(null);
+        return;
+      }
+      apiInstanceFetch
+        .get(`pkGiftHistory/hostAnalytics?userId=${encodeURIComponent(hostId)}`)
+        .then((res) => {
+          if (res && res.status && res.analytics) {
+            setDynamicPkAnalytics(res.analytics);
+          } else {
+            setDynamicPkAnalytics(null);
+          }
+        })
+        .catch(() => setDynamicPkAnalytics(null));
+    }
+  }, [phoneScreen, user]);
 
   // ── Data Fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -80,7 +268,8 @@ export const HostPart = ({
     loadTopFans(topFanPeriod);
 
     // 4. Fetch dynamic PK analytics
-    apiInstanceFetch.get("pkGiftHistory/hostAnalytics")
+    const hostId = resolveHostUserId();
+    apiInstanceFetch.get(`pkGiftHistory/hostAnalytics${hostId ? `?userId=${encodeURIComponent(hostId)}` : ""}`)
       .then((res) => {
         if (res && res.status && res.analytics) {
           setDynamicPkAnalytics(res.analytics);
@@ -211,9 +400,10 @@ export const HostPart = ({
     : { top3: [], rest: [] };
 
   // ── Computed Host Data ─────────────────────────────────────────────────────
-  const agencyName = dynamicAgencyInfo?.name || "No Agency";
-  const agencyCode = dynamicAgencyInfo?.agencyCode || "—";
+  const agencyName = hostHub?.agency?.name || dynamicAgencyInfo?.name || "No Agency";
+  const agencyCode = hostHub?.agency?.agencyCode || dynamicAgencyInfo?.agencyCode || "—";
   const agencyOwner = dynamicAgencyInfo?.user?.name || "—";
+  const agencyMobile = hostHub?.agency?.mobile || "";
 
   // ── Guard ──────────────────────────────────────────────────────────────────
   if (
@@ -573,60 +763,96 @@ export const HostPart = ({
             </button>
           </div>
 
+          {missionLoading && (
+            <div style={{ textAlign: "center", color: "#747d8c", fontSize: "11px" }}>
+              Loading missions...
+            </div>
+          )}
+
+          {missionSummary && (
+            <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "12px 14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
+              <div className="d-flex justify-content-between" style={{ fontSize: "10px", color: "#747d8c", fontWeight: "700" }}>
+                <span>Total: {missionSummary.total || 0}</span>
+                <span>Claimable: {missionSummary.claimable || 0}</span>
+                <span>Claimed: {missionSummary.claimed || 0}</span>
+              </div>
+            </div>
+          )}
+
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", margin: 0 }}>🎯 Daily Missions</h6>
-              <span style={{ fontSize: "8px", color: "#e17055", fontWeight: "700" }}>Resets in 05h 28m</span>
+              <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", margin: 0 }}>Daily Missions</h6>
+              <span style={{ fontSize: "8px", color: "#e17055", fontWeight: "700" }}>Reliable API-backed goals</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <div style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>Go Live for 60 Minutes</span>
-                  <span style={{ fontSize: "8.5px", color: "#10ac84", fontWeight: "700" }}>+50 rCoins</span>
+              {hostMissions.filter((mission) => mission.periodType === "DAILY").map((mission) => (
+                <div key={mission.code} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>{mission.title}</span>
+                    <span style={{ fontSize: "8.5px", color: "#10ac84", fontWeight: "700" }}>+{Number(mission.rewardRCoin || 0).toLocaleString()} rCoins</span>
+                  </div>
+                  <div style={{ fontSize: "8.5px", color: "#747d8c", marginBottom: "6px" }}>
+                    Progress: {formatMissionProgress(mission)}
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center">
+                    <span style={{ fontSize: "8px", color: "#6c757d" }}>{getMissionPeriodLabel(mission.periodType)}</span>
+                    {mission.claimed ? (
+                      <span style={{ fontSize: "8px", color: "#10ac84", fontWeight: "700" }}>Claimed</span>
+                    ) : mission.claimable ? (
+                      <button
+                        disabled={claimingMissionCode === mission.code}
+                        onClick={() => claimMission(mission.code)}
+                        className="btn btn-success btn-sm"
+                        style={{ fontSize: "8px", fontWeight: "700", padding: "2px 8px", borderRadius: "6px" }}
+                      >
+                        {claimingMissionCode === mission.code ? "Claiming..." : `Claim +${mission.rewardRCoin}`}
+                      </button>
+                    ) : (
+                      <span style={{ fontSize: "8px", color: "#ffa801", fontWeight: "700" }}>In Progress</span>
+                    )}
+                  </div>
                 </div>
-                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Progress: 45 / 60 mins (75%)</div>
-              </div>
-              <div style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>Complete 2 PK Battles</span>
-                  <button
-                    disabled={missionClaimState.task1}
-                    onClick={() => { setMissionClaimState({ ...missionClaimState, task1: true }); Toast("success", "Claimed +50 rCoins mission reward!"); }}
-                    className="btn btn-success btn-sm"
-                    style={{ fontSize: "8.5px", fontWeight: "700", padding: "2px 8px", borderRadius: "6px" }}
-                  >
-                    {missionClaimState.task1 ? "Claimed ✅" : "Claim +50"}
-                  </button>
-                </div>
-                <div style={{ fontSize: "8.5px", color: "#10ac84" }}>Completed (2/2)</div>
-              </div>
-              <div style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>Gain 3 New Followers in Live</span>
-                  <span style={{ fontSize: "8.5px", color: "#10ac84", fontWeight: "700" }}>+30 rCoins</span>
-                </div>
-                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Progress: 2 / 3 followers</div>
-              </div>
+              ))}
+              {!missionLoading && hostMissions.filter((mission) => mission.periodType === "DAILY").length === 0 && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No daily missions found.</div>
+              )}
             </div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
-            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>🏆 Weekly Milestone Chests</h6>
+            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Weekly Milestones</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <div style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>Live 15 Hours this week</span>
-                  <span style={{ fontSize: "8.5px", fontWeight: "700", color: "#10ac84" }}>12.5h / 15h (83%)</span>
+              {hostMissions.filter((mission) => mission.periodType === "WEEKLY").map((mission) => (
+                <div key={mission.code} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>{mission.title}</span>
+                    <span style={{ fontSize: "8.5px", fontWeight: "700", color: "#10ac84" }}>+{Number(mission.rewardRCoin || 0).toLocaleString()} rCoins</span>
+                  </div>
+                  <div style={{ fontSize: "8.5px", color: "#747d8c", marginBottom: "6px" }}>
+                    Progress: {formatMissionProgress(mission)}
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center">
+                    <span style={{ fontSize: "8px", color: "#6c757d" }}>{getMissionPeriodLabel(mission.periodType)}</span>
+                    {mission.claimed ? (
+                      <span style={{ fontSize: "8px", color: "#10ac84", fontWeight: "700" }}>Claimed</span>
+                    ) : mission.claimable ? (
+                      <button
+                        disabled={claimingMissionCode === mission.code}
+                        onClick={() => claimMission(mission.code)}
+                        className="btn btn-success btn-sm"
+                        style={{ fontSize: "8px", fontWeight: "700", padding: "2px 8px", borderRadius: "6px" }}
+                      >
+                        {claimingMissionCode === mission.code ? "Claiming..." : `Claim +${mission.rewardRCoin}`}
+                      </button>
+                    ) : (
+                      <span style={{ fontSize: "8px", color: "#ffa801", fontWeight: "700" }}>In Progress</span>
+                    )}
+                  </div>
                 </div>
-                <div style={{ fontSize: "8px", color: "#747d8c" }}>Reward: 🎁 Silver Treasure Chest (+200 rCoins)</div>
-              </div>
-              <div style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <span style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>Earn 50,000 rCoins this week</span>
-                  <span style={{ fontSize: "8.5px", fontWeight: "700", color: "#10ac84" }}>42,500 / 50,000 (85%)</span>
-                </div>
-                <div style={{ fontSize: "8px", color: "#747d8c" }}>Reward: 👑 Golden Live Badge (7-Day)</div>
-              </div>
+              ))}
+              {!missionLoading && hostMissions.filter((mission) => mission.periodType === "WEEKLY").length === 0 && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No weekly missions found.</div>
+              )}
             </div>
           </div>
         </>
@@ -645,58 +871,56 @@ export const HostPart = ({
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <div className="text-center mb-3">
               <div style={{ fontSize: "24px", fontWeight: "800", color: "#3867d6" }}>
-                {dynamicPkAnalytics?.victories ? dynamicPkAnalytics.victories.split(" ")[1]?.replace("(", "")?.replace(")", "") || "78.2%" : "78.2%"}
+                {dynamicPkAnalytics?.totalBattles || "0 Battles"}
               </div>
               <div style={{ fontSize: "9.5px", color: "#747d8c", fontWeight: "600" }}>
-                Overall Win Rate ({dynamicPkAnalytics?.totalBattles || "142 Battles"})
+                {dynamicPkAnalytics?.activeStreak || "No win streak"}
               </div>
             </div>
             <div className="row g-2 text-center">
               <div className="col-4">
-                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Total Battles</div>
-                <div style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542" }}>
-                  {dynamicPkAnalytics?.totalBattles || "142"}
-                </div>
-              </div>
-              <div className="col-4">
                 <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Victories</div>
                 <div style={{ fontSize: "12px", fontWeight: "800", color: "#10ac84" }}>
-                  {dynamicPkAnalytics?.victories || "111 🏆"}
+                  {dynamicPkAnalytics?.victories || "0"}
                 </div>
               </div>
               <div className="col-4">
                 <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Defeats</div>
                 <div style={{ fontSize: "12px", fontWeight: "800", color: "#d63031" }}>
-                  {dynamicPkAnalytics?.defeats ?? 31}
+                  {dynamicPkAnalytics?.defeats ?? 0}
                 </div>
               </div>
-            </div>
-            <div style={{ textAlign: "center", marginTop: "10px", fontSize: "9.5px", fontWeight: "700", color: "#ffa801", padding: "4px", backgroundColor: "#fff3cd", borderRadius: "6px" }}>
-              Current Active Streak: {dynamicPkAnalytics?.activeStreak || "🔥 6 Wins in a row"}
+              <div className="col-4">
+                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Draws</div>
+                <div style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542" }}>
+                  {dynamicPkAnalytics?.draws ?? 0}
+                </div>
+              </div>
             </div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Recent PK Match History</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {(
-                dynamicPkAnalytics?.recentMatches || [
-                  { vs: "Neon Knight", myScore: "140,000", opScore: "85,000", result: "VICTORY", coin: "+14,000 rCoins", mvp: "Tanvir Boss (65k pts)", date: formatDate(new Date().toISOString()), duration: "5m 00s" },
-                  { vs: "Queen Sarah", myScore: "78,000", opScore: "92,000", result: "DEFEAT", coin: "+7,800 rCoins", mvp: "Cypher King (45k pts)", date: formatDate(new Date(Date.now() - 86400000).toISOString()), duration: "5m 00s" },
-                ]
-              ).map((match, idx) => (
+              {(!dynamicPkAnalytics?.recentMatches || dynamicPkAnalytics.recentMatches.length === 0) && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No PK battles yet.</div>
+              )}
+              {(dynamicPkAnalytics?.recentMatches || []).map((match, idx) => (
                 <div key={idx} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span style={{ fontSize: "10.5px", fontWeight: "700", color: "#2f3542" }}>vs. @{match.vs}</span>
-                    <span style={{ fontSize: "8px", fontWeight: "700", padding: "2px 6px", borderRadius: "6px", backgroundColor: match.result === "VICTORY" ? "#d4edda" : "#ffebee", color: match.result === "VICTORY" ? "#155724" : "#d63031" }}>{match.result}</span>
+                    <span style={{ fontSize: "10.5px", fontWeight: "700", color: "#2f3542" }}>vs. {match.vs}</span>
+                    <span style={{
+                      fontSize: "8px",
+                      fontWeight: "700",
+                      padding: "2px 6px",
+                      borderRadius: "6px",
+                      backgroundColor: match.result === "VICTORY" ? "#d4edda" : match.result === "DEFEAT" ? "#ffebee" : "#e9ecef",
+                      color: match.result === "VICTORY" ? "#155724" : match.result === "DEFEAT" ? "#d63031" : "#6c757d",
+                    }}>{match.result}</span>
                   </div>
                   <div className="d-flex justify-content-between" style={{ fontSize: "8.5px", color: "#747d8c" }}>
                     <span>{match.myScore} pts vs {match.opScore} pts</span>
                     <strong style={{ color: "#10ac84" }}>{match.coin}</strong>
-                  </div>
-                  <div className="d-flex justify-content-between" style={{ fontSize: "7.5px", color: "#747d8c", marginTop: "3px" }}>
-                    <span style={{ color: "#6c5ce7" }}>⭐ MVP: {match.mvp}</span>
-                    <span>{match.date} ({match.duration})</span>
                   </div>
                 </div>
               ))}
@@ -726,30 +950,48 @@ export const HostPart = ({
               <input type="datetime-local" value={hostScheduleTime} onChange={(e) => setHostScheduleTime(e.target.value)} className="form-control form-control-sm" style={{ fontSize: "11px" }} />
             </div>
             <button
-              onClick={() => {
-                if (!hostScheduleTopic) { Toast("error", "Please enter stream title."); return; }
-                setScheduleList([{ id: Date.now(), title: hostScheduleTopic, time: hostScheduleTime || formatDate(new Date().toISOString()), status: "Upcoming", alertSent: "2,450 followers" }, ...scheduleList]);
-                Toast("success", "Upcoming live broadcast scheduled! Push alert sent to all followers.");
-              }}
+              onClick={createLiveSchedule}
+              disabled={scheduleSubmitting}
               className="btn btn-primary btn-sm w-100"
               style={{ fontSize: "11px", fontWeight: "800", borderRadius: "8px" }}
             >
-              Schedule & Send Follower Push Alert
+              {scheduleSubmitting ? "Scheduling..." : "Schedule Live"}
             </button>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Broadcast Schedule Roster</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {scheduleLoading && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>Loading schedules...</div>
+              )}
+              {!scheduleLoading && scheduleList.length === 0 && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No scheduled live sessions yet.</div>
+              )}
               {scheduleList.map((sc) => (
-                <div key={sc.id} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
+                <div key={sc._id || sc.id} style={{ padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
                     <strong style={{ fontSize: "10px", color: "#2f3542" }}>{sc.title}</strong>
-                    <span style={{ fontSize: "7.5px", fontWeight: "700", padding: "2px 6px", borderRadius: "6px", backgroundColor: sc.status === "Upcoming" ? "#d4edda" : "#e9ecef", color: sc.status === "Upcoming" ? "#155724" : "#6c757d" }}>{sc.status}</span>
+                    <span style={{ fontSize: "7.5px", fontWeight: "700", padding: "2px 6px", borderRadius: "6px", backgroundColor: sc.status === "scheduled" ? "#d4edda" : sc.status === "notified" ? "#dbeafe" : "#e9ecef", color: sc.status === "scheduled" ? "#155724" : sc.status === "notified" ? "#1d4ed8" : "#6c757d" }}>{String(sc.status || "").toUpperCase()}</span>
                   </div>
-                  <div className="d-flex justify-content-between" style={{ fontSize: "8.5px", color: "#747d8c" }}>
-                    <span>🕒 {sc.time}</span>
-                    <span>📢 {sc.alertSent}</span>
+                  <div className="d-flex justify-content-between align-items-center" style={{ fontSize: "8.5px", color: "#747d8c" }}>
+                    <span>{formatDate(sc.scheduledAt || sc.time)}</span>
+                    <span>{Number(sc.followerCount || 0)} followers</span>
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center" style={{ fontSize: "8px", color: "#6c757d", marginTop: "6px" }}>
+                    <span>{sc.notifiedAt ? `Notified: ${formatDate(sc.notifiedAt)}` : "Pending scheduled push"}</span>
+                    {sc.status === "scheduled" ? (
+                      <button
+                        onClick={() => cancelLiveSchedule(sc._id || sc.id)}
+                        disabled={cancellingScheduleId === (sc._id || sc.id)}
+                        className="btn btn-outline-danger btn-sm"
+                        style={{ fontSize: "8px", padding: "2px 8px", borderRadius: "6px" }}
+                      >
+                        {cancellingScheduleId === (sc._id || sc.id) ? "Cancelling..." : "Cancel"}
+                      </button>
+                    ) : (
+                      <span>{sc.lastError ? `Error: ${sc.lastError}` : "Locked"}</span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -768,44 +1010,39 @@ export const HostPart = ({
             </button>
           </div>
 
+          {hostHubLoading && <div style={{ fontSize: "11px", color: "#747d8c" }}>Loading host level...</div>}
+
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <div className="d-flex justify-content-between align-items-center mb-2">
               <div>
                 <span style={{ fontSize: "9px", color: "#747d8c", fontWeight: "700" }}>Current Rank</span>
-                <div style={{ fontSize: "16px", fontWeight: "800", color: "#e84393" }}>Level 18 Host 🌟</div>
+                <div style={{ fontSize: "16px", fontWeight: "800", color: "#e84393" }}>{hostHub?.level?.levelName || "No level data"}</div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <span style={{ fontSize: "9px", color: "#747d8c" }}>EXP to Level 19</span>
-                <div style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542" }}>3,400 / 5,000 EXP</div>
+                <span style={{ fontSize: "9px", color: "#747d8c" }}>Live hours</span>
+                <div style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542" }}>{Number(hostHub?.level?.totalLiveHours || 0).toFixed(2)}h</div>
               </div>
             </div>
-            <div style={{ width: "100%", height: "8px", backgroundColor: "#e9ecef", borderRadius: "4px", overflow: "hidden", marginBottom: "10px" }}>
-              <div style={{ width: "68%", height: "100%", backgroundColor: "#e84393" }}></div>
-            </div>
-            <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Rules: Stream 1 min = +1 EXP | Receive 100 rCoins = +10 EXP</div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
-            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Level Privileges Roster (Levels 1 - 50)</h6>
+            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Level Privileges</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {[
-                { lvl: "Level 5", name: "Exclusive Room Badge & Custom Name Tag", unlocked: true, date: "Unlocked" },
-                { lvl: "Level 10", name: "Special Entrance Sound Effect in Live", unlocked: true, date: "Unlocked" },
-                { lvl: "Level 15", name: "HD 1080p Ultra Clear Live Streaming", unlocked: true, date: "Unlocked" },
-                { lvl: "Level 20", name: "Golden Live Room Theme & VIP Frame", unlocked: false, date: "Requires Level 20 (1,600 EXP left)" },
-                { lvl: "Level 30", name: "Official Verified Streamer Crown 👑", unlocked: false, date: "Requires Level 30" },
-              ].map((priv, idx) => (
+              {(hostHub?.level?.privileges || []).map((priv, idx) => (
                 <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", backgroundColor: "#f8f9fa", borderRadius: "8px" }}>
                   <div>
-                    <span style={{ fontSize: "8.5px", color: "#3867d6", fontWeight: "700" }}>{priv.lvl}</span>
-                    <div style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>{priv.name}</div>
-                    <div style={{ fontSize: "7.5px", color: "#747d8c" }}>{priv.date}</div>
+                    <span style={{ fontSize: "8.5px", color: "#3867d6", fontWeight: "700" }}>Level {priv.min}</span>
+                    <div style={{ fontSize: "10px", fontWeight: "700", color: "#2f3542" }}>{priv.title}</div>
+                    <div style={{ fontSize: "7.5px", color: "#747d8c" }}>{priv.detail}</div>
                   </div>
                   <span style={{ fontSize: "8px", fontWeight: "700", padding: "2px 6px", borderRadius: "6px", backgroundColor: priv.unlocked ? "#d4edda" : "#e9ecef", color: priv.unlocked ? "#155724" : "#6c757d" }}>
-                    {priv.unlocked ? "UNLOCKED ✅" : "LOCKED 🔒"}
+                    {priv.unlocked ? "UNLOCKED" : "LOCKED"}
                   </span>
                 </div>
               ))}
+              {!hostHubLoading && (!hostHub?.level?.privileges || hostHub.level.privileges.length === 0) && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No privilege data yet.</div>
+              )}
             </div>
           </div>
         </>
@@ -821,47 +1058,44 @@ export const HostPart = ({
             </button>
           </div>
 
+          {hostHubLoading && <div style={{ fontSize: "11px", color: "#747d8c" }}>Loading viewer analytics...</div>}
+
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Last Broadcast Metrics</h6>
             <div className="row g-2 text-center">
               <div className="col-4">
                 <div style={{ backgroundColor: "#f8f9fa", borderRadius: "8px", padding: "8px" }}>
                   <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Peak Viewers</div>
-                  <div style={{ fontSize: "12px", fontWeight: "800", color: "#3867d6" }}>1,240 👥</div>
-                  <div style={{ fontSize: "7px", color: "#10ac84" }}>+18% vs yesterday</div>
+                  <div style={{ fontSize: "12px", fontWeight: "800", color: "#3867d6" }}>{hostHub?.viewers?.peakViewers || 0}</div>
                 </div>
               </div>
               <div className="col-4">
                 <div style={{ backgroundColor: "#f8f9fa", borderRadius: "8px", padding: "8px" }}>
                   <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Followers Gained</div>
-                  <div style={{ fontSize: "12px", fontWeight: "800", color: "#10ac84" }}>+84 ➕</div>
-                  <div style={{ fontSize: "7px", color: "#747d8c" }}>Total: 2,450</div>
+                  <div style={{ fontSize: "12px", fontWeight: "800", color: "#10ac84" }}>+{hostHub?.viewers?.followersGained || 0}</div>
                 </div>
               </div>
               <div className="col-4">
                 <div style={{ backgroundColor: "#f8f9fa", borderRadius: "8px", padding: "8px" }}>
-                  <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Avg Watch Time</div>
-                  <div style={{ fontSize: "12px", fontWeight: "800", color: "#e84393" }}>14.2 mins</div>
-                  <div style={{ fontSize: "7px", color: "#10ac84" }}>High Retention</div>
+                  <div style={{ fontSize: "8.5px", color: "#747d8c" }}>Avg Hours</div>
+                  <div style={{ fontSize: "12px", fontWeight: "800", color: "#e84393" }}>{Number(hostHub?.viewers?.avgWatchHours || 0).toFixed(2)}h</div>
                 </div>
               </div>
             </div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
-            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Audience Demographics & Locations</h6>
+            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Recent Sessions</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              {[
-                { country: "Bangladesh 🇧🇩 (Dhaka, Chittagong, Sylhet)", pct: "78%", count: "967 viewers" },
-                { country: "Saudi Arabia 🇸🇦 (Riyadh, Jeddah expatriates)", pct: "12%", count: "148 viewers" },
-                { country: "United Arab Emirates 🇦🇪 (Dubai)", pct: "6%", count: "74 viewers" },
-                { country: "Others 🌍 (Malaysia, Qatar, UK)", pct: "4%", count: "51 viewers" },
-              ].map((d, idx) => (
-                <div key={idx} className="d-flex justify-content-between" style={{ fontSize: "9px", color: "#747d8c", padding: "4px 6px", backgroundColor: "#f8f9fa", borderRadius: "6px" }}>
-                  <span>{d.country}</span>
-                  <strong style={{ color: "#2f3542" }}>{d.pct} ({d.count})</strong>
+              {(hostHub?.viewers?.recentSessions || []).map((session) => (
+                <div key={session.id} className="d-flex justify-content-between" style={{ fontSize: "9px", color: "#747d8c", padding: "4px 6px", backgroundColor: "#f8f9fa", borderRadius: "6px" }}>
+                  <span>{formatDate(session.startTime)}</span>
+                  <strong style={{ color: "#2f3542" }}>{session.viewers} viewers • +{session.fans} fans</strong>
                 </div>
               ))}
+              {!hostHubLoading && (!hostHub?.viewers?.recentSessions || hostHub.viewers.recentSessions.length === 0) && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No live sessions recorded yet.</div>
+              )}
             </div>
           </div>
         </>
@@ -880,40 +1114,36 @@ export const HostPart = ({
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "12px 16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <div className="d-flex justify-content-between align-items-center">
               <div>
-                <div style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>{agencyName} (AGE-{agencyCode})</div>
-                <div style={{ fontSize: "8.5px", color: "#10ac84" }}>🟢 Manager Online • {agencyOwner}</div>
+                <div style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>{agencyName}{agencyCode !== "—" ? ` (AGE-${agencyCode})` : ""}</div>
+                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>
+                  {hostHub?.agency?.linked
+                    ? (agencyOwner !== "—" ? `Agency owner: ${agencyOwner}` : "Agency linked")
+                    : "No agency linked"}
+                </div>
               </div>
-              <button onClick={() => Toast("info", `Opening WhatsApp support with Agency Owner...`)} className="btn btn-success btn-sm" style={{ fontSize: "9px", fontWeight: "700", borderRadius: "8px" }}>
+              <button
+                onClick={() => {
+                  if (!agencyMobile) {
+                    Toast("error", "Agency WhatsApp number is not available");
+                    return;
+                  }
+                  window.open(`https://wa.me/${String(agencyMobile).replace(/\D/g, "")}`, "_blank");
+                }}
+                className="btn btn-success btn-sm"
+                style={{ fontSize: "9px", fontWeight: "700", borderRadius: "8px" }}
+              >
                 <i className="fab fa-whatsapp me-1"></i> WhatsApp
               </button>
             </div>
           </div>
 
-          <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6", height: "210px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px" }}>
-            {agencyChatList.map((msg, idx) => (
-              <div key={idx} style={{ alignSelf: msg.sender === "host" ? "flex-end" : "flex-start", maxWidth: "80%", backgroundColor: msg.sender === "host" ? "#6c5ce7" : "#f1f2f6", color: msg.sender === "host" ? "#ffffff" : "#2f3542", padding: "6px 10px", borderRadius: "10px", fontSize: "9.5px" }}>
-                <div>{msg.text}</div>
-                <div style={{ fontSize: "7px", opacity: 0.8, textAlign: "right", marginTop: "2px" }}>{msg.time}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="d-flex gap-2">
-            <input type="text" placeholder="Ask agency leader about target, coins, PK schedule..." value={agencyChatMessage} onChange={(e) => setAgencyChatMessage(e.target.value)} className="form-control form-control-sm" style={{ fontSize: "10px" }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && agencyChatMessage.trim()) {
-                  setAgencyChatList([...agencyChatList, { sender: "host", time: formatDate(new Date().toISOString()), text: agencyChatMessage }]);
-                  setAgencyChatMessage("");
-                  Toast("success", "Message sent to agency leader!");
-                }
-              }}
-            />
-            <button onClick={() => {
-              if (!agencyChatMessage.trim()) return;
-              setAgencyChatList([...agencyChatList, { sender: "host", time: formatDate(new Date().toISOString()), text: agencyChatMessage }]);
-              setAgencyChatMessage("");
-              Toast("success", "Message sent to agency leader!");
-            }} className="btn btn-primary btn-sm" style={{ fontSize: "10px", fontWeight: "700" }}>Send</button>
+          <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
+            <div style={{ fontSize: "10px", color: "#2f3542", fontWeight: "700" }}>
+              {hostHub?.agency?.linked ? "Contact your linked agency on WhatsApp." : "No agency is linked to this host yet."}
+            </div>
+            <div style={{ fontSize: "8.5px", color: "#747d8c", marginTop: "6px" }}>
+              {agencyMobile ? `WhatsApp: ${agencyMobile}` : "WhatsApp number is not available"}
+            </div>
           </div>
         </>
       )}
@@ -928,31 +1158,29 @@ export const HostPart = ({
             </button>
           </div>
 
+          {hostHubLoading && <div style={{ fontSize: "11px", color: "#747d8c" }}>Loading account health...</div>}
+
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
             <div className="d-flex justify-content-between align-items-center">
               <div>
-                <div style={{ fontSize: "11px", fontWeight: "800", color: "#10ac84" }}><i className="fas fa-shield-alt me-1"></i> Account Health: Excellent</div>
-                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>0 Active Strikes | 100/100 Trust Score</div>
-                <div style={{ fontSize: "7.5px", color: "#10ac84", marginTop: "2px" }}>Last AI Auto-Audit: Passed</div>
+                <div style={{ fontSize: "11px", fontWeight: "800", color: "#10ac84" }}>Account Health: {hostHub?.health?.standing || "UNKNOWN"}</div>
+                <div style={{ fontSize: "8.5px", color: "#747d8c" }}>{hostHub?.health?.reportCount || 0} reports | {hostHub?.health?.trustScore ?? 100}/100 Trust Score</div>
               </div>
-              <span style={{ fontSize: "8.5px", fontWeight: "700", backgroundColor: "#d4edda", color: "#155724", padding: "3px 8px", borderRadius: "10px" }}>GOOD STANDING ✅</span>
+              <span style={{ fontSize: "8.5px", fontWeight: "700", backgroundColor: "#d4edda", color: "#155724", padding: "3px 8px", borderRadius: "10px" }}>{hostHub?.health?.standing || "UNKNOWN"}</span>
             </div>
           </div>
 
           <div style={{ backgroundColor: "#ffffff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", border: "1px solid #f1f2f6" }}>
-            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Community Streaming Guidelines & Penalties</h6>
+            <h6 style={{ fontSize: "12px", fontWeight: "800", color: "#2f3542", marginBottom: "10px" }}>Community Streaming Guidelines</h6>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {[
-                { icon: "fa-ban", text: "No sleeping or leaving broadcast idle (Penalty: 24h stream freeze)", color: "#d63031" },
-                { icon: "fa-music", text: "Use permitted royalty-free music in background audio", color: "#e17055" },
-                { icon: "fa-video-slash", text: "Maintain active camera & clear lighting in video rooms", color: "#0984e3" },
-                { icon: "fa-lock", text: "Zero tolerance for self-gifting or unauthorized coin recycling", color: "#6c5ce7" },
-              ].map((rule, idx) => (
+              {(hostHub?.health?.guidelines || []).map((text, idx) => (
                 <div key={idx} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 8px", backgroundColor: "#f8f9fa", borderRadius: "6px", fontSize: "9px", color: "#2f3542" }}>
-                  <i className={`fas ${rule.icon}`} style={{ color: rule.color }}></i>
-                  <span>{rule.text}</span>
+                  <span>{text}</span>
                 </div>
               ))}
+              {!hostHubLoading && (!hostHub?.health?.guidelines || hostHub.health.guidelines.length === 0) && (
+                <div style={{ fontSize: "9px", color: "#747d8c" }}>No guideline data yet.</div>
+              )}
             </div>
           </div>
         </>

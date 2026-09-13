@@ -94,6 +94,7 @@ import com.live.luplive.live.model.RecorderActivityViewModel;
 import com.live.luplive.live.model.SongRoot;
 import com.live.luplive.live.model.StickerRoot;
 import com.live.luplive.live.viewModel.PKLiveViewModel;
+import com.live.luplive.permission.PermissionManager;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
@@ -1717,17 +1718,26 @@ public class GotoLiveActivity extends BaseActivity implements EasyPermissions.Pe
     }
 
     private void goToLiveStreamActivity() {
-        if (!sessionManager.getUser().isHost()) {
-            if (!sessionManager.getUser().getEnableToLive()) {
-                new PopupBuilder(this).showSimplePopup(getString(R.string.you_are_block_from_admin_to_go_live), getString(R.string.dismiss), () -> {
-                });
+        PermissionManager.refresh(sessionManager, () -> {
+            if (isFinishing() || isDestroyed()) {
                 return;
             }
-        }
+            startVideoLiveIfAllowed();
+        });
+    }
 
-        if (!sessionManager.getUser().getLevel().getAccessibleFunction().isLiveStreaming()) {
-            new PopupBuilder(this).showSimplePopup(getString(R.string.you_are_not_able_to_live_at_your_level), getString(R.string.dismiss), () -> {
-            });
+    private void denyGoLive() {
+        new PopupBuilder(this).showSimplePopup(
+                PermissionManager.goLiveDeniedMessage(this, sessionManager),
+                getString(R.string.dismiss),
+                () -> {
+                }
+        );
+    }
+
+    private void startVideoLiveIfAllowed() {
+        if (!PermissionManager.canGoLive(sessionManager)) {
+            denyGoLive();
             return;
         }
 
@@ -1790,18 +1800,17 @@ public class GotoLiveActivity extends BaseActivity implements EasyPermissions.Pe
     }
 
     private void goToAudioStreamActivity() {
-
-        if (!sessionManager.getUser().isHost()) {
-            if (!sessionManager.getUser().getEnableToLive()) {
-                new PopupBuilder(this).showSimplePopup(getString(R.string.you_are_block_from_admin_to_go_live), getString(R.string.dismiss), () -> {
-                });
+        PermissionManager.refresh(sessionManager, () -> {
+            if (isFinishing() || isDestroyed()) {
                 return;
             }
-        }
+            startAudioLiveIfAllowed();
+        });
+    }
 
-        if (!sessionManager.getUser().getLevel().getAccessibleFunction().isLiveStreaming()) {
-            new PopupBuilder(this).showSimplePopup(getString(R.string.you_are_not_able_to_live_at_your_level), getString(R.string.dismiss), () -> {
-            });
+    private void startAudioLiveIfAllowed() {
+        if (!PermissionManager.canGoLive(sessionManager)) {
+            denyGoLive();
             return;
         }
 

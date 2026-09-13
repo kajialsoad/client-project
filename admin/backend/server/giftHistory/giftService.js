@@ -151,9 +151,21 @@ const settleGift = async (params = {}) => {
     return fail("invalid details");
   }
 
-  const senderExists = await User.findById(senderUserId).select("_id").lean();
+  const senderExists = await User.findById(senderUserId)
+    .select("_id isBlock canSendGift")
+    .lean();
   if (!senderExists) {
     return fail("senderUser dose not exist");
+  }
+  if (senderExists.isBlock) {
+    return fail("Gift sending is disabled for this account");
+  }
+  if (senderExists.canSendGift === false) {
+    return fail("Gift sending is disabled for this account");
+  }
+  const setting = await loadSetting();
+  if (setting?.giftEnabled === false) {
+    return fail("Gift sending is currently disabled");
   }
 
   let gift = null;
@@ -186,8 +198,6 @@ const settleGift = async (params = {}) => {
       return fail("ReceiverUser not found");
     }
   }
-
-  const setting = await loadSetting();
 
   const deduction = await User.updateOne(
     { _id: senderUserId, diamond: { $gte: totalCoin } },
