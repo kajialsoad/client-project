@@ -2,7 +2,7 @@ const Agency = require("../server/agency/agency.model");
 const CoinSeller = require("../server/coinSeller/coinSeller.model");
 const ManagementAccount = require("../server/managementAccount/managementAccount.model");
 const HostProfile = require("../server/hostProfile/hostProfile.model");
-const config = require("../config");
+const { phonePanelUrl } = require("./phonePanelUrl");
 
 /**
  * Display preference when a plain user id is opened in phone-panel.
@@ -71,8 +71,7 @@ async function resolveUserPortalRoles(userId) {
 
   if (agency) {
     flags.isAgency = true;
-    loginStrings.agencyLoginString =
-      agency.loginString || `${config.AGENCY_PATH}?id=${agency._id}`;
+    loginStrings.agencyLoginString = phonePanelUrl(agency._id, "agency");
     roles.push({
       role: "agency",
       label: "Agency Center",
@@ -84,9 +83,7 @@ async function resolveUserPortalRoles(userId) {
 
   if (hostProfile) {
     flags.isHost = true;
-    loginStrings.hostLoginString =
-      hostProfile.hostLoginString ||
-      `${config.HOST_PATH}hostlogin?id=${userId}`;
+    loginStrings.hostLoginString = phonePanelUrl(userId, "host");
     roles.push({
       role: "host",
       label: "Host Center",
@@ -97,7 +94,7 @@ async function resolveUserPortalRoles(userId) {
 
   if (coinSeller) {
     flags.isCoinSeller = true;
-    loginStrings.coinSellerLoginString = `${config.COINSELLER_PATH}?id=${coinSeller._id}`;
+    loginStrings.coinSellerLoginString = phonePanelUrl(coinSeller._id, "coinseller");
     roles.push({
       role: "coinseller",
       label: "Coin Seller Center",
@@ -120,20 +117,20 @@ async function resolveUserPortalRoles(userId) {
     switch (roleType) {
       case "country_manager":
         flags.isCountryManager = true;
-        loginStrings.countryManagerLoginString = `${config.PHONE_PANEL_PATH}?id=${id}`;
+        loginStrings.countryManagerLoginString = phonePanelUrl(id, "country_manager");
         break;
       case "sub_admin":
         flags.isSubAdmin = true;
-        loginStrings.subAdminLoginString = `${config.PHONE_PANEL_PATH}?id=${id}`;
+        loginStrings.subAdminLoginString = phonePanelUrl(id, "sub_admin");
         break;
       case "bd":
         flags.isBD = true;
         // Always production BD origin — never inherit a stale LAN base from env.
-        loginStrings.bdLoginString = `https://bd.luplive.com/?id=${id}`;
+        loginStrings.bdLoginString = phonePanelUrl(id, "bd");
         break;
       case "direct_seller":
         flags.isReseller = true;
-        loginStrings.resellerLoginString = `${config.RESELLER_PATH}?id=${id}`;
+        loginStrings.resellerLoginString = phonePanelUrl(id, "direct_seller");
         break;
       default: {
         const _exhaustive = roleType;
@@ -152,7 +149,7 @@ async function resolveUserPortalRoles(userId) {
   }
 
   const hasAnyPortalRole = roles.length > 0;
-  loginStrings.userPanelLoginString = `${config.PHONE_PANEL_PATH}?id=${userId}`;
+  loginStrings.userPanelLoginString = phonePanelUrl(userId);
 
   return {
     roles,

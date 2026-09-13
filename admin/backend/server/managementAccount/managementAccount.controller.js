@@ -724,10 +724,12 @@ exports.getOne = async (req, res) => {
           .replace(/-/g, "_");
         let roleType = "user";
         if (
-          preferredRole &&
-          (resolved.roles || []).some((r) => r.role === preferredRole)
+          preferredRole === "host" ||
+          (preferredRole &&
+            (resolved.roles || []).some((r) => r.role === preferredRole))
         ) {
           roleType = preferredRole;
+          if (preferredRole === "host") resolved.flags.isHost = true;
         } else if (resolved.primaryManagementRole) {
           roleType = resolved.primaryManagementRole;
         } else if (resolved.flags.isHost) {

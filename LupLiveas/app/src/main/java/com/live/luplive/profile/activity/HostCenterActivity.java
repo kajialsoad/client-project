@@ -23,7 +23,7 @@ import retrofit2.Response;
 
 public class HostCenterActivity extends BaseActivity {
 
-    private static final String HOST_PORTAL_URL = "https://host.luplive.com/";
+    private static final String HOST_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
 
     private ActivityHostCenterBinding binding;
 
@@ -126,13 +126,13 @@ public class HostCenterActivity extends BaseActivity {
 
     private void openPortal() {
         UserRoot.User user = sessionManager.getUser();
-        if (user == null || user.getHostLoginString() == null || user.getHostLoginString().trim().isEmpty()) {
+        if (user == null) {
             Toast.makeText(this, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
             return;
         }
-        WebActivity.open(this, getString(R.string.host_menu), user.getHostLoginString().contains("http")
-                ? user.getHostLoginString()
-                : HOST_PORTAL_URL, false);
+        String id = user.getId();
+        String url = HOST_PORTAL_URL + "?id=" + id + "&role=host";
+        WebActivity.open(this, getString(R.string.host_menu), url, false);
     }
 
     public void onClickBack(View view) {

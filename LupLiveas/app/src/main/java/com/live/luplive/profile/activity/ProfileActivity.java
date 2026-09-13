@@ -85,10 +85,10 @@ public class ProfileActivity extends BaseActivity {
 
     // Production portal roots. Stored values may be old dev/LAN addresses;
     // click handlers always rebuild their origin from these trusted roots.
-    private static final String AGENCY_PORTAL_URL = "https://agency.luplive.com/";
-    private static final String BD_PORTAL_URL = "https://bd.luplive.com/";
-    private static final String RESELLER_PORTAL_URL = "https://reseller.luplive.com/";
-    private static final String COIN_SELLER_PORTAL_URL = "https://coinseller.luplive.com/";
+    private static final String AGENCY_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
+    private static final String BD_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
+    private static final String RESELLER_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
+    private static final String COIN_SELLER_PORTAL_URL = "https://admin.luplive.com/phone-panel/";
     private static final String USER_PANEL_URL = "https://admin.luplive.com/phone-panel/";
 
     ActivityProfileBinding binding;
@@ -535,6 +535,22 @@ public class ProfileActivity extends BaseActivity {
         } else if (ACTION_VERIFIED_ACCOUNT.equals(type) || "kyc_verification".equals(type)) {
             startActivity(new Intent(ProfileActivity.this, KycSubmitActivity.class));
         }
+    }
+
+    private String hostPortalUrl() {
+        if (user == null) return "";
+        return buildRolePortalUrl(user.getHostLoginString(), user.getId(), "host");
+    }
+
+    private String buildRolePortalUrl(String rawLoginString, String userId, String role) {
+        String targetId = extractQueryId(rawLoginString);
+        if (targetId == null || targetId.isEmpty()) {
+            targetId = userId;
+        }
+        if (targetId == null || targetId.isEmpty()) {
+            return "";
+        }
+        return USER_PANEL_URL + "?id=" + targetId + "&role=" + role;
     }
 
     private void openWebCenter(String url, String title) {
