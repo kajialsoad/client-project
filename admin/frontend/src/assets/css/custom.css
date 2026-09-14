@@ -132,16 +132,18 @@
 
 html,
 body {
-  background-color: #121217 !important;
+  background-color: #121217;
+  margin: 0;
+  padding: 0;
 }
 
 .back__style {
   width: 100%;
   min-height: 100vh;
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
   margin: 0;
   padding: 0;
   background-image: url("../images/login.png");
@@ -153,12 +155,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #121217;
-  padding: 20px 0;
+  padding: 30px 0;
+  box-sizing: border-box;
 }
 
 .login-page .container {
-  min-height: 100vh;
+  min-height: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -171,13 +173,45 @@ body {
   justify-content: center;
 }
 
-.login-page .container .row .login-box-container {
+.login-page .card.login-box-container {
   top: 0;
   transform: none;
-  border-radius: 12px;
+  border-radius: 10px !important;
   overflow: hidden;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28) !important;
+  border: none !important;
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  margin: 0 auto;
+}
+
+.login-page .card.login-box-container .card-body {
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  padding: 2.2rem 2rem !important;
+}
+
+.login-page .authent-text p {
+  color: #6c757d !important;
+  font-size: 15px !important;
+}
+
+.login-page .form-control {
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  border: 1px solid #ced4da !important;
+  border-radius: 6px !important;
+}
+
+.login-page .form-control:focus {
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  border-color: #e84393 !important;
+  box-shadow: 0 0 0 0.25rem rgba(232, 67, 147, 0.25) !important;
+}
+
+.login-page .form-floating label {
+  color: #6c757d !important;
 }
 
 .icon_margin {

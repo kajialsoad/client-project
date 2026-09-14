@@ -86,13 +86,13 @@ const LoginPage = (props) => {
                     </span>
                   </div>
 
-                  <div className="d-flex mb-4" style={{ borderRadius: '6px', border: '1px solid #fff', overflow: 'hidden' }}>
+                  <div className="d-flex mb-4" style={{ borderRadius: '6px', border: '1px solid #e84393', overflow: 'hidden' }}>
                     <button
                       type="button"
                       className={`btn flex-grow-1 fw-bold`}
                       style={{
                         backgroundColor: loginType === 'admin' ? '#e84393' : 'transparent',
-                        color: 'white',
+                        color: loginType === 'admin' ? 'white' : '#e84393',
                         borderRadius: '0',
                         border: 'none',
                         boxShadow: 'none'
@@ -106,10 +106,10 @@ const LoginPage = (props) => {
                       className={`btn flex-grow-1 fw-bold`}
                       style={{
                         backgroundColor: loginType === 'staff' ? '#e84393' : 'transparent',
-                        color: 'white',
+                        color: loginType === 'staff' ? 'white' : '#e84393',
                         borderRadius: '0',
                         border: 'none',
-                        borderLeft: loginType === 'admin' ? '1px solid #fff' : 'none',
+                        borderLeft: '1px solid #e84393',
                         boxShadow: 'none'
                       }}
                       onClick={() => setLoginType('staff')}

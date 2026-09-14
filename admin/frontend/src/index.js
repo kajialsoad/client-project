@@ -9,7 +9,6 @@ import axios from "axios";
 import { baseURL, key } from "./util/Config";
 import { CLOSE_SPINNER_PROGRESS, OPEN_SPINNER_PROGRESS } from "./store/spinner/types";
 import { UNSET_ADMIN } from "./store/admin/types";
-import "./assets/css/main.min.css";
 import "./assets/css/custom.css";
 
 // Suppress third-party Chrome / browser extension errors from triggering CRA error overlay
