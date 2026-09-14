@@ -11,20 +11,13 @@ import { connect, useDispatch, useSelector } from "react-redux";
 import { createNewGiftSvga } from "../../store/gift/action";
 import SVGA from "svgaplayerweb";
 
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import { Cancel } from "@mui/icons-material";
 import { getCategory } from "../../store/giftCategory/action";
 import { Cropper } from "react-advanced-cropper";
 import html2canvas from "html2canvas";
 
-const normalizeMediaPath = (value) => {
-  if (!value || typeof value !== "string") return "";
-  const normalizedValue = value.replace(/\\/g, "/");
-  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
-    return normalizedValue;
-  }
-  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
-};
+const normalizeMediaPath = (value) => resolveMediaUrl(value);
 
 const isSvgaMedia = (value) =>
   normalizeMediaPath(value).split(".").pop()?.toLowerCase() === "svga";

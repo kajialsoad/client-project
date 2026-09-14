@@ -7,7 +7,7 @@ import { connect, useDispatch, useSelector } from "react-redux";
 import { getGift, deleteGift } from "../../store/gift/action";
 
 //config
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 //routing
 import { Link, useNavigate } from "react-router-dom";
 // type
@@ -26,14 +26,7 @@ import noImage from "../../assets/images/noImage.png";
 import SVGA from "svgaplayerweb";
 import AddSvgaDialogue from "../dialog/AddSvgaDialogue";
 
-const normalizeMediaPath = (value) => {
-  if (!value || typeof value !== "string") return "";
-  const normalizedValue = value.replace(/\\/g, "/");
-  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
-    return normalizedValue;
-  }
-  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
-};
+const normalizeMediaPath = (value) => resolveMediaUrl(value);
 
 const getMediaExtension = (value) => {
   const normalizedValue = normalizeMediaPath(value);

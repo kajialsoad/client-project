@@ -1,4 +1,4 @@
-import { baseURL } from "./Config";
+import { resolveMediaUrl } from "./Config";
 
 const EXTENSION_REGEX = /\.([a-z0-9]+)(?:[?#].*)?$/i;
 
@@ -10,16 +10,7 @@ export const isMediaPayload = (value) =>
 
 const normalizeRelativeUrl = (value) => {
   if (!value) return null;
-  if (
-    value.startsWith("data:") ||
-    value.startsWith("blob:") ||
-    value.startsWith("http://") ||
-    value.startsWith("https://")
-  ) {
-    return value;
-  }
-
-  return baseURL + value.replace(/^\//, "");
+  return resolveMediaUrl(value) || null;
 };
 
 const getPayloadField = (media, field) => {

@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import { useSelector, connect, useDispatch } from "react-redux";
 
 //serverpath
-import { baseURL } from "../util/Config";
+import { resolveMediaUrl } from "../util/Config";
 
 //sweet alert
 import { alert, warning } from "../util/Alert";
@@ -23,14 +23,7 @@ import noImage from "../assets/images/noImage.png";
 
 import SVGA from "svgaplayerweb";
 
-const normalizeMediaPath = (value) => {
-  if (!value || typeof value !== "string") return "";
-  const normalizedValue = value.replace(/\\/g, "/");
-  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
-    return normalizedValue;
-  }
-  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
-};
+const normalizeMediaPath = (value) => resolveMediaUrl(value);
 
 const getMediaExtension = (value) =>
   normalizeMediaPath(value).split(".").pop()?.toLowerCase() || "";

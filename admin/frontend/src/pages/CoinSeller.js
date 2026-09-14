@@ -21,7 +21,7 @@ import {
 import CoinSellerAdd from "../component/dialog/CoinSellerAdd";
 import dayjs from "dayjs";
 import CoinSellerAddCoin from "../component/dialog/CoinSellerAddCoin";
-import { baseURL } from "../util/Config";
+import { resolveMediaUrl } from "../util/Config";
 import CoinSellerLessCoin from "../component/dialog/CoinSellerLessCoin";
 import MobileNumberModel from "../component/dialog/MobileNumberModel";
 
@@ -172,7 +172,7 @@ const CoinSeller = (props) => {
                               height="50px"
                               width="50px"
                               alt="app"
-                              src={data?.user?.image ? data?.user?.image : ""}
+                              src={data?.user?.image ? resolveMediaUrl(data.user.image) : ""}
                               style={{
                                 boxShadow: "0 5px 15px 0 rgb(105 103 103 / 0%)",
                                 border: "2px solid #fff",

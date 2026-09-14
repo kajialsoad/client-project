@@ -22,7 +22,7 @@ import { editGift } from "../../../store/gift/action";
 import { getCategory } from "../../../store/giftCategory/action";
 
 // server path
-import { baseURL } from "../../../util/Config";
+import { resolveMediaUrl } from "../../../util/Config";
 
 
 
@@ -30,14 +30,7 @@ import SVGA from "svgaplayerweb";
 import { Cropper } from "react-advanced-cropper";
 import html2canvas from "html2canvas";
 
-const normalizeMediaPath = (value) => {
-  if (!value || typeof value !== "string") return "";
-  const normalizedValue = value.replace(/\\/g, "/");
-  if (normalizedValue.startsWith("http://") || normalizedValue.startsWith("https://")) {
-    return normalizedValue;
-  }
-  return `${baseURL}${normalizedValue.replace(/^\/+/, "")}`;
-};
+const normalizeMediaPath = (value) => resolveMediaUrl(value);
 
 const isSvgaMedia = (value) =>
   normalizeMediaPath(value).split(".").pop()?.toLowerCase() === "svga";
