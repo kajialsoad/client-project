@@ -214,6 +214,39 @@ body {
   color: #6c757d !important;
 }
 
+.login-type-switch {
+  display: flex !important;
+  width: 100%;
+  margin: 0 0 1.25rem;
+  border: 1px solid #e84393;
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.login-type-switch button {
+  flex: 1 1 50%;
+  margin: 0;
+  padding: 10px 12px;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #e84393 !important;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.login-type-switch button + button {
+  border-left: 1px solid #e84393 !important;
+}
+
+.login-type-switch button.is-active {
+  background: #e84393 !important;
+  color: #ffffff !important;
+}
+
 .icon_margin {
   margin-left: 5px;
 }

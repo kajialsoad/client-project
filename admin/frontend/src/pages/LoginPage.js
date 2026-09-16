@@ -32,9 +32,9 @@ const LoginPage = (props) => {
 
     sessionStorage.removeItem("isAuth1");
     sessionStorage.removeItem("isAuth2");
+    sessionStorage.removeItem("staffInfo");
 
     if (loginType === 'admin') {
-      // Admin login via Redux action (existing flow)
       const data = { email, password, type: 'admin' };
       props.login(data);
     } else {
@@ -86,32 +86,21 @@ const LoginPage = (props) => {
                     </span>
                   </div>
 
-                  <div className="d-flex mb-4" style={{ borderRadius: '6px', border: '1px solid #e84393', overflow: 'hidden' }}>
+                  <div className="login-type-switch" role="tablist" aria-label="Login type">
                     <button
                       type="button"
-                      className={`btn flex-grow-1 fw-bold`}
-                      style={{
-                        backgroundColor: loginType === 'admin' ? '#e84393' : 'transparent',
-                        color: loginType === 'admin' ? 'white' : '#e84393',
-                        borderRadius: '0',
-                        border: 'none',
-                        boxShadow: 'none'
-                      }}
+                      role="tab"
+                      className={loginType === 'admin' ? 'is-active' : ''}
+                      aria-selected={loginType === 'admin'}
                       onClick={() => setLoginType('admin')}
                     >
                       Admin
                     </button>
                     <button
                       type="button"
-                      className={`btn flex-grow-1 fw-bold`}
-                      style={{
-                        backgroundColor: loginType === 'staff' ? '#e84393' : 'transparent',
-                        color: loginType === 'staff' ? 'white' : '#e84393',
-                        borderRadius: '0',
-                        border: 'none',
-                        borderLeft: '1px solid #e84393',
-                        boxShadow: 'none'
-                      }}
+                      role="tab"
+                      className={loginType === 'staff' ? 'is-active' : ''}
+                      aria-selected={loginType === 'staff'}
                       onClick={() => setLoginType('staff')}
                     >
                       Staff

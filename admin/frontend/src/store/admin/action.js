@@ -35,6 +35,7 @@ export const login = (data) => (dispatch) => {
         setTimeout(() => {
           window.location.href = "/admin/dashboard";
         }, 10);
+        sessionStorage.removeItem("staffInfo");
         dispatch({ type: SET_ADMIN, payload: res.data.token });
       } else {
         Toast("error", res.data.message);
