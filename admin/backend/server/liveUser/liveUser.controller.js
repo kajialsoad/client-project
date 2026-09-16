@@ -562,8 +562,9 @@ exports.fakeLiveUser = async (req, res) => {
       const fakeUserList = fakeUser.map((data) => ({
         ...data._doc,
         agoraUID: null,
-        liveStreamingId: null,
-        liveUserId: null,
+        liveStreamingId: String(data._id),
+        liveUserId: String(data._id),
+        isFake: true,
         token: null,
         seat: [],
         background: null,
@@ -698,6 +699,35 @@ const attachRoomFrames = (list) => {
   });
 };
 
+async function buildFakeFeedRooms({ audioOnly = false } = {}) {
+  if (!settingJSON?.isFake) {
+    return [];
+  }
+
+  const query = { isFake: true, isBlock: false };
+  if (audioOnly) {
+    query.fakeDataType = 2;
+  }
+
+  const fakeUser = await User.find(query)
+    .select("_id name country isFake fakeDataType image link pkVideoArray pkImageArray age isVIP avatarFrameImage countryFlagImage username diamond rCoin channel roomName roomWelcome roomImage")
+    .limit(20);
+
+  return fakeUser.map((data) => ({
+    ...data._doc,
+    agoraUID: null,
+    liveStreamingId: String(data._id),
+    liveUserId: String(data._id),
+    token: null,
+    seat: [],
+    background: null,
+    isPkMode: data.fakeDataType == 1,
+    audio: data.fakeDataType == 2,
+    isFake: true,
+    view: Math.floor(30 + 94 * Math.random()),
+  }));
+}
+
 exports.getLiveUser = async (req, res) => {
   try {
     if (!req.query.userId || !req.query.type) {
@@ -792,10 +822,15 @@ exports.getLiveUser = async (req, res) => {
         { $limit: limit },
       ]);
 
+      const framedUsers = attachRoomFrames(users);
+      if (req.query.type === "Popular") {
+        framedUsers.push(...await buildFakeFeedRooms());
+      }
+
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users),
+        users: framedUsers,
       });
     }
 
@@ -841,7 +876,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(usersList),
+        users: attachRoomFrames(usersList).concat(await buildFakeFeedRooms()),
       });
     } else if (req.query.type === "NormalLive") {
       const [user, users] = await Promise.all([
@@ -911,7 +946,7 @@ exports.getLiveUser = async (req, res) => {
         message: "Success",
         users: attachRoomFrames(users),
       });
-    } else if (req.query.type === "AudioLive") {
+    } else if (req.query.type === "AudioLive" || req.query.type === "HomeAudio" || req.query.type === "FameAudio") {
       const [user, users] = await Promise.all([
         User.findOne({ _id: userId }),
         LiveUser.aggregate([
@@ -966,7 +1001,9 @@ exports.getLiveUser = async (req, res) => {
             },
           },
           {
-            $sort: { comments: -1, gifts: -1 },
+            $sort: req.query.type === "HomeAudio"
+              ? { updatedAt: -1, createdAt: -1 }
+              : { comments: -1, gifts: -1 },
           },
           { $skip: req.query.start ? parseInt(req.query.start) : 0 },
           { $limit: req.query.limit ? parseInt(req.query.limit) : 20 },
@@ -980,7 +1017,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users),
+        users: attachRoomFrames(users).concat(await buildFakeFeedRooms({ audioOnly: true })),
       });
     } else if (req.query.type === "PkLive") {
       const [user, users] = await Promise.all([

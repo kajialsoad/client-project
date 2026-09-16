@@ -6,12 +6,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -50,19 +52,19 @@ class LiveFragmentMain : BaseFragment() {
     private val bannerAdapter = BannerAdapter()
     private var viewModel: LiveFragmentViewModel? = null
     private val autoSlideHandler = Handler(Looper.getMainLooper())
-    private val liveUserType = arrayOf("Mine", "Popular")
-    private val liveUserTypeHeading = arrayOf("Mine", "Popular")
-
-    // Add icons for each tab
+    private val liveUserType = arrayOf("All", "Mine", "Popular", "FameAudio")
+    private val tabHeadings = arrayOf("Mine", "Popular", "Fame Audio")
     private val tabIcons = intArrayOf(
         R.drawable.ic_nav_home,
-        R.drawable.ic_fire
+        R.drawable.ic_fire,
+        R.drawable.ic_star_yellow
     )
 
     private var autoSlideRunnable: Runnable? = null
     private var isFragmentVisible = false
     private var isOpeningSavedAudioRoom = false
     private var appBarBus: AppBarControlViewModel? = null
+    private var ignoreTabCallback = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -119,7 +121,12 @@ class LiveFragmentMain : BaseFragment() {
 
         binding.viewPager.adapter = HomeViewPagerAdapter(childFragmentManager, liveUserType)
         binding.viewPager.offscreenPageLimit = liveUserType.size // keep all tabs alive
+        ignoreTabCallback = true
         setupTabLayout()
+        setupCategoryTabs()
+        binding.viewPager.setCurrentItem(HOME_FEED_PAGE, false)
+        clearTabSelection()
+        ignoreTabCallback = false
 
         bannerAdapter.submitList(sessionManager.bannerList)
         binding.rvBanner.adapter = bannerAdapter
@@ -156,6 +163,10 @@ class LiveFragmentMain : BaseFragment() {
         binding.tvStoreEmoji.text = "🛍️"
 
         binding.ivHomeBtn.setOnClickListener {
+            if (binding.viewPager.currentItem != HOME_FEED_PAGE) {
+                binding.viewPager.setCurrentItem(HOME_FEED_PAGE, true)
+                return@setOnClickListener
+            }
             if (sessionManager.liveUserForBackground != null) {
                 openSavedAudioRoom()
                 return@setOnClickListener
@@ -268,40 +279,115 @@ class LiveFragmentMain : BaseFragment() {
 
     private fun setupTabLayout() {
         val binding = binding ?: return
-        binding.tabLayout.setupWithViewPager(binding.viewPager)
         setCustomTabs()
 
         binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
-                val customView = tab.customView ?: return
-                val tv = customView.findViewById<TextView>(R.id.tvTab)
-                val iv = customView.findViewById<ImageView>(R.id.ivTabIcon)
-
-                customView.background = ContextCompat.getDrawable(requireContext(), R.drawable.bg_home_tab_selected)
-                tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
-                iv?.setColorFilter(ContextCompat.getColor(requireContext(), R.color.white))
+                if (ignoreTabCallback) {
+                    return
+                }
+                val page = tab.position + 1
+                if (binding.viewPager.currentItem != page) {
+                    binding.viewPager.setCurrentItem(page, true)
+                }
+                styleTab(tab, true)
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) {
-                val customView = tab.customView ?: return
-                val tv = customView.findViewById<TextView>(R.id.tvTab)
-                val iv = customView.findViewById<ImageView>(R.id.ivTabIcon)
-
-                customView.background = ContextCompat.getDrawable(requireContext(), R.drawable.bg_home_tab_unselected)
-                tv.setTextColor(Color.parseColor("#1D1D1D"))
-                iv?.clearColorFilter()
+                styleTab(tab, false)
             }
 
             override fun onTabReselected(tab: TabLayout.Tab) {}
         })
+
+        binding.viewPager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener() {
+            override fun onPageSelected(position: Int) {
+                binding.categoryTabLayout.visibility = if (position == HOME_FEED_PAGE) View.VISIBLE else View.GONE
+                if (position == HOME_FEED_PAGE) {
+                    clearTabSelection()
+                    return
+                }
+                val tab = binding.tabLayout.getTabAt(position - 1)
+                if (tab != null && !tab.isSelected) {
+                    tab.select()
+                }
+            }
+        })
+    }
+
+    private fun setupCategoryTabs() {
+        val binding = binding ?: return
+        val titles = arrayOf("Popular", "Game", "Video/Music")
+        val types = arrayOf("All", "PkLive", "AudioLive")
+        val showFire = booleanArrayOf(true, false, false)
+
+        binding.categoryTabLayout.removeAllTabs()
+        for (i in titles.indices) {
+            binding.categoryTabLayout.addTab(
+                binding.categoryTabLayout.newTab().setCustomView(createCategoryTab(titles[i], showFire[i], i == 0)),
+                i == 0
+            )
+        }
+
+        binding.categoryTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                styleCategoryTab(tab, true)
+                val type = types.getOrElse(tab.position) { "All" }
+                appBarBus?.setHomeCategory(type)
+                if (binding.viewPager.currentItem != HOME_FEED_PAGE) {
+                    binding.viewPager.setCurrentItem(HOME_FEED_PAGE, true)
+                }
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) {
+                styleCategoryTab(tab, false)
+            }
+
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
+        binding.categoryTabLayout.visibility = View.VISIBLE
+    }
+
+    private fun createCategoryTab(title: String, showFire: Boolean, selected: Boolean): View {
+        val view = LayoutInflater.from(requireContext()).inflate(R.layout.layout_category_tab, null)
+        val tv = view.findViewById<TextView>(R.id.tvTab)
+        val iv = view.findViewById<ImageView>(R.id.ivTabIcon)
+        tv.text = title
+        iv.visibility = if (showFire) View.VISIBLE else View.GONE
+        styleCategoryTabViews(tv, iv, showFire, selected)
+        return view
+    }
+
+    private fun styleCategoryTab(tab: TabLayout.Tab, selected: Boolean) {
+        val customView = tab.customView ?: return
+        val tv = customView.findViewById<TextView>(R.id.tvTab)
+        val iv = customView.findViewById<ImageView>(R.id.ivTabIcon)
+        val showFire = tab.position == 0
+        styleCategoryTabViews(tv, iv, showFire, selected)
+    }
+
+    private fun styleCategoryTabViews(tv: TextView, iv: ImageView, showFire: Boolean, selected: Boolean) {
+        iv.visibility = if (showFire) View.VISIBLE else View.GONE
+        if (selected) {
+            tv.typeface = ResourcesCompat.getFont(requireContext(), R.font.airbnb_cereal_bold)
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            tv.setTextColor(Color.parseColor("#FF9F0A"))
+            iv.setColorFilter(Color.parseColor("#FF9F0A"))
+        } else {
+            tv.typeface = ResourcesCompat.getFont(requireContext(), R.font.airbnb_cereal_medium)
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            tv.setTextColor(Color.parseColor("#9A9A9A"))
+            iv.setColorFilter(Color.parseColor("#9A9A9A"))
+        }
     }
 
     private fun setCustomTabs() {
         val binding = binding ?: return
         binding.tabLayout.removeAllTabs()
-        for (i in liveUserTypeHeading.indices) {
+        for (i in tabHeadings.indices) {
             binding.tabLayout.addTab(
-                binding.tabLayout.newTab().setCustomView(createCustomView(i, liveUserTypeHeading[i], tabIcons[i]))
+                binding.tabLayout.newTab().setCustomView(createCustomView(tabHeadings[i], tabIcons[i])),
+                false
             )
         }
 
@@ -311,29 +397,50 @@ class LiveFragmentMain : BaseFragment() {
         val tabStrip = binding.tabLayout.getChildAt(0) as ViewGroup
         for (i in 0 until tabStrip.childCount) {
             val tabView = tabStrip.getChildAt(i)
-            tabView.setPadding(10, 0, 10, 0)
+            tabView.setPadding(4, 0, 8, 0)
         }
     }
 
-    private fun createCustomView(index: Int, title: String, iconResId: Int): View {
+    private fun createCustomView(title: String, iconResId: Int): View {
         val view = LayoutInflater.from(requireContext()).inflate(R.layout.layout_custom_tab, null)
         val tv = view.findViewById<TextView>(R.id.tvTab)
         val iv = view.findViewById<ImageView>(R.id.ivTabIcon)
+        val underline = view.findViewById<View>(R.id.tabUnderline)
 
         tv.text = title
         iv?.setImageResource(iconResId)
-
-        if (index == 0) {
-            view.background = ContextCompat.getDrawable(requireContext(), R.drawable.bg_home_tab_selected)
-            tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
-            iv?.setColorFilter(ContextCompat.getColor(requireContext(), R.color.white))
-        } else {
-            view.background = ContextCompat.getDrawable(requireContext(), R.drawable.bg_home_tab_unselected)
-            tv.setTextColor(Color.parseColor("#1D1D1D"))
-            iv?.clearColorFilter()
-        }
-
+        styleTabText(tv, underline, false)
         return view
+    }
+
+    private fun styleTab(tab: TabLayout.Tab, selected: Boolean) {
+        val customView = tab.customView ?: return
+        val tv = customView.findViewById<TextView>(R.id.tvTab)
+        val underline = customView.findViewById<View>(R.id.tabUnderline)
+        styleTabText(tv, underline, selected)
+    }
+
+    private fun styleTabText(tv: TextView, underline: View?, selected: Boolean) {
+        if (selected) {
+            tv.typeface = ResourcesCompat.getFont(requireContext(), R.font.airbnb_cereal_bold)
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            tv.setTextColor(Color.WHITE)
+            underline?.visibility = View.VISIBLE
+        } else {
+            tv.typeface = ResourcesCompat.getFont(requireContext(), R.font.airbnb_cereal_medium)
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            tv.setTextColor(Color.parseColor("#B3FFFFFF"))
+            underline?.visibility = View.GONE
+        }
+    }
+
+    private fun clearTabSelection() {
+        val binding = binding ?: return
+        for (i in 0 until binding.tabLayout.tabCount) {
+            val tab = binding.tabLayout.getTabAt(i) ?: continue
+            tab.view.isSelected = false
+            styleTab(tab, false)
+        }
     }
 
     private fun setupAutoSlider() {
@@ -547,5 +654,6 @@ class LiveFragmentMain : BaseFragment() {
 
     companion object {
         private const val TAG = "LiveFragmentMain"
+        private const val HOME_FEED_PAGE = 0
     }
 }

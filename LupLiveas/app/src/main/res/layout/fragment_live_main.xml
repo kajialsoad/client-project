@@ -101,34 +101,42 @@
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivHomeBtn"
-                                android:layout_width="@dimen/_28sdp"
-                                android:layout_height="@dimen/_28sdp"
-                                android:src="@drawable/ic_nav_home"
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:src="@drawable/ic_nav_home_outline"
                                 app:tint="@color/white"
                                 android:background="?android:attr/selectableItemBackgroundBorderless"
                                 android:clickable="true"
                                 android:focusable="true" />
 
-                            <View
+                            <com.google.android.material.tabs.TabLayout
+                                android:id="@+id/tabLayout"
                                 android:layout_width="0dp"
-                                android:layout_height="1dp"
-                                android:layout_weight="1" />
+                                android:layout_height="wrap_content"
+                                android:minHeight="36dp"
+                                android:layout_marginStart="4dp"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:clipToPadding="false"
+                                app:tabGravity="start"
+                                app:tabIndicator="@null"
+                                app:tabMode="scrollable"
+                                app:tabRippleColor="@null"
+                                app:tabMinWidth="0dp"
+                                app:tabPaddingStart="0dp"
+                                app:tabPaddingEnd="0dp" />
 
-                            <FrameLayout
+                            <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/ivSearchBtn"
-                                android:layout_width="@dimen/_32sdp"
-                                android:layout_height="@dimen/_32sdp"
-                                android:background="@drawable/shape_white_round"
+                                android:layout_width="@dimen/_24sdp"
+                                android:layout_height="@dimen/_24sdp"
+                                android:padding="2dp"
+                                android:src="@drawable/icon_search"
+                                app:tint="@color/white"
+                                android:background="?android:attr/selectableItemBackgroundBorderless"
                                 android:clickable="true"
-                                android:focusable="true">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:padding="@dimen/_7sdp"
-                                    android:src="@drawable/icon_search"
-                                    app:tint="#00B0FF" />
-                            </FrameLayout>
+                                android:focusable="true" />
                         </LinearLayout>
 
                         <RelativeLayout
@@ -259,26 +267,21 @@
                     </LinearLayout>
                 </com.google.android.material.appbar.CollapsingToolbarLayout>
 
-                <!-- Modern Redesigned Tab Layout Container -->
-                <RelativeLayout
+                <com.google.android.material.tabs.TabLayout
+                    android:id="@+id/categoryTabLayout"
                     android:layout_width="match_parent"
-                    android:layout_height="32dp"
-                    android:layout_marginHorizontal="0dp"
-                    android:layout_marginBottom="0dp"
-                    android:orientation="vertical">
-
-                    <com.google.android.material.tabs.TabLayout
-                        android:id="@+id/tabLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:paddingStart="@dimen/_10sdp"
-                        android:paddingEnd="@dimen/_10sdp"
-                        android:clipToPadding="false"
-                        app:tabGravity="start"
-                        app:tabIndicator="@null"
-                        app:tabMode="scrollable"
-                        app:tabRippleColor="@null" />
-                </RelativeLayout>
+                    android:layout_height="40dp"
+                    android:background="@android:color/white"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:clipToPadding="false"
+                    app:tabGravity="start"
+                    app:tabIndicator="@null"
+                    app:tabMode="scrollable"
+                    app:tabRippleColor="@null"
+                    app:tabMinWidth="0dp"
+                    app:tabPaddingStart="4dp"
+                    app:tabPaddingEnd="4dp" />
             </com.google.android.material.appbar.AppBarLayout>
 
             <RelativeLayout

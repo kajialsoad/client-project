@@ -91,9 +91,23 @@ public class LiveListFragment extends BaseFragment {
         }*/
 
         viewModel.init(requireContext(), getActiveType());
-        showLoading();                  // <-- show shimmer overlay and hide list
+        showLoading();
         viewModel.getData(false);
 
+        if ("All".equals(type) && appBarBus != null) {
+            appBarBus.homeCategory().observe(getViewLifecycleOwner(), category -> {
+                if (category == null || category.equals(viewModel.getType())) {
+                    return;
+                }
+                viewModel.setType(category);
+                GridLayoutManager layoutManager = (GridLayoutManager) binding.rvVideos.getLayoutManager();
+                if (layoutManager != null) {
+                    layoutManager.setSpanCount(isRoomListMode() ? 1 : 2);
+                }
+                showLoading();
+                viewModel.getData(false);
+            });
+        }
 
         initLister();
         return binding.getRoot();
@@ -457,10 +471,8 @@ public class LiveListFragment extends BaseFragment {
 
     private boolean isRoomListMode() {
         String activeType = getActiveType();
-        return "AudioLive".equals(activeType)
-                || "MineRecently".equals(activeType)
-                || "MineFollow".equals(activeType)
-                || "Popular".equals(activeType);
+        return "MineRecently".equals(activeType)
+                || "MineFollow".equals(activeType);
     }
 
     private void singleLiveUserEventFire(PkAudioLiveUserRoot.UsersItem user) {

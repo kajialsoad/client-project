@@ -238,8 +238,12 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
             binding.signleLay.setVisibility(View.VISIBLE);
             try {
                 if (userDummy.isAudio()) {
+                    String cover = userDummy.getRoomImage();
+                    if (cover == null || cover.isEmpty()) {
+                        cover = userDummy.getImage();
+                    }
                     Glide.with(context)
-                            .load(userDummy.getRoomImage())
+                            .load(cover)
                             .apply(MainApplication.requestOptionsLive)
                             .centerCrop()
                             .into(binding.image);

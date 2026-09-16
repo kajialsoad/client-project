@@ -63,6 +63,10 @@ public class LiveListViewModel extends ViewModel {
         this.type = normalizeType(type);
     }
 
+    public String getType() {
+        return type;
+    }
+
     private String normalizeType(@Nullable String type) {
         if ("Mine".equals(type)) {
             return "MineRecently";
@@ -189,7 +193,7 @@ public class LiveListViewModel extends ViewModel {
 
     private void updateAdapterMode(String type) {
         switch (type) {
-            case "AudioLive", "MineRecently", "MineFollow", "Popular" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
+            case "MineRecently", "MineFollow" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
             default -> liveListAdapter.updateViewMode(LiveListAdapter.LIVE_LIST_MODE);
         }
     }
@@ -236,18 +240,38 @@ public class LiveListViewModel extends ViewModel {
         if (fakeList == null || fakeList.isEmpty()) return;
 
         for (PkAudioLiveUserRoot.UsersItem fake : fakeList) {
-            if (shouldIncludeFakeUser(fake)) {
+            if (shouldIncludeFakeUser(fake) && !alreadyListed(fake)) {
                 liveUserList.add(fake);
             }
         }
     }
 
+    private boolean alreadyListed(PkAudioLiveUserRoot.UsersItem user) {
+        if (user == null) {
+            return false;
+        }
+        String userId = user.getLiveUserId() != null ? user.getLiveUserId() : user.getId();
+        if (userId == null || userId.isEmpty()) {
+            return false;
+        }
+        for (PkAudioLiveUserRoot.UsersItem existing : liveUserList) {
+            if (existing == null) {
+                continue;
+            }
+            String existingId = existing.getLiveUserId() != null ? existing.getLiveUserId() : existing.getId();
+            if (userId.equals(existingId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean shouldIncludeFakeUser(PkAudioLiveUserRoot.UsersItem user) {
         return switch (type) {
             case "NormalLive" -> !user.isAudio() && !user.isIsPkMode();
-            case "AudioLive" -> user.isAudio();
+            case "AudioLive", "HomeAudio", "FameAudio" -> user.isAudio();
             case "PkLive" -> user.isIsPkMode();
-            case "All" -> true;
+            case "All", "Popular" -> true;
             default -> false;
         };
     }
@@ -280,7 +304,7 @@ public class LiveListViewModel extends ViewModel {
         if (backgroundRoom == null || !backgroundRoom.isAudio()) return;
 
         boolean shouldShowInCurrentTab = switch (type) {
-            case "AudioLive", "All", "MineRecently", "MineFollow", "Popular" -> true;
+            case "AudioLive", "HomeAudio", "FameAudio", "All", "MineRecently", "MineFollow", "Popular" -> true;
             default -> false;
         };
         if (!shouldShowInCurrentTab) return;
