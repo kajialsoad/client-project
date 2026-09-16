@@ -126,6 +126,7 @@ class LiveFragmentMain : BaseFragment() {
         setupCategoryTabs()
         binding.viewPager.setCurrentItem(HOME_FEED_PAGE, false)
         clearTabSelection()
+        updateHomeChrome(HOME_FEED_PAGE)
         ignoreTabCallback = false
 
         bannerAdapter.submitList(sessionManager.bannerList)
@@ -191,8 +192,7 @@ class LiveFragmentMain : BaseFragment() {
                             if (liveUser != null) {
                                 val data = Gson().toJson(liveUser)
                                 val usersItem = Gson().fromJson(data, com.live.luplive.live.model.PkAudioLiveUserRoot.UsersItem::class.java)
-                                sessionManager.setIsAudioRoomBackground(true)
-                                sessionManager.saveLiveUserForBackground(usersItem)
+                                persistOwnAudioRoom(usersItem)
 
                                 customDialogClass.dismiss()
                                 val intent = Intent(activity, HostLiveAudioActivity::class.java).apply {
@@ -302,7 +302,7 @@ class LiveFragmentMain : BaseFragment() {
 
         binding.viewPager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
-                binding.categoryTabLayout.visibility = if (position == HOME_FEED_PAGE) View.VISIBLE else View.GONE
+                updateHomeChrome(position)
                 if (position == HOME_FEED_PAGE) {
                     clearTabSelection()
                     return
@@ -441,6 +441,24 @@ class LiveFragmentMain : BaseFragment() {
             tab.view.isSelected = false
             styleTab(tab, false)
         }
+    }
+
+    private fun updateHomeChrome(position: Int) {
+        val binding = binding ?: return
+        val isHome = position == HOME_FEED_PAGE
+        binding.layHomePromo.visibility = if (isHome) View.VISIBLE else View.GONE
+        binding.layWallet.visibility = if (isHome) View.VISIBLE else View.GONE
+        binding.categoryTabLayout.visibility = if (isHome) View.VISIBLE else View.GONE
+        if (!isHome) {
+            binding.appBar.setExpanded(true, false)
+        }
+    }
+
+    private fun persistOwnAudioRoom(usersItem: com.live.luplive.live.model.PkAudioLiveUserRoot.UsersItem) {
+        usersItem.setAudio(true)
+        sessionManager.setIsAudioRoomBackground(true)
+        sessionManager.setIsAudioRoomExit(false)
+        sessionManager.saveLiveUserForBackground(usersItem)
     }
 
     private fun setupAutoSlider() {
@@ -589,6 +607,7 @@ class LiveFragmentMain : BaseFragment() {
         map["userId"] = userId.toRequestBody("text/plain".toMediaTypeOrNull())
         map["channel"] = userId.toRequestBody("text/plain".toMediaTypeOrNull())
         map["isPublic"] = "true".toRequestBody("text/plain".toMediaTypeOrNull())
+        map["audio"] = "true".toRequestBody("text/plain".toMediaTypeOrNull())
         map["agoraUID"] = "0".toRequestBody("text/plain".toMediaTypeOrNull())
 
         val defaultThemePath = sessionManager.getStringValue("isDefaultBackground")
@@ -610,8 +629,7 @@ class LiveFragmentMain : BaseFragment() {
                         if (liveUser != null) {
                             val data = Gson().toJson(liveUser)
                             val usersItem = Gson().fromJson(data, com.live.luplive.live.model.PkAudioLiveUserRoot.UsersItem::class.java)
-                            sessionManager.setIsAudioRoomBackground(true)
-                            sessionManager.saveLiveUserForBackground(usersItem)
+                            persistOwnAudioRoom(usersItem)
 
                             val intent = Intent(context, HostLiveAudioActivity::class.java).apply {
                                 putExtra(Const.DATA, data)

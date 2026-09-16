@@ -46,6 +46,7 @@ import org.json.JSONObject;
 public class LiveListFragment extends BaseFragment {
 
     private static final String TAG = "LiveListFragment";
+    private static final String ARG_TYPE = "live_list_type";
 
     private FragmentLiveListBinding binding;
     private LiveListViewModel viewModel;
@@ -63,7 +64,18 @@ public class LiveListFragment extends BaseFragment {
     }
 
     public LiveListFragment(String type) {
-        this.type = type != null ? type : "All";
+        Bundle args = new Bundle();
+        args.putString(ARG_TYPE, type != null ? type : "All");
+        setArguments(args);
+    }
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Bundle args = getArguments();
+        if (args != null) {
+            type = args.getString(ARG_TYPE, "All");
+        }
     }
 
     @Override
@@ -193,8 +205,12 @@ public class LiveListFragment extends BaseFragment {
                         }
                     });
         }
-        // Refresh only when data is stale to avoid reloading every tab on every return.
-        viewModel.refreshSilentlyIfStale();
+        // Mine must reload after delete/create so the host's own room is restored.
+        if ("Mine".equals(type)) {
+            viewModel.forceRefreshOwnRoom();
+        } else {
+            viewModel.refreshSilentlyIfStale();
+        }
 
         if (binding.shimmer.getVisibility() == View.VISIBLE) {
             binding.shimmer.startShimmer();

@@ -9,9 +9,11 @@ import androidx.databinding.ObservableBoolean;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.google.gson.Gson;
 import com.live.luplive.SessionManager;
 import com.live.luplive.live.adapter.LiveListAdapter;
 import com.live.luplive.live.model.BlockedUserResponse;
+import com.live.luplive.live.model.LiveStreamRoot;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
@@ -151,6 +153,12 @@ public class LiveListViewModel extends ViewModel {
         getData(false, true);
     }
 
+    public void forceRefreshOwnRoom() {
+        isLoading = false;
+        hasMoreData = true;
+        getData(false, true);
+    }
+
     private void fetchBlockedByUserData() {
         Call<BlockedUserResponse> call = RetrofitBuilder.create()
                 .getUsersWhoBlockedMe(sessionManager.getUser().getId());
@@ -213,7 +221,8 @@ public class LiveListViewModel extends ViewModel {
             
             addFilteredFakeUsers();
             mergeCurrentBackgroundHostRoom(users);
-            noDataFound.set(false);
+            restoreOwnRoomIfMissing();
+            noDataFound.set(liveUserList.isEmpty());
 
             // ✅ Set this based on result size
             hasMoreData = users.size() >= Const.LIMIT;
@@ -222,6 +231,7 @@ public class LiveListViewModel extends ViewModel {
                 liveUserList.clear();
                 addFilteredFakeUsers();
                 mergeCurrentBackgroundHostRoom(users);
+                restoreOwnRoomIfMissing();
             }
             hasMoreData = false;
             noDataFound.set(liveUserList.isEmpty());
@@ -278,14 +288,11 @@ public class LiveListViewModel extends ViewModel {
 
     private boolean shouldShowRoom(PkAudioLiveUserRoot.UsersItem user) {
         if (user == null) return false;
-        if (isMineType() && sessionManager != null && sessionManager.getUser() != null) {
-            String currentUserId = sessionManager.getUser().getId();
-            if (currentUserId != null && currentUserId.equals(user.getLiveUserId())) {
-                if (user.getView() <= 0) {
-                    user.setView(1);
-                }
-                return true;
+        if (isMineType() && isCurrentUserRoom(user)) {
+            if (user.getView() <= 0) {
+                user.setView(1);
             }
+            return true;
         }
         return user.getView() > 0;
     }
@@ -294,14 +301,98 @@ public class LiveListViewModel extends ViewModel {
         return "MineRecently".equals(type) || "MineFollow".equals(type);
     }
 
-    private void mergeCurrentBackgroundHostRoom(List<PkAudioLiveUserRoot.UsersItem> freshUsers) {
-        if (sessionManager == null || !sessionManager.getIsAudioRoomBackground()) return;
+    private boolean isCurrentUserRoom(@Nullable PkAudioLiveUserRoot.UsersItem user) {
+        if (user == null || sessionManager == null || sessionManager.getUser() == null) {
+            return false;
+        }
+        String currentUserId = sessionManager.getUser().getId();
+        if (currentUserId == null || currentUserId.isEmpty()) {
+            return false;
+        }
+        return currentUserId.equals(user.getLiveUserId()) || currentUserId.equals(user.getChannel());
+    }
 
-        // If the user explicitly exited the room, do not merge it!
-        if (sessionManager.getIsAudioRoomExit()) return;
+    private boolean alreadyHasOwnRoom() {
+        for (PkAudioLiveUserRoot.UsersItem item : liveUserList) {
+            if (isCurrentUserRoom(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void pinOwnRoom(@NonNull PkAudioLiveUserRoot.UsersItem ownRoom) {
+        ownRoom.setAudio(true);
+        if (ownRoom.getView() <= 0) {
+            ownRoom.setView(1);
+        }
+        liveUserList.removeIf(item -> isSameRoom(item, ownRoom) || isCurrentUserRoom(item));
+        liveUserList.add(0, ownRoom);
+        noDataFound.set(false);
+        liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
+        liveListAdapter.submitList(new ArrayList<>(liveUserList));
+    }
+
+    private void restoreOwnRoomIfMissing() {
+        if (!isMineType() || sessionManager == null || sessionManager.getUser() == null) {
+            return;
+        }
+        if (alreadyHasOwnRoom()) {
+            return;
+        }
+
+        PkAudioLiveUserRoot.UsersItem savedRoom = sessionManager.getLiveUserForBackground();
+        if (savedRoom != null) {
+            pinOwnRoom(savedRoom);
+            return;
+        }
+
+        RetrofitBuilder.create()
+                .checkUserLiveOrNot(sessionManager.getUser().getId())
+                .enqueue(new Callback<>() {
+                    @Override
+                    public void onResponse(@NonNull Call<LiveStreamRoot> call,
+                                           @NonNull Response<LiveStreamRoot> response) {
+                        if (!isMineType() || alreadyHasOwnRoom()) {
+                            return;
+                        }
+                        if (!response.isSuccessful() || response.body() == null
+                                || !response.body().isStatus() || response.body().getLiveUser() == null) {
+                            return;
+                        }
+                        PkAudioLiveUserRoot.UsersItem ownRoom = new Gson().fromJson(
+                                new Gson().toJson(response.body().getLiveUser()),
+                                PkAudioLiveUserRoot.UsersItem.class
+                        );
+                        if (ownRoom == null) {
+                            return;
+                        }
+                        ownRoom.setAudio(true);
+                        sessionManager.setIsAudioRoomBackground(true);
+                        sessionManager.setIsAudioRoomExit(false);
+                        sessionManager.saveLiveUserForBackground(ownRoom);
+                        pinOwnRoom(ownRoom);
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<LiveStreamRoot> call, @NonNull Throwable t) {
+                        Log.e(TAG, "Failed to restore own room", t);
+                    }
+                });
+    }
+
+    private void mergeCurrentBackgroundHostRoom(List<PkAudioLiveUserRoot.UsersItem> freshUsers) {
+        if (sessionManager == null) return;
 
         PkAudioLiveUserRoot.UsersItem backgroundRoom = sessionManager.getLiveUserForBackground();
-        if (backgroundRoom == null || !backgroundRoom.isAudio()) return;
+        if (backgroundRoom == null) return;
+
+        boolean mineTab = isMineType();
+        if (!mineTab) {
+            if (!sessionManager.getIsAudioRoomBackground()) return;
+            if (sessionManager.getIsAudioRoomExit()) return;
+            if (!backgroundRoom.isAudio()) return;
+        }
 
         boolean shouldShowInCurrentTab = switch (type) {
             case "AudioLive", "HomeAudio", "FameAudio", "All", "MineRecently", "MineFollow", "Popular" -> true;
@@ -312,7 +403,7 @@ public class LiveListViewModel extends ViewModel {
         // Sync view count with fresh API data if available
         if (freshUsers != null) {
             for (PkAudioLiveUserRoot.UsersItem freshRoom : freshUsers) {
-                if (isSameRoom(freshRoom, backgroundRoom)) {
+                if (isSameRoom(freshRoom, backgroundRoom) || isCurrentUserRoom(freshRoom)) {
                     backgroundRoom.setView(freshRoom.getView());
                     backgroundRoom.setRoomLevel(freshRoom.getRoomLevel());
                     backgroundRoom.setRoomTotalCoins(freshRoom.getRoomTotalCoins());
@@ -331,8 +422,9 @@ public class LiveListViewModel extends ViewModel {
         if (backgroundRoom.getView() <= 0) {
             backgroundRoom.setView(1);
         }
+        backgroundRoom.setAudio(true);
 
-        liveUserList.removeIf(item -> isSameRoom(item, backgroundRoom));
+        liveUserList.removeIf(item -> isSameRoom(item, backgroundRoom) || isCurrentUserRoom(item));
         liveUserList.add(0, backgroundRoom);
     }
 

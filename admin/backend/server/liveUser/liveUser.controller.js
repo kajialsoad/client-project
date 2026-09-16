@@ -389,7 +389,12 @@ exports.userIsLive = async (req, res) => {
 
     const userId = new mongoose.Types.ObjectId(req.body.userId);
 
-    const isAudioLive = req.body?.audio === true || req.body?.audio === "true";
+    const isAudioLive = req.body?.audio === true
+      || req.body?.audio === "true"
+      || req.body?.audio === "1"
+      || req.body?.audio === undefined
+      || req.body?.audio === null
+      || req.body?.audio === "";
 
     let [user, token, existsLiveUser, liveStreamingHistory] = await Promise.all([
       User.findById(userId),
@@ -791,6 +796,7 @@ exports.getLiveUser = async (req, res) => {
         match = {
           $or: [
             { liveUserId: userId },
+            { liveUserId: req.query.userId },
             {
               $and: [
                 activeRoomMatch,

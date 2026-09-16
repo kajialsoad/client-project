@@ -2776,6 +2776,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             return;
         }
 
+        liveUser.setAudio(true);
+        sessionManager.saveLiveUserForBackground(liveUser);
+        sessionManager.setIsAudioRoomBackground(true);
+        sessionManager.setIsAudioRoomExit(false);
+
         liveUser.setAgoraUID(1);
         binding.tvRcoins.setText(RayziUtils.formatCoin(liveUser.getRCoin()));
 
