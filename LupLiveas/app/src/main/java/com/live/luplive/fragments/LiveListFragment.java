@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.databinding.DataBindingUtil;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -49,6 +50,7 @@ public class LiveListFragment extends BaseFragment {
     private FragmentLiveListBinding binding;
     private LiveListViewModel viewModel;
     private String type = "All";
+    private String activeMineType = "MineRecently";
     private boolean isGone = false;
 
     private AppBarControlViewModel appBarBus;
@@ -88,7 +90,7 @@ public class LiveListFragment extends BaseFragment {
             toggleShimmer(false);
         }*/
 
-        viewModel.init(requireContext(), type);
+        viewModel.init(requireContext(), getActiveType());
         showLoading();                  // <-- show shimmer overlay and hide list
         viewModel.getData(false);
 
@@ -98,7 +100,7 @@ public class LiveListFragment extends BaseFragment {
     }
 
     private void setupRecyclerView() {
-        GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), type.equals("AudioLive") ? 1 : 2);
+        GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), isRoomListMode() ? 1 : 2);
         binding.rvVideos.setLayoutManager(layoutManager);
         binding.rvVideos.setAdapter(viewModel.liveListAdapter);
 
@@ -186,6 +188,7 @@ public class LiveListFragment extends BaseFragment {
     }
 
     private void initLister() {
+        setupMineSubTabs();
 
         binding.swipeRefresh.setOnRefreshListener((refreshLayout) -> {
             appBarBus.requestExpand();
@@ -414,6 +417,52 @@ public class LiveListFragment extends BaseFragment {
         });
     }
 
+    private void setupMineSubTabs() {
+        if (!"Mine".equals(type)) {
+            binding.lytMineSubTabs.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.lytMineSubTabs.setVisibility(View.VISIBLE);
+        updateMineSubTabUi();
+
+        binding.tvRecently.setOnClickListener(v -> switchMineType("MineRecently"));
+        binding.tvFollow.setOnClickListener(v -> switchMineType("MineFollow"));
+    }
+
+    private void switchMineType(String nextType) {
+        if (nextType.equals(activeMineType)) return;
+
+        activeMineType = nextType;
+        updateMineSubTabUi();
+        viewModel.setType(activeMineType);
+        showLoading();
+        viewModel.getData(false);
+    }
+
+    private void updateMineSubTabUi() {
+        boolean isRecently = "MineRecently".equals(activeMineType);
+        setMineSubTabSelected(binding.tvRecently, isRecently);
+        setMineSubTabSelected(binding.tvFollow, !isRecently);
+    }
+
+    private void setMineSubTabSelected(android.widget.TextView tab, boolean selected) {
+        tab.setBackground(ContextCompat.getDrawable(requireContext(), selected ? R.drawable.bg_home_tab_selected : R.drawable.bg_home_tab_unselected));
+        tab.setTextColor(ContextCompat.getColor(requireContext(), selected ? R.color.white : R.color.black));
+    }
+
+    private String getActiveType() {
+        return "Mine".equals(type) ? activeMineType : type;
+    }
+
+    private boolean isRoomListMode() {
+        String activeType = getActiveType();
+        return "AudioLive".equals(activeType)
+                || "MineRecently".equals(activeType)
+                || "MineFollow".equals(activeType)
+                || "Popular".equals(activeType);
+    }
+
     private void singleLiveUserEventFire(PkAudioLiveUserRoot.UsersItem user) {
         customDialogClass.show();
 
@@ -463,7 +512,7 @@ public class LiveListFragment extends BaseFragment {
     }
 
     private void showLoading() {
-        boolean isAudio = "AudioLive".equals(type);
+        boolean isAudio = isRoomListMode();
 
         binding.shimmer.setVisibility(View.VISIBLE);
         binding.shimmerForParty.setVisibility(isAudio ? View.VISIBLE : View.GONE);

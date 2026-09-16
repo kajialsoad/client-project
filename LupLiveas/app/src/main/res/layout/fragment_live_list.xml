@@ -69,6 +69,44 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
+                    <LinearLayout
+                        android:id="@+id/lytMineSubTabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_14sdp"
+                        android:paddingTop="@dimen/_4sdp"
+                        android:paddingBottom="@dimen/_6sdp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvRecently"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/_28sdp"
+                            android:layout_marginEnd="@dimen/_5sdp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_home_tab_selected"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:gravity="center"
+                            android:text="Recently"
+                            android:textColor="@color/white"
+                            android:textSize="@dimen/_10sdp" />
+
+                        <TextView
+                            android:id="@+id/tvFollow"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/_28sdp"
+                            android:layout_marginStart="@dimen/_5sdp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_home_tab_unselected"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:gravity="center"
+                            android:text="@string/follow"
+                            android:textColor="#1D1D1D"
+                            android:textSize="@dimen/_10sdp" />
+                    </LinearLayout>
+
                     <com.scwang.smart.refresh.layout.SmartRefreshLayout
                         android:id="@+id/swipe_refresh"
                         android:layout_width="match_parent"

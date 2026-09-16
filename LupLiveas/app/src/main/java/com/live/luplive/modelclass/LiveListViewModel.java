@@ -56,7 +56,18 @@ public class LiveListViewModel extends ViewModel {
 
     public void init(@NonNull Context context, @Nullable String type) {
         this.sessionManager = new SessionManager(context);
-        this.type = type != null ? type : "All";
+        this.type = normalizeType(type);
+    }
+
+    public void setType(@Nullable String type) {
+        this.type = normalizeType(type);
+    }
+
+    private String normalizeType(@Nullable String type) {
+        if ("Mine".equals(type)) {
+            return "MineRecently";
+        }
+        return type != null ? type : "Popular";
     }
 
     public void getData(boolean isLoadMore) {
@@ -178,7 +189,7 @@ public class LiveListViewModel extends ViewModel {
 
     private void updateAdapterMode(String type) {
         switch (type) {
-            case "AudioLive" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
+            case "AudioLive", "MineRecently", "MineFollow", "Popular" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
             default -> liveListAdapter.updateViewMode(LiveListAdapter.LIVE_LIST_MODE);
         }
     }
@@ -190,7 +201,7 @@ public class LiveListViewModel extends ViewModel {
             if (!isLoadMore) liveUserList.clear();
             
             for (PkAudioLiveUserRoot.UsersItem user : users) {
-                if (user.getView() == 0) {
+                if (!shouldShowRoom(user)) {
                     continue;
                 }
                 liveUserList.add(user);
@@ -236,8 +247,27 @@ public class LiveListViewModel extends ViewModel {
             case "NormalLive" -> !user.isAudio() && !user.isIsPkMode();
             case "AudioLive" -> user.isAudio();
             case "PkLive" -> user.isIsPkMode();
-            default -> true; // "All"
+            case "All" -> true;
+            default -> false;
         };
+    }
+
+    private boolean shouldShowRoom(PkAudioLiveUserRoot.UsersItem user) {
+        if (user == null) return false;
+        if (isMineType() && sessionManager != null && sessionManager.getUser() != null) {
+            String currentUserId = sessionManager.getUser().getId();
+            if (currentUserId != null && currentUserId.equals(user.getLiveUserId())) {
+                if (user.getView() <= 0) {
+                    user.setView(1);
+                }
+                return true;
+            }
+        }
+        return user.getView() > 0;
+    }
+
+    private boolean isMineType() {
+        return "MineRecently".equals(type) || "MineFollow".equals(type);
     }
 
     private void mergeCurrentBackgroundHostRoom(List<PkAudioLiveUserRoot.UsersItem> freshUsers) {
@@ -250,7 +280,7 @@ public class LiveListViewModel extends ViewModel {
         if (backgroundRoom == null || !backgroundRoom.isAudio()) return;
 
         boolean shouldShowInCurrentTab = switch (type) {
-            case "AudioLive", "All" -> true;
+            case "AudioLive", "All", "MineRecently", "MineFollow", "Popular" -> true;
             default -> false;
         };
         if (!shouldShowInCurrentTab) return;

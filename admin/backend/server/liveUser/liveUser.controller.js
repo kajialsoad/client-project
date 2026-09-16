@@ -1,5 +1,6 @@
 const LiveUser = require("./liveUser.model");
 const User = require("../user/user.model");
+const Follower = require("../follower/follower.model");
 const LiveStreamingHistory = require("../liveStreamingHistory/liveStreamingHistory.model");
 const FansRanking = require("../fansRanking/fansRanking.model");
 const Wallet = require("../wallet/wallet.model");
@@ -704,6 +705,99 @@ exports.getLiveUser = async (req, res) => {
     }
 
     const userId = new mongoose.Types.ObjectId(req.query.userId);
+    const start = req.query.start ? parseInt(req.query.start) : 0;
+    const limit = req.query.limit ? parseInt(req.query.limit) : 20;
+    const activeRoomMatch = {
+      isPublic: true,
+      $or: [
+        { isPkMode: true },
+        { audio: false },
+        {
+          audio: true,
+          isActive: true,
+          $or: [
+            { isHostExists: true },
+            { view: { $elemMatch: { isAdd: true } } },
+          ],
+        },
+      ],
+    };
+    const roomListFields = {
+      view: {
+        $add: [
+          {
+            $size: {
+              $filter: {
+                input: "$view",
+                as: "item",
+                cond: { $eq: ["$$item.isAdd", true] },
+              },
+            },
+          },
+          { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] },
+        ],
+      },
+      isFake: false,
+      link: null,
+      pkVideoArray: [],
+      pkImageArray: [],
+      mineSort: { $cond: [{ $eq: ["$liveUserId", userId] }, 0, 1] },
+    };
+    const viewedByCurrentUser = {
+      $or: [
+        { "view.userId": req.query.userId },
+        { "view.userId": userId },
+      ],
+    };
+
+    if (["Mine", "MineRecently", "MineFollow", "Popular"].includes(req.query.type)) {
+      const user = await User.findOne({ _id: userId });
+      if (!user) {
+        return res.status(200).json({ status: false, message: "User does not Exist!" });
+      }
+
+      let match = activeRoomMatch;
+      if (req.query.type === "Mine" || req.query.type === "MineRecently") {
+        match = {
+          $or: [
+            { liveUserId: userId },
+            {
+              $and: [
+                activeRoomMatch,
+                viewedByCurrentUser,
+              ],
+            },
+          ],
+        };
+      } else if (req.query.type === "MineFollow") {
+        const followingIds = await Follower.find({ fromUserId: userId }).distinct("toUserId");
+        match = {
+          $or: [
+            { liveUserId: userId },
+            {
+              $and: [
+                activeRoomMatch,
+                { liveUserId: { $in: followingIds } },
+              ],
+            },
+          ],
+        };
+      }
+
+      const users = await LiveUser.aggregate([
+        { $match: match },
+        { $addFields: roomListFields },
+        { $sort: req.query.type === "Popular" ? { comments: -1, gifts: -1, createdAt: -1 } : { mineSort: 1, updatedAt: -1, createdAt: -1 } },
+        { $skip: start },
+        { $limit: limit },
+      ]);
+
+      return res.status(200).json({
+        status: true,
+        message: "Success",
+        users: attachRoomFrames(users),
+      });
+    }
 
     if (req.query.type === "All") {
       const [user, users] = await Promise.all([

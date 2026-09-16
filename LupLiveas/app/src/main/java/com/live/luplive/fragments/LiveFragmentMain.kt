@@ -50,15 +50,13 @@ class LiveFragmentMain : BaseFragment() {
     private val bannerAdapter = BannerAdapter()
     private var viewModel: LiveFragmentViewModel? = null
     private val autoSlideHandler = Handler(Looper.getMainLooper())
-    private val liveUserType = arrayOf("All", "NormalLive", "AudioLive", "PkLive")
-    private val liveUserTypeHeading = arrayOf("🔥 Popular", "🎥 Live", "🎉 Party", "🏆 PK Event")
+    private val liveUserType = arrayOf("Mine", "Popular")
+    private val liveUserTypeHeading = arrayOf("Mine", "Popular")
 
     // Add icons for each tab
     private val tabIcons = intArrayOf(
-        R.drawable.ic_fire,        // Popular - use fire icon
-        R.drawable.ic_live,        // Live - use live/broadcast icon
-        R.drawable.ic_music,       // Party/Music - use music icon
-        R.drawable.ic_pk_event     // PK Event - use PK/trophy icon
+        R.drawable.ic_nav_home,
+        R.drawable.ic_fire
     )
 
     private var autoSlideRunnable: Runnable? = null
