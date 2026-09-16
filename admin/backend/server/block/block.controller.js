@@ -52,17 +52,20 @@ exports.blockOrUnblockUser = async (req, res) => {
   }
 };
 
+const isPopulatedUser = (value) =>
+  Boolean(value && typeof value === "object" && (value._id || value.id));
+
 exports.getBlockedUsers = async (req, res) => {
   try {
     if (!req.query.userId) {
       return res.status(200).json({ status: false, message: "Invalid request. userId is required." });
     }
 
-    const start = req.query.start ? parseInt(req.query.start) : 1;
-    const limit = req.query.limit ? parseInt(req.query.limit) : 20;
+    const start = Math.max(parseInt(req.query.start, 10) || 1, 1);
+    const limit = Math.max(parseInt(req.query.limit, 10) || 20, 1);
     const userId = new mongoose.Types.ObjectId(req.query.userId);
 
-    const [total, blockedUsers] = await Promise.all([
+    const [total, blockedRows] = await Promise.all([
       Block.countDocuments({ userId }),
       Block.find({ userId })
         .select("toUserId")
@@ -71,6 +74,8 @@ exports.getBlockedUsers = async (req, res) => {
         .limit(limit)
         .lean(),
     ]);
+
+    const blockedUsers = blockedRows.filter((item) => isPopulatedUser(item?.toUserId));
 
     return res.status(200).json({
       status: true,
@@ -90,11 +95,11 @@ exports.getUsersWhoBlockedMe = async (req, res) => {
       return res.status(200).json({ status: false, message: "Invalid request. userId is required." });
     }
 
-    const start = req.query.start ? parseInt(req.query.start) : 1;
-    const limit = req.query.limit ? parseInt(req.query.limit) : 20;
+    const start = Math.max(parseInt(req.query.start, 10) || 1, 1);
+    const limit = Math.max(parseInt(req.query.limit, 10) || 20, 1);
     const userId = new mongoose.Types.ObjectId(req.query.userId);
 
-    const [total, blockedByUsers] = await Promise.all([
+    const [total, blockedByRows] = await Promise.all([
       Block.countDocuments({ toUserId: userId }),
       Block.find({ toUserId: userId })
         .select("userId")
@@ -103,6 +108,8 @@ exports.getUsersWhoBlockedMe = async (req, res) => {
         .limit(limit)
         .lean(),
     ]);
+
+    const blockedByUsers = blockedByRows.filter((item) => isPopulatedUser(item?.userId));
 
     return res.status(200).json({
       status: true,

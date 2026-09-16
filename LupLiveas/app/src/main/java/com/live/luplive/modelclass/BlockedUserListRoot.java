@@ -1,8 +1,15 @@
 package com.live.luplive.modelclass;
 
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 
+import java.lang.reflect.Type;
 import java.util.List;
+import java.util.Objects;
 
 public class BlockedUserListRoot {
 
@@ -39,6 +46,7 @@ public class BlockedUserListRoot {
 		@SerializedName("_id")
 		private String id;
 
+		@JsonAdapter(ToUserId.Deserializer.class)
 		@SerializedName("toUserId")
 		private ToUserId toUserId;
 
@@ -119,22 +127,62 @@ public class BlockedUserListRoot {
 			if (o == null || getClass() != o.getClass()) return false;
 
 			ToUserId toUserId = (ToUserId) o;
-
-			if (!id.equals(toUserId.id)) return false;
-			if (!name.equals(toUserId.name)) return false;
-			if (!country.equals(toUserId.country)) return false;
-			if (!image.equals(toUserId.image)) return false;
-			return countryFlagImage.equals(toUserId.countryFlagImage);
+			return Objects.equals(id, toUserId.id)
+					&& Objects.equals(name, toUserId.name)
+					&& Objects.equals(username, toUserId.username)
+					&& Objects.equals(country, toUserId.country)
+					&& Objects.equals(image, toUserId.image)
+					&& Objects.equals(countryFlagImage, toUserId.countryFlagImage);
 		}
 
 		@Override
 		public int hashCode() {
-			int result = id.hashCode();
-			result = 31 * result + name.hashCode();
-			result = 31 * result + country.hashCode();
-			result = 31 * result + image.hashCode();
-			result = 31 * result + countryFlagImage.hashCode();
-			return result;
+			return Objects.hash(id, name, username, country, image, countryFlagImage);
+		}
+
+		public static class Deserializer implements JsonDeserializer<ToUserId> {
+			@Override
+			public ToUserId deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) {
+				if (json == null || json.isJsonNull()) {
+					return null;
+				}
+				ToUserId user = new ToUserId();
+				if (json.isJsonPrimitive()) {
+					user.id = json.getAsString();
+					return user;
+				}
+				if (!json.isJsonObject()) {
+					return null;
+				}
+				JsonObject object = json.getAsJsonObject();
+				user.id = readId(object);
+				user.name = readString(object, "name");
+				user.username = readString(object, "username");
+				user.image = readString(object, "image");
+				user.country = readString(object, "country");
+				user.countryFlagImage = readString(object, "countryFlagImage");
+				return user;
+			}
+
+			private static String readId(JsonObject object) {
+				if (object.has("_id") && !object.get("_id").isJsonNull()) {
+					JsonElement idElement = object.get("_id");
+					if (idElement.isJsonPrimitive()) {
+						return idElement.getAsString();
+					}
+					if (idElement.isJsonObject() && idElement.getAsJsonObject().has("$oid")) {
+						return idElement.getAsJsonObject().get("$oid").getAsString();
+					}
+				}
+				return readString(object, "id");
+			}
+
+			private static String readString(JsonObject object, String key) {
+				if (!object.has(key) || object.get(key).isJsonNull() || !object.get(key).isJsonPrimitive()) {
+					return null;
+				}
+				return object.get(key).getAsString();
+			}
 		}
 	}
 

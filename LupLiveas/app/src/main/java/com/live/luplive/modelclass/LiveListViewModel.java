@@ -169,9 +169,11 @@ public class LiveListViewModel extends ViewModel {
                 if (response.isSuccessful() && response.body() != null) {
                     List<BlockedUserResponse.BlockedByUsersItem> blockedUsers = response.body().getBlockedByUsers();
                     List<String> tempBlockedIds = new ArrayList<>();
-                    for (BlockedUserResponse.BlockedByUsersItem blockedUser : blockedUsers) {
-                        if (blockedUser != null && blockedUser.getUserId() != null) {
-                            tempBlockedIds.add(blockedUser.getUserId().getId());
+                    if (blockedUsers != null) {
+                        for (BlockedUserResponse.BlockedByUsersItem blockedUser : blockedUsers) {
+                            if (blockedUser != null && blockedUser.getUserId() != null && blockedUser.getUserId().getId() != null) {
+                                tempBlockedIds.add(blockedUser.getUserId().getId());
+                            }
                         }
                     }
                     blockedUserIds.clear();

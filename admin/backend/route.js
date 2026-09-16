@@ -196,6 +196,9 @@ route.use("/giftHistory", GiftHistoryRoute);
 const FollowerRoute = require("./server/follower/follower.route");
 route.use("/follower", FollowerRoute);
 
+const BlockRoute = require("./server/block/block.route");
+route.use("/block", BlockRoute);
+
 //notification route
 const NotificationRoute = require("./server/notification/notification.route");
 route.use("/notification", NotificationRoute);
