@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chat_bg_light">#F8F9FA</color>
+    <color name="chat_bubble_received">#EFEFEF</color>
+    <color name="chat_bubble_sent">#6F2CF4</color>
+    <color name="chat_bubble_received_text">#1A1A1A</color>
+    <color name="chat_bubble_sent_text">#FFFFFF</color>
+    <color name="chat_purple_theme">#6F2CF4</color>
+    <color name="chat_time_text_received">#8E8E9F</color>
+    <color name="chat_time_text_sent">#C7B3FF</color>
+    <color name="chat_input_bg">#F2F2F7</color>
+    <color name="chat_status_recording">#6F2CF4</color>
+</resources>

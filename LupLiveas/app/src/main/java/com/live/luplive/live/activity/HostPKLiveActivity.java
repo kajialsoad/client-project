@@ -17,14 +17,13 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
-import android.widget.RelativeLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.databinding.DataBindingUtil;
 import androidx.lifecycle.Observer;
-import androidx.lifecycle.ViewModelProviders;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.live.luplive.BuildConfig;
@@ -358,9 +357,9 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                         .load(imageUrl)
                         .placeholder(R.drawable.profile_placeholder)
                         .circleCrop()
-                        .into(binding.ivLuckyGiftProfile);
+                        .into(binding.luckyGiftBanner.ivLuckyGiftProfile);
 
-                binding.tvMessage.setText(message);
+                binding.luckyGiftBanner.tvMessage.setText(message);
                 startLuckyGiftAnimation();
             } catch (Exception e) {
                 Log.e(TAG, "showNextLuckyGift failed", e);
@@ -369,10 +368,10 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
         }
 
         private void startLuckyGiftAnimation() {
-            binding.lytLuckyGift.setVisibility(View.VISIBLE);
+            binding.luckyGiftBanner.lytLuckyGift.setVisibility(View.VISIBLE);
 
             Animation slideIn = AnimationUtils.loadAnimation(HostPKLiveActivity.this, R.anim.anim_slide_right_to_left);
-            binding.lytLuckyGift.startAnimation(slideIn);
+            binding.luckyGiftBanner.lytLuckyGift.startAnimation(slideIn);
 
             slideIn.setAnimationListener(new Animation.AnimationListener() {
                 @Override
@@ -382,7 +381,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                 public void onAnimationEnd(Animation animation) {
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
                         Animation slideOut = AnimationUtils.loadAnimation(HostPKLiveActivity.this, R.anim.slide_right_to_left);
-                        binding.lytLuckyGift.startAnimation(slideOut);
+                        binding.luckyGiftBanner.lytLuckyGift.startAnimation(slideOut);
 
                         slideOut.setAnimationListener(new Animation.AnimationListener() {
                             @Override
@@ -390,7 +389,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
 
                             @Override
                             public void onAnimationEnd(Animation animation) {
-                                binding.lytLuckyGift.setVisibility(GONE);
+                                binding.luckyGiftBanner.lytLuckyGift.setVisibility(GONE);
                                 isLuckyAnimating = false;
                                 showNextLuckyGift();
                             }
@@ -409,10 +408,10 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
         @Override
         public void dismissBroadcastBannerImmediate() {
             runOnUiThread(() -> {
-                if (binding.lytLuckyGift.getVisibility() != View.VISIBLE) {
+                if (binding.luckyGiftBanner.lytLuckyGift.getVisibility() != View.VISIBLE) {
                     return;
                 }
-                binding.lytLuckyGift.setVisibility(GONE);
+                binding.luckyGiftBanner.lytLuckyGift.setVisibility(GONE);
                 isLuckyAnimating = false;
                 showNextLuckyGift();
             });
@@ -1550,16 +1549,18 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_pklive);
-        BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift,
-                () -> liveHandler.dismissBroadcastBannerImmediate());
+        if (binding.luckyGiftBanner != null && binding.luckyGiftBanner.lytLuckyGift != null) {
+            BroadcastBannerSwipeHelper.attach(binding.luckyGiftBanner.lytLuckyGift,
+                    () -> liveHandler.dismissBroadcastBannerImmediate());
+        }
 
         MySocketManager.getInstance().addLiveHandler(liveHandler);
         MySocketManager.getInstance().addSocketConnectHandler(socketConnectHandler);
         MySocketManager.getInstance().addCallJoinHandler(callJoinHandler);
         binding.imggift2.setEnabled(false);
 
-        giftViewModel = ViewModelProviders.of(this, new ViewModelFactory(new EmojiSheetViewModel()).createFor()).get(EmojiSheetViewModel.class);
-        viewModel = ViewModelProviders.of(this, new ViewModelFactory(new PKLiveViewModel()).createFor()).get(PKLiveViewModel.class);
+        giftViewModel = new ViewModelProvider(this, new ViewModelFactory(new EmojiSheetViewModel()).createFor()).get(EmojiSheetViewModel.class);
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(new PKLiveViewModel()).createFor()).get(PKLiveViewModel.class);
         sessionManager = new SessionManager(this);
         hostAPICall = new HostAPICall(this, "video");
         sessionManager.clearBooleanValue(Const.PK_OWNER_HOST);
@@ -1613,6 +1614,11 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                     binding.imgBlock.setVisibility(VISIBLE);
                     binding.tvPrivacy.setText(privacy);
                     binding.imggift2.setVisibility(GONE);
+                    binding.btnMic.setVisibility(VISIBLE);
+                    binding.btnFlipCamera.setVisibility(VISIBLE);
+                    binding.btnMore.setVisibility(VISIBLE);
+                    binding.btnPk.setVisibility(VISIBLE);
+                    binding.options.setVisibility(VISIBLE);
                     if (privacy.equalsIgnoreCase("Private")) {
                         binding.imgPrivacy.setImageDrawable(ContextCompat.getDrawable(this, R.drawable.lock));
                     }
@@ -1656,6 +1662,11 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                     hostLiveStreamingId = localLiveUser.getLiveStreamingId();
                     binding.tvRcoins.setText(RayziUtils.formatCoin(localLiveUser.getRCoin()));
                     binding.imggift2.setVisibility(VISIBLE);
+                    binding.btnMic.setVisibility(GONE);
+                    binding.btnFlipCamera.setVisibility(GONE);
+                    binding.btnMore.setVisibility(GONE);
+                    binding.btnPk.setVisibility(GONE);
+                    binding.options.setVisibility(GONE);
 
                     if (localLiveUser.isIsPkMode()) {
                         setUpPkAudienceBehaviour(localLiveUser.getPkConfig());
@@ -1681,6 +1692,12 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                 }
             }
 
+            if (localLiveUser == null) {
+                Toast.makeText(this, R.string.failed_to_start_live_stream, Toast.LENGTH_SHORT).show();
+                finish();
+                return;
+            }
+
             setUpView(isPkView, localLiveUser);
             viewModel.initLister();
             initView();
@@ -1702,32 +1719,16 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
     }
 
     private void setOptionsMenu() {
-        if (isHost) {
-            RelativeLayout.LayoutParams params =
-                    (RelativeLayout.LayoutParams) binding.btnExpandOptions.getLayoutParams();
-
-            params.removeRule(RelativeLayout.ALIGN_PARENT_START);
-            params.removeRule(RelativeLayout.ALIGN_PARENT_END);
-            if (participateList.length() == 3) {
-
-                binding.lytFilterFunctions.setVisibility(GONE);
-                binding.btnExpandOptions.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_down, 0);
-
-                binding.lytFilterFunctions.setGravity(Gravity.START);
-                binding.lytFilterFunctions.setHorizontalGravity(Gravity.START);
-                params.addRule(RelativeLayout.ALIGN_PARENT_START);
-                binding.btnExpandOptions.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            } else {
-                binding.lytFilterFunctions.setVisibility(VISIBLE);
-                binding.btnExpandOptions.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_up, 0);
-
-                binding.lytFilterFunctions.setGravity(Gravity.END);
-                binding.lytFilterFunctions.setHorizontalGravity(Gravity.END);
-                params.addRule(RelativeLayout.ALIGN_PARENT_END);
-                binding.btnExpandOptions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            }
-
-            binding.btnExpandOptions.setLayoutParams(params);
+        if (!isHost || binding.btnExpandOptions == null || binding.lytFilterFunctions == null) {
+            return;
+        }
+        // Designer toolbar is a LinearLayout capsule. Do not cast to RelativeLayout.LayoutParams.
+        if (participateList != null && participateList.length() == 3) {
+            binding.lytFilterFunctions.setVisibility(GONE);
+            binding.btnExpandOptions.setImageResource(R.drawable.ic_arrow_down);
+        } else {
+            binding.lytFilterFunctions.setVisibility(VISIBLE);
+            binding.btnExpandOptions.setImageResource(R.drawable.ic_arrow_up);
         }
     }
 
@@ -1759,11 +1760,11 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             if (binding.lytFilterFunctions.getVisibility() == View.VISIBLE) {
                 // Collapse
                 binding.lytFilterFunctions.setVisibility(View.GONE);
-                binding.btnExpandOptions.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_down, 0);
+                binding.btnExpandOptions.setImageResource(R.drawable.ic_arrow_down);
             } else {
                 // Expand
                 binding.lytFilterFunctions.setVisibility(View.VISIBLE);
-                binding.btnExpandOptions.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_up, 0);
+                binding.btnExpandOptions.setImageResource(R.drawable.ic_arrow_up);
             }
         });
         binding.btnJoin.setOnClickListener(view -> {
@@ -2009,6 +2010,13 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
         });
 
         binding.lytHost.setOnClickListener(v -> getUser(liveUser.getLiveUserId()));
+
+        binding.btnMic.setOnClickListener(this::onLocalAudioMuteClicked);
+        binding.btnFlipCamera.setOnClickListener(this::onSwitchCameraClicked);
+        binding.btnMore.setOnClickListener(this::onClickGifIcon);
+        binding.btnPk.setOnClickListener(v -> binding.btnHostList.performClick());
+        binding.options.setOnClickListener(v -> binding.btnJoin.performClick());
+        binding.btnReaction.setOnClickListener(this::onClickEmojiIcon);
 
         binding.imgGame.setOnClickListener(v -> {
             new BottomSheetGameList(this, (gameItem, position) -> {
@@ -2467,7 +2475,9 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             }
         });
         Log.d(TAG, "initView: getIntent().getBooleanExtra(Const.CAMERAFACING, false) == " + getIntent().getBooleanExtra(Const.CAMERA_FACING, false));
-        if (getIntent().getBooleanExtra(Const.CAMERA_FACING, false)) rtcEngine().switchCamera();
+        if (getIntent().getBooleanExtra(Const.CAMERA_FACING, false) && rtcEngine() != null) {
+            rtcEngine().switchCamera();
+        }
     }
 
     /** Host + PK partner + any reserved seats for multi-receiver video gifts. */
@@ -2541,6 +2551,9 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
     }
 
     private void setUpView(boolean isPKMode, PkAudioLiveUserRoot.UsersItem liveUser) {
+        if (liveUser == null) {
+            return;
+        }
 
         binding.pkHostLayout.setHost(isHost);
         binding.pkHostLayout.playAnim();
@@ -2621,7 +2634,7 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
                 SurfaceView surface = prepareRtcVideo(pkConfig.getHost1AgoraUID(), true);
                 mVideoGridContainer.addView(surface);
             } else {
-                SurfaceView surfaceView = RtcEngine.CreateRendererView(this);
+                SurfaceView surfaceView = prepareRtcVideo(LOCAL_HOST_AGORA_ID, false);
                 rtcEngine().setupRemoteVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_HIDDEN, LOCAL_HOST_AGORA_ID));
                 mVideoGridContainer.removeAllViews();
                 mVideoGridContainer.addView(surfaceView);
@@ -2742,10 +2755,23 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
     }
 
     public void onClickGifIcon(View view) {
-        bottomSheetBeautyOptions.show();
+        if (bottomSheetBeautyOptions != null) {
+            bottomSheetBeautyOptions.show();
+        }
+    }
+
+    public void onclickGiftIcon(View view) {
+        if (emojiBottomsheetFragment != null && !emojiBottomsheetFragment.isAdded()) {
+            populateVideoGiftReceivers();
+            emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
+        }
     }
 
     public void onClickEmojiIcon(View view) {
+        if (emojiBottomsheetFragment != null && !emojiBottomsheetFragment.isAdded()) {
+            populateVideoGiftReceivers();
+            emojiBottomsheetFragment.show(getSupportFragmentManager(), "emojifragfmetn");
+        }
     }
 
     public void onSwitchCameraClicked(View view) {
@@ -2760,9 +2786,19 @@ public class HostPKLiveActivity extends AgoraBaseActivity {
             rtcEngine().muteLocalAudioStream(viewModel.isMuted);
         }
         if (viewModel.isMuted) {
-            binding.btnMute.setImageDrawable(ContextCompat.getDrawable(this, R.drawable.mute));
+            if (binding.btnMute != null) {
+                binding.btnMute.setImageDrawable(ContextCompat.getDrawable(this, R.drawable.mute));
+            }
+            if (binding.btnMic != null) {
+                binding.btnMic.setImageResource(R.drawable.ic_mute);
+            }
         } else {
-            binding.btnMute.setImageDrawable(ContextCompat.getDrawable(this, R.drawable.unmute));
+            if (binding.btnMute != null) {
+                binding.btnMute.setImageDrawable(ContextCompat.getDrawable(this, R.drawable.unmute));
+            }
+            if (binding.btnMic != null) {
+                binding.btnMic.setImageResource(R.drawable.ic_unmute);
+            }
         }
     }
 

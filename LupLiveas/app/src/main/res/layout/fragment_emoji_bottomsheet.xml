@@ -8,6 +8,10 @@
         <import type="android.view.View" />
 
         <variable
+            name="isMultiUserSelectable"
+            type="boolean" />
+
+        <variable
             name="viewmodel"
             type="com.live.luplive.live.viewModel.EmojiSheetViewModel" />
     </data>
@@ -16,47 +20,75 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-        android:backgroundTint="#190A28"
+        android:backgroundTint="@color/white"
         android:orientation="vertical"
+        android:paddingTop="10dp"
         tools:context=".EmojiBottomSheetFragment">
+
+        <!-- Title & Close Header -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="5dp">
+
+            <TextView
+                android:id="@+id/btnAll"
+                android:layout_width="35dp"
+                android:layout_height="35dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/btn_bg"
+                android:backgroundTint="@color/lightGray1"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:gravity="center"
+                android:text="@string/all"
+                android:textColor="@color/white"
+                android:visibility="@{isMultiUserSelectable ? View.VISIBLE : View.GONE}" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="Gifts"
+                android:textColor="@color/pink"
+                android:textSize="20sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnClose"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="8dp"
+                android:src="@drawable/a_close"
+                app:tint="#626262" />
+        </RelativeLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#F0F0F0" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/userSelectionLayout"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="@dimen/_5sdp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
             android:orientation="horizontal">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvUsers"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:itemCount="10"
                 tools:listitem="@layout/item_gift_user_list" />
 
-            <RelativeLayout
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_gravity="center"
-                android:layout_marginStart="10dp"
-                android:gravity="center">
-
-                <TextView
-                    android:id="@+id/btnAll"
-                    android:layout_width="35dp"
-                    android:layout_height="35dp"
-                    android:layout_centerHorizontal="true"
-                    android:layout_centerVertical="true"
-                    android:background="@drawable/btn_bg"
-                    android:backgroundTint="@color/lightGray1"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:gravity="center"
-                    android:text="@string/all"
-                    android:textColor="@color/white" />
-            </RelativeLayout>
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <RelativeLayout
@@ -67,7 +99,7 @@
                 android:id="@+id/tabLayout"
                 android:layout_width="match_parent"
                 android:layout_height="35dp"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="5dp"
                 android:visibility="visible"
                 app:tabGravity="center"
                 app:tabIndicatorGravity="bottom"
@@ -77,17 +109,17 @@
                 android:background="@drawable/tab_layout_baseline_bottom"
                 app:tabIndicator="@drawable/tab_indicator_selected"
                 app:tabRippleColor="@null"
-                app:tabSelectedTextColor="@color/white"
+                app:tabSelectedTextColor="@color/pink"
                 app:tabTextAppearance="@style/mytab"
-                app:tabTextColor="@color/light_white" />
+                app:tabTextColor="#999999" />
 
             <com.facebook.shimmer.ShimmerFrameLayout
                 android:id="@+id/shimmerTab"
                 android:layout_width="match_parent"
                 android:layout_height="35dp"
                 android:layout_marginHorizontal="10dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="10dp"
+                android:layout_marginTop="5dp"
+                android:layout_marginBottom="5dp"
                 android:visibility="@{viewmodel.isLoading?View.VISIBLE : View.GONE}"
                 app:shimmer_base_color="@color/shimmerColor"
                 app:shimmer_colored="true"
@@ -99,7 +131,7 @@
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_marginTop="@dimen/_5sdp"
+            android:layout_marginTop="0dp"
             android:layout_height="@dimen/_200sdp">
 
             <androidx.viewpager.widget.ViewPager
@@ -130,63 +162,65 @@
             android:orientation="horizontal">
 
             <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/layCoinsInfo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center_vertical"
-                android:orientation="vertical">
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_circle_yellow"
+                    android:padding="8dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/diamond" />
+                </FrameLayout>
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="25dp"
-                        android:layout_height="25dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/diamond" />
+                    android:layout_marginStart="10dp"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvCoin"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:singleLine="true"
                         android:text="0"
-                        android:textColor="@color/white"
-                        android:textSize="16sp" />
-                </androidx.appcompat.widget.LinearLayoutCompat>
+                        android:textColor="@color/black"
+                        android:textSize="18sp" />
 
-                <TextView
-                    android:id="@+id/tvRecharge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/airbnb_cereal_medium"
-                    android:singleLine="true"
-                    android:text="@string/recharge"
-                    android:textColor="@color/pink"
-                    android:textSize="16sp" />
+                    <TextView
+                        android:id="@+id/tvRecharge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:singleLine="true"
+                        android:text="@string/recharge"
+                        android:textColor="@color/pink"
+                        android:textSize="14sp" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:layout_width="140dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_stok_round_pink"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:weightSum="2">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:id="@+id/lytGiftCount"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_width="70dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_stok_round_pink"
                     android:gravity="center"
                     android:orientation="horizontal">
 
@@ -201,30 +235,29 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:text="10"
-                        android:textColor="@color/white"
-                        android:textSize="22sp" />
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="25dp"
-                        android:layout_height="25dp"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="2dp"
                         android:rotation="90"
                         android:src="@drawable/ic_arrow_right"
-                        app:tint="@color/white" />
+                        app:tint="#666666" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
 
                 <TextView
                     android:id="@+id/btnSend"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_round_right"
-                    android:backgroundTint="@color/light_gray_color"
-                    android:fontFamily="@font/airbnb_cereal_medium"
-                    android:paddingHorizontal="5dp"
-                    android:paddingVertical="5dp"
+                    android:layout_width="95dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/btn_bg"
+                    android:backgroundTint="@color/pink"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
                     android:text="@string/send"
-                    android:textColor="@color/textColor"
-                    android:textSize="20sp" />
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.appcompat.widget.LinearLayoutCompat>

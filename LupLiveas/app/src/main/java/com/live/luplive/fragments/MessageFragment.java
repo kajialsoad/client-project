@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.live.luplive.MyLoader;
 import com.live.luplive.R;
+import com.live.luplive.activity.MainActivity;
 import com.live.luplive.chat.activity.ChatActivity;
 import com.live.luplive.chat.activity.FakeChatActivity;
 import com.live.luplive.chat.viewmodel.adapter.ChatUserAdapter;
@@ -23,6 +24,7 @@ import com.live.luplive.databinding.FragmentMessageBinding;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.profile.activity.ProfileActivity;
 import com.live.luplive.retrofit.Const;
+import com.live.luplive.utils.CoupleFrameResolver;
 import com.google.gson.Gson;
 
 import java.util.ArrayList;
@@ -56,7 +58,13 @@ public class MessageFragment extends BaseFragment {
     private void setupUI() {
         binding.rvMessage.setAdapter(chatUserAdapter);
 
-        binding.ivProfile.setOnClickListener(v -> startActivity(new Intent(requireContext(), ProfileActivity.class)));
+        binding.ivProfile.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).changeFragment(3, 0);
+            } else {
+                startActivity(new Intent(requireContext(), ProfileActivity.class));
+            }
+        });
 
         chatUserAdapter.setOnClickListener((position, user) -> {
             Intent intent = new Intent(requireContext(), user.isFake()
@@ -149,15 +157,17 @@ public class MessageFragment extends BaseFragment {
                     sessionManager.getUser().getAvatarFrameImage(),
                     20
             );
-
-            // Show couple partner inside the frame ring when a CP frame is equipped.
             binding.ivProfile.setCouplePartner(null);
-            com.live.luplive.utils.CoupleFrameResolver.resolve(
+            CoupleFrameResolver.resolve(
                     sessionManager.getUser().getId(),
                     sessionManager.getUser().getAvatarFrameImage(),
                     partnerImage -> {
-                        if (isAdded() && getActivity() != null && !getActivity().isFinishing()) {
+                        if (!isAdded() || binding == null) {
+                            return;
+                        }
+                        try {
                             binding.ivProfile.setCouplePartner(partnerImage);
+                        } catch (Exception ignored) {
                         }
                     });
         }

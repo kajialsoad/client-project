@@ -53,10 +53,10 @@ import com.live.luplive.modelclass.WatchLiveViewModel;
 import com.live.luplive.popups.PopupBuilder;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
-import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.socket.MySocketManager;
 import com.live.luplive.utils.Demo_contents;
 import com.live.luplive.viewModel.ViewModelFactory;
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.MediaSource;
@@ -235,7 +235,7 @@ public class FakeWatchLiveActivity extends BaseActivity {
 
     private MediaSource buildMediaSource(Uri uri) {
         return new ProgressiveMediaSource.Factory(new DefaultDataSourceFactory(this, "exoplayer"))
-                .createMediaSource(uri);
+                .createMediaSource(MediaItem.fromUri(uri));
     }
 
     private void loadBackgroundImages() {
@@ -404,17 +404,21 @@ public class FakeWatchLiveActivity extends BaseActivity {
     }
 
     private void getCoin(GiftRoot.GiftItem selectedGift) {
-        String receiverId = fakeHost != null ? fakeHost.getId() : "";
-        String roomId = fakeHost != null ? fakeHost.getLiveStreamingId() : "";
-        new UserApiCall(this).sendRealGift(receiverId, selectedGift, Const.LIVE, roomId, 0, new UserApiCall.OnUserApiListener() {
+        Call<UserRoot> call = RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), selectedGift.getCoin(), "", Const.LIVE);
+        call.enqueue(new Callback<>() {
             @Override
-            public void onUserGot(UserRoot.User user) {
-                Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                if (response.code() == 200) {
+                    if (response.body().isStatus() && response.body().getUser() != null) {
+                        sessionManager.saveUser(response.body().getUser());
+                        Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
+                    }
+                }
             }
 
             @Override
-            public void onUserStatusFailed(String message) {
-                Log.w(TAG, "sendRealGift failed: " + message);
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                t.printStackTrace();
             }
         });
     }

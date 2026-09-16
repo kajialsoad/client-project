@@ -382,15 +382,7 @@ public class HeadsUpNotificationService extends Service implements MediaPlayer.O
                     incomingCallNotification = notificationBuilder.build();
                 }
 
-                // Android 10+ (and required on Android 14+) needs the foreground
-                // service type supplied when starting, matching the manifest's
-                // phoneCall type. Omitting it crashes on Android 14+.
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    startForeground(NOTIFICATION_ID, incomingCallNotification,
-                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
-                } else {
-                    startForeground(NOTIFICATION_ID, incomingCallNotification);
-                }
+                startForeground(NOTIFICATION_ID, incomingCallNotification);
 
             } catch (Exception e) {
                 e.printStackTrace();

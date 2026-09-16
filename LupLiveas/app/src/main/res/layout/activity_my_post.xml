@@ -16,33 +16,46 @@
         android:id="@+id/main"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fitsSystemWindows="true"
-        android:background="@drawable/main_bg"
+        android:background="@color/white"
         tools:context=".profile.activity.MyPostsActivity">
 
+        <!-- Top Bar Layout (White Toolbar matching Followers list) -->
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:paddingTop="@dimen/_35sdp"
+            android:paddingBottom="@dimen/_10sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
                 style="@style/toolBarBackImageStyle"
+                android:tint="#2C2C2C"
                 android:onClick="onClickBack" />
 
-            <TextView
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tvTitle"
                 style="@style/toolBarTextStyle"
+                android:textColor="#2C2C2C"
                 android:text="@string/my_posts" />
+
         </RelativeLayout>
 
+        <!-- Divider Line -->
+        <View
+            android:id="@+id/toolbarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="#EAEAEA"
+            android:layout_below="@id/topLayout" />
+
+        <!-- Smart Refresh Wrapper -->
         <com.scwang.smart.refresh.layout.SmartRefreshLayout
             android:id="@+id/swipe_refresh"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topLayout">
+            android:layout_below="@id/toolbarDivider">
 
             <com.scwang.smart.refresh.header.ClassicsHeader
                 android:id="@+id/header"
@@ -54,150 +67,99 @@
                 app:srlDrawableArrow="@drawable/swipe_arrow"
                 app:srlEnableLastTime="false"
                 app:srlEnablePullToCloseTwoLevel="false"
-                app:srlEnableTwoLevel="false"
-                app:srlPrimaryColor="@color/transparent" />
+                app:srlEnableTwoLevel="false" />
 
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:layout_marginHorizontal="10dp"
                 android:layout_marginTop="10dp">
 
+                <!-- RecyclerView Grid -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvFeed"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="5dp"
                     android:orientation="vertical"
+                    android:visibility="@{loader.isFirstTimeLoading ? View.GONE : View.VISIBLE}"
                     app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                     app:spanCount="3"
                     tools:listitem="@layout/item_feed_grid_list" />
 
+                <!-- Shimmer Loading -->
                 <com.facebook.shimmer.ShimmerFrameLayout
                     android:id="@+id/shimmer"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginHorizontal="5dp"
-                    android:visibility="@{loader.isFirstTimeLoading?View.VISIBLE : View.GONE}"
+                    android:visibility="@{loader.isFirstTimeLoading ? View.VISIBLE : View.GONE}"
                     app:shimmer_base_color="@color/shimmerColor"
                     app:shimmer_colored="false"
                     app:shimmer_highlight_color="@color/white"
-                    tools:visibility="visible">
+                    tools:visibility="gone">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:weightSum="3">
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="140dp"
                                 android:layout_margin="5dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_10dp"
                                 android:backgroundTint="@color/shimmerColor" />
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="140dp"
                                 android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_10dp"
                                 android:backgroundTint="@color/shimmerColor" />
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="140dp"
                                 android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/shimmerColor" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
-                                android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_10dp"
                                 android:backgroundTint="@color/shimmerColor" />
                         </LinearLayout>
 
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:weightSum="3">
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="140dp"
                                 android:layout_margin="5dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_10dp"
                                 android:backgroundTint="@color/shimmerColor" />
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="140dp"
                                 android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_10dp"
                                 android:backgroundTint="@color/shimmerColor" />
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="140dp"
                                 android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/shimmerColor" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
-                                android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/shimmerColor" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
-                                android:layout_margin="5dp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/shimmerColor" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
-                                android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/shimmerColor" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
-                                android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/shimmerColor" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="@dimen/_140sdp"
-                                android:layout_margin="5dp"
-                                android:layout_marginTop="10dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_10dp"
                                 android:backgroundTint="@color/shimmerColor" />
                         </LinearLayout>
@@ -212,16 +174,59 @@
 
         </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
-        <RelativeLayout
+        <!-- Custom Centered Empty State -->
+        <LinearLayout
             android:id="@+id/layoutNoData"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:layout_marginTop="150dp"
-            android:visibility="@{loader.noData?View.VISIBLE : View.GONE}">
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="@{loader.noData ? View.VISIBLE : View.GONE}"
+            tools:visibility="visible">
 
-            <include layout="@layout/lyt_no_data" />
-        </RelativeLayout>
+            <com.airbnb.lottie.LottieAnimationView
+                android:layout_width="140dp"
+                android:layout_height="140dp"
+                android:layout_gravity="center"
+                app:lottie_autoPlay="true"
+                app:lottie_loop="true"
+                app:lottie_rawRes="@raw/lottie_no_data" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="No Moments Shared Yet"
+                android:textColor="#2C2C2C"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/airbnb_cereal_regular"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="Start sharing your favorite moments with your friends right now!"
+                android:textColor="#8A8A8A"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnEmptyCreatePost"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_gradient_button"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:paddingHorizontal="24dp"
+                android:text="Create Your First Post"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <include layout="@layout/layout_no_internet" />
 

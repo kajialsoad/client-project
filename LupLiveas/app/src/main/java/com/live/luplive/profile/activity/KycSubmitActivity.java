@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -14,11 +15,12 @@ import androidx.annotation.Nullable;
 import androidx.databinding.DataBindingUtil;
 
 import com.bumptech.glide.Glide;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.live.luplive.R;
 import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.databinding.ActivityKycSubmitBinding;
 import com.live.luplive.retrofit.RetrofitBuilder;
-import com.google.gson.JsonObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -42,7 +44,7 @@ public class KycSubmitActivity extends BaseActivity {
 
     private final ActivityResultLauncher<String> pickFront =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
-                if (uri != null) {
+                if (uri != null && !isFinishing() && !isDestroyed()) {
                     frontUri = uri;
                     Glide.with(this).load(uri).into(binding.ivFrontPreview);
                     binding.tvFrontLabel.setText("Front Selected ✅");
@@ -52,7 +54,7 @@ public class KycSubmitActivity extends BaseActivity {
 
     private final ActivityResultLauncher<String> pickBack =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
-                if (uri != null) {
+                if (uri != null && !isFinishing() && !isDestroyed()) {
                     backUri = uri;
                     Glide.with(this).load(uri).into(binding.ivBackPreview);
                     binding.tvBackLabel.setText("Back Selected ✅");
@@ -62,7 +64,7 @@ public class KycSubmitActivity extends BaseActivity {
 
     private final ActivityResultLauncher<String> pickSelfie =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
-                if (uri != null) {
+                if (uri != null && !isFinishing() && !isDestroyed()) {
                     selfieUri = uri;
                     Glide.with(this).load(uri).into(binding.ivSelfiePreview);
                     binding.tvSelfieLabel.setText("Selfie Selected ✅");
@@ -77,6 +79,7 @@ public class KycSubmitActivity extends BaseActivity {
         getWindow().setStatusBarColor(Color.parseColor("#FFFFFF"));
         binding.tvStatusIcon.setText("🛡");
 
+        binding.ivBack.setOnClickListener(v -> finish());
         setupIdTypes();
         setupListeners();
         loadKycStatus();
@@ -105,31 +108,39 @@ public class KycSubmitActivity extends BaseActivity {
     }
 
     private void loadKycStatus() {
-        if (sessionManager == null || sessionManager.getUser() == null) return;
+        if (sessionManager == null || sessionManager.getUser() == null) {
+            updateUiForStatus("NONE", null);
+            return;
+        }
         String userId = sessionManager.getUser().getId();
+        if (userId == null || userId.isEmpty()) {
+            updateUiForStatus("NONE", null);
+            return;
+        }
 
         binding.progressBar.setVisibility(View.VISIBLE);
         RetrofitBuilder.create().getMyKyc(userId).enqueue(new Callback<JsonObject>() {
             @Override
             public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null) {
-                    JsonObject kyc = response.body().has("data")
-                            ? response.body().getAsJsonObject("data")
-                            : response.body().getAsJsonObject("kyc");
-                    if (kyc != null && !kyc.isJsonNull()) {
-                        String status = kyc.has("status") ? kyc.get("status").getAsString() : "NONE";
-                        updateUiForStatus(status, kyc);
-                    } else {
-                        updateUiForStatus("NONE", null);
-                    }
-                } else {
+                try {
+                    JsonObject kyc = firstJsonObject(response.body(), "data", "kyc");
+                    String status = kyc != null ? optString(kyc, "status", "NONE") : "NONE";
+                    updateUiForStatus(status, kyc);
+                } catch (Exception e) {
+                    Log.e("KycSubmitActivity", "Failed to parse KYC status", e);
                     updateUiForStatus("NONE", null);
                 }
             }
 
             @Override
             public void onFailure(Call<JsonObject> call, Throwable t) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
                 updateUiForStatus("NONE", null);
             }
@@ -137,18 +148,22 @@ public class KycSubmitActivity extends BaseActivity {
     }
 
     private void updateUiForStatus(String status, JsonObject kyc) {
+        if (binding == null) {
+            return;
+        }
+        String safeStatus = status != null ? status : "NONE";
         binding.layoutForm.setVisibility(View.VISIBLE);
         binding.btnSubmitKyc.setEnabled(true);
         binding.btnSubmitKyc.setText("Submit Verification");
         binding.btnSubmitKyc.setAlpha(1f);
 
-        if ("APPROVED".equalsIgnoreCase(status)) {
+        if ("APPROVED".equalsIgnoreCase(safeStatus)) {
             binding.tvStatusIcon.setText("✅");
             binding.tvStatusTitle.setText("KYC Verified & Approved");
             binding.tvStatusTitle.setTextColor(Color.parseColor("#10AC84"));
             binding.tvStatusDesc.setText("Your official identity has been verified by Master Admin. Full privileges are unlocked.");
             binding.layoutForm.setVisibility(View.GONE);
-        } else if ("PENDING".equalsIgnoreCase(status)) {
+        } else if ("PENDING".equalsIgnoreCase(safeStatus)) {
             binding.tvStatusIcon.setText("⏳");
             binding.tvStatusTitle.setText("Verification Under Review");
             binding.tvStatusTitle.setTextColor(Color.parseColor("#F59E0B"));
@@ -156,10 +171,8 @@ public class KycSubmitActivity extends BaseActivity {
             binding.btnSubmitKyc.setEnabled(false);
             binding.btnSubmitKyc.setText("Audit in Progress ⏳");
             binding.btnSubmitKyc.setAlpha(0.6f);
-        } else if ("REJECTED".equalsIgnoreCase(status)) {
-            String note = kyc != null && kyc.has("note")
-                    ? kyc.get("note").getAsString()
-                    : "Document details unreadable or invalid.";
+        } else if ("REJECTED".equalsIgnoreCase(safeStatus)) {
+            String note = optString(kyc, "note", "Document details unreadable or invalid.");
             binding.tvStatusIcon.setText("❌");
             binding.tvStatusTitle.setText("KYC Rejected");
             binding.tvStatusTitle.setTextColor(Color.parseColor("#EF4444"));
@@ -170,6 +183,67 @@ public class KycSubmitActivity extends BaseActivity {
             binding.tvStatusTitle.setText("Submit Your KYC");
             binding.tvStatusTitle.setTextColor(Color.parseColor("#1D2129"));
             binding.tvStatusDesc.setText("Upload your ID and selfie for account verification.");
+        }
+    }
+
+    private static JsonObject firstJsonObject(JsonObject parent, String... keys) {
+        if (parent == null || keys == null) {
+            return null;
+        }
+        for (String key : keys) {
+            JsonObject object = optJsonObject(parent, key);
+            if (object != null) {
+                return object;
+            }
+        }
+        return null;
+    }
+
+    private static JsonObject optJsonObject(JsonObject parent, String key) {
+        if (parent == null || key == null || !parent.has(key)) {
+            return null;
+        }
+        JsonElement element = parent.get(key);
+        if (element == null || element.isJsonNull() || !element.isJsonObject()) {
+            return null;
+        }
+        return element.getAsJsonObject();
+    }
+
+    private static String optString(JsonObject object, String key, String fallback) {
+        if (object == null || key == null || !object.has(key)) {
+            return fallback;
+        }
+        JsonElement element = object.get(key);
+        if (element == null || element.isJsonNull()) {
+            return fallback;
+        }
+        try {
+            if (element.isJsonPrimitive()) {
+                return element.getAsString();
+            }
+        } catch (Exception ignored) {
+            return fallback;
+        }
+        return fallback;
+    }
+
+    private static boolean isJsonTrue(JsonObject object, String key) {
+        if (object == null || key == null || !object.has(key)) {
+            return false;
+        }
+        JsonElement element = object.get(key);
+        if (element == null || element.isJsonNull() || !element.isJsonPrimitive()) {
+            return false;
+        }
+        try {
+            if (element.getAsJsonPrimitive().isBoolean()) {
+                return element.getAsBoolean();
+            }
+            String value = element.getAsString();
+            return "true".equalsIgnoreCase(value) || "1".equals(value);
+        } catch (Exception ignored) {
+            return false;
         }
     }
 
@@ -210,20 +284,35 @@ public class KycSubmitActivity extends BaseActivity {
         RetrofitBuilder.create().submitKyc(partMap, frontPart, backPart, selfiePart).enqueue(new Callback<JsonObject>() {
             @Override
             public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null && response.body().has("status") && response.body().get("status").getAsBoolean()) {
-                    Toast.makeText(KycSubmitActivity.this, "✅ KYC Submitted Successfully! Under review.", Toast.LENGTH_LONG).show();
-                    loadKycStatus();
-                } else {
-                    String msg = response.body() != null && response.body().has("message") ? response.body().get("message").getAsString() : "Submission failed";
-                    Toast.makeText(KycSubmitActivity.this, msg, Toast.LENGTH_LONG).show();
+                try {
+                    JsonObject body = response.body();
+                    boolean ok = response.isSuccessful() && isJsonTrue(body, "status");
+                    if (ok) {
+                        Toast.makeText(KycSubmitActivity.this, "✅ KYC Submitted Successfully! Under review.", Toast.LENGTH_LONG).show();
+                        loadKycStatus();
+                    } else {
+                        String msg = optString(body, "message", "Submission failed");
+                        Toast.makeText(KycSubmitActivity.this, msg, Toast.LENGTH_LONG).show();
+                        binding.btnSubmitKyc.setEnabled(true);
+                        binding.btnSubmitKyc.setText("Submit Verification");
+                    }
+                } catch (Exception e) {
+                    Log.e("KycSubmitActivity", "Failed to parse KYC submit response", e);
                     binding.btnSubmitKyc.setEnabled(true);
                     binding.btnSubmitKyc.setText("Submit Verification");
+                    Toast.makeText(KycSubmitActivity.this, "Submission failed", Toast.LENGTH_LONG).show();
                 }
             }
 
             @Override
             public void onFailure(Call<JsonObject> call, Throwable t) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
                 binding.btnSubmitKyc.setEnabled(true);
                 binding.btnSubmitKyc.setText("Submit Verification");

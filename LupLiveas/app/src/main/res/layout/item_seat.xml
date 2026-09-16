@@ -57,7 +57,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_centerInParent="true"
-                        android:src="@drawable/audio_seats" />
+                        android:src="@drawable/ring" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/avatarFrameImage"
@@ -66,20 +66,29 @@
                         android:layout_centerInParent="true"
                         android:visibility="visible" />
 
-                    <!-- Couple partner avatar shown inside the small ring of a CP (couple) frame -->
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivCouplePartner"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
-                        android:layout_alignBottom="@id/avatarFrameImage"
                         android:layout_alignStart="@id/avatarFrameImage"
+                        android:layout_alignBottom="@id/avatarFrameImage"
                         android:scaleType="centerCrop"
                         android:visibility="gone" />
 
                     <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivSeatIcon"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_centerInParent="true"
+                        android:visibility="gone" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/imgHostReaction"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_alignParentTop="true"
+                        android:layout_alignParentEnd="true"
+                        android:elevation="10dp" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivMute"
@@ -104,6 +113,36 @@
                 android:text="1"
                 android:textColor="@color/textColor"
                 android:textSize="@dimen/_12sdp" />
+
+            <!-- Seat Received Coins Badge Pill -->
+            <LinearLayout
+                android:id="@+id/lytSeatCoinBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_id_yellow_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@drawable/icon_coin" />
+
+                <TextView
+                    android:id="@+id/tvSeatCoins"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="0"
+                    android:textColor="#1A1A1A"
+                    android:textSize="9sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvAdminBadge"

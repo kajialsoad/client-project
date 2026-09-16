@@ -2,18 +2,18 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <data>
+    <data></data>
 
-    </data>
-
+    <!-- Clean white corner card for loading progress indicator -->
     <LinearLayout
         android:layout_width="120dp"
         android:layout_height="120dp"
         android:layout_gravity="center"
         android:background="@drawable/bg_white_corner_15"
-        android:backgroundTint="#360D45"
+        android:backgroundTint="@android:color/white"
         android:gravity="center"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:elevation="6dp">
 
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/mining"
@@ -33,6 +33,6 @@
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="@string/please_wait"
-            android:textColor="@color/white" />
+            android:textColor="#0B0B13" />
     </LinearLayout>
 </layout>

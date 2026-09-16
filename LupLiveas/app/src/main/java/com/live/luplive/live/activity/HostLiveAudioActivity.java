@@ -53,7 +53,7 @@ import androidx.annotation.RequiresPermission;
 import androidx.core.content.ContextCompat;
 import androidx.core.app.ActivityCompat;
 import androidx.databinding.DataBindingUtil;
-import androidx.lifecycle.ViewModelProviders;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -1766,12 +1766,15 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         // Check if host is sitting on any seat (1-8)
                         boolean isHostOnSeat = false;
                         hostSeatPosition = -1; // Reset to main seat
-                        for (int j = 0; j < liveUser.getSeat().size(); j++) {
-                            PkAudioLiveUserRoot.UsersItem.SeatItem seat = liveUser.getSeat().get(j);
-                            if (seat.isReserved() && seat.getUserId().equals(sessionManager.getUser().getId())) {
-                                isHostOnSeat = true;
-                                hostSeatPosition = j; // Store the seat position
-                                break;
+                        if (liveUser.getSeat() != null) {
+                            for (int j = 0; j < liveUser.getSeat().size(); j++) {
+                                PkAudioLiveUserRoot.UsersItem.SeatItem seat = liveUser.getSeat().get(j);
+                                if (seat != null && seat.isReserved() && seat.getUserId() != null
+                                        && seat.getUserId().equals(sessionManager.getUser().getId())) {
+                                    isHostOnSeat = true;
+                                    hostSeatPosition = j; // Store the seat position
+                                    break;
+                                }
                             }
                         }
 
@@ -1812,11 +1815,12 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                             binding.ivMute.setVisibility(GONE);
                         }
 
-                        updateSeatGridLayout(liveUser.getSeat().size());
-
-                        seatAdapter.updateData(liveUser.getSeat());
-                        if (audioRoomCoupleController != null) {
-                            audioRoomCoupleController.onSeatDataChanged(liveUser.getSeat());
+                        if (liveUser.getSeat() != null) {
+                            updateSeatGridLayout(liveUser.getSeat().size());
+                            seatAdapter.updateData(liveUser.getSeat());
+                            if (audioRoomCoupleController != null) {
+                                audioRoomCoupleController.onSeatDataChanged(liveUser.getSeat());
+                            }
                         }
                         updateRealTimeViewCount();
                     }
@@ -2582,9 +2586,9 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         
         giftReceiveAdapter = new GiftReceiveAdapter(HostLiveAudioActivity.this);
 
-        viewModel = ViewModelProviders.of(this, new ViewModelFactory(new HostLiveViewModel()).createFor()).get(HostLiveViewModel.class);
-        giftViewModel = ViewModelProviders.of(this, new ViewModelFactory(new EmojiSheetViewModel()).createFor()).get(EmojiSheetViewModel.class);
-        ReactionsViewModel reactionsViewModel = ViewModelProviders.of(this, new ViewModelFactory(new ReactionsViewModel()).createFor()).get(ReactionsViewModel.class);
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(new HostLiveViewModel()).createFor()).get(HostLiveViewModel.class);
+        giftViewModel = new ViewModelProvider(this, new ViewModelFactory(new EmojiSheetViewModel()).createFor()).get(EmojiSheetViewModel.class);
+        ReactionsViewModel reactionsViewModel = new ViewModelProvider(this, new ViewModelFactory(new ReactionsViewModel()).createFor()).get(ReactionsViewModel.class);
         sessionManager = new SessionManager(this);
         LuckyBagUiHelper.refreshBroadcastBanners(sessionManager);
         BroadcastBannerSwipeHelper.attach(binding.lytLuckyGift,
@@ -3308,10 +3312,31 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
 
         JSONArray allUsers = new JSONArray();
+        String roomId = liveUser != null ? liveUser.getLiveStreamingId() : null;
         for (JSONObject user : orderedUsers.values()) {
+            applyActiveUserRoleFlags(user, hostId, roomId);
             allUsers.put(user);
         }
         return allUsers;
+    }
+
+    private void applyActiveUserRoleFlags(JSONObject user, String hostId, String roomId) {
+        if (user == null) {
+            return;
+        }
+        String userId = user.optString("userId");
+        try {
+            if (!TextUtils.isEmpty(hostId) && hostId.equals(userId)) {
+                user.put("isHost", true);
+            }
+            if (adminPermissionManager != null
+                    && !TextUtils.isEmpty(roomId)
+                    && adminPermissionManager.isAdmin(roomId, userId)) {
+                user.put("isAdmin", true);
+            }
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
     }
 
     private JSONObject findUserJsonById(JSONArray source, String userId) {
@@ -3544,6 +3569,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                         jsonObject.addProperty("position", hostSeatPosition);
                         jsonObject.addProperty("liveUserMongoId", liveUser.getId());
                         jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                        jsonObject.addProperty("userId", sessionManager.getUser().getId());
+                        jsonObject.addProperty("removedUserID", sessionManager.getUser().getId());
                         
                         MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
                         
@@ -3677,15 +3704,13 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         binding.lytViewCount.setOnClickListener(v -> {
             JSONArray allUsers = buildActiveUserBottomSheetData();
-            if (allUsers.length() > 0) {
-                new BottomSheetViewersUsers(HostLiveAudioActivity.this, allUsers, userDummy -> {
-                    try {
-                        getUser2(userDummy.getString("userId"), -1, null);
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                });
-            }
+            new BottomSheetViewersUsers(HostLiveAudioActivity.this, allUsers, userDummy -> {
+                try {
+                    getUser2(userDummy.getString("userId"), -1, null);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            });
         });
 
         binding.imgGame.setOnClickListener(v -> {
@@ -4321,10 +4346,25 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
     }
 
     private void updateSeatGridLayout(int seatCount) {
-        if (gridLayoutManager == null) {
+        if (gridLayoutManager == null || binding == null || binding.rvSeat == null) {
             return;
         }
-        gridLayoutManager.setSpanCount(seatCount >= 16 ? 5 : 4);
+        int spanCount = seatCount >= 16 ? 5 : 4;
+        gridLayoutManager.setSpanCount(spanCount);
+        int rows = seatCount <= 0 ? 2 : (int) Math.ceil(seatCount / (float) spanCount);
+        int rowDp;
+        if (seatCount >= 20) {
+            rowDp = 92;
+        } else if (seatCount >= 16) {
+            rowDp = 106;
+        } else {
+            rowDp = 122;
+        }
+        ViewGroup.LayoutParams lp = binding.rvSeat.getLayoutParams();
+        lp.height = Math.round(rows * rowDp * getResources().getDisplayMetrics().density);
+        binding.rvSeat.setLayoutParams(lp);
+        binding.rvSeat.setNestedScrollingEnabled(false);
+        binding.rvSeat.requestLayout();
     }
 
     private boolean isLuckyGift(GiftRoot.GiftItem giftItem) {
@@ -4370,6 +4410,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 jsonObject.addProperty("position", i);
                 jsonObject.addProperty("liveUserMongoId", liveUser.getId());
                 jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("userId", sessionManager.getUser().getId());
+                jsonObject.addProperty("removedUserID", sessionManager.getUser().getId());
 
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
 
@@ -4479,6 +4521,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 jsonObject.addProperty("position", i);
                 jsonObject.addProperty("liveUserMongoId", liveUser.getId());
                 jsonObject.addProperty("liveStreamingId", liveUser.getLiveStreamingId());
+                jsonObject.addProperty("userId", sessionManager.getUser().getId());
+                if (seatItem.getUserId() != null) {
+                    jsonObject.addProperty("removedUserID", seatItem.getUserId());
+                }
 
                 MySocketManager.getInstance().getSocket().emit(Const.EVENT_LESS_PARTICIPATED, jsonObject);
 

@@ -44,9 +44,9 @@ import com.live.luplive.modelclass.GuestProfileRoot;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
-import com.live.luplive.retrofit.UserApiCall;
 import com.live.luplive.utils.SvgaCacheManager;
 import com.live.luplive.viewModel.ViewModelFactory;
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.MediaSource;
@@ -90,7 +90,6 @@ public class FakeVideoCallActivity extends AppCompatActivity {
     private LinearLayoutManager giftLm;
     private Uri defaultRawUri;
     private Uri currentSourceUri;
-    private String receiverUserId = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -226,15 +225,21 @@ public class FakeVideoCallActivity extends AppCompatActivity {
     }
 
     private void getCoin(GiftRoot.GiftItem selectedGift) {
-        new UserApiCall(this).sendRealGift(receiverUserId, selectedGift, Const.CALL_GIFT, "", 0, new UserApiCall.OnUserApiListener() {
+        Call<UserRoot> call = RetrofitBuilder.create().sendGiftFakeHost(sessionManager.getUser().getId(), selectedGift.getCoin(), "", Const.CALL_GIFT);
+        call.enqueue(new Callback<>() {
             @Override
-            public void onUserGot(UserRoot.User user) {
-                Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
+            public void onResponse(Call<UserRoot> call, Response<UserRoot> response) {
+                if (response.code() == 200) {
+                    if (response.body().isStatus() && response.body().getUser() != null) {
+                        sessionManager.saveUser(response.body().getUser());
+                        Log.d(TAG, "onResponse: getCoin == sessionManager.getUser().getDiamond() ==  " + sessionManager.getUser().getDiamond());
+                    }
+                }
             }
 
             @Override
-            public void onUserStatusFailed(String message) {
-                Log.w(TAG, "sendRealGift failed: " + message);
+            public void onFailure(Call<UserRoot> call, Throwable t) {
+                t.printStackTrace();
             }
         });
     }
@@ -258,13 +263,11 @@ public class FakeVideoCallActivity extends AppCompatActivity {
         if (userJson != null) {
             if (isFromRandom) {
                 GuestProfileRoot.User guestUser = new Gson().fromJson(userJson, GuestProfileRoot.User.class);
-                receiverUserId = guestUser.getId();
                 bindUserDetails(guestUser.getUniqueId(), guestUser.getName(), guestUser.getImage(), guestUser.getAvatarFrameImage());
             } else {
                 int randomUniqueId = new Random().nextInt(900000) + 100000;
 
                 ChatUserListRoot.ChatUserItem chatUser = new Gson().fromJson(userJson, ChatUserListRoot.ChatUserItem.class);
-                receiverUserId = chatUser.getUserId();
                 bindUserDetails(String.valueOf(randomUniqueId), chatUser.getName(), chatUser.getImage(), chatUser.getAvatarFrameImage());
             }
         }
@@ -307,7 +310,7 @@ public class FakeVideoCallActivity extends AppCompatActivity {
         }*/
         MediaSource mediaSource = new ProgressiveMediaSource
                 .Factory(new DefaultDataSourceFactory(this, "exoplayer-rayzi"))
-                .createMediaSource(sourceUri);
+                .createMediaSource(MediaItem.fromUri(sourceUri));
 
         player.setRepeatMode(Player.REPEAT_MODE_ALL);
         player.setPlayWhenReady(true);
@@ -343,7 +346,7 @@ public class FakeVideoCallActivity extends AppCompatActivity {
                     currentSourceUri = defaultRawUri;
                     MediaSource fallback = new ProgressiveMediaSource
                             .Factory(new DefaultDataSourceFactory(FakeVideoCallActivity.this, "exoplayer-rayzi"))
-                            .createMediaSource(defaultRawUri);
+                            .createMediaSource(MediaItem.fromUri(defaultRawUri));
                     player.setMediaSource(fallback);
                     player.prepare();
                     player.setPlayWhenReady(true);

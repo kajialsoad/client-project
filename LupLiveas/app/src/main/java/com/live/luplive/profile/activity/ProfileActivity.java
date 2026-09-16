@@ -125,11 +125,17 @@ public class ProfileActivity extends BaseActivity {
 
 
     private void getUserBadges() {
+        if (sessionManager.getUser() == null || sessionManager.getUser().getUniqueId() == null) {
+            return;
+        }
         RetrofitBuilder.create().getBadges(sessionManager.getUser().getUniqueId())
                 .enqueue(new Callback<>() {
                     @Override
                     public void onResponse(@NonNull Call<TagsResponse> call,
                                            @NonNull Response<TagsResponse> response) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
 
                         if (response.isSuccessful() && response.body() != null) {
 
@@ -162,6 +168,9 @@ public class ProfileActivity extends BaseActivity {
                     @Override
                     public void onFailure(@NonNull Call<TagsResponse> call,
                                           @NonNull Throwable throwable) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         binding.rvAssignedTag.setVisibility(View.GONE);
                     }
                 });
@@ -209,6 +218,9 @@ public class ProfileActivity extends BaseActivity {
         userApiCall.getUser(new UserApiCall.OnUserApiListener() {
             @Override
             public void onUserGot(UserRoot.User userData) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 user = userData;
                 sessionManager.saveUser(user);
                 updateUI();
@@ -229,11 +241,12 @@ public class ProfileActivity extends BaseActivity {
 
     @SuppressLint("SetTextI18n")
     private void updateUI() {
-        if (user == null) return;
+        if (user == null || isFinishing() || isDestroyed()) return;
 
         setupRecyclerView();
 
-        if (user.getAvatarFrameImage().isEmpty()) {
+        String avatarFrame = user.getAvatarFrameImage();
+        if (avatarFrame == null || avatarFrame.isEmpty()) {
             binding.imgUser.setVisibility(View.GONE);
             binding.layImg.setVisibility(View.VISIBLE);
             binding.profileBorder.setVisibility(View.VISIBLE);
@@ -244,14 +257,11 @@ public class ProfileActivity extends BaseActivity {
         }
 
         if (!isFinishing() && !isDestroyed()) {
-//            Glide.with(this).load(user.getCoverImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser1);
             Glide.with(this).load(user.getImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser2);
         }
 
-        // Use standard frame padding for consistency across all pages
         binding.imgUser.setUserImage(user.getImage(), user.getAvatarFrameImage());
 
-        // If the equipped frame is a CP (couple) frame, show the partner avatar inside its small ring.
         binding.imgUser.setCouplePartner(null);
         com.live.luplive.utils.CoupleFrameResolver.resolve(
                 user.getId(),
@@ -262,19 +272,23 @@ public class ProfileActivity extends BaseActivity {
                     }
                 });
 
-        binding.tvName.setText(user.getName());
+        binding.tvName.setText(user.getName() != null ? user.getName() : "");
         binding.tvAge.setText(String.valueOf(user.getAge()));
-       // binding.tvCoin.setText(RayziUtils.formatCoin(user.getDiamond()));
         binding.tvFollowrs.setText(String.valueOf(user.getFollowers()));
-        binding.tvLevel.setText(user.getLevel().getName());
+        if (user.getLevel() != null && user.getLevel().getName() != null) {
+            binding.tvLevel.setText(user.getLevel().getName());
+        } else {
+            binding.tvLevel.setText("");
+        }
         binding.tvFollowing.setText(String.valueOf(user.getFollowing()));
         binding.tvUserId.setText(user.getUniqueId() != null ? getString(R.string.id) + user.getUniqueId() : "");
 
         binding.tvUserId.setVisibility(user.getUniqueId() != null ? View.VISIBLE : View.GONE);
         binding.copy.setVisibility(user.getUniqueId() != null ? View.VISIBLE : View.GONE);
 
+        String gender = user.getGender() != null ? user.getGender() : "";
         Drawable genderIcon = ContextCompat.getDrawable(this,
-                user.getGender().equalsIgnoreCase(Const.MALE) ? R.drawable.ic_male : R.drawable.ic_female);
+                gender.equalsIgnoreCase(Const.MALE) ? R.drawable.ic_male : R.drawable.ic_female);
 
         binding.tvAge.setCompoundDrawablesRelativeWithIntrinsicBounds(genderIcon, null, null, null);
 
@@ -556,7 +570,11 @@ public class ProfileActivity extends BaseActivity {
         } else if (ACTION_SETTINGS.equals(type)) {
             startActivity(new Intent(ProfileActivity.this, SettingActivity.class));
         } else if (ACTION_VERIFIED_ACCOUNT.equals(type) || "kyc_verification".equals(type)) {
-            startActivity(new Intent(ProfileActivity.this, KycSubmitActivity.class));
+            try {
+                startActivity(new Intent(ProfileActivity.this, KycSubmitActivity.class));
+            } catch (Exception e) {
+                Toast.makeText(this, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+            }
         }
     }
 
@@ -654,10 +672,10 @@ public class ProfileActivity extends BaseActivity {
             binding.tvType.setText(R.string.agency);
             binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
         }
-        binding.tvHostType.setVisibility(sessionManager.getUser().isHost() ? View.VISIBLE : View.GONE);
-        binding.tvVIPType.setVisibility(sessionManager.getUser().isIsVIP() ? View.VISIBLE : View.GONE);
-        binding.tvCoinType.setVisibility(sessionManager.getUser().isCoinSeller() ? View.VISIBLE : View.GONE);
-        if (sessionManager.getUser().isCoinSeller()) {
+        binding.tvHostType.setVisibility(user != null && user.isHost() ? View.VISIBLE : View.GONE);
+        binding.tvVIPType.setVisibility(user != null && user.isIsVIP() ? View.VISIBLE : View.GONE);
+        binding.tvCoinType.setVisibility(user != null && user.isCoinSeller() ? View.VISIBLE : View.GONE);
+        if (user != null && user.isCoinSeller()) {
             binding.tvCoinType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
             binding.tvCoinType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
             binding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0, 0, 0);

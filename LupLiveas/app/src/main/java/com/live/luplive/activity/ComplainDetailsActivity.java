@@ -48,68 +48,16 @@ public class ComplainDetailsActivity extends BaseActivity {
             binding.status.setText( getString(R.string.open));
             binding.status.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.pink));
         }
-        if (ticket.getImage() == null || ticket.getImage().isEmpty()) {
+        if (ticket.getImage().equals("")) {
             binding.imageview.setVisibility(View.GONE);
             binding.tvImage.setVisibility(View.GONE);
         } else {
-            binding.imageview.setVisibility(View.VISIBLE);
-            binding.tvImage.setVisibility(View.VISIBLE);
-            String imgUrl = ticket.getImage().startsWith("http") ? ticket.getImage() : BuildConfig.BASE_URL + ticket.getImage();
-            Glide.with(this).load(imgUrl)
+
+            Glide.with(this).load(BuildConfig.BASE_URL + ticket.getImage())
                     .apply(MainApplication.requestOptions)
                     .override(500,500)
                     .placeholder(R.drawable.placeholder)
                     .into(binding.imageview);
-        }
-
-        // Dispute reason & TrxId
-        boolean hasReason = ticket.getReason() != null && !ticket.getReason().isEmpty();
-        boolean hasTrx = ticket.getTrxId() != null && !ticket.getTrxId().isEmpty();
-        if (hasReason || hasTrx) {
-            binding.lytDisputeMeta.setVisibility(View.VISIBLE);
-            if (hasReason) {
-                binding.tvDisputeReason.setVisibility(View.VISIBLE);
-                binding.tvDisputeReason.setText("Reason: " + ticket.getReason());
-            } else {
-                binding.tvDisputeReason.setVisibility(View.GONE);
-            }
-            if (hasTrx) {
-                binding.tvDisputeTrxId.setVisibility(View.VISIBLE);
-                binding.tvDisputeTrxId.setText("TrxID / Ref: " + ticket.getTrxId());
-            } else {
-                binding.tvDisputeTrxId.setVisibility(View.GONE);
-            }
-        } else {
-            binding.lytDisputeMeta.setVisibility(View.GONE);
-        }
-
-        // Seller response & proof image
-        boolean hasReply = ticket.getSellerReply() != null && !ticket.getSellerReply().isEmpty();
-        boolean hasSellerProof = ticket.getSellerProofImage() != null && !ticket.getSellerProofImage().isEmpty();
-        if (hasReply || hasSellerProof) {
-            binding.lytSellerReply.setVisibility(View.VISIBLE);
-            if (hasReply) {
-                binding.tvSellerReplyText.setVisibility(View.VISIBLE);
-                binding.tvSellerReplyText.setText(ticket.getSellerReply());
-            } else {
-                binding.tvSellerReplyText.setVisibility(View.GONE);
-            }
-            if (hasSellerProof) {
-                binding.tvSellerProofTitle.setVisibility(View.VISIBLE);
-                binding.cvSellerProof.setVisibility(View.VISIBLE);
-                String proofUrl = ticket.getSellerProofImage().startsWith("http")
-                        ? ticket.getSellerProofImage()
-                        : BuildConfig.BASE_URL + ticket.getSellerProofImage();
-                Glide.with(this).load(proofUrl)
-                        .apply(MainApplication.requestOptions)
-                        .placeholder(R.drawable.placeholder)
-                        .into(binding.ivSellerProof);
-            } else {
-                binding.tvSellerProofTitle.setVisibility(View.GONE);
-                binding.cvSellerProof.setVisibility(View.GONE);
-            }
-        } else {
-            binding.lytSellerReply.setVisibility(View.GONE);
         }
     }
 

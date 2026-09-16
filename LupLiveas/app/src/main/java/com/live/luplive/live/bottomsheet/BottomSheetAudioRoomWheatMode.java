@@ -94,72 +94,58 @@ public class BottomSheetAudioRoomWheatMode {
         int price16 = seatPrices.containsKey(16) ? seatPrices.get(16) : 10000;
         int price20 = seatPrices.containsKey(20) ? seatPrices.get(20) : 15000;
 
-        // ─── 8 SEAT ───
+        binding.tvCurrentlySelected8.setVisibility(displaySize == 8 ? View.VISIBLE : View.GONE);
+        binding.tvCurrentlySelected12.setVisibility(displaySize == 12 ? View.VISIBLE : View.GONE);
+        binding.tvCurrentlySelected16.setVisibility(displaySize == 16 ? View.VISIBLE : View.GONE);
+        binding.tvCurrentlySelected20.setVisibility(displaySize == 20 ? View.VISIBLE : View.GONE);
+
         if (displaySize == 8) {
-            binding.laySelect8.setBackgroundColor(Color.parseColor("#BA3A7E"));
+            binding.laySelect8.setCardBackgroundColor(Color.parseColor("#BA3A7E"));
             binding.tvSeatSelect8.setText(R.string.using);
         } else {
-            binding.laySelect8.setBackgroundColor(Color.parseColor("#80000000"));
+            binding.laySelect8.setCardBackgroundColor(Color.parseColor("#80000000"));
             binding.tvSeatSelect8.setText(R.string.use);
         }
 
-        // ─── 12 SEAT ───
         boolean is12Unlocked = unlockedSeats.contains(12);
         if (is12Unlocked) {
-            int days = seatDaysLeft.containsKey(12) ? seatDaysLeft.get(12) : 30;
-            binding.tvSeatStatus12.setText("Active (" + days + "d left)");
-            binding.tvSeatStatus12.setTextColor(Color.parseColor("#00E676"));
             if (displaySize == 12) {
-                binding.laySelect12.setBackgroundColor(Color.parseColor("#BA3A7E"));
+                binding.laySelect12.setCardBackgroundColor(Color.parseColor("#BA3A7E"));
                 binding.tvSeatSelect12.setText(R.string.using);
             } else {
-                binding.laySelect12.setBackgroundColor(Color.parseColor("#80000000"));
+                binding.laySelect12.setCardBackgroundColor(Color.parseColor("#80000000"));
                 binding.tvSeatSelect12.setText(R.string.use);
             }
         } else {
-            binding.tvSeatStatus12.setText("Locked");
-            binding.tvSeatStatus12.setTextColor(Color.parseColor("#FF8A80"));
-            binding.laySelect12.setBackgroundColor(Color.parseColor("#80000000"));
+            binding.laySelect12.setCardBackgroundColor(Color.parseColor("#80000000"));
             binding.tvSeatSelect12.setText("Buy (" + String.format(Locale.getDefault(), "%,d", price12) + " Coins / 30 Days)");
         }
 
-        // ─── 16 SEAT ───
         boolean is16Unlocked = unlockedSeats.contains(16) || unlockedSeats.contains(15);
         if (is16Unlocked) {
-            int days = seatDaysLeft.containsKey(16) ? seatDaysLeft.get(16) : 30;
-            binding.tvSeatStatus16.setText("Active (" + days + "d left)");
-            binding.tvSeatStatus16.setTextColor(Color.parseColor("#00E676"));
             if (displaySize == 16) {
-                binding.laySelect16.setBackgroundColor(Color.parseColor("#BA3A7E"));
+                binding.laySelect16.setCardBackgroundColor(Color.parseColor("#BA3A7E"));
                 binding.tvSeatSelect16.setText(R.string.using);
             } else {
-                binding.laySelect16.setBackgroundColor(Color.parseColor("#80000000"));
+                binding.laySelect16.setCardBackgroundColor(Color.parseColor("#80000000"));
                 binding.tvSeatSelect16.setText(R.string.use);
             }
         } else {
-            binding.tvSeatStatus16.setText("Locked");
-            binding.tvSeatStatus16.setTextColor(Color.parseColor("#FF8A80"));
-            binding.laySelect16.setBackgroundColor(Color.parseColor("#80000000"));
+            binding.laySelect16.setCardBackgroundColor(Color.parseColor("#80000000"));
             binding.tvSeatSelect16.setText("Buy (" + String.format(Locale.getDefault(), "%,d", price16) + " Coins / 30 Days)");
         }
 
-        // ─── 20 SEAT ───
         boolean is20Unlocked = unlockedSeats.contains(20) || unlockedSeats.contains(19);
         if (is20Unlocked) {
-            int days = seatDaysLeft.containsKey(20) ? seatDaysLeft.get(20) : 30;
-            binding.tvSeatStatus20.setText("Active (" + days + "d left)");
-            binding.tvSeatStatus20.setTextColor(Color.parseColor("#00E676"));
             if (displaySize == 20) {
-                binding.laySelect20.setBackgroundColor(Color.parseColor("#BA3A7E"));
+                binding.laySelect20.setCardBackgroundColor(Color.parseColor("#BA3A7E"));
                 binding.tvSeatSelect20.setText(R.string.using);
             } else {
-                binding.laySelect20.setBackgroundColor(Color.parseColor("#80000000"));
+                binding.laySelect20.setCardBackgroundColor(Color.parseColor("#80000000"));
                 binding.tvSeatSelect20.setText(R.string.use);
             }
         } else {
-            binding.tvSeatStatus20.setText("Locked");
-            binding.tvSeatStatus20.setTextColor(Color.parseColor("#FF8A80"));
-            binding.laySelect20.setBackgroundColor(Color.parseColor("#80000000"));
+            binding.laySelect20.setCardBackgroundColor(Color.parseColor("#80000000"));
             binding.tvSeatSelect20.setText("Buy (" + String.format(Locale.getDefault(), "%,d", price20) + " Coins / 30 Days)");
         }
     }
@@ -177,8 +163,18 @@ public class BottomSheetAudioRoomWheatMode {
         binding.btnClose.setOnClickListener(v -> bottomSheetDialog.dismiss());
     }
 
-    private void handleSeatClick(int seatCount, int cost) {
+    private boolean isSeatUnlocked(int seatCount) {
         if (unlockedSeats.contains(seatCount)) {
+            return true;
+        }
+        if (seatCount == 16 && unlockedSeats.contains(15)) {
+            return true;
+        }
+        return seatCount == 20 && unlockedSeats.contains(19);
+    }
+
+    private void handleSeatClick(int seatCount, int cost) {
+        if (isSeatUnlocked(seatCount)) {
             onSeatClickListener.onSeatClick(seatCount);
             bottomSheetDialog.dismiss();
             return;

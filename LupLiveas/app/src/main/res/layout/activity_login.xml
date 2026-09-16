@@ -10,287 +10,234 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
-        android:fitsSystemWindows="true"
-        tools:context=".activity.LoginActivity">
+        tools:context=".feature.auth.ui.LoginActivity">
 
-        <LinearLayout
+        <!-- VideoView Background -->
+        <VideoView
+            android:id="@+id/videoBackground"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="@dimen/_40sdp"
-            android:orientation="vertical"
-            android:visibility="visible">
+            android:layout_alignParentStart="true"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentBottom="true" />
+
+        <!-- Bottom Container for Buttons and Policies -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:layout_marginBottom="@dimen/_20sdp"
+            android:paddingHorizontal="20dp">
 
             <LinearLayout
+                android:id="@+id/layoutPasswordAuth"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <ImageView
-                    android:layout_width="@dimen/_120sdp"
-                    android:layout_height="@dimen/_23sdp"
-                    android:layout_gravity="center"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:src="@drawable/onlinetv"
-                    android:textColor="@color/tintColor"
-                    android:textSize="14dp" />
-
-                <ImageView
-                    android:layout_width="@dimen/_150sdp"
-                    android:layout_height="@dimen/_50sdp"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="5dp"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:src="@drawable/findmatch"
-                    android:textColor="@color/tintColor"
-                    android:textSize="30dp" />
-
-            </LinearLayout>
-
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="@dimen/_100sdp"
-                    android:layout_centerHorizontal="true"
-                    android:layout_marginTop="@dimen/_5sdp"
-                    android:src="@drawable/arrow" />
-
-                <ImageView
+                <EditText
+                    android:id="@+id/etName"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="@dimen/_50sdp"
-                    android:layout_marginBottom="@dimen/_20sdp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/bglogin" />
+                    android:layout_height="50dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_auth_field"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:hint="@string/auth_name_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textPersonName"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="#99FFFFFF"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
 
-            </RelativeLayout>
+                <EditText
+                    android:id="@+id/etUserId"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginBottom="10dp"
+                    android:autofillHints="username"
+                    android:background="@drawable/bg_auth_field"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:hint="@string/auth_user_id_hint"
+                    android:inputType="number"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="#99FFFFFF"
+                    android:textSize="14sp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+                <EditText
+                    android:id="@+id/etPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginBottom="12dp"
+                    android:autofillHints="password"
+                    android:background="@drawable/bg_auth_field"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:hint="@string/auth_password_hint"
+                    android:inputType="textPassword"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="#99FFFFFF"
+                    android:textSize="14sp" />
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/btnPasswordAction"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="@drawable/bg_auth_primary"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/auth_login"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnAuthModeToggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:padding="6dp"
+                    android:text="@string/auth_switch_to_signup"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/_20sdp"
-                    android:orientation="vertical">
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="14dp"
+                    android:alpha=".7"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/auth_or_continue_with"
+                    android:textColor="@color/white"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
-                    <!-- User ID + password sign in / sign up -->
-                    <EditText
-                        android:id="@+id/etName"
-                        android:layout_width="380dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginBottom="10dp"
-                        android:background="@drawable/bg_auth_field"
-                        android:fontFamily="@font/alight"
-                        android:hint="@string/auth_name_hint"
-                        android:importantForAutofill="no"
-                        android:inputType="textPersonName"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:textColor="@color/white"
-                        android:textColorHint="#99FFFFFF"
-                        android:textSize="14dp"
-                        android:visibility="gone"
-                        tools:ignore="RtlSymmetry" />
+            <!-- Instant Sign-In Button -->
+            <LinearLayout
+                android:id="@+id/btnQuickLogin"
+                android:layout_below="@id/layoutPasswordAuth"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_instant_signin"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:clickable="true"
+                android:focusable="true">
 
-                    <EditText
-                        android:id="@+id/etUserId"
-                        android:layout_width="380dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginBottom="10dp"
-                        android:autofillHints="username"
-                        android:background="@drawable/bg_auth_field"
-                        android:fontFamily="@font/alight"
-                        android:hint="@string/auth_user_id_hint"
-                        android:inputType="number"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:textColor="@color/white"
-                        android:textColorHint="#99FFFFFF"
-                        android:textSize="14dp"
-                        tools:ignore="RtlSymmetry" />
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_phone"
+                    app:tint="@color/white" />
 
-                    <EditText
-                        android:id="@+id/etPassword"
-                        android:layout_width="380dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginBottom="12dp"
-                        android:autofillHints="password"
-                        android:background="@drawable/bg_auth_field"
-                        android:fontFamily="@font/alight"
-                        android:hint="@string/auth_password_hint"
-                        android:inputType="textPassword"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:textColor="@color/white"
-                        android:textColorHint="#99FFFFFF"
-                        android:textSize="14dp"
-                        tools:ignore="RtlSymmetry" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="Instant Sign-In"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/airbnb_cereal_medium" />
+            </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/btnPasswordAction"
-                        android:layout_width="380dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center_horizontal"
-                        android:background="@drawable/bg_auth_primary"
-                        android:fontFamily="@font/alight"
-                        android:gravity="center"
-                        android:text="@string/auth_login"
-                        android:textColor="@color/white"
-                        android:textSize="16dp"
-                        android:textStyle="bold" />
+            <!-- Continue with Google Button -->
+            <LinearLayout
+                android:id="@+id/btnGoogleLogin"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_below="@id/btnQuickLogin"
+                android:layout_marginTop="15dp"
+                android:background="@drawable/bg_google_signin"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:clickable="true"
+                android:focusable="true">
 
-                    <TextView
-                        android:id="@+id/btnAuthModeToggle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/alight"
-                        android:gravity="center"
-                        android:padding="6dp"
-                        android:text="@string/auth_switch_to_signup"
-                        android:textColor="@color/white"
-                        android:textSize="13dp" />
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_google_logo" />
 
-                    <TextView
-                        android:layout_width="380dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp"
-                        android:alpha=".6"
-                        android:fontFamily="@font/alight"
-                        android:gravity="center"
-                        android:text="@string/auth_or_continue_with"
-                        android:textColor="@color/white"
-                        android:textSize="12dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="Continue with Google"
+                    android:textColor="#2C2C2C"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/airbnb_cereal_medium" />
+            </LinearLayout>
 
-                    <ImageView
-                        android:id="@+id/btnQuickLogin"
-                        android:layout_width="380dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center_horizontal"
-                        android:src="@drawable/btnquick" />
+            <!-- Policy Text -->
+            <TextView
+                android:id="@+id/tvPolicy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/btnGoogleLogin"
+                android:layout_marginTop="20dp"
+                android:alpha=".8"
+                android:fontFamily="@font/alight"
+                android:gravity="center"
+                android:text="@string/policy"
+                android:textAlignment="center"
+                android:textColor="@color/white"
+                android:textSize="12dp" />
 
-                    <ImageView
-                        android:id="@+id/btnGoogleLogin"
-                        android:layout_width="380dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="15dp"
-                        android:src="@drawable/btngoggle" />
+            <!-- Policy Links (T&C, Privacy) -->
+            <LinearLayout
+                android:id="@+id/layoutPolicyLinks"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/tvPolicy"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="5dp"
+                android:onClick="onClickPrivacy"
+                android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="20dp"
-                        android:alpha=".7"
-                        android:fontFamily="@font/alight"
-                        android:gravity="center"
-                        android:text="@string/policy"
-                        android:textAlignment="center"
-                        android:textColor="@color/white"
-                        android:textSize="12dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha=".8"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="@string/terms_amp_condition"
+                    android:textColor="@color/pink"
+                    android:textSize="12sp" />
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginTop="5dp"
-                        android:onClick="onClickPrivacy"
-                        android:orientation="horizontal">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="5dp"
+                    android:alpha=".8"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="@string/and"
+                    android:textColor="@color/white"
+                    android:textSize="12sp" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:alpha=".7"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="@string/terms_amp_condition"
-                            android:textAlignment="center"
-                            android:textColor="@color/pink"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginHorizontal="5dp"
-                            android:alpha=".7"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="@string/and"
-                            android:textAlignment="center"
-                            android:textColor="@color/white"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:alpha=".7"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="@string/privacy_policy"
-                            android:textAlignment="center"
-                            android:textColor="@color/pink"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha=".8"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="@string/privacy_policy"
+                    android:textColor="@color/pink"
+                    android:textSize="12sp" />
 
             </LinearLayout>
 
-        </LinearLayout>
+        </RelativeLayout>
 
         <include layout="@layout/layout_no_internet" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_20dp"
-            android:backgroundTint="@color/sky"
-            android:gravity="center_vertical"
-            android:onClick="onClickFacebook"
-            android:orientation="horizontal"
-            android:paddingHorizontal="30dp"
-            android:paddingVertical="13dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_gravity="start"
-                android:src="@drawable/facebook"
-                app:tint="@color/white" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_weight="1"
-                android:fontFamily="@font/airbnb_cereal_medium"
-                android:gravity="center"
-                android:text="Log in with Facebook"
-                android:textColor="@color/white"
-                android:textSize="16dp" />
-
-        </LinearLayout>
-
     </RelativeLayout>
-
 </layout>

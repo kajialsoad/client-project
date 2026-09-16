@@ -10,287 +10,323 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
+        android:background="#F8F9FA"
         android:fitsSystemWindows="true"
         tools:context=".profile.activity.FreeDiamondsActivity">
 
+        <!-- Redesigned Toolbar -->
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
-            android:paddingTop="@dimen/_15sdp"
-            android:paddingBottom="@dimen/_10sdp">
+            android:layout_height="56dp"
+            android:background="@android:color/white"
+            android:elevation="1dp"
+            android:gravity="center_vertical">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
-                style="@style/toolBarBackImageStyle"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="16dp"
+                android:padding="6dp"
+                android:src="@drawable/ic_back"
+                app:tint="#1E1E1E"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
                 android:onClick="onClickBack" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvTitle"
-                style="@style/toolBarTextStyle"
-                android:text="@string/free_diamonds" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="@string/free_diamonds"
+                android:textColor="#1E1E1E"
+                android:textSize="18sp" />
         </RelativeLayout>
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/topLayout">
+            android:layout_height="match_parent"
+            android:layout_below="@+id/topLayout"
+            android:fillViewport="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="24dp">
 
+                <!-- Method 1 Header -->
                 <TextView
                     android:id="@+id/tvMethod1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_15sdp"
-                    android:layout_marginTop="@dimen/_10sdp"
                     android:fontFamily="@font/airbnb_cereal_bold"
                     android:text="@string/method_1"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/_14sdp" />
+                    android:textColor="#1E1E1E"
+                    android:textSize="16sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_5sdp"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/airbnb_cereal_medium"
-                    android:lineSpacingExtra="@dimen/_5sdp"
-                    android:paddingHorizontal="@dimen/_15sdp"
+                    android:lineSpacingExtra="3dp"
                     android:text="@string/method_1_desc"
-                    android:textColor="@color/hintColor"
-                    android:textSize="@dimen/_10sdp" />
+                    android:textColor="#8E8E93"
+                    android:textSize="13sp" />
 
-                <RelativeLayout
+                <!-- Method 1 Card -->
+                <androidx.cardview.widget.CardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:background="@drawable/card_bg"
-                    android:padding="@dimen/_5sdp">
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="16dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="@android:color/white">
 
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/free_diamond_1"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_180sdp"
-                        android:src="@drawable/free_diamond_1" />
-
-                    <androidx.appcompat.widget.LinearLayoutCompat
-                        android:id="@+id/lytAds"
-                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_below="@+id/free_diamond_1"
-                        android:layout_centerHorizontal="true"
-                        android:layout_marginVertical="@dimen/_10sdp"
-                        android:background="@drawable/bg_20dp"
-                        android:backgroundTint="@color/white"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="10dp">
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                        <TextView
-                            android:id="@+id/tvWatchVideo"
-                            android:layout_width="wrap_content"
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/free_diamond_1"
+                            android:layout_width="match_parent"
+                            android:layout_height="180dp"
+                            android:src="@drawable/free_diamond_1"
+                            android:scaleType="fitCenter" />
+
+                        <androidx.appcompat.widget.LinearLayoutCompat
+                            android:id="@+id/lytAds"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:drawablePadding="10dp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:layout_marginTop="16dp"
+                            android:background="@drawable/bg_purple_gradient_button"
+                            android:backgroundTint="@null"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?android:attr/selectableItemBackground"
                             android:gravity="center"
-                            android:paddingHorizontal="20dp"
-                            android:paddingVertical="10dp"
-                            android:text="@string/watch_video_now"
-                            android:textColor="@color/pink"
-                            android:textSize="16sp"
-                            app:drawableStartCompat="@drawable/icon_play"
-                            app:drawableTint="@color/pink" />
+                            android:orientation="horizontal"
+                            android:paddingVertical="12dp">
 
-                        <ProgressBar
-                            android:id="@+id/progressBarAds"
-                            style="?android:attr/progressBarStyleLarge"
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            android:layout_below="@id/free_diamond_1"
-                            android:layout_alignParentEnd="true"
-                            android:layout_gravity="center"
-                            android:indeterminateTint="@color/pink"
-                            android:visibility="gone" />
-                    </androidx.appcompat.widget.LinearLayoutCompat>
+                            <TextView
+                                android:id="@+id/tvWatchVideo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:drawablePadding="10dp"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:gravity="center"
+                                android:text="@string/watch_video_now"
+                                android:textColor="@android:color/white"
+                                android:textSize="16sp"
+                                app:drawableStartCompat="@drawable/icon_play"
+                                app:drawableTint="@android:color/white" />
 
-                </RelativeLayout>
+                            <ProgressBar
+                                android:id="@+id/progressBarAds"
+                                style="?android:attr/progressBarStyleLarge"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginStart="10dp"
+                                android:indeterminateTint="@android:color/white"
+                                android:visibility="gone" />
+                        </androidx.appcompat.widget.LinearLayoutCompat>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
 
+                <!-- Method 2 Header -->
                 <TextView
                     android:id="@+id/tvMethod2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_15sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
+                    android:layout_marginTop="8dp"
                     android:fontFamily="@font/airbnb_cereal_bold"
                     android:text="@string/method_2"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/_14sdp" />
+                    android:textColor="#1E1E1E"
+                    android:textSize="16sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_5sdp"
+                    android:layout_marginTop="4dp"
                     android:fontFamily="@font/airbnb_cereal_medium"
-                    android:lineSpacingExtra="5dp"
-                    android:paddingHorizontal="20dp"
+                    android:lineSpacingExtra="3dp"
                     android:text="@string/method_2_desc"
-                    android:textColor="@color/hintColor"
-                    android:textSize="@dimen/_10sdp" />
+                    android:textColor="#8E8E93"
+                    android:textSize="13sp" />
 
-                <LinearLayout
-                    android:id="@+id/lytrefer"
+                <!-- Method 2 Card -->
+                <androidx.cardview.widget.CardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:background="@drawable/card_bg"
-                    android:orientation="vertical"
-                    android:padding="@dimen/_10sdp">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginTop="@dimen/_15sdp"
-                        android:src="@drawable/free_diamond_2" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:alpha=".9"
-                        android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="@string/your_refer_code"
-                        android:textColor="@color/white"
-                        android:textSize="@dimen/_10sdp" />
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="16dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="@android:color/white">
 
                     <LinearLayout
+                        android:id="@+id/lytrefer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_5sdp"
-                        android:background="@drawable/bg_10dp"
-                        android:backgroundTint="#2B0A3A"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingVertical="@dimen/_5sdp">
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="150dp"
+                            android:src="@drawable/free_diamond_2"
+                            android:scaleType="fitCenter" />
 
                         <TextView
-                            android:id="@+id/tvCode"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_marginTop="16dp"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:paddingHorizontal="@dimen/_10sdp"
-                            android:paddingVertical="@dimen/_5sdp"
-                            android:singleLine="true"
-                            android:text="WPZCPA120DBM"
-                            android:textColor="#EF136C"
-                            android:textSize="@dimen/_12sdp" />
+                            android:text="@string/your_refer_code"
+                            android:textColor="#1E1E1E"
+                            android:textSize="12sp" />
 
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="25dp"
-                            android:layout_height="25dp"
-                            android:layout_marginHorizontal="10dp"
-                            android:onClick="onClickShare"
-                            android:src="@drawable/icon_share" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="25dp"
-                            android:layout_height="25dp"
-                            android:layout_marginHorizontal="10dp"
-                            android:onClick="onClickCopy"
-                            android:src="@drawable/icon_copy_pink" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvReferString"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginTop="@dimen/_15sdp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:gravity="center"
-                        android:lineSpacingExtra="@dimen/_5sdp"
-                        android:paddingHorizontal="@dimen/_10sdp"
-                        android:text="@string/invite_desc"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="@dimen/_10sdp" />
-
-                    <TextView
-                        android:id="@+id/tvReferStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginTop="15dp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:gravity="center"
-                        android:paddingHorizontal="20dp"
-                        android:text="You Already Referred"
-                        android:textColor="@color/tintColor"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
-
-                    <LinearLayout
-                        android:id="@+id/layoutInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_10sdp"
-                        android:orientation="vertical">
-
-                        <androidx.appcompat.widget.AppCompatEditText
-                            android:id="@+id/etReferralCode"
-                            style="@style/commonTextStyle"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
                             android:background="@drawable/bg_10dp"
-                            android:backgroundTint="@color/white_10"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:hint="@string/enter_referral_code_here"
-                            android:paddingHorizontal="@dimen/_10sdp"
-                            android:paddingVertical="@dimen/_10sdp"
-                            android:singleLine="true"
-                            android:textColor="@color/white"
-                            android:textColorHint="@color/hintColor" />
+                            android:backgroundTint="#F1F1F5"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingVertical="10dp"
+                            android:paddingHorizontal="16dp">
+
+                            <TextView
+                                android:id="@+id/tvCode"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:singleLine="true"
+                                android:text="WPZCPA120DBM"
+                                android:textColor="#FF2D55"
+                                android:textSize="16sp" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginHorizontal="8dp"
+                                android:background="?android:attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:onClick="onClickShare"
+                                android:src="@drawable/icon_share"
+                                app:tint="#8F2DFF" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginHorizontal="8dp"
+                                android:background="?android:attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:onClick="onClickCopy"
+                                android:src="@drawable/icon_copy_pink"
+                                app:tint="#8F2DFF" />
+                        </LinearLayout>
 
                         <TextView
-                            android:id="@+id/tvSubmit"
-                            android:layout_width="match_parent"
+                            android:id="@+id/tvReferString"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="bottom|center"
-                            android:layout_marginTop="@dimen/_15sdp"
-                            android:layout_marginBottom="@dimen/_5sdp"
-                            android:background="@drawable/gradient_bg_radius_50"
-                            android:backgroundTint="@color/pink"
-                            android:elevation="5dp"
+                            android:layout_gravity="center"
+                            android:layout_marginTop="16dp"
                             android:fontFamily="@font/airbnb_cereal_medium"
                             android:gravity="center"
-                            android:onClick="onClickSubmit"
-                            android:padding="@dimen/_10sdp"
-                            android:text="@string/submit"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_14sdp" />
-                    </LinearLayout>
-                </LinearLayout>
+                            android:lineSpacingExtra="3dp"
+                            android:text="@string/invite_desc"
+                            android:textColor="#666666"
+                            android:textSize="12sp" />
 
+                        <TextView
+                            android:id="@+id/tvReferStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:layout_marginTop="12dp"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:text="You Already Referred"
+                            android:textColor="#8E8E93"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:orientation="vertical">
+
+                            <androidx.appcompat.widget.AppCompatEditText
+                                android:id="@+id/etReferralCode"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_10dp"
+                                android:backgroundTint="#F1F1F5"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:hint="@string/enter_referral_code_here"
+                                android:paddingHorizontal="16dp"
+                                android:paddingVertical="12dp"
+                                android:singleLine="true"
+                                android:textColor="#1E1E1E"
+                                android:textColorHint="#AEAEB2"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tvSubmit"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:layout_marginTop="16dp"
+                                android:background="@drawable/bg_purple_gradient_button"
+                                android:backgroundTint="@null"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="?android:attr/selectableItemBackground"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:gravity="center"
+                                android:onClick="onClickSubmit"
+                                android:paddingVertical="14dp"
+                                android:text="@string/submit"
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <!-- Referral Count Text -->
                 <TextView
                     android:id="@+id/tvReferralCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:layout_marginHorizontal="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:layout_marginBottom="@dimen/_10sdp"
-                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="16dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
                     android:text="@string/you_have_2_referrals"
-                    android:textColor="@color/tintColor"
+                    android:textColor="#8F2DFF"
                     android:textSize="14sp" />
 
             </LinearLayout>
-
         </androidx.core.widget.NestedScrollView>
 
         <include layout="@layout/layout_no_internet" />

@@ -9,13 +9,13 @@
 
         <variable
             name="isLoading"
-            type="Boolean" />
+            type="boolean" />
     </data>
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
+        android:background="@android:color/white"
         android:fitsSystemWindows="true"
         tools:context=".live.activity.UploadPostActivity">
 
@@ -23,99 +23,104 @@
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
+            android:background="@android:color/white"
             android:gravity="center_vertical">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
                 style="@style/toolBarBackImageStyle"
-                android:onClick="onClickBack" />
+                android:onClick="onClickBack"
+                android:tint="#2C2C2C" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 style="@style/toolBarTextStyle"
+                android:textColor="#2C2C2C"
                 android:text="@string/upload_post" />
         </RelativeLayout>
+
+        <View
+            android:id="@+id/toolbarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="#EAEAEA"
+            android:layout_below="@id/topLayout" />
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:background="@android:color/white"
             android:layout_above="@id/tvPostClick"
-            android:layout_below="@+id/topLayout">
+            android:layout_below="@+id/toolbarDivider">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingBottom="20dp">
 
-                <LinearLayout
+                <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:layout_marginVertical="20dp"
-                        android:layout_weight=".40"
-                        android:background="@drawable/rectangle_et_bg">
-
-                        <androidx.appcompat.widget.LinearLayoutCompat
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_centerInParent="true"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:id="@+id/btnAdd"
-                                android:layout_width="@dimen/_50sdp"
-                                android:layout_height="@dimen/_50sdp"
-                                android:padding="@dimen/_7sdp"
-                                android:src="@drawable/ic_gallery" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:layout_marginTop="@dimen/_5sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium"
-                                android:text="@string/upload_image_"
-                                android:textColor="@color/white_50"
-                                android:textSize="@dimen/_11sdp" />
-                        </androidx.appcompat.widget.LinearLayoutCompat>
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/imageview"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:adjustViewBounds="true"
-                            android:maxHeight="250dp"
-                            android:minHeight="200dp"
-                            android:padding="2.5dp" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/btnDelete"
-                            android:layout_width="@dimen/_30sdp"
-                            android:layout_height="@dimen/_30sdp"
-                            android:layout_alignParentEnd="true"
-                            android:layout_margin="@dimen/_5sdp"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/delete"
-                            android:visibility="gone" />
-                    </RelativeLayout>
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_10sdp"
+                    android:layout_marginVertical="20dp"
+                    android:background="@drawable/bg_upload_image_box_light">
 
                     <androidx.appcompat.widget.LinearLayoutCompat
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerInParent="true"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnAdd"
+                            android:layout_width="@dimen/_50sdp"
+                            android:layout_height="@dimen/_50sdp"
+                            android:padding="@dimen/_7sdp"
+                            android:src="@drawable/ic_gallery"
+                            app:tint="#8F2DFF" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:layout_marginTop="@dimen/_5sdp"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:text="@string/upload_image_"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/_11sdp" />
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/imageview"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_weight=".40" />
-                </LinearLayout>
+                        android:layout_height="wrap_content"
+                        android:adjustViewBounds="true"
+                        android:maxHeight="250dp"
+                        android:minHeight="200dp"
+                        android:padding="2.5dp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnDelete"
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_margin="@dimen/_5sdp"
+                        android:padding="@dimen/_5sdp"
+                        android:src="@drawable/delete"
+                        app:tint="#FF3B30"
+                        android:background="@drawable/switch_thumb_light"
+                        android:elevation="2dp"
+                        android:visibility="gone" />
+                </RelativeLayout>
 
                 <TextView
                     style="@style/commonHintTextStyle"
                     android:layout_marginStart="@dimen/_10sdp"
                     android:layout_marginTop="@dimen/_5sdp"
                     android:text="@string/add_caption"
-                    android:textColor="@color/pink" />
+                    android:textColor="@color/pink"
+                    android:fontFamily="@font/airbnb_cereal_bold" />
 
                 <com.live.luplive.socialView.SocialEditText
                     android:id="@+id/descriptionView"
@@ -124,15 +129,15 @@
                     android:layout_gravity="center"
                     android:layout_marginHorizontal="@dimen/_10sdp"
                     android:layout_marginTop="@dimen/_10sdp"
-                    android:background="@drawable/rectangle_et_bg"
+                    android:background="@drawable/bg_upload_input_light"
                     android:fontFamily="@font/airbnb_cereal_medium"
                     android:gravity="start"
                     android:hint="@string/add_caption_with_hashtags_and_mentions"
                     android:minHeight="@dimen/_120sdp"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="10dp"
-                    android:textColor="@color/white"
-                    android:textColorHint="@color/text_gray"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="12dp"
+                    android:textColor="#1E1E1E"
+                    android:textColorHint="#AEAEB2"
                     android:textSize="@dimen/_11sdp" />
 
                 <TextView
@@ -140,44 +145,50 @@
                     android:layout_marginStart="@dimen/_10sdp"
                     android:layout_marginTop="@dimen/_15sdp"
                     android:text="@string/select_option"
-                    android:textColor="@color/pink" />
+                    android:textColor="@color/pink"
+                    android:fontFamily="@font/airbnb_cereal_bold" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/_10sdp"
                     android:layout_marginTop="@dimen/_10sdp"
-                    android:background="@drawable/rectangle_et_bg"
-                    android:orientation="vertical">
+                    android:background="@drawable/bg_upload_input_light"
+                    android:orientation="vertical"
+                    android:paddingVertical="5dp">
 
                     <LinearLayout
                         android:id="@+id/lytLocation"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:layout_marginHorizontal="20dp"
+                        android:layout_marginHorizontal="15dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="10dp">
+                        android:gravity="center_vertical"
+                        android:paddingVertical="5dp">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="@dimen/_24sdp"
                             android:layout_height="@dimen/_24sdp"
                             android:layout_marginEnd="@dimen/_5sdp"
                             android:padding="@dimen/_3sdp"
-                            android:src="@drawable/location" />
+                            android:src="@drawable/location"
+                            app:tint="#8F2DFF" />
 
                         <TextView
-                            style="@style/commonTextStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:fontFamily="@font/airbnb_cereal_regular"
                             android:singleLine="true"
-                            android:text="@string/location" />
+                            android:text="@string/location"
+                            android:textColor="#1E1E1E"
+                            android:textSize="@dimen/_12sdp" />
 
                         <TextView
                             android:id="@+id/tvLocation"
-                            style="@style/commonTextStyle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
+                            android:layout_gravity="center_vertical"
                             android:layout_weight="1"
                             android:ellipsize="marquee"
                             android:fontFamily="@font/airbnb_cereal_bold"
@@ -185,103 +196,120 @@
                             android:marqueeRepeatLimit="marquee_forever"
                             android:scrollHorizontally="true"
                             android:singleLine="true"
-                            android:textColor="@color/white" />
+                            android:textColor="#FF0D7B"
+                            android:textSize="@dimen/_12sdp" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="@dimen/_24sdp"
                             android:layout_height="@dimen/_24sdp"
                             android:padding="5dp"
-                            android:src="@drawable/ic_next" />
+                            android:src="@drawable/ic_next"
+                            app:tint="#AEAEB2" />
 
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height=".3dp"
-
+                        android:layout_height="0.5dp"
+                        android:layout_marginHorizontal="15dp"
                         android:layout_marginVertical="5dp"
-                        android:background="@color/white_10" />
+                        android:background="#E5E5EA" />
 
                     <LinearLayout
                         android:id="@+id/lytPrivacy"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="20dp"
+                        android:layout_marginHorizontal="15dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="10dp">
+                        android:gravity="center_vertical"
+                        android:paddingVertical="5dp">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="@dimen/_24sdp"
                             android:layout_height="@dimen/_24sdp"
                             android:layout_marginEnd="@dimen/_5sdp"
                             android:padding="@dimen/_3sdp"
-                            android:src="@drawable/eye" />
+                            android:src="@drawable/eye"
+                            app:tint="#8F2DFF" />
 
                         <TextView
                             android:id="@+id/showToLyt"
-                            style="@style/commonTextStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:layout_weight="1"
                             android:fontFamily="@font/airbnb_cereal_regular"
                             android:gravity="start"
                             android:singleLine="true"
-                            android:text="@string/show_to" />
+                            android:text="@string/show_to"
+                            android:textColor="#1E1E1E"
+                            android:textSize="@dimen/_12sdp" />
 
                         <TextView
                             android:id="@+id/tvPrivacy"
-                            style="@style/commonTextStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:gravity="end"
-                            android:text="@string/public_text" />
+                            android:text="@string/public_text"
+                            android:textColor="#FF0D7B"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:textSize="@dimen/_12sdp" />
 
                         <androidx.appcompat.widget.AppCompatImageView
-
                             android:layout_width="@dimen/_24sdp"
                             android:layout_height="@dimen/_24sdp"
                             android:padding="5dp"
-                            android:src="@drawable/ic_next" />
+                            android:src="@drawable/ic_next"
+                            app:tint="#AEAEB2" />
 
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height=".3dp"
+                        android:layout_height="0.5dp"
+                        android:layout_marginHorizontal="15dp"
                         android:layout_marginVertical="5dp"
-                        android:background="@color/white_10" />
+                        android:background="#E5E5EA" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="20dp"
+                        android:layout_marginHorizontal="15dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="10dp">
+                        android:gravity="center_vertical"
+                        android:paddingVertical="5dp">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="@dimen/_24sdp"
                             android:layout_height="@dimen/_24sdp"
                             android:layout_marginEnd="@dimen/_5sdp"
                             android:padding="@dimen/_3sdp"
-                            android:src="@drawable/ic_comments" />
+                            android:src="@drawable/ic_comments"
+                            app:tint="#8F2DFF" />
 
                         <TextView
-                            style="@style/commonTextStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:layout_weight="1"
                             android:fontFamily="@font/airbnb_cereal_regular"
                             android:gravity="start"
                             android:singleLine="true"
                             android:text="@string/allow_comments"
-                            android:textAlignment="viewStart" />
+                            android:textAlignment="viewStart"
+                            android:textColor="#1E1E1E"
+                            android:textSize="@dimen/_12sdp" />
 
                         <androidx.appcompat.widget.SwitchCompat
                             android:id="@+id/switchComments"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="10dp"
+                            android:layout_marginHorizontal="5dp"
                             android:checked="true"
                             android:gravity="end"
-                            android:thumb="@drawable/custom_thumb"
-                            app:track="@drawable/custom_track" />
+                            android:thumb="@drawable/switch_thumb_light"
+                            app:track="@drawable/switch_track_light" />
                     </LinearLayout>
                 </androidx.appcompat.widget.LinearLayoutCompat>
             </LinearLayout>
@@ -289,13 +317,21 @@
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tvPostClick"
-            style="@style/commonButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
             android:layout_alignParentBottom="true"
+            android:layout_marginHorizontal="@dimen/_15sdp"
+            android:layout_marginVertical="@dimen/_15sdp"
+            android:background="@drawable/bg_purple_gradient_button"
             android:backgroundTint="@null"
             android:clickable="true"
-            android:elevation="5dp"
+            android:elevation="4dp"
             android:focusable="true"
-            android:text="@string/upload_post" />
+            android:fontFamily="@font/airbnb_cereal_bold"
+            android:text="@string/upload_post"
+            android:textColor="#FFFFFF"
+            android:textSize="@dimen/_14sdp"
+            android:textAllCaps="false" />
 
         <LinearLayout
             android:id="@+id/progressbar"
@@ -304,7 +340,8 @@
             android:layout_centerInParent="true"
             android:layout_gravity="center"
             android:background="@drawable/bg_white_corner_15"
-            android:backgroundTint="#360D45"
+            android:backgroundTint="#FFFFFF"
+            android:elevation="8dp"
             android:gravity="center"
             android:orientation="vertical"
             android:visibility="gone">
@@ -327,7 +364,7 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:text="@string/please_wait"
-                android:textColor="@color/white" />
+                android:textColor="#1E1E1E" />
         </LinearLayout>
 
         <include layout="@layout/layout_no_internet" />

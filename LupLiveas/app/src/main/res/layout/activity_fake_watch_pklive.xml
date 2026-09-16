@@ -10,7 +10,7 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
+        android:background="@drawable/pk_premium_bg"
         tools:context=".fake.activity.FakeWatchPKLiveActivity">
 
         <com.live.luplive.fake.utils.FakePkLayout
@@ -53,7 +53,7 @@
                             android:layout_width="35dp"
                             android:layout_height="35dp"
                             android:layout_gravity="center"
-                            android:layout_marginVertical="5dp"
+                            android:layout_marginVertical="10dp"
                             android:layout_marginStart="5dp"
                             app:cardBackgroundColor="@color/white"
                             app:cardCornerRadius="25dp">
@@ -111,6 +111,7 @@
                         android:fadingEdgeLength="10dp"
                         android:orientation="horizontal"
                         android:requiresFadingEdge="horizontal"
+                        android:visibility="gone"
                         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                         tools:listitem="@layout/item_view" />
 
@@ -366,100 +367,144 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
-            android:layout_marginVertical="5dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginVertical="10dp"
+            android:layout_marginBottom="35dp"
             android:gravity="center"
             android:orientation="horizontal">
 
-            <RelativeLayout
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_toStartOf="@+id/lytButtons"
-                android:background="@drawable/bg_etblack_a"
+                android:layout_centerVertical="true"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <!-- Mic -->
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivComment"
-                    android:layout_width="@dimen/_18sdp"
-                    android:layout_height="@dimen/_18sdp"
-                    android:layout_centerVertical="true"
-                    android:layout_gravity="center"
-                    android:layout_marginHorizontal="@dimen/_5sdp"
-                    android:padding="@dimen/_1sdp"
-                    android:src="@drawable/icon_et_comment" />
+                    android:id="@+id/btnMic"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_glass_oval"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_unmute" />
 
-                <View
-                    android:id="@+id/ivView"
-                    android:layout_width=".3dp"
-                    android:layout_height="@dimen/_12sdp"
-                    android:layout_centerVertical="true"
-                    android:layout_gravity="center_vertical"
-                    android:layout_toEndOf="@id/ivComment"
-                    android:background="@color/white" />
+                <!-- Comment Input -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    
+                    <EditText
+                        android:id="@+id/etComment"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:gravity="center_vertical"
+                        android:hint="Say Hi..."
+                        android:singleLine="true"
+                        android:textColor="@color/white"
+                        android:textColorHint="@color/white"
+                        android:textSize="13sp" />
 
-                <EditText
-                    android:id="@+id/etComment"
-                    android:layout_width="match_parent"
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnReaction"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:layout_marginEnd="4dp"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:visibility="gone"
+                        android:src="@drawable/ic_emoji_hist" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnSend"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:layout_marginHorizontal="2dp"
+                        android:onClick="onClickSendComment"
+                        android:padding="4dp"
+                        android:visibility="gone"
+                        android:src="@drawable/a_send" />
+                </LinearLayout>
+
+                <!-- Right-side buttons -->
+                <LinearLayout
+                    android:id="@+id/lytButtons"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_marginEnd="30dp"
-                    android:layout_toEndOf="@id/ivView"
-                    android:background="@android:color/transparent"
-                    android:fontFamily="@font/alight"
-                    android:hint="@string/add_a_comment"
-                    android:paddingHorizontal="5dp"
-                    android:paddingVertical="10dp"
-                    android:singleLine="true"
-                    android:textColor="@color/white"
-                    android:textColorHint="@color/white"
-                    android:textSize="@dimen/_10sdp"
-                    android:visibility="visible" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/btnSend"
-                    android:layout_width="@dimen/_30sdp"
-                    android:layout_height="@dimen/_30sdp"
-                    android:layout_alignParentEnd="true"
-                    android:layout_alignParentRight="true"
-                    android:layout_centerVertical="true"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginHorizontal="5dp"
-                    android:onClick="onClickSendComment"
-                    android:padding="@dimen/_3sdp"
-                    android:src="@drawable/a_send"
-                    android:visibility="visible" />
-            </RelativeLayout>
+                    <!-- Add User / Options -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/options"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_glass_oval"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_add_user" />
 
-            <LinearLayout
-                android:id="@+id/lytButtons"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_gravity="end"
-                android:gravity="end"
-                android:orientation="horizontal"
-                android:paddingEnd="10sp"
-                >
+                    <!-- Magic Wand / Filter -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnMore"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_glass_oval"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_magic_wand" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/giftBtn"
-                    android:layout_width="@dimen/_30sdp"
-                    android:layout_height="@dimen/_30sdp"
-                    android:layout_marginStart="5dp"
-                    android:padding="3dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/a_gift"
-                    android:visibility="visible" />
+                    <!-- Flip Camera / Switch -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnFlipCamera"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_glass_oval"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_flip_camera" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/imgGame"
-                    android:layout_width="@dimen/_30sdp"
-                    android:layout_height="@dimen/_30sdp"
-                    android:layout_marginStart="5dp"
-                    android:padding="3dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/a_game_ic" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/giftBtn"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_glass_oval"
+                        android:padding="6dp"
+                        android:onClick="onclickGiftIcon"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/a_gift" />
+                        
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/btnPk"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_glass_oval"
+                        android:padding="8dp"
+                        android:src="@drawable/icon_pk" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/imgGame"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_glass_oval"
+                        android:padding="6dp"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/a_game_ic" />
+                </LinearLayout>
             </LinearLayout>
         </RelativeLayout>
 

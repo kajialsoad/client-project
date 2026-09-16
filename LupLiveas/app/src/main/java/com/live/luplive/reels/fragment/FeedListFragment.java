@@ -2,15 +2,13 @@ package com.live.luplive.reels.fragment;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.databinding.DataBindingUtil;
-import androidx.lifecycle.ViewModelProviders;
+import androidx.lifecycle.ViewModelProvider;
 
-import com.live.luplive.BuildConfig;
 import com.live.luplive.R;
 import com.live.luplive.databinding.FragmentFeedListBinding;
 import com.live.luplive.databinding.ItemFeedBinding;
@@ -21,19 +19,13 @@ import com.live.luplive.post.adapter.FeedAdapter;
 import com.live.luplive.post.model.PostRoot;
 import com.live.luplive.retrofit.CommentApiCalling;
 import com.live.luplive.retrofit.Const;
+import com.live.luplive.share.BottomSheetShare;
 import com.live.luplive.viewModel.FeedListViewModel;
 import com.live.luplive.viewModel.ViewModelFactory;
 import com.google.gson.Gson;
 
-import java.util.Calendar;
-
-import io.branch.indexing.BranchUniversalObject;
-import io.branch.referral.util.ContentMetadata;
-import io.branch.referral.util.LinkProperties;
-
 public class FeedListFragment extends BaseFragment implements FeedAdapter.OnPostClickListener {
 
-    private static final String TAG = "FeedListFragment";
     private static final String ARG_TYPE = "arg_type";
     private FragmentFeedListBinding binding;
     private FeedListViewModel viewModel;
@@ -58,7 +50,7 @@ public class FeedListFragment extends BaseFragment implements FeedAdapter.OnPost
         }
 
         commentApiCalling = new CommentApiCalling(requireActivity());
-        viewModel = ViewModelProviders.of(this, new ViewModelFactory(new FeedListViewModel()).createFor()).get(FeedListViewModel.class);
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(new FeedListViewModel()).createFor()).get(FeedListViewModel.class);
         viewModel.init(requireActivity(), type);
         binding.setViewModel(viewModel);
         viewModel.feedAdapter.setOnPostClickListener(this);
@@ -141,7 +133,7 @@ public class FeedListFragment extends BaseFragment implements FeedAdapter.OnPost
         isBottomSheetOpen = true;
 
         if (getActivity() != null && postDummy != null) {
-            new com.live.luplive.share.BottomSheetShare(
+            new BottomSheetShare(
                     getActivity(),
                     "post",
                     postDummy.getId() != null ? postDummy.getId() : "",
@@ -149,8 +141,8 @@ public class FeedListFragment extends BaseFragment implements FeedAdapter.OnPost
                     postDummy.getName() != null ? postDummy.getName() : "User",
                     postDummy.getPost() != null ? postDummy.getPost() : ""
             ).show();
-            isBottomSheetOpen = false;
         }
+        isBottomSheetOpen = false;
 
     }
 

@@ -117,16 +117,21 @@ public class FakeUserProfileBottomSheet {
             sheetDialogBinding.tvName.setText(user.getName());
             sheetDialogBinding.tvAge.setText(String.valueOf(user.getAge()));
             sheetDialogBinding.tvCountry.setText(user.getCountry());
-            if (user.getLevel() != null) {
+            if (user.getLevel() != null && user.getLevel().getName() != null
+                    && !user.getLevel().getName().trim().isEmpty()) {
                 sheetDialogBinding.tvLevel.setText(user.getLevel().getName());
+                sheetDialogBinding.tvLevel.setVisibility(View.VISIBLE);
+            } else {
+                sheetDialogBinding.tvLevel.setVisibility(View.GONE);
             }
+            sheetDialogBinding.tvFollowersCountFigma.setText(String.valueOf(user.getFollowers()));
             sheetDialogBinding.tvPosts.setText(String.valueOf(user.getPost()));
             sheetDialogBinding.tvFollowrs.setText(String.valueOf(user.getFollowers()));
             sheetDialogBinding.tvVideos.setText(String.valueOf(user.getVideo()));
 
             sheetDialogBinding.tvFollowStatus.setText(user.isFollow() ? context.getString(R.string.following) : context.getString(R.string.follow));
 
-            sheetDialogBinding.userId.setText(safeString("ID: " + user.getUniqueId()));
+            sheetDialogBinding.userId.setText("ID: " + cleanDisplayId(user.getUniqueId()));
 
             sheetDialogBinding.tvFollowStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(
                     user.isFollow() ? R.drawable.ic_following_fill : R.drawable.icon_follow_fill,
@@ -252,6 +257,13 @@ public class FakeUserProfileBottomSheet {
 
     private static String safeString(@Nullable String str) {
         return str == null ? "" : str;
+    }
+
+    private static String cleanDisplayId(@Nullable String uniqueId) {
+        if (uniqueId == null) return "";
+        String v = uniqueId.trim();
+        if (v.isEmpty() || v.equalsIgnoreCase("null") || v.matches("^[a-fA-F0-9]{24}$")) return "";
+        return v;
     }
 
     public interface OnUserTapListener {

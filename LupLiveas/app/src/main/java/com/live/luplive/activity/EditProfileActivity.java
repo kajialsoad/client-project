@@ -1,5 +1,6 @@
 package com.live.luplive.activity;
 
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -9,14 +10,10 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
-import android.widget.Toast;
-import android.app.Dialog;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ListView;
-import android.widget.ArrayAdapter;
-import java.util.ArrayList;
-import java.util.List;
-import com.live.luplive.modelclass.CountryResponse;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -28,6 +25,7 @@ import androidx.databinding.DataBindingUtil;
 import com.bumptech.glide.Glide;
 import com.live.luplive.R;
 import com.live.luplive.databinding.ActivityEditProfileBinding;
+import com.live.luplive.modelclass.CountryResponse;
 import com.live.luplive.modelclass.UserRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
@@ -37,7 +35,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -98,7 +98,9 @@ public class EditProfileActivity extends BaseActivity {
         binding.etAge.setValue(user.getAge());
 
         selectedCountry = user.getCountry() != null ? user.getCountry() : "";
-        binding.tvCountry.setText(selectedCountry);
+        if (!selectedCountry.isEmpty()) {
+            binding.tvLocation.setText(selectedCountry);
+        }
         fetchCountries();
 
         binding.etName.addTextChangedListener(new TextWatcher() {
@@ -157,8 +159,10 @@ public class EditProfileActivity extends BaseActivity {
         binding.btnPencil.setOnClickListener(v -> choosePhoto(GALLERY_CODE_PROFILE));
 
         binding.ivBack.setOnClickListener(v -> onBackPressed());
-        binding.tvCountry.setOnClickListener(v -> showCountryPickerDialog());
+
         binding.tvSubmit.setOnClickListener(v -> validateAndSubmit());
+        binding.lytLocation.setOnClickListener(v -> showCountryPickerDialog());
+        binding.tvLocation.setOnClickListener(v -> showCountryPickerDialog());
     }
 
     private void validateAndSubmit() {
@@ -359,10 +363,12 @@ public class EditProfileActivity extends BaseActivity {
             @Override
             public void onResponse(Call<CountryResponse> call, Response<CountryResponse> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
-                    countryList = response.body().getCountries();
+                    List<CountryResponse.CountryItem> countries = response.body().getCountries();
+                    countryList = countries != null ? countries : new ArrayList<>();
                     Log.d(TAG, "Fetched " + countryList.size() + " countries successfully");
                 } else {
-                    Log.w(TAG, "Failed to fetch countries: " + (response.body() != null ? response.body().getMessage() : "empty body"));
+                    Log.w(TAG, "Failed to fetch countries: " + (response.body() != null ?
+                            response.body().getMessage() : "empty body"));
                 }
             }
 
@@ -391,15 +397,19 @@ public class EditProfileActivity extends BaseActivity {
 
         List<String> countryNames = new ArrayList<>();
         for (CountryResponse.CountryItem item : countryList) {
-            countryNames.add(item.getName());
+            if (item != null && item.getName() != null) {
+                countryNames.add(item.getName());
+            }
         }
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_country, R.id.tvCountryName, countryNames);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_country, R.id.tvCountryName,
+                countryNames);
         listView.setAdapter(adapter);
 
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -407,13 +417,14 @@ public class EditProfileActivity extends BaseActivity {
             }
 
             @Override
-            public void afterTextChanged(Editable s) {}
+            public void afterTextChanged(Editable s) {
+            }
         });
 
         listView.setOnItemClickListener((parent, view, position, id) -> {
             String pickedName = adapter.getItem(position);
-            selectedCountry = pickedName;
-            binding.tvCountry.setText(selectedCountry);
+            selectedCountry = pickedName != null ? pickedName : "";
+            binding.tvLocation.setText(selectedCountry);
             dialog.dismiss();
         });
 

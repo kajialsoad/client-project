@@ -1,7 +1,7 @@
 package com.live.luplive.agora.token;
 
 
-import com.google.firebase.crashlytics.buildtools.reloc.org.apache.commons.codec.binary.Base64;
+import java.util.Base64;
 
 
 import java.security.InvalidKeyException;
@@ -37,12 +37,11 @@ public class Utils {
     }
 
     public static String base64Encode(byte[] data) {
-        byte[] encodedBytes = Base64.encodeBase64(data);
-        return new String(encodedBytes);
+        return Base64.getEncoder().encodeToString(data);
     }
 
     public static byte[] base64Decode(String data) {
-        return Base64.decodeBase64(data.getBytes());
+        return Base64.getDecoder().decode(data);
     }
 
     public static int crc32(String data) {

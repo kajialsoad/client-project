@@ -1,6 +1,7 @@
 package com.live.luplive.adapter;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -12,6 +13,7 @@ import com.live.luplive.databinding.ItemRvprofileBinding;
 import com.live.luplive.modelclass.ProfileRoot;
 
 import java.util.List;
+import java.util.Objects;
 
 public class ProfileAdapter extends ListAdapter<ProfileRoot, ProfileAdapter.MyViewHolder> {
 
@@ -30,7 +32,9 @@ public class ProfileAdapter extends ListAdapter<ProfileRoot, ProfileAdapter.MyVi
     private static final DiffUtil.ItemCallback<ProfileRoot> DIFF_CALLBACK = new DiffUtil.ItemCallback<>() {
         @Override
         public boolean areItemsTheSame(@NonNull ProfileRoot oldItem, @NonNull ProfileRoot newItem) {
-            return oldItem.getAction().equals(newItem.getAction())
+            String oldAction = oldItem.getAction();
+            String newAction = newItem.getAction();
+            return Objects.equals(oldAction, newAction)
                     && oldItem.getGetImages() == newItem.getGetImages();
         }
 
@@ -63,6 +67,8 @@ public class ProfileAdapter extends ListAdapter<ProfileRoot, ProfileAdapter.MyVi
         }
 
         void bind(ProfileRoot item) {
+            binding.tvEmoji.setVisibility(View.GONE);
+            binding.ivAgency.setVisibility(View.VISIBLE);
             binding.ivAgency.setImageResource(item.getGetImages());
             binding.tvAgency.setText(item.getGetText());
 

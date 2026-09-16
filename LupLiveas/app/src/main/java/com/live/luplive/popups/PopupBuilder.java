@@ -162,23 +162,13 @@ public class PopupBuilder {
     }
 
     public void deletePopup(String text, OnMultiButtonPopupLister onPopupClickListener) {
-        deletePopup(mContext.getString(R.string.confirm_deletion), text,
-                mContext.getString(R.string.delete), mContext.getString(R.string.cancel),
-                onPopupClickListener);
-    }
-
-    public void deletePopup(String title, String text, String positiveText, String negativeText,
-                            OnMultiButtonPopupLister onPopupClickListener) {
         if (mContext == null) return;
 
         mBuilder.setCancelable(false);
         PopupDeleteBinding popupDeletePostBinding = DataBindingUtil.inflate(LayoutInflater.from(mContext), R.layout.popup_delete, null, false);
         mBuilder.setContentView(popupDeletePostBinding.getRoot());
 
-        popupDeletePostBinding.tvTitle.setText(title);
         popupDeletePostBinding.tvText.setText(text);
-        popupDeletePostBinding.yes.setText(positiveText);
-        popupDeletePostBinding.no.setText(negativeText);
 
         popupDeletePostBinding.yes.setOnClickListener(v -> {
             mBuilder.dismiss();

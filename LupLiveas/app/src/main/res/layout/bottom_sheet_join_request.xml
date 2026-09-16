@@ -10,7 +10,7 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_bottom_sheet_top_corner_radius">
+        android:background="@drawable/bg_bottom_sheet_top_corner_radius_white">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -31,7 +31,7 @@
                     android:layout_centerVertical="true"
                     android:fontFamily="@font/airbnb_cereal_medium"
                     android:text="@string/join_requests"
-                    android:textColor="@color/white"
+                    android:textColor="#111827"
                     android:textSize="16sp" />
 
                 <androidx.appcompat.widget.AppCompatImageView
@@ -43,7 +43,7 @@
                     android:padding="2dp"
                     android:src="@drawable/button_close"
                     android:visibility="gone"
-                    app:tint="@color/white" />
+                    app:tint="#111827" />
 
                 <TextView
                     android:id="@+id/btnJoin"
@@ -94,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="@string/no_one_has_requested"
-                android:textColor="@color/pink"
+                android:textColor="#6B7280"
                 android:textSize="16sp" />
         </LinearLayout>
     </RelativeLayout>

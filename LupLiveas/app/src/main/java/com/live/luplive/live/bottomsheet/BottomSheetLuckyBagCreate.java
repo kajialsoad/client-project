@@ -129,12 +129,12 @@ public class BottomSheetLuckyBagCreate {
         selectedCoins = coinSlabs[index];
         for (int i = 0; i < coinViews.length; i++) {
             if (i == index) {
-                coinViews[i].setBackgroundResource(R.drawable.bg_5dp);
-                coinViews[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#FFFF5A3F")));
+                coinViews[i].setBackgroundResource(R.drawable.bg_lucky_bag_slab_selected);
+                coinViews[i].setBackgroundTintList(null);
                 coinViews[i].setTextColor(Color.WHITE);
             } else {
-                coinViews[i].setBackgroundResource(R.drawable.bg_5dp);
-                coinViews[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#FFFFDF99")));
+                coinViews[i].setBackgroundResource(R.drawable.bg_lucky_bag_slab_unselected);
+                coinViews[i].setBackgroundTintList(null);
                 coinViews[i].setTextColor(Color.parseColor("#FF5E3F24"));
             }
         }
@@ -145,12 +145,12 @@ public class BottomSheetLuckyBagCreate {
         selectedUsers = userSlabs[index];
         for (int i = 0; i < userViews.length; i++) {
             if (i == index) {
-                userViews[i].setBackgroundResource(R.drawable.bg_5dp);
-                userViews[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#FFFF5A3F")));
+                userViews[i].setBackgroundResource(R.drawable.bg_lucky_bag_slab_selected);
+                userViews[i].setBackgroundTintList(null);
                 userViews[i].setTextColor(Color.WHITE);
             } else {
-                userViews[i].setBackgroundResource(R.drawable.bg_5dp);
-                userViews[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#FFFFDF99")));
+                userViews[i].setBackgroundResource(R.drawable.bg_lucky_bag_slab_unselected);
+                userViews[i].setBackgroundTintList(null);
                 userViews[i].setTextColor(Color.parseColor("#FF5E3F24"));
             }
         }

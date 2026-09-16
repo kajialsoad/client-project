@@ -167,7 +167,6 @@ public class LiveListFragment extends BaseFragment {
                     15
             );
 
-            // Show couple partner inside the frame ring when a CP frame is equipped.
             binding.ivProfile.setCouplePartner(null);
             com.live.luplive.utils.CoupleFrameResolver.resolve(
                     sessionManager.getUser().getId(),

@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <data>
-
-    </data>
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,123 +10,140 @@
         android:orientation="vertical">
 
         <androidx.cardview.widget.CardView
-            android:layout_width="330dp"
+            android:layout_width="320dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:elevation="5dp"
-            app:cardBackgroundColor="@color/bottomSheetColor"
-            app:cardCornerRadius="20dp"
+            android:elevation="8dp"
+            app:cardBackgroundColor="@android:color/white"
+            app:cardCornerRadius="24dp"
             app:cardUseCompatPadding="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/bottomSheetColor"
-                android:orientation="vertical">
+                android:background="@android:color/white"
+                android:orientation="vertical"
+                android:paddingBottom="16dp">
 
+                <!-- Title -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/airbnb_cereal_bold"
                     android:gravity="center"
-                    android:paddingVertical="@dimen/_14sdp"
+                    android:paddingTop="20dp"
                     android:text="@string/r_coin_convert"
-                    android:textColor="@color/yellow"
-                    android:textSize="@dimen/_15sdp" />
+                    android:textColor="#1E1E1E"
+                    android:textSize="18sp" />
 
+                <!-- Icons Row -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:layout_marginTop="@dimen/_18sdp"
+                    android:layout_marginTop="20dp"
                     android:gravity="center"
                     android:orientation="horizontal">
 
+                    <!-- Gold Coin (Rcoins replacement) -->
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_38sdp"
-                        android:layout_height="@dimen/_38sdp"
-                        android:layout_marginEnd="@dimen/_5sdp"
-                        android:src="@drawable/rcoin" />
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:src="@drawable/icon_coin" />
 
+                    <!-- Convert / Exchange Arrow -->
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_38sdp"
-                        android:layout_height="@dimen/_38sdp"
-                        android:padding="@dimen/_5sdp"
-                        android:src="@drawable/convert" />
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginHorizontal="12dp"
+                        android:src="@drawable/convert"
+                        app:tint="#AEAEB2" />
 
+                    <!-- Orange Diamond -->
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_38sdp"
-                        android:layout_height="@dimen/_38sdp"
-                        android:layout_marginStart="@dimen/_5sdp"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
                         android:src="@drawable/diamond" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
                     android:gravity="center"
-                    android:paddingBottom="@dimen/_10sdp"
                     android:orientation="vertical"
-                    android:paddingTop="30dp">
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="20dp">
 
+                    <!-- Question Text -->
                     <TextView
                         android:id="@+id/tvText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="10dp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:fontFamily="@font/airbnb_cereal_bold"
                         android:gravity="center"
                         android:text="@string/how_much_coins_convert_into_diamonds"
-                        android:textColor="@color/white"
-                        android:textSize="18sp" />
+                        android:textColor="#2D2D2D"
+                        android:textSize="15sp" />
 
+                    <!-- Input Field -->
                     <androidx.appcompat.widget.AppCompatEditText
                         android:id="@+id/etRcoin"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:layout_marginTop="20dp"
-                        android:background="@drawable/rectangle_et_bg"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_input_border"
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:gravity="center"
                         android:hint="@string/enter_coins"
                         android:inputType="number"
-                        android:lineSpacingExtra="5dp"
                         android:maxLength="8"
-                        android:paddingVertical="@dimen/_10sdp"
+                        android:paddingVertical="12dp"
                         android:singleLine="true"
-                        android:textColor="@color/textColor"
-                        android:textColorHint="@color/hintColor"
-                        android:textSize="@dimen/_12sdp" />
+                        android:textColor="#1E1E1E"
+                        android:textColorHint="#AEAEB2"
+                        android:textSize="15sp" />
 
+                    <!-- Calculated Value Hint -->
                     <TextView
                         android:id="@+id/tvDiamondsValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="@dimen/_5sdp"
-                        android:layout_marginEnd="40dp"
+                        android:layout_gravity="center"
+                        android:layout_marginTop="10dp"
                         android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text=""
-                        android:textColor="@color/yellow"
-                        android:textSize="12sp" />
+                        android:textColor="#8F2DFF"
+                        android:textSize="12sp"
+                        tools:text="You will receive 130 Diamonds" />
 
-                    <include layout="@layout/custom_line_view" />
-
+                    <!-- Convert Button -->
                     <TextView
                         android:id="@+id/btnContinue"
-                        style="@style/commonPopupButtonStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:background="@drawable/bg_purple_gradient_button"
+                        android:backgroundTint="@null"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingVertical="14dp"
                         android:text="@string/convert_to_diamonds"
-                        android:textColor="@color/pink" />
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp" />
 
-                    <include layout="@layout/custom_line_view" />
-
+                    <!-- Cancel Button -->
                     <TextView
                         android:id="@+id/btnCancel"
-                        style="@style/commonPopupButtonStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@android:color/transparent"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:paddingVertical="8dp"
                         android:text="@string/cancel"
-                        android:textColor="@color/hintColor" />
+                        android:textColor="#AEAEB2"
+                        android:textSize="15sp" />
                 </LinearLayout>
             </LinearLayout>
         </androidx.cardview.widget.CardView>

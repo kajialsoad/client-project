@@ -9,14 +9,16 @@
     android:paddingTop="24dp"
     android:paddingBottom="24dp">
 
+    <!-- Centered uppercase title matching Figma -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="@font/airbnb_cereal_bold"
         android:gravity="center"
         android:text="ADMIN SETTING"
-        android:textColor="#000000"
-        android:textSize="20sp" />
+        android:textColor="#0B0B13"
+        android:textSize="20sp"
+        android:letterSpacing="0.05" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -30,7 +32,7 @@
             android:orientation="vertical"
             android:paddingHorizontal="16dp">
 
-            <!-- Music -->
+            <!-- ── MUSIC ── -->
             <LinearLayout
                 android:id="@+id/item_music"
                 android:layout_width="match_parent"
@@ -49,17 +51,21 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_music" />
+                    <!-- Solid purple circle background + white icon tint -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_music"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
                         android:text="Music" />
                 </LinearLayout>
@@ -68,11 +74,11 @@
                     android:id="@+id/switch_music"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Room Photo -->
+            <!-- ── ROOM PHOTO ── -->
             <LinearLayout
                 android:id="@+id/item_room_photo"
                 android:layout_width="match_parent"
@@ -91,17 +97,20 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_camera" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_camera"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
                         android:text="Room Photo" />
                 </LinearLayout>
@@ -110,11 +119,11 @@
                     android:id="@+id/switch_room_photo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Room Name -->
+            <!-- ── ROOM NAME ── -->
             <LinearLayout
                 android:id="@+id/item_room_name"
                 android:layout_width="match_parent"
@@ -133,17 +142,20 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_tag" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_tag"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
                         android:text="Room Name" />
                 </LinearLayout>
@@ -152,11 +164,11 @@
                     android:id="@+id/switch_room_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Seat mode -->
+            <!-- ── SEAT MODE ── -->
             <LinearLayout
                 android:id="@+id/item_seat_mode"
                 android:layout_width="match_parent"
@@ -175,30 +187,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_seat" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_seat"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
-                        android:text="Seat mode" />
+                        android:text="Seat Mode" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_seat_mode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Seat control -->
+            <!-- ── SEAT CONTROL ── -->
             <LinearLayout
                 android:id="@+id/item_seat_control"
                 android:layout_width="match_parent"
@@ -217,30 +232,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_seat" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_seat"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="Seat Control"
-                        android:textColor="#000000"
-                        android:textSize="16sp" />
+                        android:textColor="#0B0B13"
+                        android:textSize="16sp"
+                        android:text="Seat Control" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_seat_control"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Seat share -->
+            <!-- ── SEAT SHARE ── -->
             <LinearLayout
                 android:id="@+id/item_seat_share"
                 android:layout_width="match_parent"
@@ -259,30 +277,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_seat" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_seat"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="Seat Share"
-                        android:textColor="#000000"
-                        android:textSize="16sp" />
+                        android:textColor="#0B0B13"
+                        android:textSize="16sp"
+                        android:text="Seat Share" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_seat_share"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Give the Mic -->
+            <!-- ── GIVE MIC ── -->
             <LinearLayout
                 android:id="@+id/item_give_mic"
                 android:layout_width="match_parent"
@@ -301,30 +322,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_seat" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_seat"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="Give the Mic"
-                        android:textColor="#000000"
-                        android:textSize="16sp" />
+                        android:textColor="#0B0B13"
+                        android:textSize="16sp"
+                        android:text="Give the Mic" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_give_mic"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Block list -->
+            <!-- ── BLOCK LIST ── -->
             <LinearLayout
                 android:id="@+id/item_block_list"
                 android:layout_width="match_parent"
@@ -343,30 +367,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_block" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_block"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
-                        android:text="Block list" />
+                        android:text="Block List" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_block_list"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Change background -->
+            <!-- ── CHANGE BACKGROUND ── -->
             <LinearLayout
                 android:id="@+id/item_change_bg"
                 android:layout_width="match_parent"
@@ -385,30 +412,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_bg" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_bg"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
-                        android:text="Change background" />
+                        android:text="Change Background" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_change_bg"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Mute user -->
+            <!-- ── MUTE USER ── -->
             <LinearLayout
                 android:id="@+id/item_mute"
                 android:layout_width="match_parent"
@@ -427,30 +457,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_mute" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_mute"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
-                        android:text="Mute User" />
+                        android:text="Mute/Unmute" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_mute"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Lock the Mic -->
+            <!-- ── LOCK MIC ── -->
             <LinearLayout
                 android:id="@+id/item_lock"
                 android:layout_width="match_parent"
@@ -469,30 +502,33 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_lock" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_lock"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
-                        android:text="Lock the Mic" />
+                        android:text="Lock/Unlock" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_lock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
-            <!-- Remove / Kick out -->
+            <!-- ── REMOVE / KICK OUT ── -->
             <LinearLayout
                 android:id="@+id/item_remove"
                 android:layout_width="match_parent"
@@ -511,32 +547,36 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        app:srcCompat="@drawable/ic_admin_remove" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_admin_setting_icon_circle"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_admin_remove"
+                        app:tint="@android:color/white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:textColor="#000000"
+                        android:textColor="#0B0B13"
                         android:textSize="16sp"
-                        android:text="Remove / Kick out" />
+                        android:text="Remove / Kick Out" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_remove"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:thumb="@drawable/switch_thumb_gradient"
+                    android:thumb="@drawable/switch_thumb_selector"
                     app:track="@drawable/switch_track_selector" />
             </LinearLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Bottom Set button stylized cleanly -->
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnSet"
         android:layout_width="match_parent"

@@ -71,18 +71,18 @@ public final class HostAPICall {
         Log.d(TAG, "callApi: date = " + date);
 
         if (sessionManager.getUser() != null) {
-            Call<RestResponse> call = RetrofitBuilder.create().getHostApi(sessionManager.getUser().getId(), type, date);
-            call.enqueue(new Callback<RestResponse>() {
+            Call<okhttp3.ResponseBody> call = RetrofitBuilder.create().getHostApi(sessionManager.getUser().getId(), type, date);
+            call.enqueue(new Callback<okhttp3.ResponseBody>() {
                 @Override
-                public void onResponse(@NonNull Call<RestResponse> call, @NonNull Response<RestResponse> response) {
+                public void onResponse(@NonNull Call<okhttp3.ResponseBody> call, @NonNull Response<okhttp3.ResponseBody> response) {
                     if (response.isSuccessful()) {
-                        Log.d(TAG, "API call successful: " + response.body());
+                        Log.d(TAG, "API call successful: " + response.code());
                     } else {
                         Log.w(TAG, "API call unsuccessful, code: " + response.code());
                     }
                 }
                 @Override
-                public void onFailure(@NonNull Call<RestResponse> call, @NonNull Throwable t) {
+                public void onFailure(@NonNull Call<okhttp3.ResponseBody> call, @NonNull Throwable t) {
                     Log.e(TAG, "API call failed: ", t);
                 }
             });

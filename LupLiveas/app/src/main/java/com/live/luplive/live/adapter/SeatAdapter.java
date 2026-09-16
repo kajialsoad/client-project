@@ -247,17 +247,27 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         }
 
         if (seatItem.isReserved()) {
+            binding.userImage.setVisibility(View.VISIBLE);
+            binding.ivSeatIcon.setVisibility(View.GONE);
             Glide.with(context).load(seatItem.getImage()).circleCrop().placeholder(R.drawable.profile_placeholder).into(binding.userImage);
             Glide.with(context).load(BuildConfig.BASE_URL + seatItem.getAvatarFrame()).into(binding.avatarFrameImage);
             binding.ivMute.setVisibility(View.GONE);
         } else if (!seatItem.isReserved() && !seatItem.isLock()) {
-            Glide.with(context).load(R.drawable.audio_seat).into(binding.userImage);
+            binding.userImage.setVisibility(View.GONE);
             binding.avatarFrameImage.setVisibility(View.GONE);
             binding.ivMute.setVisibility(View.GONE);
+            binding.ivSeatBg.setVisibility(View.VISIBLE);
+            Glide.with(context).load(R.drawable.ring).into(binding.ivSeatBg);
+            binding.ivSeatIcon.setVisibility(View.VISIBLE);
+            Glide.with(context).load(R.drawable.paw).into(binding.ivSeatIcon);
         } else if (seatItem.isLock()) {
-            Glide.with(context).load(R.drawable.audio_lock).into(binding.userImage);
+            binding.userImage.setVisibility(View.GONE);
             binding.avatarFrameImage.setVisibility(View.GONE);
             binding.ivMute.setVisibility(View.GONE);
+            binding.ivSeatBg.setVisibility(View.VISIBLE);
+            Glide.with(context).load(R.drawable.ring).into(binding.ivSeatBg);
+            binding.ivSeatIcon.setVisibility(View.VISIBLE);
+            Glide.with(context).load(R.drawable.lock).into(binding.ivSeatIcon);
         }
 
         if (!seatItem.isReserved() && (seatItem.isMute() == 1 || seatItem.isMute() == 2)) {
@@ -265,9 +275,10 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
             binding.muteMicSeat.setVisibility(View.VISIBLE);
         }
 
-        if (seatItem.isReserved() && seatItem.getAvatarFrame() == null) {
+        if (seatItem.isReserved() && (seatItem.getAvatarFrame() == null || seatItem.getAvatarFrame().isEmpty())) {
             binding.ivSeatBg.setVisibility(View.VISIBLE);
-        } else {
+            Glide.with(context).load(R.drawable.profile_round_bg).into(binding.ivSeatBg);
+        } else if (seatItem.isReserved()) {
             binding.ivSeatBg.setVisibility(View.GONE);
         }
 

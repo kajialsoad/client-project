@@ -15,36 +15,40 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
+        android:background="@android:color/white"
         tools:context=".user.guestUserDummy.GuestActivity">
 
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/top_bg"
+            android:background="@android:color/white"
             android:paddingTop="@dimen/_35sdp"
             android:paddingBottom="@dimen/_10sdp">
 
             <TextView
                 android:id="@+id/tvTitle"
-                style="@style/toolBarTextStyle" />
+                style="@style/toolBarTextStyle"
+                android:textColor="#111111" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
                 style="@style/toolBarBackImageStyle"
-                android:onClick="onClickBack" />
+                android:onClick="onClickBack"
+                app:tint="#111111" />
 
         </RelativeLayout>
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topLayout">
+            android:layout_below="@id/topLayout"
+            android:background="@android:color/white">
 
             <RelativeLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                android:background="@android:color/white">
 
                 <LinearLayout
                     android:id="@+id/layMain"
@@ -101,6 +105,7 @@
                         style="@style/commonTextStyle"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:singleLine="true"
+                        android:textColor="#111111"
                         android:text="@string/dummy_name"
                         android:textSize="@dimen/_14sdp" />
 
@@ -116,7 +121,7 @@
                             style="@style/commonHintTextStyle"
                             android:singleLine="true"
                             android:text="ID: 15485185"
-                            android:textColor="@color/hintColor2" />
+                            android:textColor="#666666" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/copy"
@@ -124,86 +129,136 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
                             android:layout_marginStart="5dp"
-                            android:src="@drawable/icon_copy" />
+                            android:src="@drawable/icon_copy"
+                            app:tint="#666666" />
                     </LinearLayout>
 
+                    <!-- Glassmorphic Metadata Chips Row -->
+                    <com.google.android.material.chip.ChipGroup
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_15sdp"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:layout_marginBottom="@dimen/_7sdp"
+                        app:singleLine="false"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp">
+
+                        <TextView
+                            android:id="@+id/tvAge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_profile_chip_age_figma"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="12dp"
+                            android:text="Age 18"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            app:drawableStartCompat="@drawable/gender_audio"
+                            app:drawableTint="@color/white"
+                            android:drawablePadding="4dp" />
+
+                        <TextView
+                            android:id="@+id/tvCountry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_profile_chip_country_figma"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="12dp"
+                            android:text="Bangladesh"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            app:drawableStartCompat="@drawable/location"
+                            app:drawableTint="@color/white"
+                            android:drawablePadding="4dp" />
+
+                        <TextView
+                            android:id="@+id/tvLevel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_level_chip"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="10dp"
+                            android:text="Lv. 1"
+                            android:textColor="@color/white"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tvVIPType"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_profile_chip_verified_figma"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="12dp"
+                            android:text="Verified"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:visibility="gone"
+                            app:drawableStartCompat="@drawable/ic_round_check_24"
+                            app:drawableTint="@color/white"
+                            android:drawablePadding="4dp" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <!-- Graphical Badges Row -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/_7sdp"
-                        android:layout_marginTop="@dimen/_5sdp"
-                        android:orientation="horizontal">
+                        android:layout_marginHorizontal="@dimen/_15sdp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/tvCountry"
-                            style="@style/commonLabelStyle"
-                            android:backgroundTint="#FF7A14"
-                            tools:text="@string/india" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center">
 
-                        <TextView
-                            android:id="@+id/tvLevel"
-                            style="@style/commonLabelStyle"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:background="@drawable/bg_level_chip"
-                            android:drawablePadding="@dimen/_4sdp"
-                            android:minWidth="84dp"
-                            android:paddingHorizontal="@dimen/_10sdp"
-                            android:text="Lv.  " />
+                            <ImageView
+                                android:id="@+id/tvCoinType"
+                                android:layout_width="110dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="4dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/coin_seller_tag"
+                                android:visibility="gone"
+                                android:contentDescription="Coin Seller" />
 
-                        <TextView
-                            android:id="@+id/tvAge"
-                            style="@style/commonLabelStyle"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:backgroundTint="@color/tintColor"
-                            android:text="@string/female"
-                            app:drawableStartCompat="@drawable/ic_female" />
+                            <ImageView
+                                android:id="@+id/tvHostType"
+                                android:layout_width="110dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="4dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/host_tag"
+                                android:visibility="gone"
+                                android:contentDescription="Host" />
+
+                            <ImageView
+                                android:id="@+id/tvType"
+                                android:layout_width="110dp"
+                                android:layout_height="38dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/agency_tag"
+                                android:visibility="gone"
+                                android:contentDescription="Agency" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/tvSuperAdminType"
+                            android:layout_width="130dp"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_gravity="center_horizontal"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/superadmin_tag"
+                            android:visibility="gone"
+                            android:contentDescription="Super Admin" />
                     </LinearLayout>
-
-                    <androidx.appcompat.widget.LinearLayoutCompat
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content">
-
-                        <TextView
-                            android:id="@+id/tvType"
-                            android:layout_width="@dimen/badge_agency_width"
-                            android:layout_height="@dimen/badge_agency_height"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:layout_marginBottom="@dimen/_7sdp"
-                            android:background="@drawable/badge_agency_figma"
-                            android:visibility="gone"
-                            tools:ignore="ContentDescription" />
-
-                        <TextView
-                            android:id="@+id/tvHostType"
-                            style="@style/commonLabelStyle"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:layout_marginBottom="@dimen/_7sdp"
-                            android:backgroundTint="#4CAF50"
-                            android:text="@string/creator"
-                            android:visibility="gone"
-                            app:drawableStartCompat="@drawable/ic_user_place" />
-
-                        <TextView
-                            android:id="@+id/tvVIPType"
-                            style="@style/commonLabelStyle"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:layout_marginBottom="@dimen/_7sdp"
-                            android:backgroundTint="#EBC514"
-                            android:drawablePadding="@dimen/_5sdp"
-                            android:text="@string/vip"
-                            android:visibility="gone"
-                            app:drawableStartCompat="@drawable/ic_crown" />
-
-                        <TextView
-                            android:id="@+id/tvCoinType"
-                            android:layout_width="@dimen/badge_d_seller_width"
-                            android:layout_height="@dimen/badge_d_seller_height"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:layout_marginBottom="@dimen/_7sdp"
-                            android:background="@drawable/badge_d_seller_figma"
-                            android:visibility="gone"
-                            tools:ignore="ContentDescription" />
-                    </androidx.appcompat.widget.LinearLayoutCompat>
 
                     <TextView
                         android:id="@+id/tvBio"
@@ -214,15 +269,14 @@
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:gravity="center"
                         android:text="@string/common_bio"
-                        android:textColor="@color/hintColor2" />
+                        android:textColor="#666666" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/_60sdp"
                         android:layout_marginHorizontal="@dimen/_10sdp"
                         android:layout_marginVertical="@dimen/_10sdp"
-                        android:background="@drawable/bg_20dp"
-                        android:backgroundTint="@color/white_10"
+                        android:background="@drawable/bg_lucky_bag_tab_unselected"
                         android:weightSum="2">
 
                         <LinearLayout
@@ -240,7 +294,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/airbnb_cereal_medium"
                                 android:text="0"
-                                android:textColor="#FFFFFF"
+                                android:textColor="#111111"
                                 android:textSize="@dimen/_16sdp" />
 
                             <TextView
@@ -249,7 +303,7 @@
                                 android:layout_marginTop="@dimen/_5sdp"
                                 android:fontFamily="@font/airbnb_cereal_medium"
                                 android:text="@string/following"
-                                android:textColor="@color/hintColor2"
+                                android:textColor="#666666"
                                 android:textSize="@dimen/_10sdp" />
 
                         </LinearLayout>
@@ -276,7 +330,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/airbnb_cereal_medium"
                                 android:text="0"
-                                android:textColor="#FFFFFF"
+                                android:textColor="#111111"
                                 android:textSize="@dimen/_16sdp" />
 
                             <TextView
@@ -285,7 +339,7 @@
                                 android:layout_marginTop="@dimen/_5sdp"
                                 android:fontFamily="@font/airbnb_cereal_medium"
                                 android:text="@string/fans"
-                                android:textColor="@color/hintColor2"
+                                android:textColor="#666666"
                                 android:textSize="@dimen/_10sdp" />
 
                         </LinearLayout>
@@ -295,35 +349,37 @@
                         android:id="@+id/lytActionButtons"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="@dimen/_5sdp"
+                        android:layout_marginHorizontal="8dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="@dimen/_3sdp">
+                        android:paddingVertical="4dp">
 
                         <RelativeLayout
                             android:id="@+id/lytFollowUnfollow"
                             android:layout_width="0dp"
-                            android:layout_height="@dimen/_30sdp"
-                            android:layout_marginHorizontal="@dimen/_5sdp"
+                            android:layout_height="40dp"
+                            android:layout_marginHorizontal="4dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_follow"
                             android:gravity="center">
 
                             <TextView
                                 android:id="@+id/tvFollowStatus"
-                                style="@style/commonTextStyle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="match_parent"
-                                android:drawablePadding="@dimen/_5sdp"
+                                android:drawablePadding="6dp"
                                 android:fontFamily="@font/airbnb_cereal_bold"
-                                android:paddingHorizontal="@dimen/_5sdp"
+                                android:gravity="center"
+                                android:paddingHorizontal="4dp"
                                 android:text="@string/follow"
-                                android:textSize="@dimen/_11sdp"
+                                android:textColor="@color/white"
+                                android:textSize="13sp"
                                 app:drawableStartCompat="@drawable/icon_follow_fill" />
 
                             <ProgressBar
                                 android:id="@+id/pdFollow"
-                                android:layout_width="25dp"
-                                android:layout_height="25dp"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
                                 android:layout_centerInParent="true"
                                 android:indeterminateTint="@color/white"
                                 android:visibility="gone" />
@@ -332,53 +388,51 @@
                         <androidx.appcompat.widget.LinearLayoutCompat
                             android:id="@+id/tvMessages"
                             android:layout_width="0dp"
-                            android:layout_height="@dimen/_30sdp"
-                            android:layout_marginHorizontal="@dimen/_5sdp"
+                            android:layout_height="40dp"
+                            android:layout_marginHorizontal="4dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_10dp"
-                            android:backgroundTint="@color/green"
+                            android:background="@drawable/bg_profile_message_btn"
                             android:gravity="center">
 
                             <TextView
-                                style="@style/commonTextStyle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="match_parent"
-                                android:drawablePadding="@dimen/_5sdp"
-                                android:background="@drawable/bg_10dp"
-                                android:backgroundTint="@color/green"
+                                android:drawablePadding="6dp"
                                 android:fontFamily="@font/airbnb_cereal_bold"
-                                android:paddingHorizontal="@dimen/_5sdp"
+                                android:gravity="center"
+                                android:paddingHorizontal="4dp"
                                 android:text="@string/message"
-                                android:textSize="@dimen/_11sdp"
+                                android:textColor="@color/white"
+                                android:textSize="13sp"
                                 app:drawableStartCompat="@drawable/ic_message_fill_16" />
                         </androidx.appcompat.widget.LinearLayoutCompat>
 
                         <RelativeLayout
                             android:id="@+id/lytBlockUnblock"
                             android:layout_width="0dp"
-                            android:layout_height="@dimen/_30sdp"
-                            android:layout_marginHorizontal="@dimen/_5sdp"
+                            android:layout_height="40dp"
+                            android:layout_marginHorizontal="4dp"
                             android:layout_weight="1"
-                            android:gravity="center"
-                            android:background="@drawable/bg_10dp"
-                            android:backgroundTint="@color/red">
+                            android:background="@drawable/bg_profile_block_btn"
+                            android:gravity="center">
 
                             <TextView
                                 android:id="@+id/tvBlock"
-                                style="@style/commonTextStyle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="match_parent"
+                                android:drawablePadding="6dp"
                                 android:fontFamily="@font/airbnb_cereal_bold"
-                                android:paddingHorizontal="@dimen/_5sdp"
-                                android:drawablePadding="@dimen/_5sdp"
+                                android:gravity="center"
+                                android:paddingHorizontal="4dp"
                                 android:text="@string/block"
-                                android:textSize="@dimen/_11sdp"
+                                android:textColor="@color/white"
+                                android:textSize="13sp"
                                 app:drawableStartCompat="@drawable/ic_block_fill_20" />
 
                             <ProgressBar
                                 android:id="@+id/pdBlock"
-                                android:layout_width="25dp"
-                                android:layout_height="25dp"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
                                 android:layout_centerInParent="true"
                                 android:indeterminateTint="@color/white"
                                 android:visibility="gone" />
@@ -389,7 +443,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/_10sdp"
-                        android:background="@color/white_10"
+                        android:background="@android:color/white"
                         android:orientation="vertical">
 
                         <com.google.android.material.tabs.TabLayout

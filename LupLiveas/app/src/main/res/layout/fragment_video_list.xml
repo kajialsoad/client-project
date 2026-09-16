@@ -19,13 +19,12 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/main_bg"
+            android:background="@android:color/black"
             android:visibility="visible"
             tools:context=".reels.fragment.VideoListFragment">
 
             <com.scwang.smart.refresh.layout.SmartRefreshLayout
                 android:id="@+id/swipe_refresh"
-                android:layout_marginBottom="@dimen/_50sdp"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
@@ -44,7 +43,7 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="match_parent">
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvReels"

@@ -31,7 +31,7 @@ import java.util.concurrent.Executors;
 public class SvgaCacheManager {
 
     private static final String TAG = "SvgaCacheManager";
-    private static final ExecutorService executor = Executors.newCachedThreadPool();
+    private static final ExecutorService executor = Executors.newFixedThreadPool(3);
 
     public static File getSvgaCacheDir(Context context) {
         File svgaCacheDir = new File(context.getCacheDir(), "svga_cache");
@@ -49,35 +49,6 @@ public class SvgaCacheManager {
         return cachedFile.exists() && cachedFile.length() > 0;
     }
 
-    public static void invalidateCache(String url, Context context) {
-        if (context == null || TextUtils.isEmpty(url)) {
-            return;
-        }
-        File cachedFile = new File(getSvgaCacheDir(context), String.valueOf(url.hashCode()));
-        if (cachedFile.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            cachedFile.delete();
-        }
-    }
-
-    public static void clearAllCache(Context context) {
-        if (context == null) {
-            return;
-        }
-        File dir = getSvgaCacheDir(context);
-        File[] files = dir.listFiles();
-        if (files == null) {
-            return;
-        }
-        for (File file : files) {
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
-        }
-    }
-
-    /**
-     * Downloads the SVGA if missing, then invokes onReady on a background thread.
-     */
     public static void ensureCached(String url, Context context, Runnable onReady, Runnable onError) {
         if (TextUtils.isEmpty(url) || context == null) {
             if (onError != null) {
@@ -143,6 +114,12 @@ public class SvgaCacheManager {
      * Will always run in background thread automatically.
      */
     public static void downloadAndCacheSvga(String url, Context context) {
+        if (url == null || url.isEmpty() || context == null) {
+            return;
+        }
+        if (isCached(url, context)) {
+            return;
+        }
         executor.execute(() -> {
             File svgaCacheDir = getSvgaCacheDir(context);
             File cachedFile = new File(svgaCacheDir, String.valueOf(url.hashCode()));

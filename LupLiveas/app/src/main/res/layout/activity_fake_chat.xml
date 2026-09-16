@@ -10,92 +10,109 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@color/chat_bg_light"
         tools:context=".chat.activity.FakeChatActivity">
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="centerCrop"
-            android:src="@drawable/chat_bg" />
-
+        <!-- Top Header Bar -->
         <LinearLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_65sdp"
-            android:background="@drawable/top_bg"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:background="@color/white"
+            android:elevation="1dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
-                style="@style/toolBarBackImageStyle"
-                android:onClick="onClickBack" />
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="2dp"
+                android:onClick="onClickBack"
+                android:src="@drawable/ic_back"
+                app:tint="@color/chat_purple_theme" />
 
-            <LinearLayout
+            <RelativeLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:orientation="horizontal">
+                android:layout_gravity="center_vertical"
+                android:gravity="center_vertical">
 
                 <com.live.luplive.utils.UserProfileImageView
                     android:id="@+id/imgUser"
-                    android:layout_width="@dimen/_30sdp"
-                    android:layout_height="@dimen/_30sdp"
-                    android:layout_marginStart="@dimen/_5sdp"
-                    android:background="@drawable/profile_round_bg"
-                    android:onClick="onClickUser"
-                    android:padding="@dimen/_1sdp"
-                    android:src="@drawable/profile_placeholder" />
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:onClick="onClickUser" />
 
-                <TextView
-                    android:id="@+id/tvUserName"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
+                    android:layout_centerVertical="true"
                     android:layout_marginStart="10dp"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:includeFontPadding="false"
-                    android:text="Jhon Duo"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/_14sdp" />
-            </LinearLayout>
+                    android:layout_toEndOf="@id/imgUser"
+                    android:orientation="vertical">
 
+                    <TextView
+                        android:id="@+id/tvUserName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:includeFontPadding="false"
+                        android:text="Jhon Duo"
+                        android:textColor="@color/chat_purple_theme"
+                        android:textSize="16sp" />
+
+
+                </LinearLayout>
+            </RelativeLayout>
+
+            <!-- Video Call -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnVideoCall"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_gravity="center"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="10dp"
                 android:onClick="onClickVideoCall"
                 android:padding="2dp"
                 android:src="@drawable/call_1"
-                app:tint="@color/white" />
+                app:tint="@color/chat_purple_theme" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnReport"
-                android:layout_width="25dp"
-                android:layout_height="25dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_gravity="center"
-                android:layout_marginStart="@dimen/_3sdp"
-                android:layout_marginEnd="@dimen/_7sdp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:onClick="onClickReport"
+                android:padding="2dp"
                 android:src="@drawable/baseline_more_vert_24"
-                android:tooltipText="@string/report_this_user"
-                android:visibility="visible"
-                app:tint="@color/white"
-                tools:targetApi="o" />
+                app:tint="@color/chat_purple_theme" />
+
         </LinearLayout>
 
+        <!-- RecyclerView Chat Messages -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvChat"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_above="@id/rvChatSuggestions"
             android:layout_below="@id/topLayout"
-            android:layout_marginBottom="@dimen/_10sdp"
+            android:clipToPadding="false"
+            android:paddingBottom="10dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            tools:listitem="@layout/item_chat_image" />
+            tools:listitem="@layout/fake_item_chat" />
 
+        <!-- Image Uploading Preview Overlay -->
         <RelativeLayout
             android:id="@+id/lytImage"
             android:layout_width="wrap_content"
@@ -123,10 +140,11 @@
                 android:layout_width="25dp"
                 android:layout_height="25dp"
                 android:layout_centerInParent="true"
-                android:indeterminateTint="@color/tintColor"
+                android:indeterminateTint="@color/chat_purple_theme"
                 android:visibility="visible" />
         </RelativeLayout>
 
+        <!-- Suggested Replies -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvChatSuggestions"
             android:layout_width="match_parent"
@@ -134,91 +152,87 @@
             android:layout_above="@id/lytBottom"
             android:orientation="horizontal"
             android:overScrollMode="never"
-            android:padding="@dimen/_10sdp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
             android:visibility="gone"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             tools:listitem="@layout/item_chat_suggestion" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/_1sdp"
-            android:layout_above="@id/lytBottom"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:background="@color/white_10" />
-
-        <LinearLayout
+        <!-- Bottom Layout Input -->
+        <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/lytBottom"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_marginBottom="10dp"
+            android:background="@color/white"
+            android:elevation="4dp"
             android:fitsSystemWindows="true"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp">
 
+            <!-- Attachment Button (+) -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnCamera"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_circle_button_gray"
+                android:onClick="onClickCamera"
+                android:padding="10dp"
+                android:src="@drawable/ic_plus_dark"
+                app:tint="@color/chat_time_text_received" />
+
+            <!-- Input Box Pill Container -->
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/round_et_bg"
+                android:background="@drawable/bg_chat_input"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:weightSum="1">
+                android:paddingHorizontal="12dp">
+
+                <!-- Emoji Icon -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/imggift2"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_emoji_dark"
+                    app:tint="@color/chat_time_text_received" />
 
                 <androidx.appcompat.widget.AppCompatEditText
                     android:id="@+id/etChat"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="@dimen/_10sdp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
                     android:fontFamily="@font/airbnb_cereal_medium"
                     android:gravity="center_vertical|start"
                     android:hint="@string/say_something"
-                    android:paddingHorizontal="@dimen/_5sdp"
-                    android:paddingVertical="@dimen/_10sdp"
-                    android:textColor="@color/textColor"
-                    android:textColorHint="@color/hintColor"
-                    android:textSize="@dimen/_12sdp" />
+                    android:textColor="@color/chat_bubble_received_text"
+                    android:textColorHint="@color/chat_time_text_received"
+                    android:textSize="14sp" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/btnCamera"
-                    android:layout_width="@dimen/_18sdp"
-                    android:layout_height="@dimen/_18sdp"
-                    android:layout_gravity="center"
-                    android:layout_marginHorizontal="@dimen/_10sdp"
-                    android:backgroundTint="#FF1D7E"
-                    android:onClick="onClickCamera"
-                    android:src="@drawable/icon_camera" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_18sdp"
-                    android:layout_height="@dimen/_18sdp"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginEnd="@dimen/_10sdp"
-                    android:src="@drawable/microphone"
-                    android:visibility="gone" />
             </LinearLayout>
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/imggift2"
-                android:layout_width="@dimen/_30sdp"
-                android:layout_height="@dimen/_30sdp"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:scaleType="centerCrop"
-                android:src="@drawable/a_gift"
-                android:visibility="visible" />
-
+            <!-- Send Button -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/tvSend"
-                android:layout_width="@dimen/_30sdp"
-                android:layout_height="@dimen/_30sdp"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:src="@drawable/icon_send" />
-        </LinearLayout>
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_circle_button_purple"
+                android:elevation="1dp"
+                android:padding="10dp"
+                android:src="@drawable/ic_microphone_white" />
 
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <!-- Full Image Preview Overlay -->
         <RelativeLayout
             android:id="@+id/layFullImage"
             android:layout_width="match_parent"
@@ -244,6 +258,7 @@
                 app:tint="@color/white" />
         </RelativeLayout>
 
+        <!-- Floating Gift username SVGA helper views -->
         <LinearLayout
             android:id="@+id/lytSvgagift"
             android:layout_width="wrap_content"
@@ -277,6 +292,7 @@
                 android:src="@drawable/x10" />
         </LinearLayout>
 
+        <!-- Gift animations overlays -->
         <RelativeLayout
             android:id="@+id/lytGift"
             android:layout_width="match_parent"

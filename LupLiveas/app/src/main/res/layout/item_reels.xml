@@ -47,6 +47,7 @@
                 app:unplayed_color="@color/transparent" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/bottomContainer"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="bottom"

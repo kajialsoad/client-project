@@ -2,9 +2,7 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <data>
-
-    </data>
+    <data></data>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,55 +11,94 @@
         android:orientation="vertical">
 
         <androidx.cardview.widget.CardView
-            android:layout_width="300dp"
+            android:layout_width="320dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:elevation="5dp"
-            app:cardBackgroundColor="@color/black_back"
-            app:cardCornerRadius="30dp"
+            android:elevation="8dp"
+            app:cardBackgroundColor="@android:color/white"
+            app:cardCornerRadius="24dp"
             app:cardUseCompatPadding="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/bottomSheetColor"
+                android:background="@android:color/transparent"
                 android:orientation="vertical"
-                android:paddingHorizontal="@dimen/_5sdp"
-                android:paddingVertical="@dimen/_10sdp">
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="20dp">
 
+                <!-- Dialog Top Info Icon -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivVector"
-                    android:layout_width="@dimen/_60sdp"
-                    android:layout_height="@dimen/_60sdp"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:layout_gravity="center"
-                    android:layout_marginTop="@dimen/_10sdp"
+                    android:layout_marginTop="8dp"
                     android:src="@drawable/vector_info" />
 
+                <!-- Dialog Title -->
                 <TextView
                     android:id="@+id/tvText"
-                    style="@style/commonPopupTitleStyle"
-                    android:text="@string/discard_entire_video" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
+                    android:text="@string/discard_entire_video"
+                    android:textColor="#0B0B13"
+                    android:textSize="18sp" />
 
+                <!-- Dialog Description/Message -->
                 <TextView
                     android:id="@+id/tvText2"
-                    style="@style/commonPopupTextStyle"
-                    android:text="@string/if_you_go_back_now_you_will_lose_all_the_clips_added_to_your_video" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="20dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="@string/if_you_go_back_now_you_will_lose_all_the_clips_added_to_your_video"
+                    android:textColor="#4D6374"
+                    android:textSize="14sp" />
 
-                <include layout="@layout/custom_line_view" />
+                <!-- Fine Divider Line -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#F0F0F0" />
 
+                <!-- Positive Button -->
                 <TextView
                     android:id="@+id/btnContinue"
-                    style="@style/commonPopupButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:fontFamily="@font/airbnb_cereal_bold"
                     android:textColor="@color/pink"
+                    android:textSize="15sp"
                     android:text="@string/discard_video" />
 
-                <include layout="@layout/custom_line_view" />
+                <!-- Fine Divider Line -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#F0F0F0" />
 
+                <!-- Negative Button -->
                 <TextView
                     android:id="@+id/btnCancel"
-                    style="@style/commonPopupButtonStyle"
-                    android:textColor="@color/hintColor"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:textColor="#4D6374"
+                    android:textSize="15sp"
                     android:text="@string/cancel" />
+
             </LinearLayout>
         </androidx.cardview.widget.CardView>
     </LinearLayout>

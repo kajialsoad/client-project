@@ -16,7 +16,7 @@ import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.source.ProgressiveMediaSource;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
-import com.google.android.exoplayer2.upstream.DefaultHttpDataSourceFactory;
+import com.google.android.exoplayer2.upstream.DefaultHttpDataSource;
 import com.google.android.exoplayer2.upstream.DataSpec;
 import com.google.android.exoplayer2.upstream.cache.CacheDataSource;
 import com.google.android.exoplayer2.upstream.cache.CacheWriter;
@@ -42,7 +42,7 @@ public class MyExoPlayer {
     private MyExoPlayer() {
         cacheDataSourceFactory = new CacheDataSource.Factory()
                 .setCache(MainApplication.ensureExoCache())
-                .setUpstreamDataSourceFactory(new DefaultHttpDataSourceFactory("TejTok"))
+                .setUpstreamDataSourceFactory(new DefaultHttpDataSource.Factory().setUserAgent("TejTok"))
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
 
         preloadThread.start();
@@ -124,7 +124,8 @@ public class MyExoPlayer {
             try {
                 Log.d(TAG, "Stopping and releasing player");
                 player.setPlayWhenReady(false);
-                player.stop(/* reset= */ true);
+                player.stop();
+                player.clearMediaItems();
                 player.release();
             } catch (Exception e) {
                 Log.e(TAG, "Error releasing player", e);

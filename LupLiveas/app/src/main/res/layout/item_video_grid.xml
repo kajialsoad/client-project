@@ -6,24 +6,43 @@
 
     </data>
 
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/_6sdp"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="@dimen/_5sdp"
-        app:cardElevation="@dimen/_2sdp"
-        app:strokeWidth="0dp">
+        android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <RelativeLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="0dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="3dp"
+                app:cardPreventCornerOverlap="false"
+                app:strokeWidth="0.5dp"
+                app:strokeColor="#F0F0F0">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
             <!-- Main Image Container -->
             <RelativeLayout
                 android:id="@+id/imageContainer"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_130sdp">
+                android:layout_height="@dimen/_140sdp">
 
                 <!-- Single Image Layout -->
                 <RelativeLayout
@@ -37,43 +56,6 @@
                         android:layout_height="match_parent"
                         android:scaleType="centerCrop"
                         android:src="@drawable/girl" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivRoomFrame"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitXY"
-                        android:visibility="gone" />
-
-                    <RelativeLayout
-                        android:id="@+id/layRoomLevel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_alignParentTop="true"
-                        android:layout_margin="@dimen/_5sdp"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:id="@+id/tvRoomLevelBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_room_level_badge"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_8sdp"
-                            android:textStyle="bold"
-                            android:paddingHorizontal="@dimen/_6sdp"
-                            android:paddingVertical="@dimen/_2sdp"
-                            android:gravity="center"
-                            android:text="1" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivRoomLevelIcon"
-                            android:layout_width="@dimen/_22sdp"
-                            android:layout_height="@dimen/_22sdp"
-                            android:scaleType="fitCenter"
-                            android:visibility="gone" />
-                    </RelativeLayout>
 
                 </RelativeLayout>
 
@@ -117,8 +99,8 @@
                     android:visibility="gone">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_50sdp"
-                        android:layout_height="@dimen/_50sdp"
+                        android:layout_width="@dimen/_40sdp"
+                        android:layout_height="@dimen/_40sdp"
                         android:layout_centerInParent="true"
                         android:scaleType="centerCrop"
                         android:src="@drawable/vs_main" />
@@ -127,23 +109,30 @@
                 <!-- Top Left Badge - PK -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivPk"
-                    android:layout_width="@dimen/_45sdp"
-                    android:layout_height="@dimen/_22sdp"
-                    android:background="@drawable/top_left_corner_bg"
-                    android:paddingHorizontal="@dimen/_6sdp"
-                    android:paddingVertical="@dimen/_4sdp"
+                    android:layout_width="@dimen/_42sdp"
+                    android:layout_height="@dimen/_20sdp"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_overlay_badge_pill"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="3dp"
                     android:src="@drawable/icon_pk"
                     android:visibility="gone" />
 
                 <!-- Top Left Badge - Audio Room Icon -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/ivAudioRoom"
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="@dimen/_20sdp"
-                    android:background="@drawable/top_left_corner_bg"
-                    android:paddingHorizontal="@dimen/_5sdp"
-                    visibility="gone"
-                    android:paddingVertical="@dimen/_3sdp"
+                    android:layout_width="@dimen/_38sdp"
+                    android:layout_height="@dimen/_18sdp"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_overlay_badge_pill"
+                    android:paddingHorizontal="5dp"
+                    android:paddingVertical="2dp"
                     android:src="@drawable/icon_audi_room"
                     android:visibility="gone" />
 
@@ -152,19 +141,21 @@
                     android:id="@+id/audioLyt"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_8sdp"
-                    android:layout_marginTop="@dimen/_8sdp"
-                    android:background="@drawable/audio_text_bg"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_overlay_badge_pill"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="@dimen/_8sdp"
-                    android:paddingVertical="@dimen/_4sdp"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
                     android:visibility="gone">
 
                     <com.airbnb.lottie.LottieAnimationView
                         android:id="@+id/lottieType"
-                        android:layout_width="@dimen/_16sdp"
-                        android:layout_height="@dimen/_16sdp"
+                        android:layout_width="@dimen/_12sdp"
+                        android:layout_height="@dimen/_12sdp"
                         app:lottie_autoPlay="true"
                         app:lottie_loop="true"
                         app:lottie_rawRes="@raw/audio_icon_list" />
@@ -172,25 +163,180 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_4sdp"
+                        android:layout_marginStart="4dp"
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:includeFontPadding="false"
-                        android:text="Audio Room"
+                        android:text="Audio"
                         android:textColor="@color/white"
-                        android:textSize="@dimen/_9sdp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
-                <!-- Top Right View Count -->
+                <!-- Standard LIVE tag badge (visible when not PK/Audio) -->
+                <TextView
+                    android:id="@+id/tvLiveTag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_live_tag"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
+                    android:text="LIVE"
+                    android:textColor="@color/white"
+                    android:textSize="9sp"
+                    android:visibility="visible" />
+
+                <!-- Top Right Level Badge Container -->
+                <FrameLayout
+                    android:id="@+id/levelBadgeContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_marginEnd="8dp"
+                    android:layout_marginTop="8dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="45dp"
+                        android:layout_height="32dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/level_frame" />
+
+                    <TextView
+                        android:id="@+id/tvLevel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="1"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:layout_marginBottom="1dp" />
+
+                </FrameLayout>
+
+                <!-- Bottom Left Microphone overlay -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivMicBadge"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentBottom="true"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_mic_badge_overlay"
+                    android:padding="5dp"
+                    android:src="@drawable/microphone"
+                    app:tint="@color/white"
+                    android:visibility="gone" />
+
+                <!-- Bottom Right View Count & Visualizer overlay -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_alignParentBottom="true"
+                    android:layout_marginEnd="8dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_overlay_badge_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp">
+
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/animationView"
+                        android:layout_width="@dimen/_16sdp"
+                        android:layout_height="@dimen/_10sdp"
+                        app:lottie_autoPlay="true"
+                        app:lottie_loop="true"
+                        app:lottie_rawRes="@raw/wave" />
+
+                    <TextView
+                        android:id="@+id/tvViewCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="0"
+                        android:textColor="@color/white"
+                        android:textSize="9sp" />
+                </LinearLayout>
 
             </RelativeLayout>
 
-            <!-- Bottom Details Section -->
-            <RelativeLayout
-                android:id="@+id/layDetails"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/imageContainer"
-                android:padding="@dimen/_5sdp">
+        </RelativeLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Border/Frame Overlay for the Card Image Container (Outside CardView to prevent clipping, matching its margin) -->
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/ivFrameBorder"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_153sdp"
+        android:layout_marginHorizontal="2dp"
+        android:layout_marginTop="2dp"
+        android:scaleType="fitXY"
+        android:clickable="false"
+        android:focusable="false"
+        android:elevation="5dp"
+        android:visibility="gone" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/ivRoomFrame"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_153sdp"
+        android:clickable="false"
+        android:elevation="6dp"
+        android:focusable="false"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/layRoomLevel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|top"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:elevation="7dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ivRoomLevelIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvRoomLevelBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/airbnb_cereal_bold"
+            android:textColor="@color/white"
+            android:textSize="10sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    </FrameLayout>
+
+    <!-- Bottom Details Section (Outside CardView, rendering on transparent background) -->
+    <RelativeLayout
+        android:id="@+id/layDetails"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp">
 
                 <!-- Extra Image Details (hidden by default) -->
                 <androidx.appcompat.widget.AppCompatImageView
@@ -200,125 +346,106 @@
                     android:scaleType="centerCrop"
                     android:visibility="gone" />
 
+                <!-- Extra User Profile Image (hidden by default) -->
+                <com.live.luplive.utils.UserProfileImageView
+                    android:id="@+id/imag1"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="vertical">
 
-                    <!-- Extra User Profile Image (hidden by default) -->
-                    <com.live.luplive.utils.UserProfileImageView
-                        android:id="@+id/imag1"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:visibility="gone" />
-
+                    <!-- Flag, Name & Gold Trophy Row -->
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <!-- Name -->
+                        <!-- Circular Country Flag -->
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            app:cardCornerRadius="7.5dp"
+                            app:cardElevation="0dp">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/svgWebView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="centerCrop" />
+
+                        </androidx.cardview.widget.CardView>
+
+                        <!-- Host Name -->
                         <TextView
                             android:id="@+id/tvName"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="6dp"
+                            android:ellipsize="end"
                             android:fontFamily="@font/airbnb_cereal_bold"
                             android:singleLine="true"
                             android:text="Ayasha"
-                            android:textColor="@color/black"
-                            android:textSize="@dimen/_10sdp" />
+                            android:textColor="#1D1D1D"
+                            android:textSize="12sp" />
 
-                        <!-- Location and Country -->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_4sdp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <!-- Country Flag -->
-                            <androidx.cardview.widget.CardView
-                                android:layout_width="@dimen/_14sdp"
-                                android:layout_height="@dimen/_14sdp"
-                                app:cardCornerRadius="@dimen/_7sdp">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:id="@+id/svgWebView"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:scaleType="centerCrop" />
-
-                            </androidx.cardview.widget.CardView>
-
-                            <!-- Country Name (hidden by default) -->
-                            <TextView
-                                android:id="@+id/tvCountry"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_5sdp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/airbnb_cereal_regular"
-                                android:maxLength="15"
-                                android:text="Surat"
-                                android:textColor="#666666"
-                                android:textSize="@dimen/_9sdp"
-                                android:visibility="gone" />
-
-                            <!-- Location/Username -->
-                            <TextView
-                                android:id="@+id/tvUserName"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_5sdp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/airbnb_cereal_regular"
-                                android:maxLength="15"
-                                android:text="London"
-                                android:textColor="#666666"
-                                android:textSize="@dimen/_9sdp" />
-
-                        </LinearLayout>
+                        <!-- Gold Trophy Icon -->
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/ivTrophy"
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_marginStart="4dp"
+                            android:src="@drawable/trophy"
+                            android:visibility="gone" />
 
                     </LinearLayout>
 
+                    <!-- Location/Username Row -->
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_8sdp"
-                        android:background="@drawable/round_bg_black_20"
+                        android:layout_marginTop="0dp"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_10sdp"
-                        android:paddingVertical="@dimen/_4sdp">
+                        android:orientation="horizontal">
 
-                        <com.airbnb.lottie.LottieAnimationView
-                            android:id="@+id/animationView"
-                            android:layout_width="@dimen/_20sdp"
-                            android:layout_height="@dimen/_12sdp"
-                            app:lottie_autoPlay="true"
-                            app:lottie_loop="true"
-                            app:lottie_rawRes="@raw/wave" />
-
+                        <!-- Username (aligned under Name, flag offset is 15dp + 6dp = 21dp) -->
                         <TextView
-                            android:id="@+id/tvViewCount"
+                            android:id="@+id/tvUserName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_4sdp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="0"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_9sdp" />
+                            android:layout_marginStart="21dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/airbnb_cereal_regular"
+                            android:singleLine="true"
+                            android:text="London"
+                            android:textColor="#8E8E93"
+                            android:textSize="9.5sp" />
+
+                        <!-- Location/Country Name (hidden by default) -->
+                        <TextView
+                            android:id="@+id/tvCountry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/airbnb_cereal_regular"
+                            android:maxLength="15"
+                            android:text="Surat"
+                            android:textColor="#8E8E93"
+                            android:textSize="9.5sp"
+                            android:visibility="gone" />
 
                     </LinearLayout>
-
 
                 </LinearLayout>
 
             </RelativeLayout>
 
-        </RelativeLayout>
-
-    </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 
 </layout>

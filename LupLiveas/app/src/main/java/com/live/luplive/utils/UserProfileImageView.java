@@ -1,6 +1,5 @@
 package com.live.luplive.utils;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
@@ -76,29 +75,18 @@ public class UserProfileImageView extends RelativeLayout {
      * @param padding Custom padding value (use standard method for consistency)
      * @deprecated Use setUserImage(String, String) for consistent frame sizing
      */
-    private boolean canLoadImages() {
-        Context ctx = getContext();
-        if (ctx instanceof Activity) {
-            Activity activity = (Activity) ctx;
-            return !activity.isDestroyed() && !activity.isFinishing();
-        }
-        return ctx != null;
-    }
-
     @Deprecated
     public void setUserImage(String profileImage, String avatarFrame, int padding) {
-        if (binding == null || !canLoadImages()) {
-            return;
-        }
-        if (profileImage != null && !profileImage.isEmpty()) {
-            Glide.with(this).load(profileImage).placeholder(R.drawable.profile_placeholder).circleCrop().into(binding.imguser);
-        }
-        if (avatarFrame != null && !avatarFrame.isEmpty()) {
-            binding.imgvip.setVisibility(VISIBLE);
-            binding.imguser.setPadding(padding, padding, padding, padding);
-            binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.color.transparent));
+        if (binding != null) {
+            if (profileImage != null && !profileImage.isEmpty()) {
+                Glide.with(this).load(profileImage).placeholder(R.drawable.profile_placeholder).circleCrop().into(binding.imguser);
+            }
+            if (avatarFrame != null && !avatarFrame.isEmpty()) {
+                binding.imgvip.setVisibility(VISIBLE);
+                binding.imguser.setPadding(padding, padding, padding, padding);
+                binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.color.transparent));
 
-            Glide.with(this)
+                Glide.with(this)
                         .load(BuildConfig.BASE_URL + avatarFrame)
                         .listener(new RequestListener<Drawable>() {
                             @Override
@@ -116,24 +104,20 @@ public class UserProfileImageView extends RelativeLayout {
                         })
                         .into(binding.imgvip);
 
-        } else {
-            binding.imgvip.setVisibility(GONE);
-            binding.imguser.setPadding(1, 1, 1, 1);
-            binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
+
+            } else {
+                binding.imgvip.setVisibility(GONE);
+                binding.imguser.setPadding(1, 1, 1, 1);
+                binding.imguser.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.profile_round_bg));
+            }
         }
     }
 
-    /**
-     * Shows the couple partner's avatar inside the small ring of a CP (couple) frame.
-     * Pass null/empty to hide it.
-     *
-     * @param partnerImage URL of the couple partner's profile image
-     */
     public void setCouplePartner(String partnerImage) {
         if (binding == null) {
             return;
         }
-        if (partnerImage == null || partnerImage.isEmpty() || !canLoadImages()) {
+        if (partnerImage == null || partnerImage.isEmpty()) {
             binding.ivCouplePartner.setVisibility(GONE);
             try {
                 Glide.with(this).clear(binding.ivCouplePartner);
@@ -147,7 +131,7 @@ public class UserProfileImageView extends RelativeLayout {
             if (frameSize > 0) {
                 int insetSize = Math.max(dpToPx(16), Math.round(frameSize * 0.30f));
                 int margin = Math.round(frameSize * 0.12f);
-                RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) binding.ivCouplePartner.getLayoutParams();
+                LayoutParams lp = (LayoutParams) binding.ivCouplePartner.getLayoutParams();
                 lp.width = insetSize;
                 lp.height = insetSize;
                 lp.leftMargin = margin;

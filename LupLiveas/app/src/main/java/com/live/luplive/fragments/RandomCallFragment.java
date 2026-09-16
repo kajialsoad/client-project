@@ -97,7 +97,7 @@ public class RandomCallFragment extends BaseFragment {
         binding.ivVip.setOnClickListener(v -> startActivitySafe(VipPlanActivity.class));
         binding.layFeed.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).changeFragment(2, R.id.miFeed);
+                ((MainActivity) getActivity()).changeFragment(1, 0);
             }
         });
 

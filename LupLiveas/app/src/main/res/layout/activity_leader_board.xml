@@ -14,29 +14,32 @@
         android:fitsSystemWindows="true"
         tools:context=".activity.LeaderBoardActivity">
 
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginTop="-10dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/leaderboard_bg" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <LinearLayout
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_height="0dp"
+                android:layout_weight="1.6">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ranking_background" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:gravity="center"
+                    android:layout_marginTop="65dp"
+                    android:gravity="center_vertical"
                     android:padding="@dimen/_10sdp">
 
                     <ImageView
@@ -49,12 +52,14 @@
                     <com.google.android.material.tabs.TabLayout
                         android:id="@+id/tablayout1"
                         android:layout_width="match_parent"
-                        android:layout_height="50dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="@dimen/_10sdp"
                         android:layout_marginEnd="17dp"
-                        app:tabGravity="start"
+                        android:background="@drawable/bg_leaderboard_tab_container"
+                        android:padding="4dp"
+                        app:tabGravity="fill"
                         app:tabIndicator="@null"
-                        app:tabMode="auto"
+                        app:tabMode="fixed"
                         app:tabRippleColor="@null" />
 
                 </LinearLayout>
@@ -63,8 +68,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:background="@drawable/round_et_bg"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/bg_leaderboard_period_container"
                     android:paddingHorizontal="@dimen/_5sdp"
                     android:paddingVertical="@dimen/_5sdp">
 
@@ -72,12 +77,11 @@
                         android:id="@+id/tvDaily"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_20dp"
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:paddingHorizontal="@dimen/_15sdp"
                         android:paddingVertical="@dimen/_5sdp"
                         android:text="Daily"
-                        android:textColor="@color/pink"
+                        android:textColor="@color/white"
                         android:textSize="14sp" />
 
                     <TextView
@@ -114,293 +118,61 @@
                     <!--                        android:textSize="14dp" />-->
 
                 </LinearLayout>
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom">
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="345dp"
-                        android:layout_height="150dp"
-                        android:layout_alignParentBottom="true"
-                        android:layout_centerHorizontal="true"
-                        android:src="@drawable/leaderboard_stage" />
-
-                    <LinearLayout
-                        android:id="@+id/secondLay"
-                        android:layout_width="@dimen/_65sdp"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentBottom="true"
-                        android:layout_marginEnd="@dimen/_15sdp"
-                        android:layout_toStartOf="@+id/firstLay"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <RelativeLayout
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:layout_gravity="center"
-                            android:backgroundTint="@color/yellow"
-                            android:background="@drawable/profile_round_bg">
-
-                            <ImageView
-                                android:id="@+id/profileImage2"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:padding="2dp"
-                                android:scaleType="centerCrop"
-                                android:src="@drawable/profile_placeholder" />
-
-                        </RelativeLayout>
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:layout_marginBottom="@dimen/_40sdp"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/name2"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center"
-                                    android:layout_marginStart="5dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/airbnb_cereal_medium"
-                                    android:maxLength="15"
-                                    android:singleLine="true"
-                                    android:text="Cherry"
-                                    android:textColor="@color/white"
-                                    android:textSize="14sp" />
-
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginVertical="@dimen/_3sdp"
-                                android:background="@drawable/btn_bg"
-                                android:backgroundTint="@color/whiteColor"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="@dimen/_5sdp"
-                                android:paddingVertical="@dimen/_1sdp">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="15dp"
-                                    android:layout_height="15dp"
-                                    android:layout_marginEnd="@dimen/_3sdp"
-                                    android:scaleType="centerCrop"
-                                    android:src="@drawable/icon_coin" />
-
-                                <TextView
-                                    android:id="@+id/tvRcoin2"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center"
-                                    android:fontFamily="@font/airbnb_cereal_medium"
-                                    android:text="1000"
-                                    android:textColor="@color/coinTextColor"
-                                    android:textSize="10dp" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/firstLay"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentBottom="true"
-                        android:layout_centerHorizontal="true"
-                        android:layout_marginBottom="10dp"
-                        android:orientation="vertical">
-
-                        <RelativeLayout
-                            android:layout_width="65dp"
-                            android:layout_height="65dp"
-                            android:background="@drawable/profile_round_bg"
-                            android:layout_gravity="center"
-                            android:backgroundTint="@color/yellow"
-                            android:gravity="center">
-
-                            <ImageView
-                                android:id="@+id/profileImage1"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:layout_centerInParent="true"
-                                android:padding="2dp"
-                                android:scaleType="centerCrop"
-                                android:src="@drawable/profile_placeholder" />
-                        </RelativeLayout>
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginBottom="@dimen/_65sdp"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/name1"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center"
-                                    android:layout_marginStart="5dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/airbnb_cereal_medium"
-                                    android:maxLength="15"
-                                    android:singleLine="true"
-                                    android:text="Cherry"
-                                    android:textColor="@color/white"
-                                    android:textSize="14sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginVertical="@dimen/_3sdp"
-                                android:background="@drawable/btn_bg"
-                                android:backgroundTint="@color/whiteColor"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="@dimen/_5sdp"
-                                android:paddingVertical="@dimen/_1sdp">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="15dp"
-                                    android:layout_height="15dp"
-                                    android:layout_marginEnd="@dimen/_3sdp"
-                                    android:scaleType="centerCrop"
-                                    android:src="@drawable/icon_coin" />
-
-                                <TextView
-                                    android:id="@+id/tvRcoin1"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center"
-                                    android:layout_marginStart="3dp"
-                                    android:fontFamily="@font/airbnb_cereal_medium"
-                                    android:paddingVertical="1dp"
-                                    android:text="1000"
-                                    android:textColor="@color/coinTextColor"
-                                    android:textSize="10dp" />
-
-                            </LinearLayout>
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/thirdLay"
-                        android:layout_width="@dimen/_65sdp"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentBottom="true"
-                        android:layout_marginStart="@dimen/_20sdp"
-                        android:layout_toEndOf="@+id/firstLay"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <RelativeLayout
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:backgroundTint="@color/yellow"
-                            android:layout_gravity="center"
-                            android:background="@drawable/profile_round_bg">
-
-                            <ImageView
-                                android:id="@+id/profileImage3"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:padding="2dp"
-                                android:scaleType="centerCrop"
-                                android:src="@drawable/profile_placeholder" />
-
-                        </RelativeLayout>
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:layout_marginBottom="@dimen/_40sdp"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/name3"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center"
-                                    android:layout_marginStart="5dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/airbnb_cereal_medium"
-                                    android:maxLength="15"
-                                    android:singleLine="true"
-                                    android:text="Cherry"
-                                    android:textColor="@color/white"
-                                    android:textSize="14sp" />
-
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginVertical="@dimen/_3sdp"
-                                android:background="@drawable/btn_bg"
-                                android:backgroundTint="@color/whiteColor"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="@dimen/_5sdp"
-                                android:paddingVertical="@dimen/_1sdp">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="15dp"
-                                    android:layout_height="15dp"
-                                    android:layout_marginEnd="@dimen/_3sdp"
-                                    android:scaleType="centerCrop"
-                                    android:src="@drawable/icon_coin" />
-
-                                <TextView
-                                    android:id="@+id/tvRcoin3"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_gravity="center"
-                                    android:fontFamily="@font/airbnb_cereal_medium"
-                                    android:text="1000"
-                                    android:textColor="@color/coinTextColor"
-                                    android:textSize="10dp" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
-                </RelativeLayout>
             </LinearLayout>
 
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:paddingBottom="@dimen/_30sdp"
-                android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-                android:backgroundTint="@color/whiteColor">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <!-- 2nd Rank -->
+                    <FrameLayout
+                        android:layout_width="@dimen/_95sdp"
+                        android:layout_height="@dimen/_105sdp"
+                        android:layout_gravity="start|bottom"
+                        android:layout_marginStart="@dimen/_3sdp"
+                        android:layout_marginBottom="@dimen/_102sdp">
+
+                        <include
+                            android:id="@+id/secondLay"
+                            layout="@layout/layout_leaderboard_podium_other"
+                            app:rankDrawable="@{@drawable/ranking_second}" />
+                    </FrameLayout>
+
+                    <!-- 3rd Rank -->
+                    <FrameLayout
+                        android:layout_width="@dimen/_95sdp"
+                        android:layout_height="@dimen/_105sdp"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="@dimen/_3sdp"
+                        android:layout_marginBottom="@dimen/_102sdp">
+
+                        <include
+                            android:id="@+id/thirdLay"
+                            layout="@layout/layout_leaderboard_podium_other"
+                            app:rankDrawable="@{@drawable/ranking_third}" />
+                    </FrameLayout>
+
+                    <!-- 1st Rank -->
+                    <FrameLayout
+                        android:layout_width="@dimen/_130sdp"
+                        android:layout_height="@dimen/_140sdp"
+                        android:layout_gravity="center_horizontal|bottom"
+                        android:layout_marginBottom="@dimen/_145sdp">
+
+                        <include
+                            android:id="@+id/firstLay"
+                            layout="@layout/layout_leaderboard_podium_first" />
+                    </FrameLayout>
+                </FrameLayout>
+            </FrameLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingBottom="@dimen/_30sdp"
+            android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+            android:backgroundTint="@color/whiteColor">
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvRankingList"

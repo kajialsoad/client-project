@@ -8,272 +8,440 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_room_info_sheet"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
 
+        <!-- Top Header RelativeLayout -->
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-            android:backgroundTint="#361544">
+            android:layout_height="56dp"
+            android:paddingHorizontal="20dp">
 
             <TextView
-                style="@style/commonTextStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:padding="@dimen/_10sdp"
+                android:fontFamily="@font/airbnb_cereal_bold"
                 android:text="@string/room_settings"
-                android:textSize="@dimen/_14sdp"
-                android:textColor="@color/pink" />
+                android:textColor="#1A1A2E"
+                android:textSize="18sp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnClose"
-                style="@style/closeButtonStyle" />
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:padding="4dp"
+                android:src="@drawable/a_close"
+                app:tint="#888888" />
         </RelativeLayout>
 
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center">
-
-            <androidx.cardview.widget.CardView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_centerInParent="true"
-                android:layout_margin="@dimen/_3sdp"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/imgRoom"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/profile_placeholder" />
-            </androidx.cardview.widget.CardView>
-
-            <LinearLayout
-                android:layout_width="105dp"
-                android:layout_height="105dp"
-                android:layout_centerInParent="true"
-                android:background="@drawable/rectangle_border_bg1" />
-
-            <LinearLayout
-                android:id="@+id/btnPencil"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerHorizontal="true"
-                android:layout_gravity="bottom"
-                android:layout_marginTop="@dimen/_80sdp"
-                android:paddingVertical="@dimen/_4sdp">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/icon_edit_profile_camera" />
-            </LinearLayout>
-        </RelativeLayout>
-
-        <LinearLayout
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_7sdp"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/commonHintTextStyle"
-                android:layout_marginStart="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_7sdp"
-                android:text="@string/room_name" />
-
-            <TextView
-                android:id="@+id/tvName"
-                style="@style/commonTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/rectangle_et_bg"
-                android:fontFamily="@font/airbnb_cereal_medium"
-                android:hint="@string/enter_room_name"
-                android:padding="12dp"
-                android:singleLine="true"
-                android:textAlignment="viewStart"
-                android:textColor="@color/textColor"
-                android:textColorHint="@color/hintColor"
-                app:drawableEndCompat="@drawable/edit_profile_icon_only" />
-
-            <TextView
-                style="@style/commonHintTextStyle"
-                android:layout_marginStart="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_15sdp"
-                android:text="@string/room_welcome_message" />
-
-            <TextView
-                android:id="@+id/tvWelcomeMsg"
-                style="@style/commonTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/rectangle_et_bg"
-                android:fontFamily="@font/airbnb_cereal_medium"
-                android:hint="@string/enter_room_welcome_message"
-                android:padding="12dp"
-                android:singleLine="true"
-                app:drawableEndCompat="@drawable/edit_profile_icon_only"
-                android:textAlignment="viewStart"
-                android:textColor="@color/textColor"
-                android:textColorHint="@color/hintColor" />
-
-            <TextView
-                android:id="@+id/tvTitleRoomPasscode"
-                style="@style/commonHintTextStyle"
-                android:layout_marginStart="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_15sdp"
-                android:text="@string/room_passcode" />
+            android:layout_height="wrap_content">
 
             <LinearLayout
-                android:id="@+id/layPasscode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/rectangle_et_bg"
-                android:gravity="center">
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp">
+
+                <!-- Image container with purple stroke and camera edit button -->
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="12dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="106dp"
+                        android:layout_height="106dp"
+                        app:cardCornerRadius="24dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#B545FF"
+                        app:strokeWidth="2.5dp">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/imgRoom"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="3dp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/profile_placeholder" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Camera button on bottom right -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/btnPencil"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_margin="2dp"
+                        app:cardCornerRadius="15dp"
+                        app:cardElevation="2dp"
+                        app:strokeWidth="0dp"
+                        app:cardBackgroundColor="#B545FF">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="7dp"
+                            android:src="@drawable/cam" />
+                    </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
+
+                <!-- Room Name and ID text below image -->
+                <TextView
+                    android:id="@+id/tvRoomNameTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="Room Name"
+                    android:textColor="#1A1A2E"
+                    android:textSize="18sp" />
 
                 <TextView
-                    android:id="@+id/tvPassCode"
-                    style="@style/commonTextStyle"
-                    android:layout_width="0dp"
+                    android:id="@+id/tvRoomIdSub"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="start"
-                    android:layout_weight="1"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="2dp"
                     android:fontFamily="@font/airbnb_cereal_medium"
-                    android:hint="@string/enter_room_passcode"
-                    android:imeOptions="actionDone"
-                    android:padding="12dp"
+                    android:text="ID : 10208674"
+                    android:textColor="#888888"
+                    android:textSize="13sp" />
+
+                <!-- Room Name Input Section -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="@string/room_name"
+                    android:textColor="#1A1A2E"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvName"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_settings_input"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="start|center_vertical"
+                    android:hint="@string/enter_room_name"
+                    android:paddingHorizontal="14dp"
                     android:singleLine="true"
-                    android:textAlignment="viewStart"
-                    android:textColor="@color/textColor"
-                    android:textColorHint="@color/hintColor" />
+                    android:textColor="#1A1A2E"
+                    android:textColorHint="#888888"
+                    android:textSize="14sp"
+                    app:drawableEndCompat="@drawable/edit_profile_icon_only" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivCopy"
+                <!-- Room Welcome Message Section -->
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_5sdp"
-                    android:layout_marginEnd="@dimen/_5sdp"
-                    android:src="@drawable/ic_copy" />
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="@string/room_welcome_message"
+                    android:textColor="#1A1A2E"
+                    android:textSize="13sp" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivEdit"
+                <TextView
+                    android:id="@+id/tvWelcomeMsg"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_settings_input"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="start|center_vertical"
+                    android:hint="@string/enter_room_welcome_message"
+                    android:paddingHorizontal="14dp"
+                    android:singleLine="true"
+                    android:textColor="#1A1A2E"
+                    android:textColorHint="#888888"
+                    android:textSize="14sp"
+                    app:drawableEndCompat="@drawable/edit_profile_icon_only" />
+
+                <!-- Passcode Section (visible dynamically) -->
+                <TextView
+                    android:id="@+id/tvTitleRoomPasscode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/_5sdp"
-                    android:src="@drawable/edit_profile_icon_only" />
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="@string/room_passcode"
+                    android:textColor="#1A1A2E"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/layPasscode"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_settings_input"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <TextView
+                        android:id="@+id/tvPassCode"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:gravity="start|center_vertical"
+                        android:hint="@string/enter_room_passcode"
+                        android:textColor="#1A1A2E"
+                        android:textColorHint="#888888"
+                        android:textSize="14sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivCopy"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="10dp"
+                        android:padding="2dp"
+                        android:src="@drawable/ic_copy"
+                        app:tint="#888888" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivEdit"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:padding="2dp"
+                        android:src="@drawable/edit_profile_icon_only"
+                        app:tint="#888888" />
+                </LinearLayout>
+
+                <!-- Menu options wrapped in a card with light purple border -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#F3E8FF"
+                    app:strokeWidth="1.5dp"
+                    app:cardBackgroundColor="@android:color/white">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <!-- Seat Mode Item -->
+                        <LinearLayout
+                            android:id="@+id/layWheat"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp">
+
+                            <FrameLayout
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_circle_pink">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/people"
+                                    app:tint="#EC4899" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="@string/seat_mode"
+                                android:textColor="#1A1A2E"
+                                android:textSize="14sp" />
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="wrap_content"
+                                android:layout_height="24dp"
+                                app:cardCornerRadius="12dp"
+                                app:cardElevation="0dp"
+                                app:cardBackgroundColor="#FFF0F6"
+                                app:strokeWidth="0dp">
+
+                                <TextView
+                                    android:id="@+id/tvSeatCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:paddingHorizontal="10dp"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="8 People"
+                                    android:textColor="#EC4899"
+                                    android:textSize="11sp" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_marginStart="8dp"
+                                android:src="@drawable/ic_arrow_right"
+                                app:tint="#888888" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="#F3E8FF" />
+
+                        <!-- Blocked List Item -->
+                        <LinearLayout
+                            android:id="@+id/layBannedList"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp">
+
+                            <FrameLayout
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_circle_red">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/icon_block"
+                                    app:tint="#EF4444" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="@string/blocked_list"
+                                android:textColor="#1A1A2E"
+                                android:textSize="14sp" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:src="@drawable/ic_arrow_right"
+                                app:tint="#888888" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="#F3E8FF" />
+
+                        <!-- Delete room Item -->
+                        <LinearLayout
+                            android:id="@+id/layRoomClose"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp">
+
+                            <FrameLayout
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_circle_gray">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_delete"
+                                    app:tint="#6B7280" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="Delete room"
+                                android:textColor="#1A1A2E"
+                                android:textSize="14sp" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:src="@drawable/ic_arrow_right"
+                                app:tint="#888888" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="#F3E8FF" />
+
+                        <!-- Change background Item -->
+                        <LinearLayout
+                            android:id="@+id/layChangeBg"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp">
+
+                            <FrameLayout
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_circle_blue">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/icon_gallery"
+                                    app:tint="#3B82F6" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/airbnb_cereal_bold"
+                                android:text="@string/change_background"
+                                android:textColor="#1A1A2E"
+                                android:textSize="14sp" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:src="@drawable/ic_arrow_right"
+                                app:tint="#888888" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Save Changes Button at bottom -->
+                <TextView
+                    android:id="@+id/btnSaveChanges"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="24dp"
+                    android:background="@drawable/bg_purple_gradient_button"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:gravity="center"
+                    android:text="Save Changes"
+                    android:textColor="@color/white"
+                    android:textSize="15sp" />
             </LinearLayout>
-
-            <RelativeLayout
-                android:id="@+id/layWheat"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_15sdp"
-                android:layout_marginBottom="@dimen/_7sdp"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/commonTextStyle"
-                    android:layout_width="match_parent"
-                    android:layout_centerVertical="true"
-                    
-                    android:gravity="start|center_vertical"
-                    android:text="@string/seat_mode"
-                    android:textColor="@color/white_50"
-                    android:layout_marginVertical="@dimen/_5sdp"
-                    app:drawableEndCompat="@drawable/ic_arrow_right" />
-
-                <TextView
-                    android:id="@+id/tvSeatCount"
-                    style="@style/commonTextStyle"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:layout_marginStart="@dimen/_15sdp"
-                    android:layout_marginEnd="@dimen/_25sdp"
-                    android:text="10 people"
-                    android:textColor="@color/pink"
-                    android:textSize="@dimen/_10sdp" />
-            </RelativeLayout>
-
-            <include layout="@layout/custom_line_view" />
-
-            <RelativeLayout
-                android:id="@+id/layBannedList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_7sdp"
-                android:layout_marginBottom="@dimen/_7sdp"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/commonTextStyle"
-                    android:layout_width="match_parent"
-                    
-                    android:gravity="start|center_vertical"
-                    android:text="@string/blocked_list"
-                    android:layout_marginVertical="@dimen/_5sdp"
-                    android:textColor="@color/white_50"
-                    app:drawableEndCompat="@drawable/ic_arrow_right" />
-            </RelativeLayout>
-
-            <include layout="@layout/custom_line_view" />
-
-            <RelativeLayout
-                android:id="@+id/layRoomClose"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_7sdp"
-                android:layout_marginBottom="@dimen/_7sdp"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/commonTextStyle"
-                    android:layout_width="match_parent"
-                    
-                    android:gravity="start|center_vertical"
-                    android:text="@string/room_close"
-                    android:textColor="@color/white_50"
-                    android:layout_marginVertical="@dimen/_5sdp"
-                    app:drawableEndCompat="@drawable/ic_arrow_right" />
-            </RelativeLayout>
-
-            <include layout="@layout/custom_line_view" />
-
-            <RelativeLayout
-                android:id="@+id/layChangeBg"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_15sdp"
-                android:layout_marginTop="@dimen/_7sdp"
-                android:layout_marginBottom="@dimen/_7sdp"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/commonTextStyle"
-                    android:layout_width="match_parent"
-                    android:layout_centerVertical="true"
-                    android:gravity="start|center_vertical"
-                    android:layout_marginVertical="@dimen/_5sdp"
-                    android:text="@string/change_background"
-                    android:textColor="@color/white_50"
-                    app:drawableEndCompat="@drawable/ic_arrow_right" />
-            </RelativeLayout>
-        </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
     </LinearLayout>
 </layout>

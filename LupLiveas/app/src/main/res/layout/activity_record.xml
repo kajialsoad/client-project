@@ -9,179 +9,208 @@
 
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/main_bg"
+        android:layout_height="match_parent"
+        android:background="@android:color/white"
         android:fitsSystemWindows="true"
         tools:context=".profile.activity.RecordActivity">
 
+        <!-- Toolbar (Clean white matching My Income) -->
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
+            android:layout_height="56dp"
+            android:background="@android:color/white"
             android:gravity="center_vertical">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
-                android:layout_width="@dimen/_24sdp"
-                android:layout_height="@dimen/_24sdp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_alignParentStart="true"
-                android:layout_gravity="start|center"
-                android:layout_marginStart="10dp"
-                android:padding="@dimen/_5sdp"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="16dp"
+                android:padding="6dp"
                 android:src="@drawable/ic_back"
-                app:tint="@color/white" />
+                android:onClick="onClickBack"
+                app:tint="#1E1E1E" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerHorizontal="true"
+                android:layout_centerVertical="true"
                 android:fontFamily="@font/airbnb_cereal_bold"
-                android:padding="@dimen/_5sdp"
                 android:text="@string/history"
-                android:textColor="@color/textColor"
-                android:textSize="@dimen/_14sdp" />
+                android:textColor="#1E1E1E"
+                android:textSize="18sp" />
         </RelativeLayout>
+
+        <!-- Divider Line -->
+        <View
+            android:id="@+id/toolbarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="#EAEAEA"
+            android:layout_below="@id/topLayout" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topLayout"
-            android:layout_marginHorizontal="@dimen/_10sdp"
+            android:layout_below="@id/toolbarDivider"
+            android:layout_marginHorizontal="16dp"
             android:orientation="vertical">
 
-            <androidx.appcompat.widget.LinearLayoutCompat
+            <!-- Date Select Card -->
+            <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_10sdp"
-                android:background="@drawable/bg_10dp"
-                android:backgroundTint="#361046"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-                    android:backgroundTint="#441E53"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:padding="@dimen/_10sdp"
-                    android:text="@string/select_record_duration"
-                    android:textColor="#D2C9D6"
-                    android:textSize="@dimen/_11sdp" />
-
-                <androidx.appcompat.widget.LinearLayoutCompat
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/_10sdp">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="@string/start_date_"
-                            android:textColor="@color/white_50"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <LinearLayout
-                            android:id="@+id/lytDate1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_7sdp"
-                            android:background="@drawable/rectangle_et_bg"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="@dimen/_10sdp"
-                            android:paddingVertical="@dimen/_7sdp">
-
-                            <TextView
-                                android:id="@+id/tvDate1"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:drawablePadding="@dimen/_10sdp"
-                                android:fontFamily="@font/airbnb_cereal_regular"
-                                android:text="1999/29"
-                                android:textColor="@color/textColor"
-                                android:textSize="@dimen/_12sdp"
-                                app:drawableEndCompat="@drawable/ic_arrow_down" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="@string/end_date_"
-                            android:textColor="@color/white_50"
-                            android:textSize="@dimen/_11sdp" />
-
-                        <LinearLayout
-                            android:id="@+id/lytDate2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_7sdp"
-                            android:background="@drawable/rectangle_et_bg"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="@dimen/_10sdp"
-                            android:paddingVertical="@dimen/_7sdp">
-
-                            <TextView
-                                android:id="@+id/tvDate2"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:drawablePadding="@dimen/_10sdp"
-                                android:fontFamily="@font/airbnb_cereal_regular"
-                                android:text="1999/29"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/_12sdp"
-                                app:drawableEndCompat="@drawable/ic_arrow_down" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </androidx.appcompat.widget.LinearLayoutCompat>
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <LinearLayout
-                android:id="@+id/lytDiamonds"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_15sdp"
-                android:background="@drawable/gradient_bg"
-                android:orientation="vertical">
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="#F8F9FA"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_5sdp"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:paddingBottom="16dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="#F1F3F5"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:padding="12dp"
+                        android:text="@string/select_record_duration"
+                        android:textColor="#495057"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="16dp">
+
+                        <!-- Start Date -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginEnd="8dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:text="@string/start_date_"
+                                android:textColor="#666666"
+                                android:textSize="11sp" />
+
+                            <LinearLayout
+                                android:id="@+id/lytDate1"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/bg_input_border"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="8dp">
+
+                                <TextView
+                                    android:id="@+id/tvDate1"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/airbnb_cereal_regular"
+                                    android:text="26 / 5 / 2026"
+                                    android:textColor="#1E1E1E"
+                                    android:textSize="13sp" />
+
+                                <ImageView
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:src="@drawable/ic_arrow_down"
+                                    app:tint="#AEAEB2" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- End Date -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginStart="8dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:text="@string/end_date_"
+                                android:textColor="#666666"
+                                android:textSize="11sp" />
+
+                            <LinearLayout
+                                android:id="@+id/lytDate2"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/bg_input_border"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="8dp">
+
+                                <TextView
+                                    android:id="@+id/tvDate2"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/airbnb_cereal_regular"
+                                    android:text="26 / 5 / 2026"
+                                    android:textColor="#1E1E1E"
+                                    android:textSize="13sp" />
+
+                                <ImageView
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:src="@drawable/ic_arrow_down"
+                                    app:tint="#AEAEB2" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Diamonds Card -->
+            <LinearLayout
+                android:id="@+id/lytDiamonds"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_soft_pink_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_50sdp"
-                        android:layout_height="@dimen/_50sdp"
-                        android:backgroundTint="@color/charcoalGray"
-                        android:padding="10dp"
+                        android:id="@+id/ivDiamondIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
                         android:src="@drawable/diamond" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_toEndOf="@id/ivDiamondIcon"
                         android:orientation="vertical">
 
                         <TextView
@@ -189,43 +218,39 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/airbnb_cereal_bold"
                             android:text="@string/diamonds"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_12sdp" />
+                            android:textColor="#1E1E1E"
+                            android:textSize="14sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:background="@drawable/btn_bg"
-                            android:backgroundTint="#4D000000"
-                            android:fontFamily="@font/airbnb_cereal_regular"
-                            android:paddingHorizontal="@dimen/_5sdp"
-                            android:paddingVertical="@dimen/_3sdp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_profile_back_circle"
+                            android:backgroundTint="@android:color/white"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="2dp"
                             android:text="@string/record"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_9sdp" />
+                            android:textColor="#FF2D55"
+                            android:textSize="9sp" />
                     </LinearLayout>
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_24sdp"
-                        android:layout_height="@dimen/_24sdp"
-                        android:layout_gravity="center_vertical"
-                        android:backgroundTint="@color/charcoalGray"
-                        android:src="@drawable/icon_double_arrow"
-                        android:tint="@color/whiteColor" />
-                </LinearLayout>
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:src="@drawable/ic_next"
+                        android:tint="#FF2D55" />
+                </RelativeLayout>
 
+                <!-- Income / Outcome Sub-Panel -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentRight="true"
-                    android:layout_marginHorizontal="@dimen/_10sdp"
-                    android:layout_marginVertical="@dimen/_10sdp"
-                    android:layout_weight="1.5"
-                    android:background="@drawable/radious_15_grey"
-                    android:backgroundTint="#99000000"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal"
-                    android:paddingVertical="@dimen/_10sdp">
+                    android:weightSum="2">
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -239,26 +264,26 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:paddingHorizontal="@dimen/_5sdp"
                             android:singleLine="true"
-                            android:text="1452"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_16sdp" />
+                            android:text="0"
+                            android:textColor="#FF2D55"
+                            android:textSize="22sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:fontFamily="@font/alight"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/airbnb_cereal_medium"
                             android:text="@string/income"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_10sdp" />
+                            android:textColor="#666666"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <View
-                        android:layout_width=".3dp"
-                        android:layout_height="match_parent"
-                        android:background="@color/text_gray" />
+                        android:layout_width="0.5dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="#FFE3E7" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -272,56 +297,49 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:paddingHorizontal="@dimen/_5sdp"
                             android:singleLine="true"
-                            android:text="1253"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_16sdp" />
+                            android:text="0"
+                            android:textColor="#1E1E1E"
+                            android:textSize="22sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:fontFamily="@font/alight"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/airbnb_cereal_medium"
                             android:text="@string/outcome"
-                            android:textColor="@color/white_50"
-                            android:textSize="@dimen/_10sdp" />
-
+                            android:textColor="#666666"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
-
-
             </LinearLayout>
 
+            <!-- R-Coins Card -->
             <LinearLayout
                 android:id="@+id/lytRcoins"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_15sdp"
-                android:background="@drawable/gradient_bg"
-                android:backgroundTint="#5721AD"
-                android:orientation="vertical">
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_soft_purple_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-                <LinearLayout
+                <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_5sdp"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_50sdp"
-                        android:layout_height="@dimen/_50sdp"
-                        android:backgroundTint="@color/charcoalGray"
-                        android:padding="10dp"
+                        android:id="@+id/ivRcoinIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
                         android:src="@drawable/rcoin" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_toEndOf="@id/ivRcoinIcon"
                         android:orientation="vertical">
 
                         <TextView
@@ -329,45 +347,41 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/airbnb_cereal_bold"
                             android:text="@string/r_coins"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_12sdp" />
+                            android:textColor="#1E1E1E"
+                            android:textSize="14sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:background="@drawable/btn_bg"
-                            android:backgroundTint="#4D000000"
-                            android:fontFamily="@font/airbnb_cereal_regular"
-                            android:paddingHorizontal="@dimen/_5sdp"
-                            android:paddingVertical="@dimen/_3sdp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_profile_back_circle"
+                            android:backgroundTint="@android:color/white"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="2dp"
                             android:text="@string/record"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_9sdp" />
+                            android:textColor="#8F2DFF"
+                            android:textSize="9sp" />
                     </LinearLayout>
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_24sdp"
-                        android:layout_height="@dimen/_24sdp"
-                        android:layout_gravity="center_vertical"
-                        android:backgroundTint="@color/charcoalGray"
-                        android:src="@drawable/icon_double_arrow"
-                        android:tint="@color/whiteColor" />
-                </LinearLayout>
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:src="@drawable/ic_next"
+                        android:tint="#8F2DFF" />
+                </RelativeLayout>
 
+                <!-- Income / Outcome Sub-Panel -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_10sdp"
-                    android:layout_marginVertical="@dimen/_10sdp"
-                    android:layout_weight="1.5"
-                    android:background="@drawable/radious_15_grey"
-                    android:backgroundTint="#99000000"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal"
-                    android:paddingVertical="@dimen/_10sdp">
+                    android:weightSum="2">
 
                     <LinearLayout
-                        android:id="@+id/lytFollowing"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -379,29 +393,28 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:paddingHorizontal="@dimen/_5sdp"
                             android:singleLine="true"
-                            android:text="14563"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_16sdp" />
+                            android:text="0"
+                            android:textColor="#8F2DFF"
+                            android:textSize="22sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
+                            android:layout_marginTop="2dp"
                             android:fontFamily="@font/airbnb_cereal_medium"
                             android:text="@string/income"
-                            android:textColor="@color/white_50"
-                            android:textSize="@dimen/_10sdp" />
+                            android:textColor="#666666"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <View
-                        android:layout_width=".3dp"
-                        android:layout_height="match_parent"
-                        android:background="@color/text_gray" />
+                        android:layout_width="0.5dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="#E1D5ED" />
 
                     <LinearLayout
-                        android:id="@+id/lytFollowers"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -413,42 +426,31 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:paddingHorizontal="@dimen/_5sdp"
                             android:singleLine="true"
-                            android:text="14563"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_16sdp" />
+                            android:text="0"
+                            android:textColor="#1E1E1E"
+                            android:textSize="22sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
+                            android:layout_marginTop="2dp"
                             android:fontFamily="@font/airbnb_cereal_medium"
                             android:text="@string/outcome"
-                            android:textColor="@color/white_50"
-                            android:textSize="@dimen/_10sdp" />
-
+                            android:textColor="#666666"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
-
-
             </LinearLayout>
 
         </LinearLayout>
 
-        <include
-            android:id="@+id/lytDatePicker"
-            layout="@layout/bottom_sheet_datepiker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
-            android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-            android:visibility="gone" />
-
+        <!-- Date Picker Shimmer -->
         <com.facebook.shimmer.ShimmerFrameLayout
             android:id="@+id/shimmer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:visibility="gone"
             app:shimmer_base_color="@color/shimmerColor"
             app:shimmer_colored="false"
             app:shimmer_highlight_color="@color/white"
@@ -464,9 +466,7 @@
                     android:layout_height="match_parent"
                     android:layout_alignParentBottom="true" />
             </RelativeLayout>
-
         </com.facebook.shimmer.ShimmerFrameLayout>
-
 
     </RelativeLayout>
 </layout>

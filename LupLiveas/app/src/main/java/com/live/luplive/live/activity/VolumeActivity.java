@@ -21,6 +21,7 @@ import com.live.luplive.R;
 import com.live.luplive.activity.BaseActivity;
 import com.live.luplive.databinding.ActivityVolumeBinding;
 import com.live.luplive.utils.TempUtil;
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.ProgressiveMediaSource;
@@ -109,7 +110,7 @@ public class VolumeActivity extends BaseActivity {
 
         videoPlayer = new SimpleExoPlayer.Builder(this).build();
         ProgressiveMediaSource videoSource = new ProgressiveMediaSource.Factory(factory)
-                .createMediaSource(android.net.Uri.fromFile(new File(videoPath)));
+                .createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(new File(videoPath))));
         videoPlayer.setMediaSource(videoSource);
         videoPlayer.prepare();
         videoPlayer.setPlayWhenReady(true);
@@ -118,11 +119,12 @@ public class VolumeActivity extends BaseActivity {
         playerView.setPlayer(videoPlayer);
         videoPlayer.setRepeatMode(Player.REPEAT_MODE_ALL);
 
-        videoPlayer.addListener(new Player.EventListener() {
+        videoPlayer.addListener(new Player.Listener() {
             @Override
-            public void onPositionDiscontinuity(int reason) {
-                if (reason == 0) {
-//                    Log.d(TAG, "Video restarted, stopping and restarting audio...");
+            public void onPositionDiscontinuity(@androidx.annotation.NonNull Player.PositionInfo oldPosition,
+                                                @androidx.annotation.NonNull Player.PositionInfo newPosition,
+                                                int reason) {
+                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION || reason == 0) {
                     if (audioPlayer != null) {
                         audioPlayer.setPlayWhenReady(false);
                         audioPlayer.seekTo(0);
@@ -132,15 +134,15 @@ public class VolumeActivity extends BaseActivity {
             }
 
             @Override
-            public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
-                Log.d(TAG, "onPlayerStateChanged - PlayWhenReady: " + playWhenReady + ", PlaybackState: " + playbackState);
+            public void onPlaybackStateChanged(int playbackState) {
+                Log.d(TAG, "onPlaybackStateChanged - PlaybackState: " + playbackState);
             }
         });
 
         if (audioPath != null) {
             audioPlayer = new SimpleExoPlayer.Builder(this).build();
             ProgressiveMediaSource audioSource = new ProgressiveMediaSource.Factory(factory)
-                    .createMediaSource(android.net.Uri.fromFile(new File(audioPath)));
+                    .createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(new File(audioPath))));
             audioPlayer.setMediaSource(audioSource);
             audioPlayer.prepare();
             audioPlayer.setPlayWhenReady(true);

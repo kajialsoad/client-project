@@ -5,7 +5,8 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_room_info_sheet"
     android:orientation="vertical"
-    android:paddingBottom="16dp">
+    android:paddingBottom="16dp"
+    android:maxHeight="600dp">
 
     <!-- Drag handle -->
     <View
@@ -27,86 +28,98 @@
         android:src="@drawable/a_close"
         app:tint="#666666" />
 
-    <!-- Room Header: Image + Name + ID + Settings -->
-    <LinearLayout
+    <!-- Room Header: Card wrapping image + name + ID + settings -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="4dp">
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="10dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#F3E8FF"
+        app:strokeWidth="1.5dp"
+        app:cardBackgroundColor="@android:color/white">
 
-        <!-- Room Image -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            app:cardCornerRadius="30dp"
-            app:cardElevation="4dp"
-            app:strokeWidth="0dp">
-
-            <ImageView
-                android:id="@+id/ivRoomImage"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:src="@drawable/girl" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Room Name + ID -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp">
 
-            <TextView
-                android:id="@+id/tvRoomInfoName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/airbnb_cereal_bold"
-                android:text="Room Name"
-                android:textColor="#1A1A2E"
-                android:textSize="18sp" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvRoomInfoId"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/airbnb_cereal_medium"
-                    android:text="ID : 7858968745"
-                    android:textColor="#888888"
-                    android:textSize="13sp" />
+            <!-- Room Image -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
                 <ImageView
-                    android:id="@+id/ivCopyRoomId"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginStart="6dp"
-                    android:padding="2dp"
-                    android:src="@drawable/ic_copy"
-                    app:tint="#888888" />
+                    android:id="@+id/ivRoomImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/girl" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Room Name + ID -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvRoomInfoName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="Room Name"
+                    android:textColor="#1A1A2E"
+                    android:textSize="18sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvRoomInfoId"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="ID : 7858968745"
+                        android:textColor="#888888"
+                        android:textSize="13sp" />
+
+                    <ImageView
+                        android:id="@+id/ivCopyRoomId"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="6dp"
+                        android:padding="2dp"
+                        android:src="@drawable/ic_copy"
+                        app:tint="#888888" />
+                </LinearLayout>
             </LinearLayout>
+
+            <!-- Settings icon (only for room owner) -->
+            <ImageView
+                android:id="@+id/ivRoomSettings"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:padding="4dp"
+                android:src="@drawable/a_setting"
+                android:visibility="gone"
+                app:tint="#A855F7" />
+
         </LinearLayout>
-
-        <!-- Settings icon (only for room owner) -->
-        <ImageView
-            android:id="@+id/ivRoomSettings"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="4dp"
-            android:src="@drawable/a_setting"
-            android:visibility="gone"
-            app:tint="#444444" />
-
-    </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Tab Layout: Room Details | Member -->
     <LinearLayout
@@ -126,7 +139,7 @@
             android:fontFamily="@font/airbnb_cereal_bold"
             android:gravity="center"
             android:text="Room Details"
-            android:textColor="#1A1A2E"
+            android:textColor="#FFFFFF"
             android:textSize="14sp" />
 
         <TextView
@@ -139,17 +152,25 @@
             android:fontFamily="@font/airbnb_cereal_medium"
             android:gravity="center"
             android:text="Member"
-            android:textColor="#888888"
+            android:textColor="#8E9AA7"
             android:textSize="14sp" />
     </LinearLayout>
 
     <!-- Content container -->
-    <FrameLayout
+    <ScrollView
         android:id="@+id/frameRoomInfoContent"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:minHeight="300dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:overScrollMode="never"
+        android:fillViewport="true">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="300dp">
+
 
         <!-- ===== Room Details Content ===== -->
         <LinearLayout
@@ -167,38 +188,53 @@
                 android:background="@drawable/bg_room_level_card"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="22dp">
 
-                <!-- Left side: Level badge + progress -->
+                <!-- Left side: Cream badge container -->
+                <FrameLayout
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:background="@drawable/bg_circle_light_cream">
+
+                    <ImageView
+                        android:id="@+id/ivRoomLevelIcon"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:padding="6dp"
+                        android:src="@drawable/lvl_frame" />
+
+                    <TextView
+                        android:id="@+id/tvRoomLevelBadgeNumber"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="0"
+                        android:textColor="@color/white"
+                        android:textSize="12sp" />
+                </FrameLayout>
+
+                <!-- Middle side: Level text + progress + EXP -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <!-- Level number with icon -->
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvRoomLevel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:id="@+id/ivRoomLevelIcon"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:src="@drawable/ic_level1" />
-
-                        <TextView
-                            android:id="@+id/tvRoomLevel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="Level 0"
-                            android:textColor="@color/white"
-                            android:textSize="18sp" />
-                    </LinearLayout>
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="Level 0"
+                        android:textColor="#1A1A2E"
+                        android:textSize="18sp" />
 
                     <!-- EXP progress bar -->
                     <ProgressBar
@@ -206,21 +242,37 @@
                         style="@android:style/Widget.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
                         android:layout_height="10dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:max="100"
                         android:progress="0"
                         android:progressDrawable="@drawable/progress_room_level" />
 
                     <!-- EXP text -->
-                    <TextView
-                        android:id="@+id/tvRoomExp"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text="Exp: 0 / 100,000  Lv 1"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="11sp" />
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvRoomExp"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:text="Exp: 0 / 100,000"
+                            android:textColor="#888888"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvNextLevelLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="LV 1"
+                            android:textColor="#1A1A2E"
+                            android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- Right side: Level UP badge -->
@@ -233,18 +285,10 @@
 
                     <ImageView
                         android:id="@+id/ivLevelUpBadge"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
-                        android:src="@drawable/crown" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="LEVEL UP!"
-                        android:textColor="#FFD700"
-                        android:textSize="10sp" />
+                        android:layout_width="80dp"
+                        android:layout_height="65dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/levelup" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -292,7 +336,7 @@
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:gravity="center"
                         android:paddingHorizontal="20dp"
-                        android:text="Claim Rewards"
+                        android:text="Calam Rewads"
                         android:textColor="#1A1A2E"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -327,12 +371,10 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="👑"
-                        android:textSize="14sp" />
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/crown" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -430,12 +472,11 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:text="⚡"
-                    android:textSize="14sp" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/a_profile"
+                    app:tint="#FFD700" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -514,5 +555,7 @@
                 android:layout_marginTop="8dp"
                 android:nestedScrollingEnabled="false" />
         </LinearLayout>
-    </FrameLayout>
+        </FrameLayout>
+    </ScrollView>
 </LinearLayout>
+

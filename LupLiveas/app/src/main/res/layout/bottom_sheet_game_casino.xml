@@ -18,7 +18,7 @@
             android:id="@+id/webViewGame"
             android:layout_below="@id/closeBtn"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_370sdp" />
+            android:layout_height="520dp" />
 
         <ImageView
             android:id="@+id/closeBtn"

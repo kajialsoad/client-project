@@ -9,79 +9,40 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:background="@android:color/white"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp">
 
+        <!-- 1. User Header (Avatar, Name, Time, Location, Flag, More Button) -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+            <!-- Avatar -->
+            <com.live.luplive.utils.UserProfileImageView
+                android:id="@+id/imgUser"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/imagePost"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="1dp"
-                    android:layout_marginTop="1dp"
-                    android:layout_marginEnd="1dp"
-                    android:layout_marginBottom="1dp"
-                    android:adjustViewBounds="true"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:maxHeight="350dp"
-                    android:minHeight="200dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/img2"
-                    android:visibility="visible" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/heartAnimation"
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:layout_centerInParent="true"
-                    android:layout_gravity="center"
-                    android:alpha="0"
-                    android:scaleX="0"
-                    android:scaleY="0"
-                    android:src="@drawable/ic_heart_gradient"
-                    android:visibility="gone" />
-            </RelativeLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_50sdp"
-                android:background="@drawable/post_top_bg"
-                android:backgroundTint="@color/black_alpha_60" />
-
+            <!-- User Info Details -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="10dp"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
+                android:layout_toStartOf="@id/btnReport"
+                android:layout_toEndOf="@id/imgUser"
+                android:layout_marginStart="12dp"
+                android:layout_centerVertical="true"
+                android:orientation="vertical">
 
-                <RelativeLayout
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_gravity="center">
-
-                    <com.live.luplive.utils.UserProfileImageView
-                        android:id="@+id/imgUser"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </RelativeLayout>
-
+                <!-- Name & Time -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_weight="1"
                     android:gravity="center_vertical"
-                    android:orientation="vertical">
+                    android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/tvUserName"
@@ -91,195 +52,237 @@
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:singleLine="true"
                         android:text="@string/dummy_name"
-                        android:textColor="@color/textColor"
-                        android:textSize="@dimen/_14sdp" />
+                        android:textColor="#1E1E1E"
+                        android:textSize="14sp" />
 
-                    <LinearLayout
+                    <!-- Bullet Dot & Time -->
+                    <TextView
+                        android:id="@+id/tvTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_1sdp"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/svgWebView"
-                            android:layout_width="@dimen/_8sdp"
-                            android:layout_height="@dimen/_8sdp"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/location_pink" />
-
-                        <TextView
-                            android:id="@+id/tvLocation"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_3sdp"
-                            android:fontFamily="@font/airbnb_cereal_regular"
-                            android:text="@string/india"
-                            android:textColor="#D2B4E0"
-                            android:textSize="@dimen/_9sdp" />
-                    </LinearLayout>
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:text="• 20 min"
+                        android:textColor="#8E8E93"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvTime"
+                <!-- Location & Flag -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginEnd="5dp"
-                    android:fontFamily="@font/airbnb_cereal_medium"
-                    android:text="2 hours_ago"
-                    android:textColor="#CDC7C7"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
-
-                <RelativeLayout
-                    android:id="@+id/lytFollow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="5dp"
-                    android:layout_marginTop="5dp"
-                    android:layout_marginEnd="5dp"
-                    android:layout_marginBottom="5dp"
-                    android:visibility="gone">
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tvFollow"
+                        android:id="@+id/tvLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/btn_bg"
-                        android:drawablePadding="@dimen/_3sdp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:paddingHorizontal="@dimen/_10sdp"
-                        android:paddingVertical="@dimen/_5sdp"
-                        android:text="@string/follow"
-                        android:textColor="@color/white"
-                        android:textSize="@dimen/_10sdp"
-                        app:drawableStartCompat="@drawable/icon_follow" />
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:text="@string/india"
+                        android:textColor="#8E8E93"
+                        android:textSize="12sp" />
 
-                    <ProgressBar
-                        android:id="@+id/pd"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_centerInParent="true"
-                        android:layout_marginHorizontal="25dp"
-                        android:indeterminateTint="@color/white"
-                        android:visibility="gone" />
-                </RelativeLayout>
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/btnReport"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
-                    android:layout_gravity="center"
-                    android:onClick="onClickReport"
-                    android:src="@drawable/baseline_more_vert_24"
-                    android:visibility="visible"
-                    app:tint="@color/white" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/svgWebView"
+                        android:layout_width="16dp"
+                        android:layout_height="12dp"
+                        android:layout_marginStart="6dp"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/location_pink" />
+                </LinearLayout>
             </LinearLayout>
+
+            <!-- More / Report Button -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnReport"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:padding="4dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:onClick="onClickReport"
+                android:src="@drawable/baseline_more_vert_24"
+                app:tint="#1E1E1E" />
         </RelativeLayout>
 
+        <!-- Follow Button (Optional Placeholder, currently hidden like in Figma) -->
+        <RelativeLayout
+            android:id="@+id/lytFollow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/tvFollow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/btn_bg"
+                android:text="@string/follow"
+                android:textColor="@color/white" />
+            <ProgressBar
+                android:id="@+id/pd"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_centerInParent="true"
+                android:visibility="gone" />
+        </RelativeLayout>
+
+        <!-- 2. Text Caption / Description (Above the image) -->
+        <com.live.luplive.socialView.SocialTextView
+            android:id="@+id/tvCaption1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="@font/airbnb_cereal_medium"
+            android:lineSpacingExtra="3sp"
+            android:text="@string/finding_reasons_to_smile_everywhere_i_go_and_sharing_that_happiness_with_the_world"
+            android:textColor="#1E1E1E"
+            android:textSize="14sp" />
+
+        <!-- 3. Rounded Post Image Container -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:cardMaxElevation="0dp"
+            app:cardPreventCornerOverlap="false">
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/imagePost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:maxHeight="350dp"
+                    android:minHeight="200dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/img2" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/heartAnimation"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_centerInParent="true"
+                    android:alpha="0"
+                    android:scaleX="0"
+                    android:scaleY="0"
+                    android:src="@drawable/ic_heart_gradient"
+                    android:visibility="gone" />
+            </RelativeLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- 4. Action Bar (Likes, Comments, Share, Bookmark) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_5sdp"
-            android:orientation="horizontal"
-            android:paddingTop="@dimen/_5sdp"
-            android:paddingBottom="@dimen/_5sdp">
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <!-- Like Section -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <RelativeLayout
-                    android:layout_width="@dimen/_24sdp"
-                    android:layout_height="@dimen/_24sdp">
-
-                    <com.live.luplive.utils.like.LikeButton
-                        android:id="@+id/likeButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_centerInParent="true"
-                        app:anim_scale_factor="2"
-                        app:circle_end_color="@color/white"
-                        app:circle_start_color="@color/tintColor"
-                        app:dots_primary_color="@color/white"
-                        app:dots_secondary_color="@color/purple"
-                        app:follow="false"
-                        app:icon_size="20dp"
-                        app:icon_type="heart"
-                        app:like_drawable="@drawable/avk_ic_heart_gradient"
-                        app:unlike_drawable="@drawable/avk_ic_unliked_gray" />
-                </RelativeLayout>
+                <com.live.luplive.utils.like.LikeButton
+                    android:id="@+id/likeButton"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    app:anim_scale_factor="2"
+                    app:circle_end_color="@color/white"
+                    app:circle_start_color="@color/tintColor"
+                    app:dots_primary_color="@color/white"
+                    app:dots_secondary_color="@color/purple"
+                    app:follow="false"
+                    app:icon_size="20dp"
+                    app:icon_type="heart"
+                    app:like_drawable="@drawable/avk_ic_heart_gradient"
+                    app:unlike_drawable="@drawable/avk_ic_unliked_gray" />
 
                 <TextView
                     android:id="@+id/tvLikes"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginStart="6dp"
                     android:fontFamily="@font/airbnb_cereal_medium"
-                    android:gravity="start"
-                    android:text="5126"
-                    android:minWidth="@dimen/_15sdp"
-                    android:textColor="#B696C4"
-                    android:textSize="@dimen/_10sdp" />
+                    android:text="1.6 k"
+                    android:textColor="#8E8E93"
+                    android:textSize="12sp" />
             </LinearLayout>
 
+            <!-- Comments Section -->
             <LinearLayout
                 android:id="@+id/lytComments"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:gravity="center"
-                android:orientation="horizontal">
+                android:layout_marginStart="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:clickable="true"
+                android:focusable="true">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/imgMessage"
-                    android:layout_width="@dimen/_24sdp"
-                    android:layout_height="@dimen/_24sdp"
-                    android:padding="@dimen/_5sdp"
-                    android:src="@drawable/avk_comment" />
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/avk_comment"
+                    app:tint="#8E8E93" />
 
                 <TextView
                     android:id="@+id/tvComments"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="5dp"
-                    android:gravity="start"
+                    android:layout_marginStart="6dp"
                     android:fontFamily="@font/airbnb_cereal_medium"
-                    android:minWidth="@dimen/_15sdp"
-                    android:text="122"
-                    android:textColor="#B696C4"
+                    android:text="200"
+                    android:textColor="#8E8E93"
                     android:textSize="12sp" />
             </LinearLayout>
 
+            <!-- Spacer -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+
+            <!-- Share Button -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnShare"
-                android:layout_width="@dimen/_24sdp"
-                android:layout_height="@dimen/_24sdp"
-                android:layout_gravity="center"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:padding="@dimen/_5sdp"
-                android:src="@drawable/send" />
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="16dp"
+                android:padding="2dp"
+                android:src="@drawable/send"
+                app:tint="#8E8E93" />
+
+            <!-- Mock Bookmark/Save Button matching Figma -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:padding="2dp"
+                android:src="@drawable/ic_nav_profile_3d_inactive"
+                android:visibility="gone"
+                app:tint="#8E8E93" />
         </LinearLayout>
 
-        <com.live.luplive.socialView.SocialTextView
-            android:id="@+id/tvCaption1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="@dimen/_10sdp"
-            android:fontFamily="@font/airbnb_cereal_medium"
-            android:lineSpacingExtra="2sp"
-            android:text="@string/finding_reasons_to_smile_everywhere_i_go_and_sharing_that_happiness_with_the_world"
-            android:textColor="#D2B4E0"
-            android:textSize="12sp"
-            android:visibility="visible" />
+        <!-- 5. Bottom Separator Line -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:layout_marginTop="16dp"
+            android:background="#E5E5EA" />
     </LinearLayout>
 </layout>

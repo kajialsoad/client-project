@@ -73,7 +73,8 @@
                         android:id="@+id/swipe_refresh"
                         android:layout_width="match_parent"
                         android:layout_weight="1"
-                        android:layout_height="match_parent">
+                        android:layout_height="match_parent"
+                        app:srlEnableLoadMore="false">
 
                         <com.scwang.smart.refresh.header.ClassicsHeader
                             android:id="@+id/header"
@@ -93,22 +94,14 @@
                             android:layout_height="match_parent"
                             android:layout_marginHorizontal="5dp"
                             android:layout_marginBottom="5dp"
+                            android:paddingBottom="20dp"
+                            android:clipToPadding="false"
                             android:adapter="@{viewModel.liveListAdapter}"
                             android:orientation="vertical"
                             app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                             app:spanCount="2"
                             tools:listitem="@layout/item_video_grid" />
-
-                        <com.scwang.smart.refresh.footer.ClassicsFooter
-                            android:layout_width="match_parent"
-                            android:layout_height="40dp"
-                            android:gravity="center" />
                     </com.scwang.smart.refresh.layout.SmartRefreshLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/_50sdp"
-                        android:background="@android:color/transparent" />
                 </LinearLayout>
 
                 <com.facebook.shimmer.ShimmerFrameLayout

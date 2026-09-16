@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_cp_ranking_item"
+    android:layout_marginBottom="8dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <!-- Rank badge -->
+    <TextView
+        android:id="@+id/tvRankBadge"
+        android:layout_width="48dp"
+        android:layout_height="22dp"
+        android:background="#E91E63"
+        android:gravity="center"
+        android:text="TOP1"
+        android:textColor="@android:color/white"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        tools:text="TOP1" />
+
+    <!-- Avatar overlapping circles (using FrameLayout) with cp_couple_ring frame -->
+    <FrameLayout
+        android:layout_width="70dp"
+        android:layout_height="64dp"
+        android:layout_marginStart="8dp">
+
+        <!-- User 1 avatar -->
+        <com.live.luplive.utils.UserProfileImageView
+            android:id="@+id/ivAvatar1"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="start|top"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="10dp"
+            android:scaleType="centerCrop"
+            tools:src="@drawable/female_user" />
+
+        <!-- User 2 avatar (overlapping right) -->
+        <com.live.luplive.utils.UserProfileImageView
+            android:id="@+id/ivAvatar2"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="end|top"
+            android:layout_marginEnd="10dp"
+            android:layout_marginTop="10dp"
+            android:scaleType="centerCrop"
+            tools:src="@drawable/female_user" />
+
+        <!-- Couple frame overlay -->
+        <ImageView
+            android:id="@+id/ivCoupleFrame"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/cp_couple_ring"
+            android:scaleType="fitXY" />
+
+    </FrameLayout>
+
+    <!-- Names block -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvUser1Name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="User 1"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:text="Aman ✗" />
+
+        <TextView
+            android:id="@+id/tvUser2Name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#BBBBBB"
+            android:textSize="11sp"
+            tools:text="Rupali 🟢" />
+
+    </LinearLayout>
+
+    <!-- Star count block -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvStarCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="3dp"
+            android:gravity="end"
+            android:text="❤ 1,416.5M"
+            android:textColor="#FF6EC7"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="❤ 1,416.5M" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text="TOTAL STAR"
+            android:textColor="#888888"
+            android:textSize="9sp"
+            android:letterSpacing="0.05" />
+
+    </LinearLayout>
+
+</LinearLayout>

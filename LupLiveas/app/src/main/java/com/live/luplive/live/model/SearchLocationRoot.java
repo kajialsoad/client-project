@@ -76,6 +76,22 @@ public class SearchLocationRoot {
 			return name;
 		}
 
+		public void setName(String name){
+			this.name = name;
+		}
+
+		public void setCountry(String country){
+			this.country = country;
+		}
+
+		public void setCountryCode(String countryCode){
+			this.countryCode = countryCode;
+		}
+
+		public void setLabel(String label){
+			this.label = label;
+		}
+
 		public String getRegion(){
 			return region;
 		}

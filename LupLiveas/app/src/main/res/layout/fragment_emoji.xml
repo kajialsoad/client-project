@@ -17,9 +17,9 @@
             android:id="@+id/rvEmoji"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-            app:spanCount="2"
+            app:spanCount="4"
             tools:listitem="@layout/item_emoji_grid" />
 
         <com.facebook.shimmer.ShimmerFrameLayout

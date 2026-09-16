@@ -22,29 +22,26 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-
-    <!-- Required for the incoming-call foreground service on Android 9+ / 14+.
-         Without these the call notification service crashes on Android 14+. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
-    <!-- Required so the audio room can keep capturing the microphone while the app is in the
-         background (Keep-in-background / floating bubble). Without a microphone-typed foreground
-         service, Android 11+ blocks mic capture in the background and the user is silently muted. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <application
         android:name=".MainApplication"
@@ -59,66 +56,6 @@
         android:largeHeap="true"
         android:theme="@style/Theme.Ultimate"
         tools:targetApi="31">
-        <activity
-            android:name=".profile.activity.SalaryRechargeActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.MySalaryActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.DailyRewardActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HostCenterActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HostMissionsActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HostLiveScheduleActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HostTopFansActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HostPkHistoryActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HostHubDetailActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.StealthModeActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.SellerDetailsActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.ChatWithSellerActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.TransactionHistoryActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.PayoutGuideActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".profile.activity.HowToEarnActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
         <activity
             android:name=".profile.activity.CoupleFriendshipActivity"
             android:screenOrientation="portrait"
@@ -201,6 +138,70 @@
             android:screenOrientation="portrait" />
         <activity
             android:name=".live.activity.HostLiveAudioActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".profile.activity.SalaryRechargeActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.MySalaryActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.DailyRewardActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostCenterActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostMissionsActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostLiveScheduleActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostTopFansActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostPkHistoryActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HostHubDetailActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.StealthModeActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.SellerDetailsActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.ChatWithSellerActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.TransactionHistoryActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.PayoutGuideActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.HowToEarnActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".profile.activity.KycSubmitActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
@@ -377,6 +378,11 @@
         <activity
             android:name=".leaderboard.LeaderBoardActivity"
             android:exported="false"
+            android:noHistory="true"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".leaderboard.CpRankingActivity"
+            android:exported="false"
             android:screenOrientation="portrait" />
         <activity
             android:name=".activity.EditProfileActivity"
@@ -394,27 +400,30 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- LupLive Scheme Deep Links (luplive://room, luplive://invite, luplive://open) -->
             <intent-filter>
+                <data
+                    android:host="open"
+                    android:scheme="enter your url" />
+
                 <action android:name="android.intent.action.VIEW" />
+
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="luplive" />
             </intent-filter>
 
-            <!-- LupLive Web URL App Links (https://admin.luplive.com/invite/*) -->
+            <!-- Branch App Links -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
+
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+
                 <data
-                    android:scheme="https"
-                    android:host="admin.luplive.com"
-                    android:pathPrefix="/invite" />
+                    android:host=" enter your branch domain link"
+                    android:scheme="https" />
                 <data
-                    android:scheme="http"
-                    android:host="admin.luplive.com"
-                    android:pathPrefix="/invite" />
+                    android:host="enter your branch domain alternate-link"
+                    android:scheme="https" />
             </intent-filter>
         </activity> <!-- Branch init -->
         <meta-data
@@ -474,40 +483,12 @@
             android:name=".activity.MainActivity"
             android:alwaysRetainTaskState="true"
             android:exported="true"
-            android:launchMode="singleTask"
-            android:screenOrientation="portrait">
-            <!-- LupLive Scheme Deep Links (luplive://room, luplive://invite, luplive://open) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="luplive" />
-            </intent-filter>
-
-            <!-- LupLive Web URL App Links (https://admin.luplive.com/invite/*) -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="admin.luplive.com"
-                    android:pathPrefix="/invite" />
-                <data
-                    android:scheme="http"
-                    android:host="admin.luplive.com"
-                    android:pathPrefix="/invite" />
-            </intent-filter>
-        </activity>
-        
-        <!-- Hidden activity for testers to view crash logs -->
+            android:screenOrientation="portrait" />
         <activity
             android:name=".activity.CrashLogActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.Light.DarkActionBar" />
-        
-        <!-- Developer/Tester Dashboard - All-in-one debugging screen -->
         <activity
             android:name=".activity.DeveloperDashboardActivity"
             android:exported="true"
@@ -517,10 +498,6 @@
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
-        <activity
-            android:name=".profile.activity.KycSubmitActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"

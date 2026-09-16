@@ -1,26 +1,101 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ──────────────────────────────────────────────────────────────────────────────
+# LupLive — ProGuard / R8 rules
+# ──────────────────────────────────────────────────────────────────────────────
+# Keep line numbers in stack traces so Crashlytics reports are readable.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# ── Gson / JSON models ────────────────────────────────────────────────────────
+# Gson uses reflection on model fields; prevent R8 from renaming / removing them.
+-keepattributes Signature
+-keepattributes *Annotation*
+-dontwarn sun.misc.**
+-keep class com.google.gson.** { *; }
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+# Keep all model / data classes (they are serialised via Gson)
+-keep class com.live.luplive.**.model.** { *; }
+-keep class com.live.luplive.**.modelclass.** { *; }
+-keep class com.live.luplive.**.model*.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# ── Retrofit / OkHttp ─────────────────────────────────────────────────────────
+-dontwarn retrofit2.**
+-keep class retrofit2.** { *; }
+-keepattributes Exceptions
+-dontwarn okhttp3.**
+-dontwarn okio.**
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# ── Socket.IO ─────────────────────────────────────────────────────────────────
+-keep class io.socket.** { *; }
+-dontwarn io.socket.**
 
+# ── Agora ─────────────────────────────────────────────────────────────────────
+-keep class io.agora.** { *; }
+-dontwarn io.agora.**
+
+# ── DeepAR ────────────────────────────────────────────────────────────────────
 -keepclassmembers class ai.deepar.ar.DeepAR { *; }
 -keep class ai.deepar.** { *; }
--keep class ai.deepar.ar.** { *; }
 -dontwarn ai.deepar.**
+
+# ── Firebase / Crashlytics ────────────────────────────────────────────────────
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+
+# ── Branch SDK ────────────────────────────────────────────────────────────────
+-keep class io.branch.** { *; }
+-dontwarn io.branch.**
+
+# ── ExoPlayer (legacy 2.x) ────────────────────────────────────────────────────
+-keep class com.google.android.exoplayer2.** { *; }
+-dontwarn com.google.android.exoplayer2.**
+
+# ── SVGA Player ───────────────────────────────────────────────────────────────
+-keep class com.opensource.svgaplayer.** { *; }
+-dontwarn com.opensource.svgaplayer.**
+
+# ── Lottie ────────────────────────────────────────────────────────────────────
+-dontwarn com.airbnb.lottie.**
+
+# ── AndroidViewAnimations (easing) ────────────────────────────────────────────
+-dontwarn com.daimajia.easing.Glider
+-dontwarn com.daimajia.easing.Skill
+
+# ── Stripe ────────────────────────────────────────────────────────────────────
+-keep class com.stripe.** { *; }
+-dontwarn com.stripe.**
+
+# ── Fresco ────────────────────────────────────────────────────────────────────
+-keep class com.facebook.fresco.** { *; }
+-dontwarn com.facebook.**
+
+# ── Room ──────────────────────────────────────────────────────────────────────
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.**
+
+# ── ViewBinding / DataBinding ─────────────────────────────────────────────────
+-keep class com.live.luplive.databinding.** { *; }
+
+# ── Glide ─────────────────────────────────────────────────────────────────────
+-keep public class * implements com.bumptech.glide.module.GlideModule
+-keep class * extends com.bumptech.glide.module.AppGlideModule { *; }
+-keep public enum com.bumptech.glide.load.ImageHeaderParser$** {
+  **[] $VALUES;
+  public *;
+}
+
+# ── Google Play Billing ───────────────────────────────────────────────────────
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.android.billingclient.**
+
+# ── UCrop ─────────────────────────────────────────────────────────────────────
+-dontwarn com.yalantis.**
+-keep class com.yalantis.** { *; }
+
+# ── MP4Parser / ISO Parser ────────────────────────────────────────────────────
+-dontwarn com.googlecode.mp4parser.**
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+-dontwarn org.apache.commons.**
+-dontwarn com.arthenica.**

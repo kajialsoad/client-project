@@ -2,28 +2,31 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <data>
-
-    </data>
+    <data></data>
 
     <androidx.cardview.widget.CardView
-        android:layout_width="280dp"
+        android:layout_width="320dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:backgroundTint="@color/bottomSheetColor"
-        app:cardCornerRadius="30dp">
+        android:elevation="8dp"
+        app:cardBackgroundColor="@android:color/white"
+        app:cardCornerRadius="24dp"
+        app:cardUseCompatPadding="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="20dp">
 
             <androidx.cardview.widget.CardView
-                android:layout_width="@dimen/_60sdp"
-                android:layout_height="@dimen/_60sdp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 android:layout_gravity="center"
-                android:layout_marginTop="@dimen/_20sdp"
-                app:cardCornerRadius="@dimen/_50sdp">
+                android:layout_marginTop="8dp"
+                app:cardCornerRadius="36dp"
+                app:cardElevation="0dp">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="match_parent"
@@ -36,15 +39,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginHorizontal="@dimen/_5sdp"
-                android:layout_marginTop="@dimen/_20sdp"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="20dp"
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:gravity="center"
                 android:includeFontPadding="false"
-                android:lineSpacingExtra="5dp"
+                android:lineSpacingExtra="4dp"
                 android:text="@string/exit_app_confirmation"
-                android:textColor="@color/white"
-                android:textSize="@dimen/_12sdp" />
+                android:textColor="#0B0B13"
+                android:textSize="15sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -53,41 +57,33 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height=".6dp"
-                    android:layout_marginTop="20dp"
-                    android:background="@color/white_10" />
+                    android:layout_height="1dp"
+                    android:background="#F0F0F0" />
 
                 <TextView
                     android:id="@+id/btnContinue"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:backgroundTint="@color/tintColor"
+                    android:layout_height="48dp"
                     android:fontFamily="@font/airbnb_cereal_bold"
                     android:gravity="center"
-                    android:paddingHorizontal="20dp"
-                    android:paddingVertical="15dp"
                     android:text="@string/exit_this_app"
                     android:textColor="@color/pink"
-                    android:textSize="@dimen/_12sdp" />
+                    android:textSize="15sp" />
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height=".6dp"
-                    android:background="@color/white_10" />
+                    android:layout_height="1dp"
+                    android:background="#F0F0F0" />
 
                 <TextView
                     android:id="@+id/btnCancel"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:backgroundTint="@color/tintColor"
-                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:layout_height="48dp"
+                    android:fontFamily="@font/airbnb_cereal_medium"
                     android:gravity="center"
-                    android:paddingHorizontal="20dp"
-                    android:paddingVertical="15dp"
                     android:text="@string/cancel"
-                    android:textColor="@color/hintColor"
-                    android:textSize="@dimen/_12sdp" />
+                    android:textColor="#4D6374"
+                    android:textSize="15sp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.cardview.widget.CardView>

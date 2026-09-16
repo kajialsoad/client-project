@@ -61,12 +61,14 @@ public class BottomSheetLuckyBagHistory {
         currentType = type;
         boolean isSent = "sent".equals(type);
 
-        binding.tabSent.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(isSent ? "#FFFF5A3F" : "#FFFFDF99")));
+        binding.tabSent.setBackgroundResource(isSent ? R.drawable.bg_lucky_bag_slab_selected :
+                android.R.color.transparent);
+        binding.tabSent.setBackgroundTintList(null);
         binding.tabSent.setTextColor(isSent ? Color.WHITE : Color.parseColor("#FF5E3F24"));
 
-        binding.tabReceived.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(isSent ? "#FFFFDF99" : "#FFFF5A3F")));
+        binding.tabReceived.setBackgroundResource(isSent ? android.R.color.transparent :
+                R.drawable.bg_lucky_bag_slab_selected);
+        binding.tabReceived.setBackgroundTintList(null);
         binding.tabReceived.setTextColor(isSent ? Color.parseColor("#FF5E3F24") : Color.WHITE);
 
         adapter = new LuckyBagHistoryAdapter(context, isSent);

@@ -30,19 +30,19 @@ public class BottomSheetHostMic {
         bottomSheetDialog.setContentView(sheetDialogBinding.getRoot());
         bottomSheetDialog.show();
 
-        // Hide "Sit here" option for host when clicking empty seats
-        if (isHost) {
+        if (seatItem.isReserved()) {
             sheetDialogBinding.takeMic.setVisibility(android.view.View.GONE);
+            sheetDialogBinding.tvGiveRemove.setText(R.string.remove);
+        } else {
+            sheetDialogBinding.takeMic.setVisibility(android.view.View.VISIBLE);
+            sheetDialogBinding.tvGiveRemove.setText(R.string.give_the_mic);
         }
 
-        if (seatItem.isMute() == 1) {
+        if (seatItem.isMute() == 1 || seatItem.isMute() == 2) {
             sheetDialogBinding.tvMute.setText(R.string.unmute);
         }
         if (seatItem.isLock()) {
             sheetDialogBinding.tvLock.setText(R.string.unlock);
-        }
-        if (seatItem.isReserved()) {
-            sheetDialogBinding.tvGiveRemove.setText(R.string.remove);
         }
         sheetDialogBinding.takeMic.setOnClickListener(v -> {
             onClickListener.onTakeMic();

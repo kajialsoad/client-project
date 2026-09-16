@@ -6,7 +6,7 @@
 
         <variable
             name="isHost"
-            type="Boolean" />
+            type="boolean" />
 
         <import type="android.view.View" />
     </data>
@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
 
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg">
+        android:background="@drawable/pk_premium_bg">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/topLayout"

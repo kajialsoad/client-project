@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
 
@@ -10,10 +11,32 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:animateLayoutChanges="true"
-        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+        android:background="@drawable/bg_bottom_sheet_top_corner_radius_white"
         android:orientation="vertical">
 
-        <include layout="@layout/bottom_sheet_view" />
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <View
+                android:layout_width="@dimen/_30sdp"
+                android:layout_height="@dimen/_3sdp"
+                android:layout_centerHorizontal="true"
+                android:layout_marginVertical="@dimen/_15sdp"
+                android:background="@drawable/btn_bg"
+                android:backgroundTint="#CCCCCC" />
+
+            <ImageView
+                android:id="@+id/ivCloseMicSheet"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="16dp"
+                android:padding="4dp"
+                android:src="@drawable/a_close"
+                app:tint="#666666" />
+        </RelativeLayout>
 
         <TextView
             android:id="@+id/takeMic"
@@ -22,7 +45,7 @@
             android:layout_gravity="center"
             android:paddingVertical="@dimen/_15sdp"
             android:text="@string/take_the_mic"
-            android:textColor="@color/hintColor"
+            android:textColor="@color/black"
             android:visibility="visible" />
 
         <TextView
@@ -32,7 +55,7 @@
             android:layout_gravity="center"
             android:paddingVertical="@dimen/_15sdp"
             android:text="@string/give_the_mic"
-            android:textColor="@color/hintColor" />
+            android:textColor="@color/black" />
 
         <include layout="@layout/custom_line_view" />
 
@@ -43,7 +66,7 @@
             android:layout_gravity="center"
             android:paddingVertical="@dimen/_15sdp"
             android:text="@string/lock_the_mic"
-            android:textColor="@color/hintColor" />
+            android:textColor="@color/black" />
 
         <include layout="@layout/custom_line_view" />
 
@@ -54,7 +77,7 @@
             android:layout_gravity="center"
             android:paddingVertical="@dimen/_15sdp"
             android:text="@string/mute_the_mic"
-            android:textColor="@color/hintColor" />
+            android:textColor="@color/black" />
 
         <include layout="@layout/custom_line_view" />
 

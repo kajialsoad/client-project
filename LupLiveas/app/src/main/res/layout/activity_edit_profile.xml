@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
 
@@ -8,8 +9,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/main_bg"
+        android:layout_height="match_parent"
+        android:background="@color/white"
         android:fitsSystemWindows="true"
         android:orientation="vertical">
 
@@ -17,20 +18,38 @@
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
-            android:backgroundTint="@color/transparent"
+            android:background="@color/white"
             android:gravity="center_vertical">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
                 style="@style/toolBarBackImageStyle"
+                android:tint="#2C2C2C"
                 android:onClick="onClickBack" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/tvTitle"
                 style="@style/toolBarTextStyle"
-                android:text="@string/edit_profile" />
+                android:textColor="#2C2C2C"
+                android:text="Profile Modify" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivCheck"
+                android:layout_width="@dimen/_24sdp"
+                android:layout_height="@dimen/_24sdp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/_10sdp"
+                android:padding="@dimen/_3sdp"
+                android:src="@drawable/ic_baseline_check_24"
+                android:tint="#2C2C2C"
+                android:visibility="gone" />
         </RelativeLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="#EAEAEA" />
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
@@ -40,7 +59,8 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingBottom="24dp">
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
@@ -52,15 +72,17 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:gravity="center">
+                        android:layout_marginTop="20dp">
 
                         <androidx.cardview.widget.CardView
+                            android:id="@+id/cardProfileImage"
                             android:layout_width="100dp"
                             android:layout_height="100dp"
-                            android:layout_centerInParent="true"
-                            android:layout_margin="@dimen/_3sdp"
-                            app:cardCornerRadius="20dp"
-                            app:cardElevation="0dp">
+                            android:layout_centerHorizontal="true"
+                            app:cardCornerRadius="50dp"
+                            app:cardElevation="0dp"
+                            app:cardBackgroundColor="@color/white"
+                            app:cardPreventCornerOverlap="false">
 
                             <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/imgUser"
@@ -70,265 +92,291 @@
                                 android:src="@drawable/profile_placeholder" />
                         </androidx.cardview.widget.CardView>
 
-                        <LinearLayout
-                            android:layout_width="105dp"
-                            android:layout_height="105dp"
-                            android:layout_centerInParent="true"
-                            android:background="@drawable/rectangle_border_bg1" />
-
-                        <LinearLayout
+                        <RelativeLayout
                             android:id="@+id/btnPencil"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_centerHorizontal="true"
-                            android:layout_gravity="bottom"
-                            android:layout_marginTop="@dimen/_80sdp"
-                            android:paddingVertical="@dimen/_4sdp">
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_alignEnd="@id/cardProfileImage"
+                            android:layout_alignBottom="@id/cardProfileImage"
+                            android:layout_marginEnd="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_pencil_circle">
 
                             <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:src="@drawable/icon_edit_profile_camera" />
-                        </LinearLayout>
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_centerInParent="true"
+                                android:src="@drawable/ic_edit_pencil"
+                                android:tint="@color/white" />
+                        </RelativeLayout>
                     </RelativeLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_10sdp"
-                        android:layout_marginTop="@dimen/_20sdp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="8dp"
                         android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text="@string/enter_name"
-                        android:textColor="@color/white_50"
-                        android:textSize="@dimen/_11sdp" />
+                        android:text="Tap to change photo"
+                        android:textColor="#999999"
+                        android:textSize="12sp" />
+
+                    <!-- NICKNAME label and character count row -->
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/_10sdp"
+                        android:layout_marginTop="@dimen/_20sdp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="NICKNAME"
+                            android:textColor="#7E6D85"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvNicknameCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:fontFamily="@font/airbnb_cereal_regular"
+                            android:text="8/20"
+                            android:textColor="#999999"
+                            android:textSize="11sp" />
+                    </RelativeLayout>
 
                     <androidx.appcompat.widget.AppCompatEditText
                         android:id="@+id/etName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="start"
                         android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:layout_marginTop="@dimen/_10sdp"
-                        android:background="@drawable/bg_10dp"
-                        android:backgroundTint="@color/white_10"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input_border"
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:hint="@string/your_name"
                         android:imeOptions="actionNext"
                         android:padding="14dp"
                         android:singleLine="true"
                         android:textAlignment="viewStart"
-                        android:textColor="@color/textColor"
-                        android:textColorHint="@color/hintColor"
+                        android:textColor="#2C2C2C"
+                        android:textColorHint="#999999"
                         android:textSize="@dimen/_12sdp" />
 
+                    <!-- GENDER selection -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_10sdp"
                         android:layout_marginTop="@dimen/_20sdp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text="@string/select_age"
-                        android:textColor="@color/white_50"
-                        android:textSize="@dimen/_11sdp" />
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="GENDER"
+                        android:textColor="#7E6D85"
+                        android:textSize="11sp" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
                         android:id="@+id/genderLayout"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/_40sdp"
+                        android:layout_height="wrap_content"
                         android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center_horizontal"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <RelativeLayout
                             android:id="@+id/lytMale"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/_10sdp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_10dp"
-                            android:backgroundTint="@color/white_10"
-                            android:padding="@dimen/_10sdp"
-                            android:paddingEnd="20dp">
+                            android:background="@drawable/bg_instant_signin"
+                            android:padding="12dp"
+                            android:gravity="center">
 
-                            <ImageView
-                                android:id="@+id/imgmale"
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:layout_alignParentStart="true"
-                                android:layout_centerVertical="true"
-                                android:src="@drawable/male_avatar" />
-
-                            <TextView
-                                android:id="@+id/tvMale"
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_centerVertical="true"
-                                android:layout_marginStart="8dp"
-                                android:layout_toEndOf="@id/imgmale"
-                                android:fontFamily="@font/airbnb_cereal_medium"
-                                android:text="@string/male"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/_12sdp" />
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                tools:ignore="UseCompoundDrawables">
 
-                            <RadioButton
-                                android:id="@+id/rbMale"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
-                                android:layout_centerVertical="true"
-                                android:background="@null"
-                                android:buttonTint="@color/white_60"
-                                android:clickable="false"
-                                android:focusable="false" />
+                                <ImageView
+                                    android:id="@+id/imgmale"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:src="@drawable/male_avatar" />
+
+                                <TextView
+                                    android:id="@+id/tvMale"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:fontFamily="@font/airbnb_cereal_medium"
+                                    android:text="@string/male"
+                                    android:textColor="@color/white"
+                                    android:textSize="@dimen/_12sdp" />
+                            </LinearLayout>
                         </RelativeLayout>
 
                         <RelativeLayout
                             android:id="@+id/lytFemale"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_10sdp"
+                            android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_10dp"
-                            android:backgroundTint="@color/white_10"
-                            android:padding="@dimen/_10sdp">
+                            android:background="@drawable/bg_input_border"
+                            android:padding="12dp"
+                            android:gravity="center">
 
-                            <ImageView
-                                android:id="@+id/imgfemale"
-                                android:layout_width="@dimen/_24sdp"
-                                android:layout_height="@dimen/_24sdp"
-                                android:layout_alignParentStart="true"
-                                android:layout_centerVertical="true"
-                                android:src="@drawable/female_avatar" />
-
-                            <TextView
-                                android:id="@+id/tvFemale"
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_centerVertical="true"
-                                android:layout_marginStart="8dp"
-                                android:layout_toEndOf="@id/imgfemale"
-                                android:fontFamily="@font/airbnb_cereal_medium"
-                                android:text="@string/female"
-                                android:textColor="@color/white_60"
-                                android:textSize="@dimen/_12sdp" />
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                tools:ignore="UseCompoundDrawables">
 
-                            <RadioButton
-                                android:id="@+id/rbFemale"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
-                                android:layout_centerVertical="true"
-                                android:background="@null"
-                                android:buttonTint="@color/radio_selected"
-                                android:checked="true"
-                                android:clickable="false"
-                                android:focusable="false" />
+                                <ImageView
+                                    android:id="@+id/imgfemale"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:src="@drawable/female_avatar" />
+
+                                <TextView
+                                    android:id="@+id/tvFemale"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:fontFamily="@font/airbnb_cereal_medium"
+                                    android:text="@string/female"
+                                    android:textColor="#2C2C2C"
+                                    android:textSize="@dimen/_12sdp" />
+                            </LinearLayout>
                         </RelativeLayout>
-
-
                     </androidx.appcompat.widget.LinearLayoutCompat>
 
+                    <!-- Hidden old elements kept for binding compatibility if needed -->
+                    <RadioButton
+                        android:id="@+id/rbMale"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
 
+                    <RadioButton
+                        android:id="@+id/rbFemale"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
+
+                    <EditText
+                        android:id="@+id/etUserName"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/pd1"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
+
+                    <!-- BIRTHDAY picker -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_10sdp"
                         android:layout_marginTop="@dimen/_20sdp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text="@string/select_your_age"
-                        android:textColor="@color/white_50"
-                        android:textSize="@dimen/_11sdp" />
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="BIRTHDAY"
+                        android:textColor="#7E6D85"
+                        android:textSize="11sp" />
 
                     <com.shawnlin.numberpicker.NumberPicker
                         android:id="@+id/etAge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:layout_marginTop="5dp"
-                        app:np_dividerColor="@color/white"
+                        android:layout_marginTop="10dp"
+                        app:np_dividerColor="#D310C7"
                         app:np_dividerLength="@dimen/_30sdp"
-                        app:np_formatter=""
                         app:np_max="105"
                         app:np_min="18"
                         app:np_orientation="horizontal"
-                        app:np_selectedTextColor="@color/white"
-                        app:np_selectedTextSize="22dp"
-                        app:np_textColor="#4DFFFFFF"
-                        app:np_textSize="@dimen/_16sdp"
-                        app:np_value="7" />
+                        app:np_selectedTextColor="#2C2C2C"
+                        app:np_selectedTextSize="24dp"
+                        app:np_textColor="#999999"
+                        app:np_textSize="@dimen/_16sdp" />
 
+                    <TextView
+                        android:id="@+id/tvSelectedDate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="Selected: October 18, 2005"
+                        android:textColor="#999999"
+                        android:textSize="11sp" />
+
+                    <!-- LOCATION selection -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/_10sdp"
                         android:layout_marginTop="@dimen/_20sdp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text="Select Country"
-                        android:textColor="@color/white_50"
-                        android:textSize="@dimen/_11sdp" />
-
-                    <TextView
-                        android:id="@+id/tvCountry"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="start"
-                        android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:layout_marginTop="@dimen/_10sdp"
-                        android:background="@drawable/bg_10dp"
-                        android:backgroundTint="@color/white_10"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:hint="Select Country"
-                        android:padding="14dp"
-                        android:textAlignment="viewStart"
-                        android:textColor="@color/textColor"
-                        android:textColorHint="@color/hintColor"
-                        android:textSize="@dimen/_12sdp"
-                        app:drawableEndCompat="@drawable/ic_arrow_down" />
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="LOCATION"
+                        android:textColor="#7E6D85"
+                        android:textSize="11sp" />
 
                     <LinearLayout
+                        android:id="@+id/lytLocation"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="20dp"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/stroke_bg_10dp"
+                        android:layout_height="52dp"
+                        android:layout_marginHorizontal="@dimen/_10sdp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input_border"
+                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:visibility="gone">
+                        android:paddingHorizontal="14dp">
 
-                        <EditText
-                            android:id="@+id/etUserName"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:layout_weight="1"
-                            android:background="@android:color/transparent"
-                            android:enabled="false"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:hint="enter_username"
-                            android:imeOptions="actionNext"
-                            android:padding="10dp"
-                            android:singleLine="true"
-                            android:textAlignment="viewStart"
-                            android:textColor="@color/white"
-                            android:textColorHint="@color/lightGray" />
-
-                        <ProgressBar
-                            android:id="@+id/pd1"
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
-                            android:layout_marginEnd="5dp"
-                            android:indeterminateTint="@color/tintColor" />
+                            android:layout_marginEnd="8dp"
+                            android:src="@drawable/location"
+                            app:tint="#8F2DFF" />
+
+                        <TextView
+                            android:id="@+id/tvLocation"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:text="Select Location"
+                            android:textColor="#2C2C2C"
+                            android:textSize="@dimen/_12sdp"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_next"
+                            app:tint="#AEAEB2" />
                     </LinearLayout>
 
+                    <!-- BIO text input -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="@dimen/_10sdp"
                         android:layout_marginTop="@dimen/_20sdp"
-                        android:fontFamily="@font/airbnb_cereal_medium"
-                        android:text="@string/enter_your_bio"
-                        android:textColor="@color/white_50"
-                        android:textSize="@dimen/_11sdp" />
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="BIO"
+                        android:textColor="#7E6D85"
+                        android:textSize="11sp" />
 
                     <androidx.appcompat.widget.AppCompatEditText
                         android:id="@+id/etBio"
@@ -336,27 +384,18 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="start"
                         android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:layout_marginTop="15dp"
-                        android:background="@drawable/bg_10dp"
-                        android:backgroundTint="@color/white_10"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input_border"
                         android:fontFamily="@font/airbnb_cereal_medium"
                         android:gravity="start"
                         android:hint="@string/enter_bio_here"
-                        android:minHeight="150dp"
+                        android:minHeight="100dp"
                         android:padding="12dp"
                         android:textAlignment="viewStart"
-                        android:textColor="@color/textColor"
-                        android:textColorHint="@color/hintColor"
+                        android:textColor="#2C2C2C"
+                        android:textColorHint="#999999"
                         android:textSize="@dimen/_12sdp" />
 
-                    <LinearLayout
-                        android:id="@+id/lytGender"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="20dp"
-                        android:layout_marginTop="20dp"
-                        android:gravity="center_vertical"
-                        android:orientation="vertical" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
@@ -364,8 +403,22 @@
         <TextView
             android:id="@+id/tvSubmit"
             style="@style/commonButtonStyle"
-            android:background="@drawable/gradient_bg_radius_50"
+            android:background="@drawable/bg_instant_signin"
             android:backgroundTint="@null"
-            android:text="@string/save_changes" />
+            android:textColor="@color/white"
+            android:text="SAVE CHANGES" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
+            android:layout_marginHorizontal="20dp"
+            android:fontFamily="@font/airbnb_cereal_regular"
+            android:gravity="center"
+            android:text="Your profile changes will be visible to other members\nwithin the rewards community."
+            android:textColor="#999999"
+            android:textSize="11sp" />
     </LinearLayout>
 </layout>

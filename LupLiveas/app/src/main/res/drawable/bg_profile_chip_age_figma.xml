@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer Diffused Glow Aura -->
+    <item
+        android:left="0dp"
+        android:top="0dp"
+        android:right="0dp"
+        android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#457B8CFF"
+                android:centerColor="#354FACFE"
+                android:endColor="#00000000" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+
+    <!-- Inner Ambient Glow Layer -->
+    <item
+        android:left="2dp"
+        android:top="2dp"
+        android:right="2dp"
+        android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="#655BB4F5"
+                android:endColor="#453B92E3" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+
+    <!-- Main Vibrant Pill Capsule -->
+    <item
+        android:left="4dp"
+        android:top="3dp"
+        android:right="4dp"
+        android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="#4EA6F5"
+                android:endColor="#2B83E4" />
+            <corners android:radius="50dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#50FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

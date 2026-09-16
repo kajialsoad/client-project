@@ -20,7 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.databinding.ObservableBoolean;
 import androidx.lifecycle.ViewModel;
-import androidx.lifecycle.ViewModelProviders;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -84,7 +84,7 @@ public class MyBadgesActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityMyBadgesBinding.inflate(getLayoutInflater());
-        viewModel = ViewModelProviders.of(this, new ViewModelFactory(new ProfileViewModel()).createFor()).get(ProfileViewModel.class);
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(new ProfileViewModel()).createFor()).get(ProfileViewModel.class);
         userApiCall = new UserApiCall(this);
 
         user = sessionManager.getUser();
@@ -146,6 +146,10 @@ public class MyBadgesActivity extends BaseActivity {
             binding.btnEditCover.setVisibility(View.GONE);
             binding.btnEditAvatar.setVisibility(View.GONE);
         } else {
+            if (sessionManager.getUser() == null) {
+                finish();
+                return;
+            }
             userId = sessionManager.getUser().getUniqueId();
             setUserData();
             updateFollowButtonState();
@@ -271,12 +275,7 @@ public class MyBadgesActivity extends BaseActivity {
     }
 
     private String resolveGiftImage(String image) {
-        if (TextUtils.isEmpty(image)) return null;
-        String resolved = image;
-        if (image.toLowerCase().endsWith(".svga")) {
-            resolved = image.substring(0, image.length() - 5) + ".png";
-        }
-        return Urls.toAbsolute(resolved);
+        return TextUtils.isEmpty(image) ? null : Urls.toAbsolute(image);
     }
 
     private void fetchGuestProfile(String guestId) {
@@ -327,9 +326,6 @@ public class MyBadgesActivity extends BaseActivity {
         binding.layHostType.setVisibility(guest.isHost() ? View.VISIBLE : View.GONE);
         binding.layVIPType.setVisibility(guest.isVIP() ? View.VISIBLE : View.GONE);
         binding.layCoinType.setVisibility(guest.isCoinSeller() ? View.VISIBLE : View.GONE);
-        binding.tvType.setText(R.string.agency);
-        binding.tvHostType.setText(R.string.creator);
-        binding.tvCoinType.setText(R.string.coin_seller);
         updateBlockButtonState();
     }
 
@@ -377,6 +373,9 @@ public class MyBadgesActivity extends BaseActivity {
 
     private void setUserData() {
         user = sessionManager.getUser();
+        if (user == null) {
+            return;
+        }
 
         Glide.with(getApplicationContext())
                 .load(TextUtils.isEmpty(user.getCoverImage()) ? R.drawable.profile_cover_2070 : user.getCoverImage())
@@ -384,10 +383,14 @@ public class MyBadgesActivity extends BaseActivity {
                 .error(R.drawable.profile_cover_2070)
                 .into(binding.imgUser1);
         Glide.with(getApplicationContext()).load(user.getImage()).into(binding.imgUser2);
-        binding.tvName.setText(user.getName());
+        binding.tvName.setText(user.getName() != null ? user.getName() : "");
         binding.tvAge.setText("Age " + user.getAge());
-        binding.tvLevel.setText(user.getLevel().getName());
-        binding.tvUserId.setText("ID: " + user.getUniqueId());
+        if (user.getLevel() != null && user.getLevel().getName() != null) {
+            binding.tvLevel.setText(user.getLevel().getName());
+        } else {
+            binding.tvLevel.setText("");
+        }
+        binding.tvUserId.setText("ID: " + (user.getUniqueId() != null ? user.getUniqueId() : ""));
         binding.tvFollowing.setText(String.valueOf(user.getFollowers()));
         binding.tvFollowrs.setText(String.valueOf(user.getPost()));
         binding.tvCountry.setText(safe(user.getCountry()));
@@ -514,21 +517,13 @@ public class MyBadgesActivity extends BaseActivity {
             @Override
             public void onResponse(@NonNull Call<MySvgaPurchaseModel> call, @NonNull Response<MySvgaPurchaseModel> response) {
                 if (response.code() == 200 && response.body() != null) {
-                    if (response.body().isStatus() && response.body().getData() != null && !response.body().getData().isEmpty()) {
-                        List<MySvgaPurchaseModel.Data> filteredList = new ArrayList<>();
-                        for (MySvgaPurchaseModel.Data item : response.body().getData()) {
-                            if (item != null && item.getFrame() != null) {
-                                filteredList.add(item);
-                            }
-                        }
-                        if (!filteredList.isEmpty()) {
-                            binding.noData1.setVisibility(View.GONE);
-                            binding.framesRecycler.setAdapter(new MyFrameAdapter(filteredList, MyBadgesActivity.this, details -> {
-                                //  showBadgeDialogBox(details);
-                            }));
-                        } else {
-                            binding.noData1.setVisibility(View.VISIBLE);
-                        }
+                    if (response.body().isStatus() && !response.body().getData().isEmpty()) {
+                        binding.noData1.setVisibility(View.GONE);
+                        binding.framesRecycler.setAdapter(new MyFrameAdapter(response.body().getData(), MyBadgesActivity.this, details -> {
+
+                            //  showBadgeDialogBox(details);
+
+                        }));
                     } else {
                         binding.noData1.setVisibility(View.VISIBLE);
                     }

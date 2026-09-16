@@ -9,197 +9,343 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <RelativeLayout
             android:id="@+id/mainLayout"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/settings"
-            android:fitsSystemWindows="true"
+            android:background="@android:color/white"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             tools:context=".activity.MainActivity">
 
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/viewpagerMain"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_above="@+id/layoutCoordinator" />
+                android:layout_height="match_parent" />
 
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/layoutCoordinator"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_alignParentBottom="true">
+                android:layout_alignParentBottom="true"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
-                <!-- Custom Modern Bottom Navigation -->
-                <FrameLayout
+                <!-- Subtle Top Divider -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:background="#DDDDDD"
+                    android:layout_gravity="top" />
+
+                <!-- Redesigned Bottom Navigation Bar (5 Tabs) -->
+                <LinearLayout
                     android:id="@+id/bottomNavContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/_75sdp"
+                    android:layout_height="65dp"
                     android:layout_gravity="bottom"
+                    android:background="@android:color/white"
+                    android:elevation="8dp"
+                    android:orientation="horizontal"
                     android:clipChildren="false"
-                    android:clipToPadding="false">
+                    android:clipToPadding="false"
+                    android:weightSum="5">
 
-                    <!-- Custom Curved Background -->
-                    <com.live.luplive.utils.CurvedBottomBarBackground
-                        android:id="@+id/curvedBackground"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/_60sdp"
-                        android:layout_gravity="bottom" />
-
-                    <!-- 4 Tabs Container -->
-                    <LinearLayout
-                        android:id="@+id/tabsContainer"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/_60sdp"
-                        android:layout_gravity="bottom"
-                        android:orientation="horizontal"
-                        android:weightSum="4">
-
-                        <!-- Tab 1: Home -->
-                        <LinearLayout
-                            android:id="@+id/tabHome"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:gravity="bottom|center_horizontal"
-                            android:orientation="vertical"
-                            android:paddingBottom="@dimen/_8sdp"
-                            android:clickable="true"
-                            android:focusable="true">
-
-                            <ImageView
-                                android:id="@+id/iconHome"
-                                android:layout_width="@dimen/_20sdp"
-                                android:layout_height="@dimen/_20sdp"
-                                android:layout_marginBottom="@dimen/_2sdp"
-                                android:src="@drawable/homenew"
-                                app:tint="#8C8C8C"
-                                android:visibility="invisible" />
-
-                            <TextView
-                                android:id="@+id/textHome"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Home"
-                                android:textColor="#00B3FF"
-                                android:textSize="@dimen/_9sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium" />
-                        </LinearLayout>
-
-                        <!-- Tab 2: Meet Room -->
-                        <LinearLayout
-                            android:id="@+id/tabMeetRoom"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:gravity="bottom|center_horizontal"
-                            android:orientation="vertical"
-                            android:paddingBottom="@dimen/_8sdp"
-                            android:clickable="true"
-                            android:focusable="true">
-
-                            <ImageView
-                                android:id="@+id/iconMeetRoom"
-                                android:layout_width="@dimen/_20sdp"
-                                android:layout_height="@dimen/_20sdp"
-                                android:layout_marginBottom="@dimen/_2sdp"
-                                android:src="@drawable/callnllnew"
-                                app:tint="#8C8C8C" />
-
-                            <TextView
-                                android:id="@+id/textMeetRoom"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Meet Room"
-                                android:textColor="#8C8C8C"
-                                android:textSize="@dimen/_9sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium" />
-                        </LinearLayout>
-
-                        <!-- Tab 3: Post -->
-                        <LinearLayout
-                            android:id="@+id/tabPost"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:gravity="bottom|center_horizontal"
-                            android:orientation="vertical"
-                            android:paddingBottom="@dimen/_8sdp"
-                            android:clickable="true"
-                            android:focusable="true">
-
-                            <ImageView
-                                android:id="@+id/iconPost"
-                                android:layout_width="@dimen/_20sdp"
-                                android:layout_height="@dimen/_20sdp"
-                                android:layout_marginBottom="@dimen/_2sdp"
-                                android:src="@drawable/postnew"
-                                app:tint="#8C8C8C" />
-
-                            <TextView
-                                android:id="@+id/textPost"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Post"
-                                android:textColor="#8C8C8C"
-                                android:textSize="@dimen/_9sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium" />
-                        </LinearLayout>
-
-                        <!-- Tab 4: Message -->
-                        <LinearLayout
-                            android:id="@+id/tabMessage"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:gravity="bottom|center_horizontal"
-                            android:orientation="vertical"
-                            android:paddingBottom="@dimen/_8sdp"
-                            android:clickable="true"
-                            android:focusable="true">
-
-                            <ImageView
-                                android:id="@+id/iconMessage"
-                                android:layout_width="@dimen/_20sdp"
-                                android:layout_height="@dimen/_20sdp"
-                                android:layout_marginBottom="@dimen/_2sdp"
-                                android:src="@drawable/meesengnew"
-                                app:tint="#8C8C8C" />
-
-                            <TextView
-                                android:id="@+id/textMessage"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Message"
-                                android:textColor="#8C8C8C"
-                                android:textSize="@dimen/_9sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium" />
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                    <!-- Floating Selected Icon (Moves) -->
-                    <androidx.cardview.widget.CardView
-                        android:id="@+id/floatingCircle"
-                        android:layout_width="@dimen/_52sdp"
-                        android:layout_height="@dimen/_52sdp"
-                        android:layout_gravity="bottom"
-                        android:layout_marginBottom="@dimen/_18sdp"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="@dimen/_26sdp"
-                        app:cardElevation="@dimen/_6sdp">
+                    <!-- Tab 1: Home -->
+                    <FrameLayout
+                        android:id="@+id/tabHome"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:clickable="true"
+                        android:focusable="true">
 
                         <ImageView
-                            android:id="@+id/floatingIcon"
-                            android:layout_width="@dimen/_24sdp"
-                            android:layout_height="@dimen/_24sdp"
-                            android:layout_gravity="center"
-                            android:src="@drawable/homenew"
-                            app:tint="#00B3FF" />
-                    </androidx.cardview.widget.CardView>
+                            android:id="@+id/glowHome"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-30dp"
+                            android:src="@drawable/bg_nav_active_glow"
+                            android:elevation="3dp"
+                            android:visibility="gone" />
 
-                </FrameLayout>
+                        <ImageView
+                            android:id="@+id/circleHome"
+                            android:layout_width="54dp"
+                            android:layout_height="54dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-22dp"
+                            android:src="@drawable/bg_nav_active_circle"
+                            android:elevation="4dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/iconHome"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:elevation="5dp"
+                            android:src="@drawable/ic_nav_home_3d_inactive" />
+
+                        <TextView
+                            android:id="@+id/textHome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="2dp"
+                            android:includeFontPadding="false"
+                            android:text="Home"
+                            android:textColor="#00B0FF"
+                            android:textSize="11sp"
+                            android:visibility="gone"
+                            android:fontFamily="@font/airbnb_cereal_medium" />
+                    </FrameLayout>
+
+                    <!-- Tab 2: Post / Feed -->
+                    <FrameLayout
+                        android:id="@+id/tabFeed"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:id="@+id/glowFeed"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-30dp"
+                            android:src="@drawable/bg_nav_active_glow"
+                            android:elevation="3dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/circleFeed"
+                            android:layout_width="54dp"
+                            android:layout_height="54dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-22dp"
+                            android:src="@drawable/bg_nav_active_circle"
+                            android:elevation="4dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/iconFeed"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:elevation="5dp"
+                            android:src="@drawable/ic_nav_post_3d_inactive" />
+
+                        <TextView
+                            android:id="@+id/textFeed"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="2dp"
+                            android:includeFontPadding="false"
+                            android:text="Post"
+                            android:textColor="#00B0FF"
+                            android:textSize="11sp"
+                            android:visibility="gone"
+                            android:fontFamily="@font/airbnb_cereal_medium" />
+                    </FrameLayout>
+
+                    <!-- Tab 2: Meet Room / Create Room -->
+                    <FrameLayout
+                        android:id="@+id/tabMeetRoom"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:id="@+id/glowMeetRoom"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-30dp"
+                            android:src="@drawable/bg_nav_active_glow"
+                            android:elevation="3dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/circleMeetRoom"
+                            android:layout_width="54dp"
+                            android:layout_height="54dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-22dp"
+                            android:src="@drawable/bg_nav_active_circle"
+                            android:elevation="4dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/iconMeetRoom"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:elevation="5dp"
+                            android:src="@drawable/ic_nav_create_3d_inactive" />
+
+                        <TextView
+                            android:id="@+id/textMeetRoom"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="2dp"
+                            android:includeFontPadding="false"
+                            android:text="Create Room"
+                            android:textColor="#00B0FF"
+                            android:textSize="11sp"
+                            android:visibility="gone"
+                            android:fontFamily="@font/airbnb_cereal_medium" />
+                    </FrameLayout>
+
+                    <!-- Tab 4: Message -->
+                    <FrameLayout
+                        android:id="@+id/tabMessage"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:id="@+id/glowMessage"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-30dp"
+                            android:src="@drawable/bg_nav_active_glow"
+                            android:elevation="3dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/circleMessage"
+                            android:layout_width="54dp"
+                            android:layout_height="54dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-22dp"
+                            android:src="@drawable/bg_nav_active_circle"
+                            android:elevation="4dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/iconMessage"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:elevation="5dp"
+                            android:src="@drawable/ic_nav_inbox_3d_inactive" />
+
+                        <TextView
+                            android:id="@+id/textMessage"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="2dp"
+                            android:includeFontPadding="false"
+                            android:text="Message"
+                            android:textColor="#00B0FF"
+                            android:textSize="11sp"
+                            android:visibility="gone"
+                            android:fontFamily="@font/airbnb_cereal_medium" />
+                    </FrameLayout>
+
+                    <!-- Tab 5: Profile -->
+                    <FrameLayout
+                        android:id="@+id/tabProfile"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:id="@+id/glowProfile"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-30dp"
+                            android:src="@drawable/bg_nav_active_glow"
+                            android:elevation="3dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/circleProfile"
+                            android:layout_width="54dp"
+                            android:layout_height="54dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="-22dp"
+                            android:src="@drawable/bg_nav_active_circle"
+                            android:elevation="4dp"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/iconProfile"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:elevation="5dp"
+                            android:src="@drawable/ic_nav_profile_3d_inactive" />
+
+                        <TextView
+                            android:id="@+id/textProfile"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="2dp"
+                            android:includeFontPadding="false"
+                            android:text="Profile"
+                            android:textColor="#00B0FF"
+                            android:textSize="11sp"
+                            android:visibility="gone"
+                            android:fontFamily="@font/airbnb_cereal_medium" />
+                    </FrameLayout>
+
+                </LinearLayout>
+
+                <!-- Hidden views for code compatibility (floatingCircle, curvedBackground) -->
+                <com.live.luplive.utils.CurvedBottomBarBackground
+                    android:id="@+id/curvedBackground"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp"
+                    android:visibility="gone" />
+
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/floatingCircle"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp"
+                    android:visibility="gone"
+                    app:cardCornerRadius="0dp">
+                    <ImageView
+                        android:id="@+id/floatingIcon"
+                        android:layout_width="1dp"
+                        android:layout_height="1dp"
+                        android:src="@drawable/ic_nav_home" />
+                </androidx.cardview.widget.CardView>
 
             </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
@@ -265,140 +411,13 @@
             </RelativeLayout>
         </RelativeLayout>
 
-        <FrameLayout
-            android:id="@+id/lytLuckyGift"
+        <include
+            android:id="@+id/luckyGiftBanner"
+            layout="@layout/layout_lucky_bag_banner"
             android:layout_width="match_parent"
-            android:layout_height="110dp"
-            android:layout_marginHorizontal="@dimen/_3sdp"
-            android:layout_marginTop="@dimen/_70sdp"
-            android:gravity="center"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/ivLuckyGiftBanner"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@null"
-                android:scaleType="fitXY"
-                android:src="@drawable/broadcast_notification1" />
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/lytNormalLuckyGiftDetails"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_gravity="center"
-                android:gravity="center">
-
-                <ImageView
-                    android:id="@+id/ivLuckyGiftProfile"
-                    android:layout_width="@dimen/_24sdp"
-                    android:layout_height="@dimen/_24sdp"
-                    android:layout_gravity="center_vertical" />
-
-                <TextView
-                    android:id="@+id/tvMessage"
-                    android:layout_width="@dimen/_130sdp"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/airbnb_cereal_bold"
-                    android:lineSpacingExtra="@dimen/_1sdp"
-                    android:maxLines="2"
-                    android:paddingHorizontal="@dimen/_5sdp"
-                    android:textColor="#FFFFFF"
-                    android:textSize="@dimen/_9sdp" />
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <!-- Custom Lucky Bag Banner overlay details -->
-            <RelativeLayout
-                android:id="@+id/lytLuckyBagBannerDetails"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:paddingHorizontal="24dp"
-                android:visibility="gone">
-
-                <!-- Profile picture + text -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/lytLuckyBagRightContainer"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <ImageView
-                        android:id="@+id/ivLuckyBagBannerProfile"
-                        android:layout_width="45dp"
-                        android:layout_height="45dp"
-                        android:layout_marginEnd="10dp"
-                        android:scaleType="centerCrop" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvLuckyBagBannerSenderName"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:ellipsize="end"
-                            android:fontFamily="@font/airbnb_cereal_bold" />
-
-                        <TextView
-                            android:id="@+id/tvLuckyBagBannerCoins"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textColor="#FFFFE5A3"
-                            android:textSize="12sp"
-                            android:maxLines="1"
-                            android:ellipsize="end"
-                            android:fontFamily="@font/airbnb_cereal_medium" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Right container: Countdown circle & Go button -->
-                <LinearLayout
-                    android:id="@+id/lytLuckyBagRightContainer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:layout_alignParentEnd="true"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <!-- Countdown circle timer badge -->
-                    <TextView
-                        android:id="@+id/tvLuckyBagBannerCountdown"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_marginEnd="12dp"
-                        android:background="@drawable/bg_lucky_bag_banner_timer"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:gravity="center"
-                        android:text="60" />
-
-                    <!-- Go button pill -->
-                    <TextView
-                        android:id="@+id/btnLuckyBagBannerGo"
-                        android:layout_width="65dp"
-                        android:layout_height="30dp"
-                        android:background="@drawable/bg_lucky_bag_banner_go"
-                        android:textColor="#5C1300"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:gravity="center"
-                        android:text="Go" />
-                </LinearLayout>
-            </RelativeLayout>
-        </FrameLayout>
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="70dp" />
 
         <com.facebook.shimmer.ShimmerFrameLayout
             android:id="@+id/shimmer"

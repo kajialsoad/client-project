@@ -45,7 +45,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="Johnny Rios"
-                        android:textColor="@color/white" />
+                        android:textColor="#2C2C2C" />
 
                     <TextView
                         android:id="@+id/tvCountry"
@@ -73,7 +73,7 @@
                     android:fontFamily="@font/alight"
                     android:singleLine="true"
                     android:text="@string/hey_there"
-                    android:textColor="@color/white" />
+                    android:textColor="#7E6D85" />
             </RelativeLayout>
 
             <TextView
@@ -82,7 +82,7 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:background="@drawable/btn_bg"
+                android:background="@drawable/bg_instant_signin"
                 android:drawablePadding="@dimen/_3sdp"
                 android:layout_marginHorizontal="@dimen/_5sdp"
                 android:fontFamily="@font/airbnb_cereal_medium"
@@ -97,6 +97,6 @@
         <View
             android:layout_width="match_parent"
             android:layout_height=".3dp"
-            android:background="#0FFFFFFF" />
+            android:background="#EAEAEA" />
     </LinearLayout>
 </layout>

@@ -176,7 +176,7 @@ public abstract class AgoraBaseActivity extends BaseActivity implements EventHan
     protected SurfaceView prepareRtcVideo(int uid, boolean local) {
         // Render local/remote video on a SurfaceView
 
-        SurfaceView surface = RtcEngine.CreateRendererView(getApplicationContext());
+        SurfaceView surface = new SurfaceView(getApplicationContext());
         if (rtcEngine() != null) {
             if (local) {
                 rtcEngine().setupLocalVideo(

@@ -107,34 +107,34 @@ public class ChatUserListRoot {
         }
 
         public String getName() {
-            return name != null ? name : "";
+            return name;
         }
 
         public String getTopic() {
-            return topic != null ? topic : "";
+            return topic;
         }
 
         public String getTime() {
-            if (time != null && time.trim().equals("0 minutes ago")) {
+            if (time.trim().equals("0 minutes ago")) {
                 return "Just Now";
             }
-            return time != null ? time : "";
+            return time;
         }
 
         public String getMessage() {
-            return message != null ? message : "";
+            return message;
         }
 
         public String getUserId() {
-            return userId != null ? userId : "";
+            return userId;
         }
 
         public String getUsername() {
-            return username != null ? username : "";
+            return username;
         }
 
         public String getCountryFlagImage() {
-            return countryFlagImage != null ? countryFlagImage : "";
+            return countryFlagImage;
         }
     }
 }

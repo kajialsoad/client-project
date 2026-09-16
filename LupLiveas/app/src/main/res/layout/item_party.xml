@@ -9,203 +9,312 @@
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/layMain"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_90sdp"
-        app:cardBackgroundColor="@color/transparent"
-        app:cardCornerRadius="@dimen/_10sdp"
-        app:cardUseCompatPadding="true"
-        app:strokeColor="@color/white_10"
-        app:cardElevation="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginVertical="4dp"
+        app:cardBackgroundColor="#0D0D1A"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="2dp"
+        app:strokeColor="#303050"
         app:strokeWidth="1dp">
 
         <RelativeLayout
             android:id="@+id/layoutMain"
             android:layout_width="match_parent"
-            android:background="@drawable/card_gradient_bg"
-            android:layout_height="match_parent"
-            android:gravity="center">
+            android:layout_height="wrap_content"
+            android:padding="12dp">
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/ivPartyBg"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:alpha=".15"
-                android:scaleType="centerCrop"
-                android:src="@drawable/party_bg"
-                android:visibility="gone" />
+            <!-- Avatar and Level -->
+            <RelativeLayout
+                android:id="@+id/layAvatar"
+                android:layout_width="65dp"
+                android:layout_height="65dp"
+                android:layout_centerVertical="true"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
+                <com.live.luplive.utils.UserProfileImageView
+                    android:id="@+id/ivPartyImage"
+                    android:layout_width="55dp"
+                    android:layout_height="55dp"
+                    android:layout_centerInParent="true" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/ivRoomLevelFrame"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitXY"
+                    android:visibility="gone" />
+
+                <!-- Level Badge -->
+                <FrameLayout
+                    android:layout_width="30dp"
+                    android:layout_height="20dp"
+                    android:layout_alignParentBottom="true"
+                    android:layout_alignParentStart="true"
+                    android:layout_marginStart="-2dp"
+                    android:layout_marginBottom="-2dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivLevelFrame"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/level_frame" />
+
+                    <TextView
+                        android:id="@+id/tvLevel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="1"
+                        android:textColor="@color/white"
+                        android:textSize="8sp" />
+                </FrameLayout>
+            </RelativeLayout>
+
+            <!-- Center Content (Name, Badges, Room Info) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:gravity="center"
-                android:padding="@dimen/_5sdp">
+                android:layout_toEndOf="@id/layAvatar"
+                android:layout_toStartOf="@id/layRight"
+                android:layout_marginStart="12dp"
+                android:layout_centerVertical="true"
+                android:orientation="vertical">
 
-                <androidx.cardview.widget.CardView
-                    android:layout_width="@dimen/_65sdp"
-                    android:layout_height="@dimen/_65sdp"
-                    app:cardCornerRadius="@dimen/_8sdp">
+                <!-- Row 1: Name, Verified, VIP -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvPartyTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="User Name"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+
+                    <TextView
+                        android:id="@+id/tvPartyDescription"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/ivPartyImage"
-                        android:layout_width="@dimen/_65sdp"
-                        android:layout_height="@dimen/_65sdp"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/banner" />
-
-                </androidx.cardview.widget.CardView>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                        android:id="@+id/ivVerified"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="4dp"
+                        android:src="@drawable/verified_small"
+                        android:visibility="gone" />
 
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:id="@+id/layVip"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center">
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_overlay_badge_pill"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="4dp"
+                        android:paddingVertical="2dp"
+                        android:visibility="gone">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:src="@drawable/vip" />
 
                         <TextView
-                            android:id="@+id/tvPartyTitle"
-                            android:layout_width="0dp"
+                            android:id="@+id/tvVipLevel"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
+                            android:layout_marginStart="2dp"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:singleLine="true"
-                            android:text="Top Master Party Group"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_14sdp"
-                            android:textStyle="bold" />
-
-
-
+                            android:text="VIP 1"
+                            android:textColor="#FFD700"
+                            android:textSize="9sp" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Row 2: Public Room, Flag, Country -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/item_party_live_bg"
-                        android:gravity="center"
-                        android:layout_marginTop="@dimen/_5sdp"
-                        android:paddingHorizontal="@dimen/_3sdp"
-                        android:paddingVertical="@dimen/_4sdp">
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp">
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/ivLock"
-                            android:layout_width="15dp"
-                            android:layout_height="15dp"
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
                             android:src="@drawable/ic_public" />
 
                         <TextView
                             android:id="@+id/tvPublic"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/_2sdp"
+                            android:layout_marginStart="2dp"
                             android:fontFamily="@font/airbnb_cereal_medium"
-                            android:paddingHorizontal="@dimen/_3sdp"
                             android:text="Public Room"
                             android:textColor="@color/white"
-                            android:textSize="@dimen/_8sdp" />
-
+                            android:textSize="9sp" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="6dp"
+                        android:text="|"
+                        android:textColor="#555555"
+                        android:textSize="10sp" />
 
-                        <!--// TODO Extra-->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/_5sdp"
-                            android:visibility="gone"
-                            android:gravity="center">
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        app:cardCornerRadius="6dp"
+                        app:cardElevation="0dp">
 
-                            <com.airbnb.lottie.LottieAnimationView
-                                android:id="@+id/animationView"
-                                android:layout_width="25dp"
-                                android:layout_height="12dp"
-                                app:lottie_autoPlay="true"
-                                app:lottie_loop="true"
-                                app:lottie_rawRes="@raw/wave" />
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/svgWebView"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop" />
+                    </androidx.cardview.widget.CardView>
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="@dimen/_2sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium"
-                                android:text="@string/live"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/_9sdp" />
+                    <TextView
+                        android:id="@+id/tvCountry"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="@font/airbnb_cereal_regular"
+                        android:text="Country"
+                        android:textColor="#DDDDDD"
+                        android:textSize="10sp"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
 
-                        </LinearLayout>
+                </LinearLayout>
 
-                    </LinearLayout>
+                <!-- Row 3: Online Count -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <androidx.appcompat.widget.LinearLayoutCompat
-                        android:layout_width="match_parent"
-                        android:layout_marginTop="@dimen/_3sdp"
-                        android:layout_height="wrap_content">
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivGroupIcon"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:src="@drawable/people"
+                        app:tint="#AAAAAA" />
 
-                        <TextView
-                            android:id="@+id/tvPartyDescription"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/airbnb_cereal_regular"
-                            android:maxLines="2"
-                            android:text="Welcome to the party"
-                            android:textColor="@color/textColor"
-                            android:textSize="@dimen/_8sdp" />
-                        
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_10sdp"
-                            android:background="@drawable/round_bg_black_20"
-                            android:gravity="center"
-                            android:paddingHorizontal="@dimen/_2sdp"
-                            android:paddingVertical="@dimen/_2sdp">
-
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_2sdp"
-                                android:visibility="gone"
-                                android:src="@drawable/ic_live_view_count"
-                                app:tint="@color/white" />
-
-                            <com.airbnb.lottie.LottieAnimationView
-                                android:layout_width="25dp"
-                                android:layout_height="12dp"
-                                app:lottie_autoPlay="true"
-                                app:lottie_loop="true"
-                                app:lottie_rawRes="@raw/wave" />
-
-                            <TextView
-                                android:id="@+id/tvViewCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/_1sdp"
-                                android:layout_marginEnd="@dimen/_2sdp"
-                                android:fontFamily="@font/airbnb_cereal_medium"
-                                android:gravity="center"
-                                android:text="200"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/_9sdp" />
-
-                        </LinearLayout>
-                    </androidx.appcompat.widget.LinearLayoutCompat>
-
+                    <TextView
+                        android:id="@+id/tvOnlineCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="0 Online"
+                        android:textColor="#AAAAAA"
+                        android:textSize="10sp" />
                 </LinearLayout>
 
             </LinearLayout>
 
-        </RelativeLayout>
+            <!-- Right Content (LIVE indicator, audio, View Count, Join Button) -->
+            <LinearLayout
+                android:id="@+id/layRight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:gravity="end"
+                android:orientation="vertical">
 
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="12dp">
+
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/animationView"
+                        android:layout_width="20dp"
+                        android:layout_height="10dp"
+                        app:lottie_autoPlay="true"
+                        app:lottie_loop="true"
+                        app:lottie_rawRes="@raw/wave" />
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginStart="4dp"
+                        app:cardBackgroundColor="#FF3B30"
+                        app:cardCornerRadius="2dp"
+                        app:cardElevation="0dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="LIVE"
+                        android:textColor="#FF3B30"
+                        android:textSize="8sp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_marginStart="4dp"
+                        android:src="@drawable/ic_live_view_count"
+                        app:tint="#AAAAAA" />
+
+                    <TextView
+                        android:id="@+id/tvViewCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
+                        android:text="0"
+                        android:textColor="@color/white"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnJoinRoom"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_join_room_gradient"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:text="Join Room \u2192"
+                    android:textColor="@color/white"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
+        </RelativeLayout>
     </com.google.android.material.card.MaterialCardView>
 
 </layout>

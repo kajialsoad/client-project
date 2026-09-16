@@ -19,6 +19,7 @@ import androidx.databinding.DataBindingUtil;
 import com.bumptech.glide.Glide;
 import com.live.luplive.R;
 import com.live.luplive.databinding.FakePkVideoLayoutBinding;
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.MediaSource;
@@ -210,7 +211,7 @@ public class FakePkLayout extends LinearLayout {
 
         MediaSource source = new ProgressiveMediaSource.Factory(
                 new DefaultDataSourceFactory(getContext(), "exoplayer")
-        ).createMediaSource(Uri.parse(url));
+        ).createMediaSource(MediaItem.fromUri(Uri.parse(url)));
 
         player.setPlayWhenReady(true);
         player.setRepeatMode(Player.REPEAT_MODE_ALL);

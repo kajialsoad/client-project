@@ -7,7 +7,7 @@
 
         <variable
             name="isHost"
-            type="Boolean" />
+            type="boolean" />
 
         <import type="android.view.View" />
     </data>
@@ -16,7 +16,7 @@
         android:id="@+id/pk_host_pk_layout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg">
+        android:background="@drawable/pk_premium_bg">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/titleLayout"
@@ -437,7 +437,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerHorizontal="true"
                     android:scaleType="fitXY"
-                    android:src="@drawable/bg_star_pk" />
+                    android:src="@drawable/pk_vs_badge_bg" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/left_host"

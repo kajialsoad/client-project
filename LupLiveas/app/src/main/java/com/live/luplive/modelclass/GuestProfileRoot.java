@@ -104,8 +104,22 @@ public class GuestProfileRoot {
         @SerializedName("isCoinSeller")
         private boolean isCoinSeller;
 
+        @SerializedName("isSubAdmin")
+        private boolean isSubAdmin;
+
+        @SerializedName("isCountryManager")
+        private boolean isCountryManager;
+
         public boolean isCoinSeller() {
             return isCoinSeller;
+        }
+
+        public boolean isSubAdmin() {
+            return isSubAdmin;
+        }
+
+        public boolean isCountryManager() {
+            return isCountryManager;
         }
 
         public boolean isHost() {

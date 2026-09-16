@@ -15,7 +15,6 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -47,7 +46,6 @@ import com.live.luplive.profile.modelclass.SettingRoot;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.live.luplive.retrofit.UserApiCall;
-import com.live.luplive.share.RoomInviteHelper;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
@@ -56,7 +54,6 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.gson.Gson;
 
 import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,106 +65,55 @@ import retrofit2.Response;
 
 public class SplashActivity extends BaseActivity {
 
-    private static final long MIN_SPLASH_DISPLAY_MS = 1800L;
-    private static final long SPLASH_COUNTDOWN_MS = 5000L;
-
     ActivitySplashBinding binding;
 
     private static final String TAG = "SplashActivity";
     SessionManager sessionManager;
     private String branchData = "";
     private String type = "";
-    private String deepLinkRoomId = "";
-    private String deepLinkRoomType = "";
-    private String deepLinkRefCode = "";
     private boolean hasNavigated = false;
 
     private long startTimeMillis;
 
-    private boolean isCountDownFinished = false;
-    private boolean isSettingsLoaded = false;
-    private android.os.CountDownTimer countDownTimer;
-    private boolean isSkipRequested = false;
-
-    private boolean isUserLoaded = false;
-    private UserRoot.User loadedUser = null;
-    private String userLoadErrorMessage = null;
-
-    private void parseDeepLink(Intent intent) {
-        if (intent == null) return;
-        RoomInviteHelper.Parsed parsed = RoomInviteHelper.parseUri(intent.getData());
-        if (parsed.hasRoom() || !TextUtils.isEmpty(parsed.refCode)) {
-            if (!TextUtils.isEmpty(parsed.roomId)) deepLinkRoomId = parsed.roomId;
-            if (!TextUtils.isEmpty(parsed.roomType)) deepLinkRoomType = parsed.roomType;
-            if (!TextUtils.isEmpty(parsed.refCode)) deepLinkRefCode = parsed.refCode;
-            RoomInviteHelper.savePending(this, parsed);
-            Log.d(TAG, "Parsed DeepLink: roomId=" + deepLinkRoomId + ", roomType=" + deepLinkRoomType + ", refCode=" + deepLinkRefCode);
-        }
-    }
-
     @Override
     public void onStart() {
         super.onStart();
-        Branch branch = Branch.getInstance();
+        Branch.sessionBuilder(this)
+                .withCallback((referringParams, error) -> {
+                    if (error == null && referringParams != null) {
+                        Log.i("BRANCH SDK1", referringParams.toString());
+                        try {
+                            boolean isLinkClicked = referringParams.getBoolean("+clicked_branch_link");
+                            Log.d(TAG, "onStart:is link clicked   " + isLinkClicked);
 
-        // Branch init
-        branch.initSession((referringParams, error) -> {
-            if (error == null) {
-                Log.i("BRANCH SDK1", referringParams.toString());
-                try {
-                    boolean isLinkClicked = referringParams.getBoolean("+clicked_branch_link");
-                    Log.d(TAG, "onStart:is link clicked   " + isLinkClicked);
+                            if (isLinkClicked) {
+                                branchData = referringParams.getString(Const.DATA);
+                                type = referringParams.getString(Const.TYPE);
+                            }
 
-                    if (isLinkClicked) {
-                        branchData = referringParams.getString(Const.DATA);
-                        type = referringParams.getString(Const.TYPE);
+                        } catch (JSONException e) {
+                            e.printStackTrace();
+                        }
+
+                    } else if (error != null) {
+                        Log.i("BRANCH SDK2", error.getMessage());
                     }
-
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-
-            } else {
-                Log.i("BRANCH SDK2", error.getMessage());
-            }
-        }, this.getIntent().getData(), this);
+                })
+                .withData(this.getIntent().getData())
+                .init();
     }
 
     @Override
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         this.setIntent(intent);
-        parseDeepLink(intent);
     }
 
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        parseDeepLink(getIntent());
-        // #region debug-point A:splash-create
-        JSONObject splashCreateData = new JSONObject();
-        try {
-            splashCreateData.put("activity", "SplashActivity");
-            splashCreateData.put("savedInstanceStateNull", savedInstanceState == null);
-        } catch (JSONException ignored) {
-        }
-        reportAudioRoomLagDebug("A", "SplashActivity.onCreate",
-                "[DEBUG] Splash onCreate entered", splashCreateData);
-        // #endregion
         binding = DataBindingUtil.setContentView(this, R.layout.activity_splash);
-
-        // Randomly select one of the 6 promotional banners
-        int[] banners = {
-                R.drawable.weekly_star_banner,
-                R.drawable.weekly_star_banner_2,
-                R.drawable.weekly_star_banner_3,
-                R.drawable.weekly_star_banner_4,
-                R.drawable.weekly_star_banner_5,
-                R.drawable.weekly_star_banner_6
-        };
-        int randomBanner = banners[new java.util.Random().nextInt(banners.length)];
-        binding.ivBanner.setImageResource(randomBanner);
 
         ((TextView) findViewById(R.id.tvVersion)).setText("version " + BuildConfig.VERSION_CODE);
 
@@ -183,163 +129,31 @@ public class SplashActivity extends BaseActivity {
         super.onResume();
 
         startTimeMillis = System.currentTimeMillis();
-        // #region debug-point A:splash-resume
-        JSONObject splashResumeData = new JSONObject();
-        try {
-            splashResumeData.put("activity", "SplashActivity");
-            splashResumeData.put("startTimeMillis", startTimeMillis);
-        } catch (JSONException ignored) {
-        }
-        reportAudioRoomLagDebug("A", "SplashActivity.onResume",
-                "[DEBUG] Splash onResume started", splashResumeData);
-        // #endregion
 
         sessionManager = new SessionManager(this);
-        startCountDown();
 
+        MobileAds.initialize(this, initializationStatus -> {
+        });
+        FirebaseMessaging.getInstance().subscribeToTopic("CHAPI");
+
+        checkNetwork(false);
+
+        // Parallel kick-off — no sequential chain
+        getBanner();
+        getBroadcastBanners();
+        getFakeLiveList();
+        getIp();              // refreshes country/city in bg
+        getSetting();         // run in parallel with getIp (no longer blocks on IP)
+
+        // If we already have cached settings, navigate immediately
         SettingRoot.Setting cached = sessionManager.getSetting();
         if (cached != null && cached.isIsAppActive()) {
+            ((MainApplication) getApplication()).initAgora(SplashActivity.this);
             Const.setCurrency(cached.getCurrency().getSymbol());
-            isSettingsLoaded = true;
-            checkAndNavigate();
-        }
-
-        // Parallel prefetching user status concurrently with deferred splash warmups
-        isUserLoaded = false;
-        loadedUser = null;
-        userLoadErrorMessage = null;
-
-        if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
-            fetchUserStatus();
-        } else {
-            isUserLoaded = true;
-        }
-
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-
-            checkNetwork(false);
-            getBanner();
-            getBroadcastBanners();
-            getFakeLiveList();
-            getIp();
-
-            if (!isSettingsLoaded) {
-                getSetting();
-            } else {
-                ((MainApplication) getApplication()).initAgora(SplashActivity.this);
-                preloadGameImages();
-            }
-        }, 250L);
-    }
-
-    private void fetchUserStatus() {
-        UserApiCall userApiCall = new UserApiCall(this);
-        userApiCall.getUser(new UserApiCall.OnUserApiListener() {
-            @Override
-            public void onUserGot(UserRoot.User user) {
-                loadedUser = user;
-                if (sessionManager != null) {
-                    sessionManager.saveUser(user);
-                    if (!com.live.luplive.activity.BaseActivity.isMyServiceRunning(SplashActivity.this)) {
-                        sessionManager.saveBooleanValue("isUserKeep", false);
-                        sessionManager.saveBooleanValue("isHostKeep", false);
-                    }
-                }
-                isUserLoaded = true;
-                checkAndNavigate();
-            }
-
-            @Override
-            public void onUserStatusFailed(String message) {
-                userLoadErrorMessage = message;
-                isUserLoaded = true;
-                checkAndNavigate();
-            }
-        });
-    }
-
-    private void startCountDown() {
-        // #region debug-point A:splash-countdown-start
-        JSONObject countdownStartData = new JSONObject();
-        try {
-            countdownStartData.put("countdownMs", SPLASH_COUNTDOWN_MS);
-        } catch (JSONException ignored) {
-        }
-        reportAudioRoomLagDebug("A", "SplashActivity.startCountDown",
-                "[DEBUG] Splash countdown started", countdownStartData);
-        // #endregion
-        binding.tvSkip.setVisibility(View.VISIBLE);
-        binding.tvSkip.setEnabled(true);
-        binding.tvSkip.setClickable(true);
-        binding.tvSkip.bringToFront();
-        binding.tvSkip.setText("Skip 5s");
-        new Handler(Looper.getMainLooper()).postDelayed(this::checkAndNavigate, MIN_SPLASH_DISPLAY_MS);
-        binding.tvSkip.setOnClickListener(v -> {
-            if (countDownTimer != null) {
-                countDownTimer.cancel();
-            }
-            isSkipRequested = true;
-            isCountDownFinished = true;
-            binding.tvSkip.setEnabled(false);
-            binding.tvSkip.setClickable(false);
-            binding.tvSkip.setText("Skipping...");
-            checkAndNavigate();
-        });
-
-        countDownTimer = new android.os.CountDownTimer(SPLASH_COUNTDOWN_MS, 1000) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                int secondsRemaining = (int) Math.ceil(millisUntilFinished / 1000.0);
-                binding.tvSkip.setText("Skip " + secondsRemaining + "s");
-            }
-
-            @Override
-            public void onFinish() {
-                binding.tvSkip.setText("Skip 0s");
-                isCountDownFinished = true;
-                // #region debug-point A:splash-countdown-finish
-                JSONObject countdownFinishData = new JSONObject();
-                try {
-                    countdownFinishData.put("elapsedSinceResume", System.currentTimeMillis() - startTimeMillis);
-                } catch (JSONException ignored) {
-                }
-                reportAudioRoomLagDebug("A", "SplashActivity.startCountDown.onFinish",
-                        "[DEBUG] Splash countdown finished", countdownFinishData);
-                // #endregion
-                checkAndNavigate();
-            }
-        }.start();
-    }
-
-    private void checkAndNavigate() {
-        // #region debug-point A:splash-check-navigate
-        JSONObject navigationGateData = new JSONObject();
-        long elapsedSinceResume = startTimeMillis > 0 ? System.currentTimeMillis() - startTimeMillis : -1;
-        boolean minSplashElapsed = elapsedSinceResume >= MIN_SPLASH_DISPLAY_MS;
-        boolean shouldBypassMinSplash = isSkipRequested || isCountDownFinished;
-        try {
-            navigationGateData.put("isCountDownFinished", isCountDownFinished);
-            navigationGateData.put("isSkipRequested", isSkipRequested);
-            navigationGateData.put("isSettingsLoaded", isSettingsLoaded);
-            navigationGateData.put("isUserLoaded", isUserLoaded);
-            navigationGateData.put("hasCachedSetting", sessionManager != null && sessionManager.getSetting() != null);
-            navigationGateData.put("hasCachedUser", sessionManager != null && sessionManager.getUser() != null);
-            navigationGateData.put("elapsedSinceResume", elapsedSinceResume);
-            navigationGateData.put("minSplashElapsed", minSplashElapsed);
-            navigationGateData.put("shouldBypassMinSplash", shouldBypassMinSplash);
-        } catch (JSONException ignored) {
-        }
-        reportAudioRoomLagDebug("A", "SplashActivity.checkAndNavigate",
-                "[DEBUG] Splash navigation gate checked", navigationGateData);
-        // #endregion
-        boolean settingsAvailable = isSettingsLoaded || (sessionManager.getSetting() != null) || !sessionManager.getBooleanValue(Const.IS_LOGIN);
-        boolean userAvailable = !sessionManager.getBooleanValue(Const.IS_LOGIN) || isUserLoaded || (sessionManager.getUser() != null);
-
-        if ((shouldBypassMinSplash || minSplashElapsed) && settingsAvailable && userAvailable) {
+            preloadGameImages();
             gotoMainPage();
+        } else {
+            preloadGameImages();
         }
     }
 
@@ -449,86 +263,45 @@ public class SplashActivity extends BaseActivity {
     private void gotoMainPage() {
         if (hasNavigated) return;
         hasNavigated = true;
-        if (countDownTimer != null) {
-            countDownTimer.cancel();
-            countDownTimer = null;
-        }
 
         long elapsed = System.currentTimeMillis() - startTimeMillis;
-        // #region debug-point A:splash-goto-main
-        JSONObject gotoMainData = new JSONObject();
-        try {
-            gotoMainData.put("elapsedSinceResume", elapsed);
-            gotoMainData.put("isLogin", sessionManager.getBooleanValue(Const.IS_LOGIN));
-            gotoMainData.put("hasLoadedUser", loadedUser != null);
-            gotoMainData.put("hasCachedUser", sessionManager.getUser() != null);
-        } catch (JSONException ignored) {
-        }
-        reportAudioRoomLagDebug("A", "SplashActivity.gotoMainPage",
-                "[DEBUG] Splash navigating away", gotoMainData);
-        // #endregion
         Log.d(TAG, "Time elapsed before navigating to main page: " + elapsed + " ms");
 
-        if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
-            if (userLoadErrorMessage != null) {
-                long failedTime = System.currentTimeMillis();
-                Log.d(TAG, "Time elapsed until user status failed: " + (failedTime - startTimeMillis) + " ms");
+        new Handler(Looper.myLooper()).post(() -> {
+            if (sessionManager.getBooleanValue(Const.IS_LOGIN)) {
+                UserApiCall userApiCall = new UserApiCall(this);
+                userApiCall.getUser(new UserApiCall.OnUserApiListener() {
+                    @Override
+                    public void onUserGot(UserRoot.User user) {
+                        long userReceivedTime = System.currentTimeMillis();
+                        Log.d(TAG, "Time elapsed until user data received: " + (userReceivedTime - startTimeMillis) + " ms");
 
-                if (userLoadErrorMessage.contains("User does not Exist")) {
-                    Toast.makeText(SplashActivity.this, userLoadErrorMessage, Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                    startActivity(intent);
-                    overridePendingTransition(0, 0);
-                    finish();
-                } else if (userLoadErrorMessage.toLowerCase().contains("block")) {
-                    // Only show blocked UI when backend explicitly says the account is blocked.
-                    new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
-                } else {
-                    // Network / API / other profile errors must NOT look like an admin block.
-                    Toast.makeText(SplashActivity.this,
-                            userLoadErrorMessage.isEmpty()
-                                    ? getString(R.string.unexpected_error_occurred_please_try_again)
-                                    : userLoadErrorMessage,
-                            Toast.LENGTH_LONG).show();
-                    Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                    startActivity(intent);
-                    overridePendingTransition(0, 0);
-                    finish();
-                }
-            } else if (loadedUser != null) {
-                long userReceivedTime = System.currentTimeMillis();
-                Log.d(TAG, "Time elapsed until user data received: " + (userReceivedTime - startTimeMillis) + " ms");
+                        if (user.isIsBlock()) {
+                            new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
+                        } else {
+                            checkUser(user);
+                        }
+                    }
 
-                if (loadedUser.isIsBlock()) {
-                    new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
-                } else {
-                    checkUser(loadedUser);
-                }
-            } else if (sessionManager.getUser() != null) {
-                // If loadedUser is not fetched yet, fallback to cached user status
-                UserRoot.User cachedUser = sessionManager.getUser();
-                if (cachedUser.isIsBlock()) {
-                    new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.dismiss), () -> finishAffinity());
-                } else {
-                    checkUser(cachedUser);
-                }
+                    @Override
+                    public void onUserStatusFailed(String message) {
+                        long failedTime = System.currentTimeMillis();
+                        Log.d(TAG, "Time elapsed until user status failed: " + (failedTime - startTimeMillis) + " ms");
+
+                        if (message.contains("User does not Exist")) {
+                            Toast.makeText(SplashActivity.this, message, Toast.LENGTH_SHORT).show();
+                            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                            finish();
+                        } else {
+                            new PopupBuilder(SplashActivity.this).showSimplePopup(getString(R.string.you_are_blocked_by_admin_text), getString(R.string.cancel), () -> finishAffinity());
+                        }
+                    }
+                });
+
             } else {
-                // Fallback if somehow both are null and no cached user exists
-                Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                startActivity(intent);
-                overridePendingTransition(0, 0);
-                finish();
+                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
             }
-        } else {
-            Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-            startActivity(intent);
-            overridePendingTransition(0, 0);
-            finish();
-        }
+        });
     }
 
     private void checkUser(UserRoot.User user) {
@@ -541,15 +314,10 @@ public class SplashActivity extends BaseActivity {
             checkHostLiveOrNot();
 
             Log.d(TAG, "Navigating to MainActivity after " + (navigationStart - startTimeMillis) + " ms from splash start");
-            Intent intent = new Intent(SplashActivity.this, MainActivity.class)
-                    .putExtra(Const.DATA, branchData)
-                    .putExtra(Const.TYPE, type)
-                    .putExtra("DEEP_LINK_ROOM_ID", deepLinkRoomId)
-                    .putExtra("DEEP_LINK_ROOM_TYPE", deepLinkRoomType)
-                    .putExtra("DEEP_LINK_REF_CODE", deepLinkRefCode);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-            startActivity(intent);
-            overridePendingTransition(0, 0);
+            startActivity(new Intent(SplashActivity.this, MainActivity.class)
+                    .putExtra(Const.DATA, branchData).putExtra(Const.TYPE, type));
+
+//            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
 
         } else {
             Log.d(TAG, "User logged in on other device, navigating to LoginActivity after " + (navigationStart - startTimeMillis) + " ms");
@@ -566,10 +334,7 @@ public class SplashActivity extends BaseActivity {
 
                 sessionManager.saveUser(null);
                 sessionManager.saveBooleanValue(Const.IS_LOGIN, false);
-                Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                startActivity(intent);
-                overridePendingTransition(0, 0);
+                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
                 finish();
 
             });
@@ -713,8 +478,7 @@ public class SplashActivity extends BaseActivity {
                         Const.setCurrency(sessionManager.getSetting().getCurrency().getSymbol());
 
                         if (sessionManager.getSetting().isIsAppActive()) {
-                            isSettingsLoaded = true;
-                            checkAndNavigate();
+                            gotoMainPage();
                         } else {
                             new PopupBuilder(SplashActivity.this)
                                     .showSimplePopup(
@@ -723,21 +487,15 @@ public class SplashActivity extends BaseActivity {
                         }
                     } else {
                         Log.w(TAG, "Settings status false or missing settings data.");
-                        isSettingsLoaded = true;
-                        checkAndNavigate();
                     }
                 } else {
                     Log.e(TAG, "getSettings failed: HTTP " + response.code() + " - " + response.message());
-                    isSettingsLoaded = true;
-                    checkAndNavigate();
                 }
             }
 
             @Override
             public void onFailure(Call<SettingRoot> call, Throwable t) {
                 Log.e(TAG, "getSettings onFailure: " + t.getMessage(), t);
-                isSettingsLoaded = true;
-                checkAndNavigate();
             }
         });
 
@@ -775,9 +533,6 @@ public class SplashActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (countDownTimer != null) {
-            countDownTimer.cancel();
-        }
         if (binding.ivLogo != null) {
             binding.ivLogo.clearAnimation();
         }

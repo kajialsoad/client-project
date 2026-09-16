@@ -255,9 +255,7 @@ public class LiveListViewModel extends ViewModel {
         };
         if (!shouldShowInCurrentTab) return;
 
-        // Sync view count and dynamic level data with fresh API data if available.
-        // The stored background room can be stale (e.g. saved before the level
-        // icon existed), so refresh roomLevel/frame/icon/coins from the server.
+        // Sync view count with fresh API data if available
         if (freshUsers != null) {
             for (PkAudioLiveUserRoot.UsersItem freshRoom : freshUsers) {
                 if (isSameRoom(freshRoom, backgroundRoom)) {

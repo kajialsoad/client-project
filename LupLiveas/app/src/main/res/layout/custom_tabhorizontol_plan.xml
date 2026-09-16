@@ -1,23 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_gravity="center"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical">
 
     <TextView
         android:id="@+id/tvTab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:fontFamily="@font/alight"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
         android:gravity="center"
-        android:minWidth="80dp"
-        android:paddingVertical="5dp"
+        android:fontFamily="@font/airbnb_cereal_medium"
+        android:paddingHorizontal="12dp"
         android:singleLine="true"
         android:text="name"
         android:textColor="@color/white"
-        android:textSize="16sp"
-        android:textStyle="bold" />l
+        android:textSize="14sp" />
 </LinearLayout>

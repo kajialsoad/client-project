@@ -9,155 +9,59 @@
 
         <variable
             name="viewModel"
-            type="com.live.luplive.fragments.LiveFragmentMain.LiveFragmentViewModel" />
-
+            type="com.live.luplive.fragments.LiveFragmentViewModel" />
     </data>
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@android:color/white"
+        android:orientation="vertical"
         tools:context=".fragments.LiveFragmentMain">
 
-        <VideoView
-            android:id="@+id/videoViewBg"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
-
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/imgBg"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="centerCrop"
-            android:src="@drawable/settings" />
-
+        <!-- Hidden legacy views for Java/Kotlin binding compatibility -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@android:color/transparent"
-            android:orientation="vertical">
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_12sdp"
-            android:layout_marginBottom="@dimen/_6sdp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="@dimen/_10sdp">
-
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone">
             <com.live.luplive.utils.UserProfileImageView
                 android:id="@+id/ivProfile"
-                android:layout_width="@dimen/_40sdp"
-                android:layout_height="@dimen/_40sdp" />
-
-            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="@dimen/_8sdp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvGreeting"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="@color/black"
-                    android:textSize="@dimen/_12sdp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvWelcome"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="@color/darkGray"
-                    android:textSize="@dimen/_10sdp"
-                    android:layout_marginTop="@dimen/_1sdp" />
-            </LinearLayout>
-
+                android:layout_height="0dp" />
+            <TextView
+                android:id="@+id/tvGreeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/tvWelcome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/tvStoreEmoji"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
             <LinearLayout
                 android:id="@+id/layBackgroundAudio"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/_8sdp"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:minWidth="@dimen/_40sdp"
-                android:minHeight="@dimen/_40sdp"
-                android:padding="@dimen/_4sdp"
-                android:visibility="gone">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/ivBackgroundAudio"
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="@dimen/_40sdp"
-                    android:clickable="false"
-                    android:focusable="false"
-                    android:padding="@dimen/_8sdp"
-                    android:src="@drawable/icon_live_room" />
-            </LinearLayout>
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/ivLeaderboard"
-                android:layout_width="@dimen/_30sdp"
-                android:layout_height="@dimen/_30sdp"
-                android:layout_marginEnd="@dimen/_8sdp"
-                android:padding="@dimen/_8sdp"
-                android:background="@drawable/search_tab_bg"
-                android:src="@drawable/trophy" />
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/ivNotification"
-                android:layout_width="@dimen/_30sdp"
-                android:layout_height="@dimen/_30sdp"
-                android:padding="@dimen/_8sdp"
-                android:background="@drawable/search_tab_bg"
-                android:src="@drawable/notification" />
-
-        </LinearLayout>
-
-        <!-- Search Bar -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_8sdp"
-            android:paddingHorizontal="@dimen/_10sdp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
+                android:layout_height="wrap_content" />
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/etSearch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivLeaderboard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="@dimen/_8sdp"
-                android:background="@drawable/search_tab_bg"
-                android:drawableStart="@drawable/icon_search"
-                android:drawablePadding="@dimen/_8sdp"
-                android:hint="Search"
-                app:drawableTint="@color/black"
-                android:textColorHint="@color/black"
-                android:textColor="@color/black"
-                android:textSize="@dimen/_12sdp"
-                android:paddingHorizontal="@dimen/_12sdp"
-                android:paddingVertical="@dimen/_8sdp"
-                android:focusable="false" />
-
-<!--            <androidx.appcompat.widget.AppCompatImageView-->
-<!--                android:id="@+id/ivFilter"-->
-<!--                android:layout_width="@dimen/_40sdp"-->
-<!--                android:layout_height="@dimen/_40sdp"-->
-<!--                android:padding="@dimen/_8sdp"-->
-<!--                android:background="@drawable/search_tab_bg"-->
-<!--                android:src="@drawable/icon_filter" />-->
-
+                android:layout_height="0dp" />
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivNotification"
+                android:layout_width="0dp"
+                android:layout_height="0dp" />
         </LinearLayout>
+
         <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="@dimen/_6sdp"
+            android:layout_marginTop="0dp"
             android:layout_weight="1"
             android:background="@android:color/transparent">
 
@@ -166,7 +70,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@android:color/transparent"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                app:elevation="0dp"
+                android:stateListAnimator="@null">
 
                 <com.google.android.material.appbar.CollapsingToolbarLayout
                     android:layout_width="match_parent"
@@ -177,9 +83,53 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="fill_vertical"
-                        android:layout_marginBottom="@dimen/_10sdp"
+                        android:layout_marginBottom="0dp"
                         android:descendantFocusability="blocksDescendants"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_home_header_gradient">
+
+                        <!-- Figma Redesigned Gradient Header -->
+                        <LinearLayout
+                            android:id="@+id/homeHeaderBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="@dimen/_14sdp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp">
+
+                            <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/ivHomeBtn"
+                                android:layout_width="@dimen/_28sdp"
+                                android:layout_height="@dimen/_28sdp"
+                                android:src="@drawable/ic_nav_home"
+                                app:tint="@color/white"
+                                android:background="?android:attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="1dp"
+                                android:layout_weight="1" />
+
+                            <FrameLayout
+                                android:id="@+id/ivSearchBtn"
+                                android:layout_width="@dimen/_32sdp"
+                                android:layout_height="@dimen/_32sdp"
+                                android:background="@drawable/shape_white_round"
+                                android:clickable="true"
+                                android:focusable="true">
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:padding="@dimen/_7sdp"
+                                    android:src="@drawable/icon_search"
+                                    app:tint="#00B0FF" />
+                            </FrameLayout>
+                        </LinearLayout>
 
                         <RelativeLayout
                             android:layout_width="match_parent"
@@ -187,13 +137,10 @@
                             android:orientation="vertical"
                             android:visibility="visible">
 
-                            <androidx.recyclerview.widget.RecyclerView
+                            <androidx.viewpager2.widget.ViewPager2
                                 android:id="@+id/rvBanner"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                                tools:listitem="@layout/item_banner" />
+                                android:layout_height="110dp" />
 
                             <androidx.recyclerview.widget.RecyclerView
                                 android:id="@+id/rvDots"
@@ -201,90 +148,135 @@
                                 android:layout_height="wrap_content"
                                 android:layout_centerHorizontal="true"
                                 android:layout_gravity="center"
-                                android:layout_marginTop="@dimen/_85sdp"
+                                android:layout_marginTop="@dimen/_75sdp"
                                 android:orientation="horizontal"
-                                android:paddingBottom="10dp"
+                                android:paddingBottom="2dp"
                                 android:visibility="visible"
                                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                                 tools:listitem="@layout/item_dots" />
                         </RelativeLayout>
+
+                        <!-- Modern Redesigned Cards (Ranking, Family, Cp/ Friend) -->
+                        <LinearLayout
+                            android:id="@+id/layWallet"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="@dimen/_10sdp"
+                            android:paddingVertical="6dp">
+
+                            <!-- Card 1: Ranking -->
+                            <LinearLayout
+                                android:id="@+id/ivLeaderboard_top_user"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/_40sdp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="6dp"
+                                android:background="@drawable/bg_home_card_ranking"
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                android:elevation="2dp"
+                                android:clickable="true"
+                                android:focusable="true">
+
+                                <ImageView
+                                    android:layout_width="26dp"
+                                    android:layout_height="26dp"
+                                    android:scaleType="fitCenter"
+                                    android:src="@drawable/figma_ranking_trophy" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="Ranking"
+                                    android:textColor="#1D1D1D"
+                                    android:textSize="10sp" />
+                            </LinearLayout>
+
+                            <!-- Card 2: Event Ranking -->
+                            <LinearLayout
+                                android:id="@+id/ivLeaderboard_top_creator"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/_40sdp"
+                                android:layout_weight="1"
+                                android:layout_marginHorizontal="3dp"
+                                android:background="@drawable/bg_home_card_family"
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                android:elevation="2dp"
+                                android:clickable="true"
+                                android:focusable="true">
+
+                                <ImageView
+                                    android:layout_width="26dp"
+                                    android:layout_height="26dp"
+                                    android:scaleType="fitCenter"
+                                    android:src="@drawable/figma_family_avatars" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="Event Ranking"
+                                    android:textColor="#1D1D1D"
+                                    android:textSize="10sp" />
+                            </LinearLayout>
+
+                            <!-- Card 3: Cp/ Friend -->
+                            <LinearLayout
+                                android:id="@+id/ivLeaderboard_top_agency"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/_40sdp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="6dp"
+                                android:background="@drawable/bg_home_card_cp"
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                android:elevation="2dp"
+                                android:clickable="true"
+                                android:focusable="true">
+
+                                <ImageView
+                                    android:layout_width="26dp"
+                                    android:layout_height="26dp"
+                                    android:scaleType="fitCenter"
+                                    android:src="@drawable/figma_cp_love" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:fontFamily="@font/airbnb_cereal_bold"
+                                    android:text="Cp/ Friend"
+                                    android:textColor="#1D1D1D"
+                                    android:textSize="10sp" />
+                            </LinearLayout>
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.appbar.CollapsingToolbarLayout>
 
-                <LinearLayout
-                    android:id="@+id/layWallet"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/_70sdp"
-                    android:gravity="center"
-                    android:padding="1dp">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/_1sdp"
-                        android:orientation="vertical">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivLeaderboard_top_creator"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/ic_top_hst"
-                            android:src="@drawable/ic_top_hst" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/_1sdp"
-                        android:orientation="vertical">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivLeaderboard_top_user"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/ic_top_users"
-                            android:src="@drawable/ic_top_users" />
-
-                    </LinearLayout>
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/_1sdp"
-                        android:orientation="vertical">
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/ivLeaderboard_top_agency"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/ic_top_agency"
-                            android:src="@drawable/ic_top_agency" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-
+                <!-- Modern Redesigned Tab Layout Container -->
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_marginHorizontal="@dimen/_5sdp"
-                    android:layout_marginBottom="@dimen/_5sdp"
+                    android:layout_height="32dp"
+                    android:layout_marginHorizontal="0dp"
+                    android:layout_marginBottom="0dp"
                     android:orientation="vertical">
 
                     <com.google.android.material.tabs.TabLayout
                         android:id="@+id/tabLayout"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="@dimen/_5sdp"
+                        android:paddingStart="@dimen/_10sdp"
+                        android:paddingEnd="@dimen/_10sdp"
+                        android:clipToPadding="false"
                         app:tabGravity="start"
                         app:tabIndicator="@null"
-                        app:tabMode="auto"
+                        app:tabMode="scrollable"
                         app:tabRippleColor="@null" />
                 </RelativeLayout>
             </com.google.android.material.appbar.AppBarLayout>
@@ -300,6 +292,5 @@
                     android:layout_height="match_parent" />
             </RelativeLayout>
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 </layout>

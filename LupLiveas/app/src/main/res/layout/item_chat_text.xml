@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
 
@@ -8,57 +9,97 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="8dp"
         android:gravity="bottom"
-        android:paddingHorizontal="10dp">
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
 
+        <!-- Guest profile image -->
         <com.live.luplive.utils.UserProfileImageView
             android:id="@+id/imgUser1"
-            android:layout_width="@dimen/_26sdp"
-            android:layout_height="@dimen/_26sdp"
-            android:layout_gravity="bottom" />
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom"
+            android:layout_marginEnd="6dp" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
             android:layout_weight="1"
-            android:gravity="center">
+            android:orientation="horizontal">
 
             <View
                 android:id="@+id/space1"
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1"
-                android:visibility="visible" />
+                android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/tvText"
+            <!-- Bubble Layout -->
+            <LinearLayout
+                android:id="@+id/bubbleLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginHorizontal="10dp"
-                android:background="@drawable/bg_chat_left"
-                android:backgroundTint="@color/chatText"
-                android:fontFamily="@font/airbnb_cereal_medium"
-                android:paddingHorizontal="15dp"
-                android:paddingVertical="10dp"
-                android:text="Hello"
-                android:textColor="@color/white"
-                android:textSize="14sp" />
+                android:layout_marginHorizontal="4dp"
+                android:maxWidth="260dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:id="@+id/tvText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="Hello"
+                    android:textColor="@color/chat_bubble_received_text"
+                    android:textSize="14sp" />
+
+                <!-- Time and checkmarks status block -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="09:41 AM"
+                        android:textColor="@color/chat_time_text_received"
+                        android:textSize="9sp" />
+
+                    <!-- Status checkmark (shown only for sent messages) -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivReadStatus"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:layout_marginStart="4dp"
+                        android:src="@drawable/ic_baseline_check_24"
+                        android:visibility="gone"
+                        app:tint="@color/chat_time_text_sent" />
+                </LinearLayout>
+            </LinearLayout>
 
             <View
                 android:id="@+id/space2"
                 android:layout_width="0dp"
                 android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:visibility="visible" />
         </LinearLayout>
 
+        <!-- Local profile image -->
         <com.live.luplive.utils.UserProfileImageView
             android:id="@+id/imgUser2"
-            android:layout_width="@dimen/_26sdp"
-            android:layout_height="@dimen/_26sdp"
-            android:layout_gravity="bottom" />
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="6dp" />
 
     </LinearLayout>
 </layout>

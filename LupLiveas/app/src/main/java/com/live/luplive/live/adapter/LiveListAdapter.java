@@ -332,12 +332,7 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
             }
 
             String partyImage = (userDummy.getRoomImage() == null) ? userDummy.getImage() : userDummy.getRoomImage();
-            Glide.with(context)
-                    .load(partyImage)
-                    .apply(MainApplication.requestOptionsLive)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .centerCrop()
-                    .into(binding.ivPartyImage);
+            binding.ivPartyImage.setUserImage(partyImage, userDummy.getAvatarFrameImage());
 
             binding.tvViewCount.setText(String.valueOf(userDummy.getView()));
             

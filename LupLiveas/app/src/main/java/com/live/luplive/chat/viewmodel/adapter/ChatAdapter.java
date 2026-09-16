@@ -2,6 +2,10 @@ package com.live.luplive.chat.viewmodel.adapter;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.UnderlineSpan;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,10 +33,6 @@ import com.live.luplive.socket.MySocketManager;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.UnderlineSpan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -89,6 +89,9 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             case "relationship":
                 return RELATIONSHIP_TYPE;
             default:
+                if (item.getRelationshipMeta() != null) {
+                    return RELATIONSHIP_TYPE;
+                }
                 return TEXT_TYPE;
         }
     }
@@ -208,9 +211,6 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         int checkLimit = Math.min(chatDummyList.size(), 5);
         for (int i = 0; i < checkLimit; i++) {
             ChatItem existing = chatDummyList.get(i);
-            if (existing.getId() != null && !existing.getId().isEmpty()) {
-                continue;
-            }
             if (sameValue(existing.getSenderId(), candidate.getSenderId())
                     && sameValue(existing.getMessageType(), candidate.getMessageType())
                     && sameValue(existing.getMessage(), candidate.getMessage())
@@ -271,7 +271,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         void onRelationshipAction(ChatItem chatDummy, int position, String action);
 
-        void onRoomInviteClick(ChatItem chatDummy, String urlOrText);
+        default void onRoomInviteClick(ChatItem chatDummy, String urlOrText) {}
     }
 
     public class ChatTextViewHolder extends RecyclerView.ViewHolder {
@@ -287,8 +287,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             binding.imgUser1.setUserImage(guestUserImage, guestUserAvatarImage, 10);
             binding.imgUser2.setUserImage(localUserImage, localUserAvatarImage, 10);
 
-            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
-            if (isLocal) {  // match with local means sender is local user
+            if (chatDummy.getSenderId().equals(localUserId)) {  // match with local means sender is local user
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
                 binding.space2.setVisibility(View.GONE);
@@ -305,7 +304,6 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 binding.tvText.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.pink));
                 binding.tvText.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_left));
             }
-
             String rawMessage = chatDummy.getMessage() != null ? chatDummy.getMessage() : "";
             boolean isRoomInvite = rawMessage.contains("admin.luplive.com/invite")
                     || rawMessage.contains("luplive://room")
@@ -314,16 +312,20 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
             if (isRoomInvite) {
                 SpannableString spannable = new SpannableString(rawMessage);
-                Pattern urlPattern = Pattern.compile("(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+|luplive://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)");
+                Pattern urlPattern = Pattern.compile(
+                        "(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+|luplive://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+)"
+                );
                 Matcher matcher = urlPattern.matcher(rawMessage);
                 while (matcher.find()) {
-                    int start = matcher.start();
-                    int end = matcher.end();
-                    spannable.setSpan(new UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    spannable.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.yellow)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    spannable.setSpan(new UnderlineSpan(), matcher.start(), matcher.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    spannable.setSpan(
+                            new ForegroundColorSpan(ContextCompat.getColor(context, R.color.yellow)),
+                            matcher.start(),
+                            matcher.end(),
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
                 }
                 binding.tvText.setText(spannable);
-
                 View.OnClickListener inviteClickListener = v -> {
                     if (onChatItemClickLister != null) {
                         onChatItemClickLister.onRoomInviteClick(chatDummy, rawMessage);
@@ -365,8 +367,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     .into(binding.tvImage);
 
 
-            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
-            if (isLocal) {
+            if (chatDummy.getSenderId().equals(localUserId)) {
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
                 binding.space2.setVisibility(View.GONE);
@@ -413,8 +414,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     .into(binding.mainImage);
             binding.mainImage.setAdjustViewBounds(true);
 
-            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
-            if (isLocal) {  // match with local means sender is local user
+            if (chatDummy.getSenderId().equals(localUserId)) {  // match with local means sender is local user
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
                 binding.space2.setVisibility(View.GONE);
@@ -436,7 +436,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             });
 
             binding.getRoot().setOnLongClickListener(v -> {
-                if (localUserId != null && localUserId.equals(chatDummy.getSenderId()) && onChatItemClickLister != null) {
+                if (chatDummy.getSenderId().equals(localUserId)) {
                     onChatItemClickLister.onLongPress(chatDummy, position);
                 }
                 return true;
@@ -461,7 +461,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             binding.imgUser2.setUserImage(localUserImage, localUserAvatarImage, 10);
 
             // 2) Align + tint
-            boolean isLocal = localUserId != null && localUserId.equals(chatDummy.getSenderId());
+            boolean isLocal = chatDummy.getSenderId().equals(localUserId);
             if (isLocal) {
                 binding.imgUser1.setVisibility(View.INVISIBLE);
                 binding.imgUser2.setVisibility(View.VISIBLE);
@@ -597,14 +597,12 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     && "pending".equals(status);
             binding.layoutActions.setVisibility(canRespond ? View.VISIBLE : View.GONE);
 
-            String eventType = meta != null && meta.getEventType() != null
-                    ? meta.getEventType().trim()
-                    : (meta != null && meta.getRelationType() != null ? meta.getRelationType().trim() : "");
+            String eventType = meta != null && meta.getEventType() != null ? meta.getEventType().trim() : "";
             boolean isRoleOrHostInvite = "host_invite".equalsIgnoreCase(eventType)
                     || "role_activation".equalsIgnoreCase(eventType)
                     || "agency_invite".equalsIgnoreCase(eventType);
-            binding.btnAccept.setText("Accept");
-            binding.btnReject.setText(isRoleOrHostInvite ? "Decline" : "Reject");
+            binding.btnAccept.setText(R.string.accept);
+            binding.btnReject.setText(isRoleOrHostInvite ? R.string.decline : R.string.reject);
 
             binding.btnAccept.setOnClickListener(v -> {
                 if (onChatItemClickLister != null) {

@@ -4,156 +4,277 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <data>
-
         <import type="android.view.View" />
-
         <variable
             name="viewModel"
             type="com.live.luplive.guestuser.model.SearchViewModel" />
     </data>
 
+    <!-- Clean white page background matching Figma -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
+        android:background="@android:color/white"
         android:fitsSystemWindows="true"
         tools:context=".guestuser.activity.SearchActivity">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:orientation="vertical">
 
+            <!-- ── HEADER ── -->
+            <RelativeLayout
+                android:id="@+id/headerLayout"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:paddingHorizontal="16dp">
+
+                <!-- Premium clean black back arrow -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/btnBack"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:onClick="onClickBack"
+                    android:src="@drawable/ic_back"
+                    app:tint="#0B0B13"
+                    android:padding="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+
+                <!-- Page Title -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="New Contacts"
+                    android:textColor="#0B0B13"
+                    android:textSize="18sp" />
+
+                <!-- Scan QR Icon -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/btnScanQr"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/ic_scan_qr"
+                    app:tint="#0B0B13"
+                    android:padding="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+
+            </RelativeLayout>
+
+            <!-- ── TAB SELECTOR CAPSULE ── -->
             <LinearLayout
-                android:id="@+id/topLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_10sdp"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginVertical="12dp"
+                android:background="@drawable/bg_search_tabs"
                 android:orientation="horizontal"
-                android:paddingTop="@dimen/_10sdp"
-                android:paddingBottom="@dimen/_5sdp">
+                android:padding="4dp">
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_gravity="center"
-                    android:onClick="onClickBack"
-                    android:src="@drawable/icon_back" />
+                <!-- Lup ID Tab Button -->
+                <TextView
+                    android:id="@+id/tabLupId"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_search_tab_selected"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="Lup ID"
+                    android:textColor="#0B0B13"
+                    android:textSize="14sp" />
 
-                <androidx.appcompat.widget.AppCompatEditText
-                    android:id="@+id/etSearch"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_marginVertical="@dimen/_10sdp"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:background="@drawable/search_bg"
-                    android:drawableStart="@drawable/icon_search"
-                    android:drawablePadding="@dimen/_5sdp"
-                    android:ellipsize="end"
-                    android:hint="@string/search_people"
-                    android:paddingHorizontal="@dimen/_8sdp"
-                    android:singleLine="true"
-                    android:textColor="@color/hintColor"
-                    android:textColorHint="@color/hintColor"
-                    android:textSize="@dimen/_12sdp" />
+                <!-- Room ID Tab Button -->
+                <TextView
+                    android:id="@+id/tabRoomId"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:gravity="center"
+                    android:text="Room ID"
+                    android:textColor="#828894"
+                    android:textSize="14sp" />
 
             </LinearLayout>
 
-            <RelativeLayout
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="match_parent">
 
-                <com.scwang.smart.refresh.layout.SmartRefreshLayout
-                    android:id="@+id/swipe_refresh"
+                <!-- ── LUP ID TAB CONTENT (User Search) ── -->
+                <LinearLayout
+                    android:id="@+id/llLupIdContent"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent">
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:visibility="visible">
 
-                    <com.scwang.smart.refresh.header.ClassicsHeader
-                        android:id="@+id/header"
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/etSearch"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@android:color/transparent"
-                        app:layout_srlSpinnerStyle="Translate"
-                        app:srlAccentColor="@color/pink"
-                        app:srlDrawableArrow="@drawable/swipe_arrow"
-                        app:srlEnableLastTime="false"
-                        app:srlEnablePullToCloseTwoLevel="false"
-                        app:srlEnableTwoLevel="false" />
+                        android:layout_height="44dp"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_marginVertical="8dp"
+                        android:background="@drawable/bg_search_input_light"
+                        android:drawableStart="@drawable/icon_search"
+                        android:drawablePadding="8dp"
+                        android:drawableTint="#4D6374"
+                        android:ellipsize="end"
+                        android:hint="Search Lup ID"
+                        android:paddingHorizontal="14dp"
+                        android:singleLine="true"
+                        android:textColor="#0B0B13"
+                        android:textColorHint="#4D6374"
+                        android:textSize="14sp" />
 
-                    <RelativeLayout
+                    <com.scwang.smart.refresh.layout.SmartRefreshLayout
+                        android:id="@+id/swipe_refresh"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <com.scwang.smart.refresh.header.ClassicsHeader
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@android:color/transparent"
+                            app:srlAccentColor="@color/pink" />
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvMessage"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:orientation="vertical"
+                            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                            tools:listitem="@layout/item_search_users" />
+
+                    </com.scwang.smart.refresh.layout.SmartRefreshLayout>
+
+                </LinearLayout>
+
+                <!-- ── ROOM ID TAB CONTENT (Room Search & Recommendations) ── -->
+                <androidx.core.widget.NestedScrollView
+                    android:id="@+id/llRoomIdContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone">
+
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
 
                         <TextView
-                            android:id="@+id/tvHistory"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="20dp"
-                            android:text="History.."
-                            android:textColor="@color/lightGray1"
-                            android:visibility="gone" />
+                            android:layout_marginTop="16dp"
+                            android:fontFamily="@font/airbnb_cereal_medium"
+                            android:text="Search Room ID"
+                            android:textColor="#0B0B13"
+                            android:textSize="15sp" />
 
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/rvMessage"
+                        <!-- Search Room ID edittext field -->
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/etSearchRoomId"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginHorizontal="16dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_search_input_light"
+                            android:hint="Room ID"
+                            android:paddingHorizontal="14dp"
+                            android:singleLine="true"
+                            android:textColor="#0B0B13"
+                            android:textColorHint="#828894"
+                            android:textSize="14sp" />
+
+                        <!-- Large Purple Search Button -->
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnSearchRoom"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="16dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@drawable/bg_gradient_button"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="Search"
+                            android:textColor="#FFFFFF"
+                            android:textSize="16sp"
+                            app:textAllCaps="false" />
+
+                        <!-- Invite Friends Item Row -->
+                        <LinearLayout
+                            android:id="@+id/btnInviteFriends"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_below="@id/tvHistory"
-                            android:orientation="vertical"
-                            android:visibility="@{viewModel.isFirstTimeLoading ? View.GONE : View.VISIBLE}"
-                            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                            tools:listitem="@layout/item_search_users" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp"
+                            android:layout_marginTop="20dp"
+                            android:background="?attr/selectableItemBackground">
 
-                        <com.facebook.shimmer.ShimmerFrameLayout
-                            android:id="@+id/shimmer"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:visibility="@{viewModel.isFirstTimeLoading?View.VISIBLE : View.GONE}"
-                            app:shimmer_base_color="@color/shimmerColor"
-                            app:shimmer_colored="false"
-                            app:shimmer_highlight_color="@color/white"
-                            tools:visibility="visible">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_admin_setting_icon_circle"
+                                android:backgroundTint="#FF4081"
+                                android:padding="10dp"
+                                app:srcCompat="@drawable/camicon"
+                                app:tint="@android:color/white" />
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
+                            <TextView
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal">
+                                android:layout_weight="1"
+                                android:layout_marginStart="14dp"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:text="Invite Friends"
+                                android:textColor="#0B0B13"
+                                android:textSize="16sp" />
 
-                                <LinearLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="match_parent"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                app:srcCompat="@drawable/ic_back"
+                                app:tint="#828894"
+                                android:rotation="180" />
 
-                                    <include layout="@layout/shimmer_item_search_users" />
+                        </LinearLayout>
 
-                                    <include layout="@layout/shimmer_item_search_users" />
+                        <!-- Recommend Room Section Header -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="20dp"
+                            android:layout_marginTop="18dp"
+                            android:layout_marginBottom="8dp"
+                            android:fontFamily="@font/airbnb_cereal_bold"
+                            android:text="Recommend room"
+                            android:textColor="#0B0B13"
+                            android:textSize="16sp" />
 
-                                    <include layout="@layout/shimmer_item_search_users" />
+                        <!-- Recommended Rooms Recycler View -->
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvRecommendRooms"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                            tools:listitem="@layout/item_recommend_room"
+                            android:nestedScrollingEnabled="false" />
 
-                                    <include layout="@layout/shimmer_item_search_users" />
+                    </LinearLayout>
+                </androidx.core.widget.NestedScrollView>
 
-                                    <include layout="@layout/shimmer_item_search_users" />
-
-                                    <include layout="@layout/shimmer_item_search_users" />
-
-                                    <include layout="@layout/shimmer_item_search_users" />
-
-                                </LinearLayout>
-
-                            </LinearLayout>
-
-                        </com.facebook.shimmer.ShimmerFrameLayout>
-                    </RelativeLayout>
-
-                    <com.scwang.smart.refresh.footer.ClassicsFooter
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:gravity="center" />
-
-                </com.scwang.smart.refresh.layout.SmartRefreshLayout>
-
-            </RelativeLayout>
+            </FrameLayout>
 
         </LinearLayout>
 
@@ -162,8 +283,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="150dp"
             android:visibility="@{viewModel.noData?View.VISIBLE : View.GONE}">
 
             <include layout="@layout/lyt_no_data" />
@@ -173,5 +292,4 @@
         <include layout="@layout/layout_no_internet" />
 
     </RelativeLayout>
-
 </layout>

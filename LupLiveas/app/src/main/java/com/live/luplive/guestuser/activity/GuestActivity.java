@@ -204,9 +204,6 @@ public class GuestActivity extends BaseActivity {
         if (user.isAgency()) {
             binding.tvType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_agency_width);
             binding.tvType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_agency_height);
-            binding.tvType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_agency_badge, 0, 0, 0);
-            binding.tvType.setText(R.string.agency);
-            binding.tvType.setBackgroundResource(R.drawable.bg_agency_hd);
         }
 
         binding.tvHostType.setVisibility(user.isHost() ? View.VISIBLE : View.GONE);
@@ -217,10 +214,10 @@ public class GuestActivity extends BaseActivity {
         if (user.isCoinSeller()) {
             binding.tvCoinType.getLayoutParams().width = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_width);
             binding.tvCoinType.getLayoutParams().height = getResources().getDimensionPixelSize(R.dimen.badge_d_seller_height);
-            binding.tvCoinType.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_d_seller_badge, 0, 0, 0);
-            binding.tvCoinType.setText(R.string.coin_seller);
-            binding.tvCoinType.setBackgroundResource(R.drawable.bg_d_seller_hd);
         }
+
+        binding.tvSuperAdminType.setVisibility(
+                (user.isSubAdmin() || user.isCountryManager()) ? View.VISIBLE : View.GONE);
 
         if (!isFinishing() && !isDestroyed()) {
             Glide.with(this).load(user.getImage()).placeholder(R.drawable.profile_placeholder).into(binding.imgUser2);
@@ -267,8 +264,7 @@ public class GuestActivity extends BaseActivity {
                     || (targetUniqueId != null && !targetUniqueId.isEmpty() && targetUniqueId.equalsIgnoreCase(currentUserUniqueId));
         }
 
-        // DEBUG TOAST - Remove after verification
-        Toast.makeText(this, "isSelf: " + isSelf + "\nTarget ID: " + targetId + "\nMy ID: " + currentUserId, Toast.LENGTH_LONG).show();
+        Log.d(TAG, "populateUserDetails: isSelf=" + isSelf);
 
         if (isSelf) {
             Log.d(TAG, "populateUserDetails: isSelf=true, hiding action buttons");

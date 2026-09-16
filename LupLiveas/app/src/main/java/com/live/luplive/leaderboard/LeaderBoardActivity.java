@@ -94,21 +94,18 @@ public class LeaderBoardActivity extends AppCompatActivity {
         }
 
         adapter.setOnItemClickListener((item, position) -> {
-            if (category == LeaderboardCategory.AGENCY) return;
-
-            String targetId = (item.getUserId() != null && !item.getUserId().isEmpty()) ? item.getUserId() : item.getId();
-            boolean isSelf = sessionManager.getUser().getId().equalsIgnoreCase(targetId);
 
             Intent intent = new Intent(LeaderBoardActivity.this, MyBadgesActivity.class);
-            intent.putExtra("image", item.getImage() != null ? item.getImage() : "");
-            intent.putExtra("username", item.getName() != null ? item.getName() : "");
-            intent.putExtra("name", item.getName() != null ? item.getName() : "");
-            intent.putExtra("age", "0");
-            intent.putExtra("level", item.getLevel() != null ? item.getLevel() : "");
-            intent.putExtra("uniqueId", String.valueOf(item.getUniqueId()));
-            intent.putExtra("userId", targetId);
-            intent.putExtra("status", isSelf ? "0" : "1");
+            intent.putExtra("image", sessionManager.getUser().getImage());
+            intent.putExtra("username", sessionManager.getUser().getUsername());
+            intent.putExtra("name", sessionManager.getUser().getName());
+            intent.putExtra("age", sessionManager.getUser().getAge());
+            intent.putExtra("level", sessionManager.getUser().getLevel().getName());
+            intent.putExtra("uniqueId", sessionManager.getUser().getUniqueId());
+            intent.putExtra("userId", sessionManager.getUser().getId());
+            intent.putExtra("status", "1");
             startActivity(intent);
+
         });
 
         readIntentCategory();
@@ -311,9 +308,9 @@ public class LeaderBoardActivity extends AppCompatActivity {
     /* ================= HELPERS ================= */
 
     private void showEmptyState() {
-        binding.firstLay.setVisibility(View.GONE);
-        binding.secondLay.setVisibility(View.GONE);
-        binding.thirdLay.setVisibility(View.GONE);
+        binding.firstLay.getRoot().setVisibility(View.GONE);
+        binding.secondLay.getRoot().setVisibility(View.GONE);
+        binding.thirdLay.getRoot().setVisibility(View.GONE);
         binding.rvRankingList.setVisibility(View.GONE);
         binding.noData.setVisibility(View.VISIBLE);
     }
@@ -326,9 +323,9 @@ public class LeaderBoardActivity extends AppCompatActivity {
 
         setTopSlotsVisibility(Math.min(3, items.size()));
 
-        if (items.size() > 0) bindTopCard(binding.profileImage1, binding.name1, binding.tvRcoin1, binding.firstLay, items.get(0));
-        if (items.size() > 1) bindTopCard(binding.profileImage2, binding.name2, binding.tvRcoin2, binding.secondLay, items.get(1));
-        if (items.size() > 2) bindTopCard(binding.profileImage3, binding.name3, binding.tvRcoin3, binding.thirdLay, items.get(2));
+        if (items.size() > 0) bindTopCard(binding.firstLay.profileImage, binding.firstLay.name, binding.firstLay.tvRcoin, binding.firstLay.getRoot(), items.get(0));
+        if (items.size() > 1) bindTopCard(binding.secondLay.profileImage, binding.secondLay.name, binding.secondLay.tvRcoin, binding.secondLay.getRoot(), items.get(1));
+        if (items.size() > 2) bindTopCard(binding.thirdLay.profileImage, binding.thirdLay.name, binding.thirdLay.tvRcoin, binding.thirdLay.getRoot(), items.get(2));
 
         List<LeaderboardDataRoot.DataItem> rest =
                 items.size() > 3 ? new ArrayList<>(items.subList(3, items.size())) : Collections.emptyList();
@@ -337,9 +334,9 @@ public class LeaderBoardActivity extends AppCompatActivity {
     }
 
     private void setTopSlotsVisibility(int count) {
-        binding.firstLay.setVisibility(count >= 1 ? View.VISIBLE : View.GONE);
-        binding.secondLay.setVisibility(count >= 2 ? View.VISIBLE : View.GONE);
-        binding.thirdLay.setVisibility(count >= 3 ? View.VISIBLE : View.GONE);
+        binding.firstLay.getRoot().setVisibility(count >= 1 ? View.VISIBLE : View.GONE);
+        binding.secondLay.getRoot().setVisibility(count >= 2 ? View.VISIBLE : View.GONE);
+        binding.thirdLay.getRoot().setVisibility(count >= 3 ? View.VISIBLE : View.GONE);
     }
 
     @SuppressLint("SetTextI18n")
@@ -359,21 +356,18 @@ public class LeaderBoardActivity extends AppCompatActivity {
                 : formatNumber(item.getTotalEarnrCoin()));
 
         container.setOnClickListener(v -> {
-            if (category == LeaderboardCategory.AGENCY) return;
-
-            String targetId = (item.getUserId() != null && !item.getUserId().isEmpty()) ? item.getUserId() : item.getId();
-            boolean isSelf = sessionManager.getUser().getId().equalsIgnoreCase(targetId);
 
             Intent intent = new Intent(LeaderBoardActivity.this, MyBadgesActivity.class);
-            intent.putExtra("image", item.getImage() != null ? item.getImage() : "");
-            intent.putExtra("username", item.getName() != null ? item.getName() : "");
-            intent.putExtra("name", item.getName() != null ? item.getName() : "");
-            intent.putExtra("age", "0");
-            intent.putExtra("level", item.getLevel() != null ? item.getLevel() : "");
-            intent.putExtra("uniqueId", String.valueOf(item.getUniqueId()));
-            intent.putExtra("userId", targetId);
-            intent.putExtra("status", isSelf ? "0" : "1");
+            intent.putExtra("image", sessionManager.getUser().getImage());
+            intent.putExtra("username", sessionManager.getUser().getUsername());
+            intent.putExtra("name", sessionManager.getUser().getName());
+            intent.putExtra("age", sessionManager.getUser().getAge());
+            intent.putExtra("level", sessionManager.getUser().getLevel().getName());
+            intent.putExtra("uniqueId", sessionManager.getUser().getUniqueId());
+            intent.putExtra("userId", sessionManager.getUser().getId());
+            intent.putExtra("status", "1");
             startActivity(intent);
+
         });
     }
 

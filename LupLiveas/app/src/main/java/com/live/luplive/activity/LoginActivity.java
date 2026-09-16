@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -59,18 +60,17 @@ public class LoginActivity extends BaseActivity {
 
         initMain();
         initListener();
+        setupVideoBackground();
     }
 
-    /** Switches the form between "Login" and "Sign Up" without leaving the screen. */
     private void applyAuthMode() {
-        binding.etName.setVisibility(isSignupMode ? android.view.View.VISIBLE : android.view.View.GONE);
-        binding.etUserId.setVisibility(isSignupMode ? android.view.View.GONE : android.view.View.VISIBLE);
+        binding.etName.setVisibility(isSignupMode ? View.VISIBLE : View.GONE);
+        binding.etUserId.setVisibility(isSignupMode ? View.GONE : View.VISIBLE);
         binding.btnPasswordAction.setText(isSignupMode ? R.string.auth_sign_up : R.string.auth_login);
         binding.btnAuthModeToggle.setText(
                 isSignupMode ? R.string.auth_switch_to_login : R.string.auth_switch_to_signup);
     }
 
-    /** Validates the form, then signs in or registers with user ID + password. */
     private void submitPasswordAuth() {
         String password = binding.etPassword.getText().toString().trim();
         if (password.isEmpty()) {
@@ -127,7 +127,6 @@ public class LoginActivity extends BaseActivity {
                     UserRoot.User user = response.body().getUser();
                     sessionManager.saveUser(user);
 
-                    // Show the generated ID once, since it is what they log in with.
                     if (wasSignup) {
                         Toast.makeText(LoginActivity.this,
                                 getString(R.string.auth_your_user_id_is, String.valueOf(user.getUniqueId())),
@@ -272,7 +271,6 @@ public class LoginActivity extends BaseActivity {
                         sessionManager.saveUser(userRoot.getUser());
                         // proceed but keep loader until live-status check finishes / we navigate
                         proceedToNextStepWithBlockingLoader();
-                        endOneOpAndMaybeDismiss();
                     } else {
                         Log.w(TAG, "API responded with failure status or missing user object.");
                         Toast.makeText(LoginActivity.this,
@@ -370,7 +368,9 @@ public class LoginActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
-//        dismissDialog();
+        if (binding != null && binding.videoBackground != null) {
+            binding.videoBackground.pause();
+        }
     }
 
     @Override
@@ -411,14 +411,45 @@ public class LoginActivity extends BaseActivity {
         if (binding == null) return;
         binding.btnQuickLogin.setEnabled(enabled);
         binding.btnGoogleLogin.setEnabled(enabled);
-        binding.btnPasswordAction.setEnabled(enabled);
-        binding.btnAuthModeToggle.setEnabled(enabled);
-        // optional: dim buttons while disabled
+        if (binding.btnPasswordAction != null) {
+            binding.btnPasswordAction.setEnabled(enabled);
+        }
+        if (binding.btnAuthModeToggle != null) {
+            binding.btnAuthModeToggle.setEnabled(enabled);
+        }
         float alpha = enabled ? 1f : 0.6f;
         binding.btnQuickLogin.setAlpha(alpha);
         binding.btnGoogleLogin.setAlpha(alpha);
-        binding.btnPasswordAction.setAlpha(alpha);
-        binding.btnAuthModeToggle.setAlpha(alpha);
-        // if you have other clickable views, disable them here as well
+        if (binding.btnPasswordAction != null) {
+            binding.btnPasswordAction.setAlpha(alpha);
+        }
+        if (binding.btnAuthModeToggle != null) {
+            binding.btnAuthModeToggle.setAlpha(alpha);
+        }
+    }
+
+    private void setupVideoBackground() {
+        if (binding.videoBackground == null) {
+            return;
+        }
+        try {
+            android.net.Uri uri = android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.loginscreen);
+            binding.videoBackground.setVideoURI(uri);
+            binding.videoBackground.setOnPreparedListener(mediaPlayer -> {
+                mediaPlayer.setLooping(true);
+                mediaPlayer.setVolume(0f, 0f);
+            });
+            binding.videoBackground.start();
+        } catch (Exception e) {
+            Log.e(TAG, "Error setting up video background", e);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (binding != null && binding.videoBackground != null) {
+            binding.videoBackground.start();
+        }
     }
 }

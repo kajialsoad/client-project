@@ -15,7 +15,7 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/main_bg"
+        android:background="@android:color/white"
         android:orientation="vertical"
         tools:context=".reels.fragment.FeedListFragment">
 
@@ -23,8 +23,8 @@
             android:id="@+id/swipe_refresh"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="@dimen/_50sdp"
-            android:layout_marginBottom="@dimen/_50sdp"
+            android:paddingTop="56dp"
+            android:clipToPadding="false"
             app:srlAccentColor="@color/purple"
             app:srlPrimaryColor="@color/tintColor">
 

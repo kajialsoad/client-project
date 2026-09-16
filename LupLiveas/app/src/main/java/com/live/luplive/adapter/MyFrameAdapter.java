@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.live.luplive.databinding.UserBadgesBinding;
 import com.live.luplive.modelclass.MySvgaPurchaseModel;
+import com.live.luplive.utils.Urls;
 
 import java.util.List;
 
@@ -43,15 +44,9 @@ public class MyFrameAdapter extends RecyclerView.Adapter<MyFrameAdapter.Holder> 
             if (list.get(position).getFrame() != null) {
                 holder.binding.badgesName.setText(list.get(position).getFrame().getName());
 
-                String rawImage = list.get(position).getFrame().getImage();
-                if (rawImage != null) {
-                    String normalized = rawImage.replace("\\", "/");
-                    String imageUrl = com.live.luplive.utils.Urls.toAbsolute(normalized);
-                    if (imageUrl.toLowerCase().endsWith(".svga")) {
-                        imageUrl = imageUrl.substring(0, imageUrl.length() - 5) + ".png";
-                    }
-                    Glide.with(context).load(imageUrl).into(holder.binding.imageviewData);
-                }
+                String imageUrl = Urls.toAbsolute(list.get(position).getFrame().getImage());
+                Glide.with(context).load(imageUrl).into(holder.binding.imageviewData);
+
 
                 holder.itemView.setOnClickListener(view -> callback.openBadge(list.get(position)));
             }

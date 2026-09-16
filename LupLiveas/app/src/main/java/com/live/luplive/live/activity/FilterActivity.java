@@ -44,6 +44,8 @@ import com.daasuu.gpuv.egl.filter.GlSharpenFilter;
 import com.daasuu.gpuv.egl.filter.GlSolarizeFilter;
 import com.daasuu.gpuv.egl.filter.GlVignetteFilter;
 import com.google.android.exoplayer2.ExoPlayer;
+import com.google.android.exoplayer2.MediaItem;
+import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.ProgressiveMediaSource;
 import com.google.android.exoplayer2.upstream.DefaultDataSourceFactory;
@@ -107,11 +109,11 @@ public class FilterActivity extends BaseActivity {
         binding.player.onPause();
         if (mVideoPlayer != null) {
             mVideoPlayer.setPlayWhenReady(false);
-            mVideoPlayer.stop(true);
+            mVideoPlayer.stop();
         }
         if (mAudioPlayer != null) {
             mAudioPlayer.setPlayWhenReady(false);
-            mAudioPlayer.stop(true);
+            mAudioPlayer.stop();
         }
     }
 
@@ -137,12 +139,11 @@ public class FilterActivity extends BaseActivity {
         if (mVideoPlayer == null && mVideo != null) {
             mVideoPlayer = new SimpleExoPlayer.Builder(this).build();
             mVideoPlayer.setRepeatMode(ExoPlayer.REPEAT_MODE_OFF);
-            mVideoPlayer.setThrowsWhenUsingWrongThread(false);
             File videoFile = new File(mVideo);
             if (videoFile.exists()) {
                 DefaultDataSourceFactory factory = new DefaultDataSourceFactory(this, getString(R.string.app_name));
                 ProgressiveMediaSource videoSource = new ProgressiveMediaSource.Factory(factory)
-                        .createMediaSource(Uri.fromFile(videoFile));
+                        .createMediaSource(MediaItem.fromUri(Uri.fromFile(videoFile)));
                 mVideoPlayer.setMediaSource(videoSource);
                 mVideoPlayer.prepare();
                 mVideoPlayer.setPlayWhenReady(true);
@@ -155,16 +156,15 @@ public class FilterActivity extends BaseActivity {
                 }*/
 
                 // Sync the audio with the video
-                mVideoPlayer.addListener(new ExoPlayer.EventListener() {
+                mVideoPlayer.addListener(new Player.Listener() {
                     @Override
-                    public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
-                        // When video is playing, play the audio
+                    public void onPlaybackStateChanged(int playbackState) {
+                        boolean playWhenReady = mVideoPlayer != null && mVideoPlayer.getPlayWhenReady();
                         if (playbackState == ExoPlayer.STATE_READY && playWhenReady) {
                             if (mAudioPlayer != null) {
                                 mAudioPlayer.setPlayWhenReady(true);
                             }
                         } else {
-                            // Pause the audio when video is paused or stopped
                             if (mAudioPlayer != null) {
                                 mAudioPlayer.setPlayWhenReady(false);
                             }
@@ -185,7 +185,7 @@ public class FilterActivity extends BaseActivity {
                 mAudioPlayer = new SimpleExoPlayer.Builder(this).build();
                 DefaultDataSourceFactory factory = new DefaultDataSourceFactory(this, getString(R.string.app_name));
                 ProgressiveMediaSource audioSource = new ProgressiveMediaSource.Factory(factory)
-                        .createMediaSource(Uri.fromFile(audioFile));
+                        .createMediaSource(MediaItem.fromUri(Uri.fromFile(audioFile)));
                 mAudioPlayer.setMediaSource(audioSource);
                 mAudioPlayer.prepare();
                 mAudioPlayer.setPlayWhenReady(false);  // Start paused initially

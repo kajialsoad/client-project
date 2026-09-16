@@ -468,9 +468,9 @@ public interface RetrofitService {
     Call<LiveStreamRoot> makeLiveStreamUser(@Body JsonObject jsonObject);
 
     @GET("hostLiveHistory/hostLive")
-    Call<RestResponse> getHostApi(@Query("hostId") String hostId,
-                                  @Query("liveType") String liveType,
-                                  @Query("date") String date);
+    Call<okhttp3.ResponseBody> getHostApi(@Query("hostId") String hostId,
+                                          @Query("liveType") String liveType,
+                                          @Query("date") String date);
 
     @GET("/liveUser/getTime")
     Call<UpdateLiveTime> updateLiveTime(@Query("liveUserId") String liveUserId, @Query("liveStreamingId") String liveStreamingId);

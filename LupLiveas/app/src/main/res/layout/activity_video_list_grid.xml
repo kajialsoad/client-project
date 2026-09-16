@@ -15,33 +15,42 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fitsSystemWindows="true"
-        android:background="@drawable/main_bg"
+        android:background="@color/white"
         tools:context=".postDummies.FeedGridActivity">
 
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:paddingTop="@dimen/_35sdp"
+            android:paddingBottom="@dimen/_10sdp">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
                 style="@style/toolBarBackImageStyle"
+                app:tint="#2C2C2C"
                 android:onClick="onClickBack" />
 
             <TextView
                 style="@style/toolBarTextStyle"
+                android:textColor="#2C2C2C"
                 android:text="@string/my_relites" />
         </RelativeLayout>
+
+        <!-- Divider Line -->
+        <View
+            android:id="@+id/toolbarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="#EAEAEA"
+            android:layout_below="@id/topLayout" />
 
         <com.scwang.smart.refresh.layout.SmartRefreshLayout
             android:id="@+id/swipe_refresh"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topLayout">
+            android:layout_below="@id/toolbarDivider">
 
             <com.scwang.smart.refresh.header.ClassicsHeader
                 android:id="@+id/header"

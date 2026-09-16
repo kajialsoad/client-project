@@ -19,7 +19,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.databinding.DataBindingUtil;
-import androidx.lifecycle.ViewModelProviders;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,6 +39,7 @@ import com.live.luplive.reels.viewmodel.ReelsViewModel;
 import com.live.luplive.retrofit.CommentApiCalling;
 import com.live.luplive.retrofit.Const;
 import com.live.luplive.viewModel.ViewModelFactory;
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.MediaSource;
@@ -54,7 +55,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 
-public class ReelsActivity extends BaseActivity implements Player.EventListener {
+public class ReelsActivity extends BaseActivity implements Player.Listener {
 
     private static final String TAG = "ReelsActivity";
     ActivityReelsBinding binding;
@@ -76,7 +77,7 @@ public class ReelsActivity extends BaseActivity implements Player.EventListener 
         new PagerSnapHelper().attachToRecyclerView(binding.rvReels);
 
         commenApiCalling = new CommentApiCalling(this);
-        viewModel = ViewModelProviders.of(this, new ViewModelFactory(new ReelsViewModel()).createFor()).get(ReelsViewModel.class);
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(new ReelsViewModel()).createFor()).get(ReelsViewModel.class);
         viewModel.init(this);
         binding.setViewModel(viewModel);
 
@@ -310,11 +311,11 @@ public class ReelsActivity extends BaseActivity implements Player.EventListener 
 
     private MediaSource buildMediaSource(Uri uri) {
         DataSource.Factory dataSourceFactory = new DefaultDataSourceFactory(this, "exoplayer-codelab");
-        return new ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(uri);
+        return new ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(uri));
     }
 
     @Override
-    public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
+    public void onPlaybackStateChanged(int playbackState) {
         if (playbackState == Player.STATE_BUFFERING) {
             binding.pd.setVisibility(View.VISIBLE);
         } else if (playbackState == Player.STATE_READY) {

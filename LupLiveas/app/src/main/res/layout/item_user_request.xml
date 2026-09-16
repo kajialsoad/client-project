@@ -11,7 +11,7 @@
         android:layout_marginBottom="10dp"
         android:padding="@dimen/_3sdp"
         android:background="@drawable/bg_5dp"
-        android:backgroundTint="@color/white_10">
+        android:backgroundTint="#F3F4F6">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"
@@ -38,7 +38,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="Johnny Rios"
-                        android:textColor="@color/white"
+                        android:textColor="#111827"
                         android:textSize="16sp" />
 
                     <TextView
@@ -50,7 +50,7 @@
                         android:fontFamily="@font/alight"
                         android:singleLine="true"
                         android:text="I Am Professional Dater"
-                        android:textColor="@color/white"
+                        android:textColor="#6B7280"
                         android:visibility="gone" />
                 </LinearLayout>
             </RelativeLayout>

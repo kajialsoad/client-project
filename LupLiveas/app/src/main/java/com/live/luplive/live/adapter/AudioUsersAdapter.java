@@ -22,7 +22,6 @@ import com.live.luplive.databinding.ItemAudioUsersBinding;
 import com.live.luplive.modelclass.BadgeResponse;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -74,8 +73,8 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                 Log.d(TAG, "bind: " + userDummy.toString());
 
                 String avatarFrame = userDummy.optString("avatarFrameImage", "");
-                binding.imgUser1.setUserImage(userDummy.getString("image"), avatarFrame, 13);
-                binding.userName.setText(userDummy.getString("name"));
+                binding.imgUser1.setUserImage(userDummy.optString("image", ""), avatarFrame, 13);
+                binding.userName.setText(userDummy.optString("name", ""));
                 String uniqueId = userDummy.optString("uniqueId");
                 if (uniqueId.isEmpty()) {
                     uniqueId = userDummy.optString("userId");
@@ -86,8 +85,8 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                 } else {
                     binding.tvUniqueId.setVisibility(View.GONE);
                 }
-                binding.gender.setText(userDummy.getString("gender"));
-                binding.location.setText(userDummy.getString("country"));
+                binding.gender.setText(userDummy.optString("gender", ""));
+                binding.location.setText(userDummy.optString("country", ""));
 
                 // VIP Badge
                 boolean isVip = parseBoolean(userDummy, "isVIP");
@@ -167,7 +166,7 @@ public class AudioUsersAdapter extends ListAdapter<JSONObject, AudioUsersAdapter
                         onLiveUserAdapterClickListener.onUserClick(userDummy);
                     }
                 });
-            } catch (JSONException e) {
+            } catch (Exception e) {
                 Log.e(TAG, "bind: JSON error", e);
             }
         }

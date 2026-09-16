@@ -257,18 +257,11 @@ public class Const {
 
 
     public static String getCurrency() {
-        if (Currency == null || Currency.trim().isEmpty() || "₹".equals(Currency.trim())) {
-            return "$";
-        }
         return Currency;
     }
 
     public static void setCurrency(String currency) {
-        if (currency == null || currency.trim().isEmpty() || "₹".equals(currency.trim())) {
-            Currency = "$";
-        } else {
-            Currency = currency;
-        }
+        Currency = currency;
     }
 
 }

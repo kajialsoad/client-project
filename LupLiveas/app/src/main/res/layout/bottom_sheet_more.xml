@@ -12,7 +12,7 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp">
+        android:layout_marginBottom="25dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -22,19 +22,18 @@
             android:fontFamily="@font/airbnb_cereal_bold"
             android:text="More"
             android:textColor="@color/black"
-            android:textSize="20sp" />
+            android:textSize="22sp" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/btnClose"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:background="@drawable/bg_5dp"
-            android:backgroundTint="#F2F2F2"
-            android:padding="8dp"
+            android:background="@drawable/bg_circle_grey"
+            android:padding="10dp"
             android:src="@drawable/a_close"
-            app:tint="#626262" />
+            app:tint="#1E1E1E" />
     </RelativeLayout>
 
     <!-- Grid Row 1 -->
@@ -54,13 +53,15 @@
             android:gravity="center"
             android:orientation="vertical"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:visibility="visible">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/a_game_ic"
-                android:padding="6dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/gamepad" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -69,7 +70,7 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="Game"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Music -->
@@ -84,10 +85,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/ic_menu_music"
-                android:padding="10dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/music" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -96,7 +98,7 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="music"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Store -->
@@ -111,10 +113,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/ic_store"
-                android:padding="6dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/store" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -123,7 +126,7 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="store"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Lucky Bag -->
@@ -138,10 +141,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/redu"
-                android:padding="6dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/lucky_bag" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -150,7 +154,7 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="Lucky Bag"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -173,10 +177,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/ic_menu_seat_mode"
-                android:padding="10dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/seat_mode" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -185,7 +190,7 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="Seat mode"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Theme -->
@@ -200,10 +205,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/ic_theme_palette"
-                android:padding="10dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/theme" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -212,10 +218,10 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="Theme"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Share -->
+        <!-- Share (designer slot; functionality from source) -->
         <LinearLayout
             android:id="@+id/btnShareItem"
             android:layout_width="0dp"
@@ -227,10 +233,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/a_send"
-                android:padding="10dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/a_send" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -239,10 +246,10 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="Share"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Message -->
+        <!-- Message (designer slot; functionality from source) -->
         <LinearLayout
             android:id="@+id/btnMessageItem"
             android:layout_width="0dp"
@@ -254,10 +261,11 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:src="@drawable/ic_menu_message"
-                android:padding="10dp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="14dp"
+                android:src="@drawable/message" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -266,7 +274,7 @@
                 android:fontFamily="@font/airbnb_cereal_medium"
                 android:text="Message"
                 android:textColor="@color/black"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 

@@ -10,23 +10,15 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="520dp"
-        android:background="@drawable/bg_bottom_sheet_dark"
+        android:background="@drawable/bg_profile_menu_sheet"
+        android:backgroundTint="@color/white"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="20dp">
 
-        <!-- Top Handle Bar -->
-        <View
-            android:layout_width="40dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_handle_bar" />
-
-        <!-- Header: Messages Title + Close -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp">
+            android:layout_marginBottom="16dp">
 
             <TextView
                 android:id="@+id/tvTitle"
@@ -36,28 +28,25 @@
                 android:layout_centerVertical="true"
                 android:fontFamily="@font/airbnb_cereal_bold"
                 android:text="Messages"
-                android:textColor="@color/white"
-                android:textSize="18sp" />
+                android:textColor="@color/black"
+                android:textSize="22sp" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnClose"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:background="@drawable/bg_5dp"
-                android:backgroundTint="#33FFFFFF"
-                android:padding="8dp"
+                android:background="@drawable/bg_circle_grey"
+                android:padding="10dp"
                 android:src="@drawable/a_close"
-                app:tint="@color/white" />
+                app:tint="#1E1E1E" />
         </RelativeLayout>
 
-        <!-- Main Content Area -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <!-- Message List -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvMessageList"
                 android:layout_width="match_parent"
@@ -67,7 +56,6 @@
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/item_chat_users" />
 
-            <!-- Shimmer Loading -->
             <com.facebook.shimmer.ShimmerFrameLayout
                 android:id="@+id/shimmer"
                 android:layout_width="match_parent"
@@ -90,7 +78,6 @@
                 </LinearLayout>
             </com.facebook.shimmer.ShimmerFrameLayout>
 
-            <!-- No Data State -->
             <RelativeLayout
                 android:id="@+id/layoutNoData"
                 android:layout_width="wrap_content"

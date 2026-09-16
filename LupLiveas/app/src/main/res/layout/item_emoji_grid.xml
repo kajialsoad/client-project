@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="@dimen/_5sdp"
         android:background="@drawable/bg_10dp"
-        android:backgroundTint="#0DFFFFFF"
+        android:backgroundTint="#F5F5F7"
         android:orientation="vertical">
 
         <androidx.appcompat.widget.LinearLayoutCompat
@@ -40,11 +40,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginTop="2sp"
+                android:layout_marginTop="4dp"
                 android:text=""
-                android:textColor="@color/white"
-                android:textSize="@dimen/_9sdp"
-                android:visibility="gone" />
+                android:textColor="@color/black"
+                android:textSize="12sp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:visibility="visible" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/layCoin"
@@ -52,13 +54,9 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
                 android:layout_marginHorizontal="@dimen/_1sdp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_10dp"
-                android:backgroundTint="#14FFFFFF"
+                android:layout_marginTop="2dp"
                 android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="@dimen/_5sdp"
-                android:paddingVertical="@dimen/_3sdp">
+                android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="@dimen/_10sdp"
@@ -70,9 +68,9 @@
                     android:id="@+id/tvCoin"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginStart="4dp"
                     android:text="0"
-                    android:textColor="@color/yellow"
+                    android:textColor="@color/coinTextColor"
                     android:textSize="12sp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
         </androidx.appcompat.widget.LinearLayoutCompat>

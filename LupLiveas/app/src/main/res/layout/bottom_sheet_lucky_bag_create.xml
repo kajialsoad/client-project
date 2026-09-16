@@ -9,20 +9,19 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-        android:backgroundTint="#FFF2563F"
+        android:background="@drawable/lucky_bag_btbg"
         android:orientation="vertical"
-        android:paddingBottom="16dp">
+        android:paddingBottom="10dp">
 
         <include layout="@layout/bottom_sheet_view" />
 
-        <!-- Header -->
+        <!-- Header Buttons Row (Record & Info) -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="15dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="12dp">
+            android:layout_marginHorizontal="38dp"
+            android:layout_marginTop="245dp"
+            android:layout_marginBottom="6dp">
 
             <TextView
                 android:id="@+id/btnRecord"
@@ -31,31 +30,21 @@
                 android:layout_alignParentStart="true"
                 android:layout_centerVertical="true"
                 android:background="@drawable/bg_50dp"
-                android:backgroundTint="#33000000"
-                android:paddingHorizontal="12dp"
+                android:backgroundTint="#FFD4A276"
+                android:fontFamily="@font/airbnb_cereal_medium"
+                android:paddingHorizontal="14dp"
                 android:paddingVertical="6dp"
                 android:text="Record >"
                 android:textColor="@color/white"
-                android:textSize="12sp"
-                android:fontFamily="@font/airbnb_cereal_medium" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:fontFamily="@font/airbnb_cereal_bold"
-                android:text="Lucky Bag"
-                android:textColor="@color/white"
-                android:textSize="20sp" />
+                android:textSize="12sp" />
 
             <ImageView
                 android:id="@+id/btnInfo"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:src="@drawable/icon_info"
-                app:tint="@color/white" />
+                android:src="@drawable/i" />
         </RelativeLayout>
 
         <ScrollView
@@ -70,15 +59,16 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Main Body Box -->
+                <!-- Main Body Box (Parchment Overlay) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="15dp"
-                    android:background="@drawable/bg_15dp"
-                    android:backgroundTint="#FFFFFBEA"
+                    android:layout_marginHorizontal="25dp"
+                    android:background="@android:color/transparent"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="10dp">
 
                     <!-- Coins label -->
                     <LinearLayout
@@ -88,120 +78,130 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
                             android:src="@drawable/diamond" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
+                            android:layout_marginStart="8dp"
                             android:fontFamily="@font/airbnb_cereal_bold"
-                            android:text="Coins"
+                            android:text="Coin"
                             android:textColor="#FF4E3115"
-                            android:textSize="15sp" />
+                            android:textSize="16sp" />
                     </LinearLayout>
 
                     <!-- Coins Grid (Horizontal) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:orientation="horizontal"
                         android:weightSum="5">
 
                         <TextView
                             android:id="@+id/coinSlab1"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="10000"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="2000"
                             android:textColor="#FF5E3F24"
                             android:textSize="11sp"
                             android:maxLines="1"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
+                            android:autoSizeMinTextSize="7sp"
                             android:autoSizeMaxTextSize="11sp"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/coinSlab2"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="300000"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="5000"
                             android:textColor="#FF5E3F24"
                             android:textSize="11sp"
                             android:maxLines="1"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
+                            android:autoSizeMinTextSize="7sp"
                             android:autoSizeMaxTextSize="11sp"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/coinSlab3"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="600000"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="8000"
                             android:textColor="#FF5E3F24"
                             android:textSize="11sp"
                             android:maxLines="1"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
+                            android:autoSizeMinTextSize="7sp"
                             android:autoSizeMaxTextSize="11sp"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/coinSlab4"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="1500000"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="15000"
                             android:textColor="#FF5E3F24"
                             android:textSize="11sp"
                             android:maxLines="1"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
+                            android:autoSizeMinTextSize="7sp"
                             android:autoSizeMaxTextSize="11sp"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/coinSlab5"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="3000000"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="30000"
                             android:textColor="#FF5E3F24"
                             android:textSize="11sp"
                             android:maxLines="1"
                             android:autoSizeTextType="uniform"
-                            android:autoSizeMinTextSize="8sp"
+                            android:autoSizeMinTextSize="7sp"
                             android:autoSizeMaxTextSize="11sp"
                             android:fontFamily="@font/airbnb_cereal_bold" />
                     </LinearLayout>
@@ -210,93 +210,108 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
+                        android:layout_marginTop="10dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="Number of Users"
+                        android:text="Number of users"
                         android:textColor="#FF4E3115"
-                        android:textSize="15sp" />
+                        android:textSize="16sp" />
 
                     <!-- Users Grid (Horizontal) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:orientation="horizontal"
                         android:weightSum="5">
 
                         <TextView
                             android:id="@+id/userSlab1"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
                             android:text="10"
                             android:textColor="#FF5E3F24"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
+                            android:maxLines="1"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/userSlab2"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
                             android:text="20"
                             android:textColor="#FF5E3F24"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
+                            android:maxLines="1"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/userSlab3"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
                             android:text="30"
                             android:textColor="#FF5E3F24"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
+                            android:maxLines="1"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/userSlab4"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="50"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="40"
                             android:textColor="#FF5E3F24"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
+                            android:maxLines="1"
                             android:fontFamily="@font/airbnb_cereal_bold" />
 
                         <TextView
                             android:id="@+id/userSlab5"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="3dp"
-                            android:background="@drawable/bg_5dp"
-                            android:backgroundTint="#FFFFDF99"
+                            android:background="@drawable/bg_lucky_bag_slab_unselected"
                             android:gravity="center"
-                            android:paddingVertical="12dp"
-                            android:text="70"
+                            android:paddingHorizontal="2dp"
+                            android:paddingVertical="0dp"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:text="50"
                             android:textColor="#FF5E3F24"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
+                            android:maxLines="1"
                             android:fontFamily="@font/airbnb_cereal_bold" />
                     </LinearLayout>
 
@@ -304,17 +319,17 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
+                        android:layout_marginTop="10dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="Distribution"
                         android:textColor="#FF4E3115"
-                        android:textSize="15sp" />
+                        android:textSize="16sp" />
 
                     <RadioGroup
                         android:id="@+id/rgDistribution"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="horizontal">
 
                         <RadioButton
@@ -326,8 +341,8 @@
                             android:checked="true"
                             android:fontFamily="@font/airbnb_cereal_medium"
                             android:text="Equal Split"
-                            android:textColor="#FF4E3115"
-                            android:textSize="13sp" />
+                            android:textColor="#99876038"
+                            android:textSize="14sp" />
 
                         <RadioButton
                             android:id="@+id/rbRandom"
@@ -336,52 +351,53 @@
                             android:layout_weight="1"
                             android:buttonTint="#FFFF5A3F"
                             android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="Lucky Random"
-                            android:textColor="#FF4E3115"
-                            android:textSize="13sp" />
+                            android:text="Lucky random"
+                            android:textColor="#99876038"
+                            android:textSize="14sp" />
                     </RadioGroup>
 
                     <!-- Blessing message -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="18dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="Blessing Message"
                         android:textColor="#FF4E3115"
-                        android:textSize="15sp" />
+                        android:textSize="16sp" />
 
                     <EditText
                         android:id="@+id/etBlessingMessage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:background="@drawable/bg_10dp"
-                        android:backgroundTint="#FFFFF3D6"
-                        android:hint="Good luck and best wishes!"
+                        android:backgroundTint="#FFD4A276"
+                        android:alpha="0.3"
+                        android:hint="Good Luck Redu Kahn !"
                         android:inputType="textCapSentences|textMultiLine"
                         android:maxLength="100"
                         android:maxLines="2"
-                        android:minHeight="46dp"
+                        android:minHeight="56dp"
                         android:paddingHorizontal="14dp"
-                        android:paddingVertical="12dp"
+                        android:paddingVertical="14dp"
                         android:textColor="#FF4E3115"
                         android:textColorHint="#99876038"
-                        android:textSize="13sp"
+                        android:textSize="14sp"
                         android:fontFamily="@font/airbnb_cereal_medium" />
 
                     <!-- Send button -->
                     <Button
                         android:id="@+id/btnSendLuckyBag"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="20dp"
-                        android:background="@drawable/bg_button"
-                        android:backgroundTint="#FFFF5A3F"
-                        android:text="Send Lucky Bag"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginHorizontal="20dp"
+                        android:background="@drawable/bg_lucky_bag_send_btn"
+                        android:text="Send Lucky bag"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="18sp"
                         android:stateListAnimator="@null"
                         android:fontFamily="@font/airbnb_cereal_bold" />
 
@@ -391,13 +407,13 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="center"
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:layout_gravity="center_vertical"
                         android:src="@drawable/diamond" />
 
@@ -405,21 +421,21 @@
                         android:id="@+id/tvMyCoins"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="6dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="415"
-                        android:textColor="@color/white"
-                        android:textSize="14sp" />
+                        android:text="97987987979"
+                        android:textColor="#FF4E3115"
+                        android:textSize="16sp" />
 
                     <TextView
                         android:id="@+id/btnRecharge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="20dp"
                         android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="Recharge >"
-                        android:textColor="#FFFFD400"
-                        android:textSize="14sp"
+                        android:textColor="#FF4E3115"
+                        android:textSize="16sp"
                         android:clickable="true"
                         android:focusable="true" />
                 </LinearLayout>

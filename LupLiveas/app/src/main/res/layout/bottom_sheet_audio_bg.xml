@@ -11,13 +11,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_bottom_sheet_top_corner_radius"
+        android:backgroundTint="@color/white"
         android:orientation="vertical">
 
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_bottom_sheet_top_corner_radius"
-            android:backgroundTint="#361544">
+            android:backgroundTint="@color/white">
 
             <TextView
                 style="@style/commonTextStyle"
@@ -29,8 +30,14 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnClose"
-                style="@style/closeButtonStyle" />
+                style="@style/closeButtonStyle"
+                app:tint="#666666" />
         </RelativeLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#F0F0F0" />
 
         <RelativeLayout
             android:layout_width="match_parent"

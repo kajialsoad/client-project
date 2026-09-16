@@ -1,62 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-
-    </data>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/main_bg"
+        android:background="@android:color/white"
         android:fitsSystemWindows="true">
 
+        <!-- Toolbar -->
         <RelativeLayout
             android:id="@+id/topLayout"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/_50sdp"
-            android:background="@drawable/top_bg"
+            android:layout_height="56dp"
+            android:background="@android:color/white"
             android:gravity="center_vertical">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/ivBack"
-                style="@style/toolBarBackImageStyle"
-                android:onClick="onClickBack" />
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="16dp"
+                android:padding="6dp"
+                android:src="@drawable/ic_back"
+                app:tint="#1E1E1E" />
 
             <androidx.appcompat.widget.AppCompatTextView
-                style="@style/toolBarTextStyle"
-                android:text="@string/host_request" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:fontFamily="@font/airbnb_cereal_bold"
+                android:text="@string/host_request"
+                android:textColor="#1E1E1E"
+                android:textSize="18sp" />
         </RelativeLayout>
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_above="@+id/txtNext"
             android:layout_below="@+id/topLayout"
             android:scrollbarSize="0dp"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            android:fillViewport="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingBottom="24dp">
 
+                <!-- Section 1: Self-introduction -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="@dimen/_10sdp"
-                        android:padding="5dp"
+                        android:layout_marginHorizontal="16dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="@string/_1_self_introduction"
-                        android:textColor="@color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:textColor="#1E1E1E"
+                        android:textSize="18sp" />
 
+                    <!-- Name Field -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -65,31 +77,34 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_10sdp"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginTop="16dp"
                             android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="Full Name"
-                            android:textColor="@color/white_50" />
+                            android:text="@string/name"
+                            android:textColor="#666666"
+                            android:textSize="14sp" />
 
                         <EditText
                             android:id="@+id/etName"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_gravity="start"
-                            android:layout_marginHorizontal="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:background="@drawable/rectangle_et_bg"
+                            android:layout_marginHorizontal="16dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input_border"
                             android:fontFamily="@font/airbnb_cereal_medium"
-                            android:hint="Enter your full name"
+                            android:hint="@string/enter_your_name"
                             android:imeOptions="actionNext"
-                            android:padding="12dp"
+                            android:padding="14dp"
                             android:singleLine="true"
                             android:textAlignment="viewStart"
-                            android:textColor="@color/white"
-                            android:textColorHint="@color/hintColor" />
+                            android:textColor="#1E1E1E"
+                            android:textColorHint="#AEAEB2"
+                            android:textSize="15sp" />
 
                     </LinearLayout>
 
+                    <!-- Mobile Number Field -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -98,126 +113,91 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_10sdp"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginTop="16dp"
                             android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="User ID"
-                            android:textColor="@color/white_50" />
-
-                        <EditText
-                            android:id="@+id/etUserId"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:layout_marginHorizontal="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:background="@drawable/rectangle_et_bg"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:hint="Enter your User ID"
-                            android:imeOptions="actionNext"
-                            android:padding="12dp"
-                            android:singleLine="true"
-                            android:textAlignment="viewStart"
-                            android:textColor="@color/white"
-                            android:focusable="false"
-                            android:clickable="false"
-                            android:textColorHint="@color/hintColor" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="Country"
-                            android:textColor="@color/white_50" />
-
-                        <EditText
-                            android:id="@+id/etCountry"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:layout_marginHorizontal="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:background="@drawable/rectangle_et_bg"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:hint="Enter your country"
-                            android:imeOptions="actionNext"
-                            android:padding="12dp"
-                            android:singleLine="true"
-                            android:textAlignment="viewStart"
-                            android:textColor="@color/white"
-                            android:focusable="false"
-                            android:clickable="true"
-                            android:textColorHint="@color/hintColor" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_10sdp"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:text="Mobile Number (with Country Code)"
-                            android:textColor="@color/white_50" />
+                            android:text="@string/mobile_number"
+                            android:textColor="#666666"
+                            android:textSize="14sp" />
 
                         <EditText
                             android:id="@+id/etMobileNumber"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_gravity="start"
-                            android:layout_marginHorizontal="@dimen/_15sdp"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:background="@drawable/rectangle_et_bg"
+                            android:layout_marginHorizontal="16dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input_border"
                             android:fontFamily="@font/airbnb_cereal_medium"
-                            android:hint="Enter mobile number"
+                            android:hint="@string/enter_mobile_number"
                             android:imeOptions="actionNext"
                             android:inputType="phone"
-                            android:padding="12dp"
+                            android:maxLength="10"
+                            android:padding="14dp"
                             android:singleLine="true"
                             android:textAlignment="viewStart"
-                            android:textColor="@color/white"
-                            android:textColorHint="@color/hintColor" />
+                            android:textColor="#1E1E1E"
+                            android:textColorHint="#AEAEB2"
+                            android:textSize="15sp" />
 
                     </LinearLayout>
 
+                    <!-- Bio Field -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginTop="16dp"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:text="@string/Bio"
+                        android:textColor="#666666"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/etBio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="start"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_input_border"
+                        android:fontFamily="@font/airbnb_cereal_medium"
+                        android:gravity="start"
+                        android:hint="@string/enter_bio_here"
+                        android:imeOptions="actionNext"
+                        android:minHeight="120dp"
+                        android:padding="14dp"
+                        android:textAlignment="viewStart"
+                        android:textColor="#1E1E1E"
+                        android:textColorHint="#AEAEB2"
+                        android:textSize="15sp" />
+
                 </LinearLayout>
 
+                <!-- Section 2: Agency Code -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="24dp"
+                    android:orientation="horizontal"
+                    android:gravity="bottom">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_15sdp"
-                        android:padding="5dp"
+                        android:layout_marginStart="16dp"
+                        android:fontFamily="@font/airbnb_cereal_bold"
                         android:text="@string/_2_agency_code"
-                        android:textColor="@color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:textColor="#1E1E1E"
+                        android:textSize="18sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/airbnb_cereal_medium"
                         android:text="@string/if_you_have"
-                        android:textColor="@color/white"
+                        android:textColor="#8E8E93"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -225,39 +205,43 @@
                     android:id="@+id/etAgencyCode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_15sdp"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:background="@drawable/rectangle_et_bg"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_input_border"
+                    android:fontFamily="@font/airbnb_cereal_medium"
                     android:hint="@string/_372341"
                     android:imeOptions="actionDone"
                     android:inputType="number"
-                    android:padding="12dp"
+                    android:padding="14dp"
                     android:singleLine="true"
                     android:textAllCaps="true"
-                    android:textColor="@color/white"
-                    android:textColorHint="@color/hintColor" />
+                    android:textColor="#1E1E1E"
+                    android:textColorHint="#AEAEB2"
+                    android:textSize="15sp" />
 
+                <!-- Section 3: Upload Photos -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="@dimen/_15sdp"
-                    android:layout_marginTop="@dimen/_15sdp"
-                    android:padding="5dp"
-                    android:text="3. Upload Profile Screenshot"
-                    android:textColor="@color/white"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="24dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="@string/_3_upload_photos"
+                    android:textColor="#1E1E1E"
+                    android:textSize="18sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_15sdp"
-                    android:layout_marginTop="@dimen/_10sdp">
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
 
+                    <!-- Personal Photo Upload Button -->
                     <RelativeLayout
                         android:id="@+id/layFrontPhoto"
-                        android:layout_width="@dimen/_80sdp"
-                        android:layout_height="@dimen/_100sdp">
+                        android:layout_width="100dp"
+                        android:layout_height="120dp">
 
                         <ImageView
                             android:id="@+id/ivSelectedImage"
@@ -268,39 +252,115 @@
 
                         <LinearLayout
                             android:id="@+id/layUploadFront"
-                            android:layout_width="@dimen/_80sdp"
-                            android:layout_height="@dimen/_100sdp"
-                            android:background="@drawable/dot_border_strock"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_upload_dashed_border"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:padding="12dp">
 
                             <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:src="@drawable/upload_document" />
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/upload_document"
+                                app:tint="#8F2DFF" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/_5sdp"
-                                android:text="Profile Screenshot"
-                                android:textColor="@color/lightGray"
-                                android:textSize="@dimen/_8sdp" />
+                                android:layout_marginTop="8dp"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:text="@string/personal_photo"
+                                android:textColor="#8E8E93"
+                                android:textSize="11sp"
+                                android:gravity="center" />
 
                         </LinearLayout>
+                    </RelativeLayout>
 
+                    <!-- ID Card Photo Upload Button (Hidden by default) -->
+                    <RelativeLayout
+                        android:id="@+id/layBackPhoto"
+                        android:layout_width="100dp"
+                        android:layout_height="120dp"
+                        android:layout_marginStart="16dp"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/ivSelectedImageBack"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/layUploadBack"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_upload_dashed_border"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/upload_document"
+                                app:tint="#8F2DFF" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:fontFamily="@font/airbnb_cereal_medium"
+                                android:gravity="center"
+                                android:text="ID Card Photo"
+                                android:textColor="#8E8E93"
+                                android:textSize="11sp" />
+
+                        </LinearLayout>
                     </RelativeLayout>
 
                 </LinearLayout>
+
+                <!-- Section 4: Bank Details -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="24dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="@string/_4_bank_details"
+                    android:textColor="#1E1E1E"
+                    android:textSize="18sp" />
+
+                <EditText
+                    android:id="@+id/etBankDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_input_border"
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:hint="@string/enter_your_bank_details"
+                    android:imeOptions="actionDone"
+                    android:padding="14dp"
+                    android:singleLine="true"
+                    android:textAllCaps="true"
+                    android:textColor="#1E1E1E"
+                    android:textColorHint="#AEAEB2"
+                    android:textSize="15sp" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
+        <!-- Next Button -->
         <TextView
             android:id="@+id/txtNext"
             style="@style/commonButtonStyle"
             android:layout_alignParentBottom="true"
-            android:background="@drawable/gradient_bg_radius_50"
+            android:background="@drawable/bg_purple_gradient_button"
             android:backgroundTint="@null"
+            android:textColor="#FFFFFF"
             android:text="@string/next" />
     </RelativeLayout>
 </layout>

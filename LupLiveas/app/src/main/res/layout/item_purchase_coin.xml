@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
 
@@ -9,128 +10,110 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/white_10"
-        app:cardCornerRadius="@dimen/_10sdp"
+        app:cardBackgroundColor="@android:color/white"
+        app:strokeColor="#EAEAEA"
+        app:strokeWidth="1dp"
         app:cardElevation="0dp"
-        app:rippleColor="@color/white_50"
+        app:cardCornerRadius="12dp"
+        app:rippleColor="#0D000000"
         app:cardUseCompatPadding="true">
 
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <RelativeLayout
+            <!-- Discount Tag in top-right corner -->
+            <FrameLayout
+                android:id="@+id/layTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                android:background="@drawable/bg_package_discount_tag"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:visibility="visible">
+
+                <TextView
+                    android:id="@+id/tvTag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="10% OFF"
+                    android:textColor="@android:color/white"
+                    android:textSize="10sp" />
+            </FrameLayout>
+
+            <!-- Diamond Icon top-left -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/ivDiamondIcon"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentStart="true"
+                android:layout_alignParentTop="true"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="12dp"
+                android:src="@drawable/diamond" />
+
+            <!-- Text Description Block -->
+            <LinearLayout
+                android:id="@+id/layText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:backgroundTint="#1E1728"
-                android:gravity="center"
+                android:layout_below="@id/ivDiamondIcon"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="12dp"
                 android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/layTag"
-                    android:layout_alignParentEnd="true"
-                    android:layout_width="@dimen/_60sdp"
-                    android:layout_height="@dimen/_60sdp"
-                    android:gravity="center">
-
-                    <androidx.appcompat.widget.LinearLayoutCompat
-                        android:layout_width="@dimen/_200sdp"
-                        android:layout_height="@dimen/_12sdp"
-                        android:layout_marginBottom="@dimen/_25sdp"
-                        android:background="@drawable/plan_gradient"
-                        android:backgroundTint="#D79B00"
-                        android:gravity="center"
-                        android:rotation="40">
-
-                        <TextView
-                            android:id="@+id/tvTag"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/_35sdp"
-                            android:fontFamily="@font/airbnb_cereal_medium"
-                            android:paddingVertical="@dimen/_1sdp"
-                            android:text="10% OFF"
-                            android:layout_gravity="center"
-                            android:gravity="center"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_8sdp" />
-
-                    </androidx.appcompat.widget.LinearLayoutCompat>
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    android:fontFamily="@font/airbnb_cereal_medium"
+                    android:text="Extra Diamond"
+                    android:textColor="#8A8A8F"
+                    android:textSize="12sp" />
 
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:layout_width="@dimen/_45sdp"
-                        android:layout_height="@dimen/_45sdp"
-                        android:layout_marginTop="@dimen/_5sdp"
-                        android:src="@drawable/ic_diamond_2" />
+                <TextView
+                    android:id="@+id/tvCoin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="5,000"
+                    android:textColor="#1E1E1E"
+                    android:textSize="18sp" />
 
-                    <TextView
-                        android:id="@+id/tvCoin"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/airbnb_cereal_bold"
-                        android:text="125360"
-                        android:layout_marginVertical="@dimen/_5sdp"
-                        android:textColor="@color/yellow"
-                        android:textSize="@dimen/_10sdp" />
+                <!-- Retained hidden tvLabel for compatibility if needed -->
+                <TextView
+                    android:id="@+id/tvLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+            </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_squre_20dp"
-                        android:backgroundTint="@color/charcoalGray"
-                        android:padding="7dp"
-                        android:paddingHorizontal="5dp"
-                        android:paddingVertical="2dp"
-                        android:singleLine="true"
-                        android:text="First +50%"
-                        android:textColor="@color/white"
-                        android:textSize="10sp"
-                        android:visibility="gone" />
+            <!-- Price Button at bottom -->
+            <FrameLayout
+                android:id="@+id/btnAmountContainer"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_below="@id/layText"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_package_button_normal">
 
-                    <androidx.cardview.widget.CardView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginHorizontal="@dimen/_5sdp"
-                        android:layout_marginBottom="@dimen/_5sdp"
-                        app:cardCornerRadius="@dimen/_15sdp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="@dimen/_20sdp"
-                            android:layout_gravity="center"
-                            android:background="@drawable/gradient_bg_radius_50"
-                            android:gravity="center">
-
-                            <TextView
-                                android:id="@+id/tvAmount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/airbnb_cereal_bold"
-                                android:gravity="center"
-                                android:text="@string/_1"
-                                android:singleLine="true"
-                                android:ellipsize="end"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/_12sdp" />
-
-                        </LinearLayout>
-
-                    </androidx.cardview.widget.CardView>
-
-                </LinearLayout>
-
-            </RelativeLayout>
+                <TextView
+                    android:id="@+id/tvAmount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/airbnb_cereal_bold"
+                    android:text="₹ 10"
+                    android:textColor="#1E1E1E"
+                    android:textSize="14sp" />
+            </FrameLayout>
 
         </RelativeLayout>
 

@@ -27,6 +27,6 @@
             android:includeFontPadding="false"
             android:text="MANA"
             android:textSize="@dimen/_9sdp"
-            android:textColor="@color/color_grey" />
+            android:textColor="@color/lightBlack" />
     </LinearLayout>
 </layout>

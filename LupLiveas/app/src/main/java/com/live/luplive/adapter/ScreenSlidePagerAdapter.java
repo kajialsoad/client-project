@@ -7,7 +7,9 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import com.live.luplive.fragments.FeedFragmentMain;
 import com.live.luplive.fragments.LiveFragmentMain;
 import com.live.luplive.fragments.MessageFragment;
+import com.live.luplive.fragments.ProfileFragment;
 import com.live.luplive.fragments.RandomCallFragment;
+
 public class ScreenSlidePagerAdapter extends FragmentStateAdapter {
     public ScreenSlidePagerAdapter(FragmentActivity fa) {
         super(fa);
@@ -18,18 +20,18 @@ public class ScreenSlidePagerAdapter extends FragmentStateAdapter {
         if (position == 0) {
             return new LiveFragmentMain();
         } else if (position == 1) {
-            return new RandomCallFragment();
-        } else if (position == 2) {
             return new FeedFragmentMain();
-        } else if (position == 3) {
+        } else if (position == 2) {
             return new MessageFragment();
+        } else if (position == 3) {
+            return new ProfileFragment();
         } else {
-            return new LiveFragmentMain();
+            return new RandomCallFragment();
         }
     }
 
     @Override
     public int getItemCount() {
-        return 4;
+        return 5;
     }
 }
