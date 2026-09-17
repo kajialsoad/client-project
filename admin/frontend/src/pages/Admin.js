@@ -112,6 +112,11 @@ import ReportRechargeCoin from './ReportRechargeCoin';
 import ReportSellCoin from './ReportSellCoin';
 import ReportUserRequest from './ReportUserRequest';
 import ReportPaymentRequest from './ReportPaymentRequest';
+import HeadFrame from './giftStore/HeadFrame';
+import AntiEffect from './giftStore/AntiEffect';
+import Medal from './giftStore/Medal';
+import ChatBubble from './giftStore/ChatBubble';
+import ProfileSort from './giftStore/ProfileSort';
 // Salary pages
 import SalaryTargetRules from './salary/SalaryTargetRules';
 import HostSalaries from './salary/HostSalaries';
@@ -352,6 +357,11 @@ const Admin = () => {
               <Route path="/userManagement/host" element={<StaffPermissionRoute element={<UserManagementHost />} modulePath="admin/host" />} />
               <Route path="/userManagement/agency" element={<StaffPermissionRoute element={<UserManagementAgency />} modulePath="admin/agency" />} />
               <Route path="/userManagement/coinSeller" element={<StaffPermissionRoute element={<UserManagementCoinSeller />} modulePath="admin/coinSeller" />} />
+              <Route path="/giftStore/headFrame" element={<StaffPermissionRoute element={<HeadFrame />} modulePath="admin/gift" />} />
+              <Route path="/giftStore/antiEffect" element={<StaffPermissionRoute element={<AntiEffect />} modulePath="admin/gift" />} />
+              <Route path="/giftStore/medal" element={<StaffPermissionRoute element={<Medal />} modulePath="admin/gift" />} />
+              <Route path="/giftStore/chatBubble" element={<StaffPermissionRoute element={<ChatBubble />} modulePath="admin/gift" />} />
+              <Route path="/giftStore/profileSort" element={<StaffPermissionRoute element={<ProfileSort />} modulePath="admin/gift" />} />
               <Route path="/liveuser" element={<StaffPermissionRoute element={<LiveUserTable />} modulePath="admin/liveuser" />} />
               <Route path="/badge" element={<StaffPermissionRoute element={<BadgeTable />} modulePath="admin/badge" />} />
               <Route path="/tags" element={<StaffPermissionRoute element={<TagsTable />} modulePath="admin/tags" />} />

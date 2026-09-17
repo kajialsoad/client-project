@@ -5,8 +5,13 @@ import { baseURL } from "../../util/Config";
 
 const TABS = [
   { key: "frame", label: "Head Frame", type: "frame" },
-  { key: "svga", label: "Anti Effect / SVGA", type: "svga" },
+  { key: "svga", label: "Anti Effect", type: "svga" },
+  { key: "medal", label: "Medal", type: "medal" },
+  { key: "chatBubble", label: "Chat Bubble", type: "chatBubble" },
+  { key: "profileSort", label: "Profile Sort", type: "profileSort" },
 ];
+
+const API_TYPES = new Set(["frame", "svga"]);
 
 const assetUrl = (path) => {
   if (!path) return "";
@@ -33,6 +38,11 @@ const CmGiftStorePanel = ({ onBack }) => {
   );
 
   const loadCatalog = useCallback(async () => {
+    if (!API_TYPES.has(activeTab.type)) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiInstanceFetch.get(`svga/all?type=${activeTab.type}`);
@@ -121,7 +131,7 @@ const CmGiftStorePanel = ({ onBack }) => {
         </button>
       </div>
 
-      <div className="d-flex gap-2">
+      <div className="d-flex gap-2 flex-wrap">
         {TABS.map((tab) => (
           <button
             key={tab.key}
@@ -131,8 +141,9 @@ const CmGiftStorePanel = ({ onBack }) => {
               setSendOpen(false);
               setSearch("");
             }}
-            className="btn btn-sm flex-fill"
+            className="btn btn-sm"
             style={{
+              flex: "1 1 30%",
               fontSize: "10px",
               fontWeight: "700",
               borderRadius: "8px",
@@ -166,8 +177,9 @@ const CmGiftStorePanel = ({ onBack }) => {
           lineHeight: 1.4,
         }}
       >
-        Live room gifts are sent inside Live/Voice rooms. This panel assigns real Head
-        Frames from the admin catalog to a user Unique ID.
+        Live room gifts are sent inside Live/Voice rooms. Head Frame and Anti Effect
+        load the live catalog. Medal, Chat Bubble, and Profile Sort are managed from
+        Admin → Country Manager Gift Store.
       </div>
 
       {loading ? (
@@ -176,7 +188,9 @@ const CmGiftStorePanel = ({ onBack }) => {
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center text-muted py-4" style={{ fontSize: "11px" }}>
-          No items found. Add frames from Master Admin SVGA/Frame pages.
+          {API_TYPES.has(activeTab.type)
+            ? "No items found. Add frames from Master Admin SVGA/Frame pages."
+            : `Manage ${activeTab.label} from Admin → Country Manager Gift Store.`}
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "360px", overflowY: "auto" }}>
