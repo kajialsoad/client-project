@@ -7,9 +7,13 @@ import android.util.Log;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -111,14 +115,105 @@ public class AdminPermissionManager {
 
     // ─── Core Methods ───
 
+    public static boolean idsMatch(String left, String right) {
+        return left != null && right != null && !left.isEmpty() && !right.isEmpty()
+                && left.equalsIgnoreCase(right);
+    }
+
+    public static JSONObject parseSocketJson(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof JSONObject) {
+            return (JSONObject) raw;
+        }
+        try {
+            return new JSONObject(String.valueOf(raw));
+        } catch (Exception e) {
+            Log.e(TAG, "parseSocketJson failed", e);
+            return null;
+        }
+    }
+
+    public static String extractJsonUserId(JSONObject object, String key) {
+        if (object == null || key == null) {
+            return "";
+        }
+        Object raw = object.opt(key);
+        if (raw instanceof JSONObject) {
+            JSONObject nested = (JSONObject) raw;
+            String id = nested.optString("_id");
+            if (id == null || id.isEmpty()) {
+                id = nested.optString("userId");
+            }
+            if (id == null || id.isEmpty()) {
+                id = nested.optString("$oid");
+            }
+            return id == null ? "" : id;
+        }
+        String asString = object.optString(key);
+        return asString == null ? "" : asString;
+    }
+
+    public void applyFromRoomState(String roomId, JSONArray adminPermissionsArray) {
+        if (roomId == null || roomId.isEmpty() || adminPermissionsArray == null) {
+            return;
+        }
+        Set<String> activeAdminIds = new HashSet<>();
+        for (int i = 0; i < adminPermissionsArray.length(); i++) {
+            JSONObject adminObject = adminPermissionsArray.optJSONObject(i);
+            if (adminObject == null) {
+                continue;
+            }
+            String adminUserId = extractJsonUserId(adminObject, "userId");
+            if (adminUserId.isEmpty()) {
+                continue;
+            }
+            JSONArray permissionsArray = adminObject.optJSONArray("permissions");
+            Set<String> permissions = new HashSet<>();
+            if (permissionsArray != null) {
+                for (int j = 0; j < permissionsArray.length(); j++) {
+                    String permission = permissionsArray.optString(j);
+                    if (permission != null && !permission.isEmpty()) {
+                        permissions.add(permission);
+                    }
+                }
+            }
+            activeAdminIds.add(adminUserId);
+            setAdmin(roomId, adminUserId, permissions);
+        }
+        for (String existingAdminId : getAdminUserIds(roomId)) {
+            boolean stillActive = false;
+            for (String activeAdminId : activeAdminIds) {
+                if (idsMatch(existingAdminId, activeAdminId)) {
+                    stillActive = true;
+                    break;
+                }
+            }
+            if (!stillActive) {
+                removeAdmin(roomId, existingAdminId);
+            }
+        }
+    }
+
     /**
      * Set a user as admin with specific permissions for a room.
      * If the user is already an admin, their permissions will be replaced.
      */
     public void setAdmin(String roomId, String userId, Set<String> permissions) {
+        if (userId == null || userId.isEmpty()) {
+            return;
+        }
         Map<String, Set<String>> admins = getOrCreateRoomMap(roomId);
-        boolean isNew = !admins.containsKey(userId);
-        admins.put(userId, new HashSet<>(permissions));
+        boolean isNew = findUserPerms(admins, userId) == null;
+        Iterator<String> iterator = admins.keySet().iterator();
+        while (iterator.hasNext()) {
+            String key = iterator.next();
+            if (idsMatch(key, userId) && !key.equals(userId)) {
+                iterator.remove();
+            }
+        }
+        admins.put(userId, new HashSet<>(permissions == null ? new HashSet<>() : permissions));
         persist(roomId);
         
         Log.d(TAG, "setAdmin: userId=" + userId + ", roomId=" + roomId + ", permissions=" + permissions);
@@ -137,7 +232,18 @@ public class AdminPermissionManager {
      */
     public void removeAdmin(String roomId, String userId) {
         Map<String, Set<String>> admins = getOrCreateRoomMap(roomId);
-        admins.remove(userId);
+        boolean removed = false;
+        Iterator<String> iterator = admins.keySet().iterator();
+        while (iterator.hasNext()) {
+            String key = iterator.next();
+            if (idsMatch(key, userId)) {
+                iterator.remove();
+                removed = true;
+            }
+        }
+        if (!removed) {
+            return;
+        }
         persist(roomId);
         
         Log.d(TAG, "removeAdmin: userId=" + userId + ", roomId=" + roomId);
@@ -151,17 +257,24 @@ public class AdminPermissionManager {
      * Check if a user is an admin in a specific room.
      */
     public boolean isAdmin(String roomId, String userId) {
-        Map<String, Set<String>> admins = getOrCreateRoomMap(roomId);
-        return admins.containsKey(userId);
+        return findUserPerms(getOrCreateRoomMap(roomId), userId) != null;
+    }
+
+    public boolean isAdmin(String roomId, String firstUserId, String secondUserId) {
+        return isAdmin(roomId, firstUserId) || isAdmin(roomId, secondUserId);
     }
 
     /**
      * Check if an admin has a specific permission.
      */
     public boolean hasPermission(String roomId, String userId, String permissionKey) {
-        Map<String, Set<String>> admins = getOrCreateRoomMap(roomId);
-        Set<String> perms = admins.get(userId);
+        Set<String> perms = findUserPerms(getOrCreateRoomMap(roomId), userId);
         return perms != null && perms.contains(permissionKey);
+    }
+
+    public boolean hasPermission(String roomId, String firstUserId, String secondUserId, String permissionKey) {
+        return hasPermission(roomId, firstUserId, permissionKey)
+                || hasPermission(roomId, secondUserId, permissionKey);
     }
 
     /**
@@ -169,9 +282,24 @@ public class AdminPermissionManager {
      * Returns empty set if user is not an admin.
      */
     public Set<String> getPermissions(String roomId, String userId) {
-        Map<String, Set<String>> admins = getOrCreateRoomMap(roomId);
-        Set<String> perms = admins.get(userId);
+        Set<String> perms = findUserPerms(getOrCreateRoomMap(roomId), userId);
         return perms != null ? new HashSet<>(perms) : new HashSet<>();
+    }
+
+    private Set<String> findUserPerms(Map<String, Set<String>> admins, String userId) {
+        if (admins == null || userId == null || userId.isEmpty()) {
+            return null;
+        }
+        Set<String> direct = admins.get(userId);
+        if (direct != null) {
+            return direct;
+        }
+        for (Map.Entry<String, Set<String>> entry : admins.entrySet()) {
+            if (idsMatch(entry.getKey(), userId)) {
+                return entry.getValue();
+            }
+        }
+        return null;
     }
 
     /**
@@ -195,7 +323,7 @@ public class AdminPermissionManager {
      * This is an alias for setAdmin() for backward compatibility.
      */
     public void updatePermissions(String roomId, String userId, java.util.List<String> permissions) {
-        Set<String> permSet = new HashSet<>(permissions);
+        Set<String> permSet = permissions == null ? new HashSet<>() : new HashSet<>(permissions);
         setAdmin(roomId, userId, permSet);
     }
     

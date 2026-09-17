@@ -179,7 +179,10 @@ public class UserProfileBottomSheet {
             boolean showRemoveAdmin = hostControls && isTargetAdmin;
             boolean showMute = (isCurrentUserHost || canMute) && !isSelf && !isTargetHost;
             boolean showKick = (isCurrentUserHost || canKick) && !isSelf && !isTargetHost;
-            boolean showAdminGrid = hostControls || showMute || showKick;
+            boolean showLock = (isCurrentUserHost || canSeatAction) && !isSelf && !isTargetHost;
+            boolean showBan = (isCurrentUserHost || isCurrentUserAdmin) && !isSelf && !isTargetHost;
+            boolean showRemoveSeat = (isCurrentUserHost || canSeatAction) && !isSelf && !isTargetHost;
+            boolean showAdminGrid = hostControls || showMute || showKick || showLock || showBan || showRemoveSeat;
 
             sheetDialogBinding.cardAdminActions.setVisibility(showAdminGrid ? View.VISIBLE : View.GONE);
 
@@ -238,9 +241,9 @@ public class UserProfileBottomSheet {
             bindAdminCell(sheetDialogBinding.cellRemoveAdmin, sheetDialogBinding.btnRemoveAdmin, showRemoveAdmin, removeAdminClick);
             bindAdminCell(sheetDialogBinding.cellMuteUser, sheetDialogBinding.btnMuteUser, showMute, muteClick);
             bindAdminCell(sheetDialogBinding.cellKickUser, sheetDialogBinding.btnKickUser, showKick, kickClick);
-            bindAdminCell(sheetDialogBinding.cellLock, null, hostControls, lockClick);
-            bindAdminCell(sheetDialogBinding.cellBanRoom, null, hostControls, banClick);
-            bindAdminCell(sheetDialogBinding.cellRemove, null, hostControls, removeSeatClick);
+            bindAdminCell(sheetDialogBinding.cellLock, null, showLock, lockClick);
+            bindAdminCell(sheetDialogBinding.cellBanRoom, null, showBan, banClick);
+            bindAdminCell(sheetDialogBinding.cellRemove, null, showRemoveSeat, removeSeatClick);
 
             // Hide Follow, Message, Block buttons if viewing own profile OR if user is host
             if (isSelf || isHost) {
