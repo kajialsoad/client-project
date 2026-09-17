@@ -349,6 +349,11 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
                     onHostClickLister.onHostItemClick(userDummy, null, null);
                 }
             });
+            binding.btnJoinRoom.setOnClickListener(v -> {
+                if (onHostClickLister != null) {
+                    onHostClickLister.onHostItemClick(userDummy, null, null);
+                }
+            });
         }
     }
 

@@ -286,6 +286,11 @@ public class LiveListFragment extends BaseFragment {
                     return;
                 }
 
+                if (isOwnLiveRoom(userDummy)) {
+                    openOwnAudioRoom(userDummy);
+                    return;
+                }
+
                 if (sessionManager.getIsUserBackgroundLive()) {
                     if (userDummy.getLiveUserId() != null) {
 
@@ -405,13 +410,7 @@ public class LiveListFragment extends BaseFragment {
                             }
                         }
 
-                        // ✅ FIX: Do not let the host enter their own room as a viewer!
-                        if (userDummy.getLiveUserId() != null && userDummy.getLiveUserId().equals(sessionManager.getUser().getId())) {
-                            Toast.makeText(requireActivity(), "Your live room has ended or is still loading.", Toast.LENGTH_SHORT).show();
-                            viewModel.getData(false); // refresh feed to clear their dead room
-                            return;
-                        }
-
+                        // Own room is handled above — never send the host in as a viewer.
                         if (userDummy.isAudio() && !userDummy.isIsFake() && !userDummy.isIsPkMode()) {
                             startActivity(new Intent(requireActivity(), WatchAudioLiveActivity.class).putExtra(Const.DATA, new Gson().toJson(userDummy)));
                         } else if (userDummy.isIsFake() && !userDummy.isAudio() && !userDummy.isIsPkMode()) {
@@ -483,6 +482,31 @@ public class LiveListFragment extends BaseFragment {
 
     private String getActiveType() {
         return "Mine".equals(type) ? activeMineType : type;
+    }
+
+    private boolean isOwnLiveRoom(PkAudioLiveUserRoot.UsersItem user) {
+        if (user == null || sessionManager == null || sessionManager.getUser() == null) {
+            return false;
+        }
+        String myId = sessionManager.getUser().getId();
+        if (myId == null || myId.isEmpty()) {
+            return false;
+        }
+        return myId.equals(user.getLiveUserId()) || myId.equals(user.getChannel());
+    }
+
+    private void openOwnAudioRoom(PkAudioLiveUserRoot.UsersItem userDummy) {
+        PkAudioLiveUserRoot.UsersItem saved = sessionManager.getLiveUserForBackground();
+        PkAudioLiveUserRoot.UsersItem room = userDummy;
+        if (saved != null && userDummy != null
+                && saved.getLiveStreamingId() != null
+                && saved.getLiveStreamingId().equals(userDummy.getLiveStreamingId())) {
+            room = saved;
+        }
+        Intent intent = new Intent(requireActivity(), HostLiveAudioActivity.class);
+        intent.putExtra(Const.DATA, new Gson().toJson(room));
+        intent.putExtra(Const.PRIVACY, "Public");
+        startActivity(intent);
     }
 
     private boolean isRoomListMode() {

@@ -5048,22 +5048,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (gridLayoutManager == null || binding == null || binding.rvSeat == null) {
             return;
         }
-        int spanCount = seatCount >= 16 ? 5 : 4;
-        gridLayoutManager.setSpanCount(spanCount);
-        int rows = seatCount <= 0 ? 2 : (int) Math.ceil(seatCount / (float) spanCount);
-        int rowDp;
-        if (seatCount >= 20) {
-            rowDp = 92;
-        } else if (seatCount >= 16) {
-            rowDp = 106;
-        } else {
-            rowDp = 122;
-        }
+        gridLayoutManager.setSpanCount(seatCount >= 16 ? 5 : 4);
         ViewGroup.LayoutParams lp = binding.rvSeat.getLayoutParams();
-        lp.height = Math.round(rows * rowDp * getResources().getDisplayMetrics().density);
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
         binding.rvSeat.setLayoutParams(lp);
         binding.rvSeat.setNestedScrollingEnabled(false);
-        binding.rvSeat.requestLayout();
     }
 
     private @Nullable View getSeatViewForUser(String userId) {

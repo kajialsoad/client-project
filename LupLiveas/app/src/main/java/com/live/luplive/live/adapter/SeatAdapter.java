@@ -4,10 +4,10 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -28,11 +28,13 @@ import io.agora.rtc2.IRtcEngineEventHandler;
 public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
 
     private static final String TAG = "SeatAdapter";
+    // origin/shiplo: every seat (empty, occupied, framed) is a fixed 75dp frame
+    private static final int SHIPLO_SEAT_SIZE_DP = 75;
+    private static final int SHIPLO_FRAME_PADDING_DP = 12;
     private Context context;
     private List<PkAudioLiveUserRoot.UsersItem.SeatItem> seatList = new ArrayList<>();
     private SessionManager sessionManager;
     private onSeatClick onSeatClick;
-    private int currentSeatCount;
 
     // userId -> couple partner profile image URL (only for users with an equipped CP/couple frame)
     private final java.util.Map<String, String> couplePartnerImages = new java.util.HashMap<>();
@@ -90,8 +92,6 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         PkAudioLiveUserRoot.UsersItem.SeatItem seatItem = seatList.get(position);
 
         Log.d(TAG, "onBindViewHolder: seatItem.isMute() " + seatItem.isMute());
-
-        applySeatSizing(holder.binding);
 
         // Set the seat image
         setImage(seatItem, holder.binding);
@@ -213,33 +213,19 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
 
         binding.avatarFrameImage.setVisibility(View.VISIBLE);
 
-        int imageSize = dpToPx(getAvatarSizeDp());
-        
-        ViewGroup.LayoutParams userImageParams = binding.userImage.getLayoutParams();
-        userImageParams.width = imageSize;
-        userImageParams.height = imageSize;
-        binding.userImage.setLayoutParams(userImageParams);
-        
-        ViewGroup.LayoutParams frameParams = binding.avatarFrameImage.getLayoutParams();
-        frameParams.width = imageSize;
-        frameParams.height = imageSize;
-        binding.avatarFrameImage.setLayoutParams(frameParams);
-        
-        // Also resize background and mute icons
-        ViewGroup.LayoutParams bgParams = binding.ivSeatBg.getLayoutParams();
-        bgParams.width = imageSize;
-        bgParams.height = imageSize;
-        binding.ivSeatBg.setLayoutParams(bgParams);
-        
-        ViewGroup.LayoutParams muteSeatParams = binding.muteMicSeat.getLayoutParams();
-        muteSeatParams.width = imageSize;
-        muteSeatParams.height = imageSize;
-        binding.muteMicSeat.setLayoutParams(muteSeatParams);
-        
-        // Optimal padding (12dp) for proper spacing between profile image and frame border
-        // This matches the host seat appearance - not too tight, not too loose
-        int paddingDp = currentSeatCount >= 20 ? 8 : (currentSeatCount >= 16 ? 10 : 12);
-        int paddingPx = (int) (paddingDp * context.getResources().getDisplayMetrics().density);
+        int imageSize = dpToPx(SHIPLO_SEAT_SIZE_DP);
+        int emptyBgSize = dpToPx(60);
+        int emptyIconSize = dpToPx(24);
+
+        sizeSquare(binding.userImage, imageSize);
+        sizeSquare(binding.avatarFrameImage, imageSize);
+        sizeSquare(binding.muteMicSeat, imageSize);
+        binding.userImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        binding.avatarFrameImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        binding.ivSeatBg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        binding.ivSeatIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+        int paddingPx = dpToPx(SHIPLO_FRAME_PADDING_DP);
         if (seatItem.getAvatarFrame() != null && !seatItem.getAvatarFrame().isEmpty()) {
             binding.userImage.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
         } else {
@@ -249,30 +235,50 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         if (seatItem.isReserved()) {
             binding.userImage.setVisibility(View.VISIBLE);
             binding.ivSeatIcon.setVisibility(View.GONE);
-            Glide.with(context).load(seatItem.getImage()).circleCrop().placeholder(R.drawable.profile_placeholder).into(binding.userImage);
-            Glide.with(context).load(BuildConfig.BASE_URL + seatItem.getAvatarFrame()).into(binding.avatarFrameImage);
+            sizeSquare(binding.ivSeatBg, imageSize);
+            Glide.with(context)
+                    .load(seatItem.getImage())
+                    .circleCrop()
+                    .override(imageSize, imageSize)
+                    .placeholder(R.drawable.profile_placeholder)
+                    .into(binding.userImage);
+            Glide.with(context)
+                    .load(BuildConfig.BASE_URL + seatItem.getAvatarFrame())
+                    .override(imageSize, imageSize)
+                    .fitCenter()
+                    .into(binding.avatarFrameImage);
             binding.ivMute.setVisibility(View.GONE);
         } else if (!seatItem.isReserved() && !seatItem.isLock()) {
             binding.userImage.setVisibility(View.GONE);
             binding.avatarFrameImage.setVisibility(View.GONE);
             binding.ivMute.setVisibility(View.GONE);
             binding.ivSeatBg.setVisibility(View.VISIBLE);
-            Glide.with(context).load(R.drawable.ring).into(binding.ivSeatBg);
+            sizeSquare(binding.ivSeatBg, emptyBgSize);
+            sizeSquare(binding.ivSeatIcon, emptyIconSize);
+            Glide.with(context).clear(binding.ivSeatBg);
+            Glide.with(context).clear(binding.ivSeatIcon);
+            binding.ivSeatBg.setImageResource(R.drawable.ring);
             binding.ivSeatIcon.setVisibility(View.VISIBLE);
-            Glide.with(context).load(R.drawable.paw).into(binding.ivSeatIcon);
+            binding.ivSeatIcon.setImageResource(R.drawable.paw);
         } else if (seatItem.isLock()) {
             binding.userImage.setVisibility(View.GONE);
             binding.avatarFrameImage.setVisibility(View.GONE);
             binding.ivMute.setVisibility(View.GONE);
             binding.ivSeatBg.setVisibility(View.VISIBLE);
-            Glide.with(context).load(R.drawable.ring).into(binding.ivSeatBg);
+            sizeSquare(binding.ivSeatBg, emptyBgSize);
+            sizeSquare(binding.ivSeatIcon, emptyIconSize);
+            Glide.with(context).clear(binding.ivSeatBg);
+            Glide.with(context).clear(binding.ivSeatIcon);
+            binding.ivSeatBg.setImageResource(R.drawable.ring);
             binding.ivSeatIcon.setVisibility(View.VISIBLE);
-            Glide.with(context).load(R.drawable.lock).into(binding.ivSeatIcon);
+            binding.ivSeatIcon.setImageResource(R.drawable.lock);
         }
 
         if (!seatItem.isReserved() && (seatItem.isMute() == 1 || seatItem.isMute() == 2)) {
             binding.ivMute.setVisibility(View.VISIBLE);
             binding.muteMicSeat.setVisibility(View.VISIBLE);
+        } else {
+            binding.muteMicSeat.setVisibility(View.GONE);
         }
 
         if (seatItem.isReserved() && (seatItem.getAvatarFrame() == null || seatItem.getAvatarFrame().isEmpty())) {
@@ -358,7 +364,6 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         }
         int startPosition = seatList.size();
         seatList.addAll(seat);
-        currentSeatCount = seatList.size();
         notifyItemRangeInserted(startPosition, seat.size());
     }
 
@@ -367,7 +372,6 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         if (seat != null) {
             seatList.addAll(seat);
         }
-        currentSeatCount = seatList.size();
         checkMuteValues();
         notifyDataSetChanged();
     }
@@ -436,52 +440,15 @@ public class SeatAdapter extends RecyclerView.Adapter<SeatAdapter.SeatHolder> {
         }
     }
 
-    private void applySeatSizing(ItemSeatBinding binding) {
-        int seatHeight = dpToPx(getSeatHeightDp());
-        int micIconSize = dpToPx(currentSeatCount >= 20 ? 14 : (currentSeatCount >= 16 ? 16 : 18));
-        float nameTextSp = currentSeatCount >= 20 ? 10f : (currentSeatCount >= 16 ? 11f : 12f);
-        float badgeTextSp = currentSeatCount >= 20 ? 7f : 8f;
-
-        ViewGroup.LayoutParams seatParams = binding.laySeat.getLayoutParams();
-        seatParams.height = seatHeight;
-        binding.laySeat.setLayoutParams(seatParams);
-
-        ViewGroup.LayoutParams animationParams = binding.animationView1.getLayoutParams();
-        animationParams.width = seatHeight;
-        animationParams.height = seatHeight;
-        binding.animationView1.setLayoutParams(animationParams);
-
-        ViewGroup.LayoutParams muteParams = binding.ivMute.getLayoutParams();
-        muteParams.width = micIconSize;
-        muteParams.height = micIconSize;
-        binding.ivMute.setLayoutParams(muteParams);
-
-        binding.nameCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, nameTextSp);
-        binding.tvAdminBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, badgeTextSp);
-    }
-
-    private int getSeatHeightDp() {
-        if (currentSeatCount >= 20) {
-            return 72;
-        }
-        if (currentSeatCount >= 16) {
-            return 84;
-        }
-        return 100;
-    }
-
-    private int getAvatarSizeDp() {
-        if (currentSeatCount >= 20) {
-            return 54;
-        }
-        if (currentSeatCount >= 16) {
-            return 64;
-        }
-        return 75;
-    }
-
     private int dpToPx(int dp) {
         return (int) (dp * context.getResources().getDisplayMetrics().density);
+    }
+
+    private void sizeSquare(View view, int sizePx) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        params.width = sizePx;
+        params.height = sizePx;
+        view.setLayoutParams(params);
     }
 
 
