@@ -3438,11 +3438,18 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         MySocketManager.getInstance().getSocket().on("adminPermissionError", args -> {
             runOnUiThread(() -> {
                 try {
-                    JSONObject data = (JSONObject) args[0];
-                    String message = data.optString("message", "An error occurred");
+                    if (args == null || args.length == 0 || args[0] == null) {
+                        Toast.makeText(this, "Failed to save admin settings.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    JSONObject data = args[0] instanceof JSONObject
+                            ? (JSONObject) args[0]
+                            : new JSONObject(String.valueOf(args[0]));
+                    String message = data.optString("message", "Failed to save admin settings.");
                     Toast.makeText(this, message, Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
                     Log.e(TAG, "Error in adminPermissionError listener", e);
+                    Toast.makeText(this, "Failed to save admin settings.", Toast.LENGTH_LONG).show();
                 }
             });
         });
@@ -4853,6 +4860,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
     private void updateSpeakerMuteUi() {
         int drawableRes = isRemoteAudioMuted ? R.drawable.ic_speaker_mute : R.drawable.ic_speaker_unmute;
         if (binding.btnSpeakerMute != null) {
+            binding.btnSpeakerMute.setVisibility(View.VISIBLE);
             binding.btnSpeakerMute.setImageResource(drawableRes);
         }
         if (binding.btnFloatingSpeaker != null) {

@@ -172,7 +172,7 @@
             android:paddingHorizontal="12dp"
             android:paddingVertical="8dp">
 
-            <!-- Attachment Button (+) -->
+            <!-- Image upload -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/btnCamera"
                 android:layout_width="38dp"
@@ -180,8 +180,8 @@
                 android:layout_gravity="center"
                 android:background="@drawable/bg_circle_button_gray"
                 android:onClick="onClickCamera"
-                android:padding="10dp"
-                android:src="@drawable/ic_plus_dark"
+                android:padding="8dp"
+                android:src="@drawable/ic_gallery"
                 app:tint="@color/chat_time_text_received" />
 
             <!-- Input Box Pill Container -->
@@ -195,13 +195,12 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
-                <!-- Emoji Icon -->
+                <!-- Gift (source-only) -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/imggift2"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_emoji_dark"
-                    app:tint="@color/chat_time_text_received" />
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/a_gift" />
 
                 <androidx.appcompat.widget.AppCompatEditText
                     android:id="@+id/etChat"

@@ -152,6 +152,33 @@ const toObjectId = (id) => {
   return new mongoose.Types.ObjectId(value);
 };
 
+const toUserIdString = (value) => {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  if (value._id) return value._id.toString();
+  if (value.userId) return value.userId.toString();
+  const asString = value.toString();
+  return asString === "[object Object]" ? "" : asString;
+};
+
+const collectInRoomUserIds = (liveUser) => {
+  const ids = new Set();
+  if (!liveUser) return ids;
+  (liveUser.members || []).forEach((member) => {
+    const id = toUserIdString(member);
+    if (id) ids.add(id);
+  });
+  (liveUser.view || []).forEach((viewer) => {
+    const id = toUserIdString(viewer);
+    if (id) ids.add(id);
+  });
+  (liveUser.seat || []).forEach((seat) => {
+    if (seat && seat.userId) ids.add(seat.userId.toString());
+  });
+  if (liveUser.liveUserId) ids.add(liveUser.liveUserId.toString());
+  return ids;
+};
+
 const getRoomViewCount = (liveUser) => {
   if (!liveUser) return 0;
   if (typeof liveUser.view === "number") return liveUser.view;
@@ -690,11 +717,11 @@ io.on("connect", async (socket) => {
         return;
       }
 
-      const memberIds = (liveUser.members || []).map((m) => m.toString());
-      if (isAdmin && !memberIds.includes(userId.toString())) {
-        console.error(`❌ User ${userId} is not a member of room ${liveStreamingId}. Admin promotion denied.`);
+      const inRoomIds = collectInRoomUserIds(liveUser);
+      if (isAdmin && !inRoomIds.has(userId.toString())) {
+        console.error(`❌ User ${userId} is not in room ${liveStreamingId}. Admin promotion denied.`);
         socket.emit("adminPermissionError", {
-          message: "User must be a member of this room before they can be set as Admin."
+          message: "User must be in this room before they can be set as Admin."
         });
         return;
       }
@@ -761,10 +788,20 @@ io.on("connect", async (socket) => {
 
           // Add new permissions if they are still an admin
           if (isAdmin && permissions && permissions.length > 0) {
-            liveUser.adminPermissions.push({
-              userId: new mongoose.Types.ObjectId(userId),
-              permissions: permissions
-            });
+            const savedUserId = toObjectId(userId);
+            if (savedUserId) {
+              liveUser.adminPermissions.push({
+                userId: savedUserId,
+                permissions: permissions
+              });
+              const alreadyMember = (liveUser.members || []).some(
+                (member) => toUserIdString(member) === userId.toString()
+              );
+              if (!alreadyMember) {
+                liveUser.members = liveUser.members || [];
+                liveUser.members.push(savedUserId);
+              }
+            }
           }
 
           await liveUser.save();
