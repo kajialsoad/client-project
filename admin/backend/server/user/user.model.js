@@ -60,6 +60,12 @@ const userSchema = new mongoose.Schema(
     liveJoinSvga: { type: mongoose.Schema.Types.ObjectId, ref: "Svga", default: null },
     avatarFrame: { type: mongoose.Schema.Types.ObjectId, ref: "AvatarFrame", default: null },
     avatarFrameImage: { type: String, default: "" },
+    giftMedal: { type: mongoose.Schema.Types.ObjectId, ref: "GiftStoreAsset", default: null },
+    giftMedalImage: { type: String, default: "" },
+    giftChatBubble: { type: mongoose.Schema.Types.ObjectId, ref: "GiftStoreAsset", default: null },
+    giftChatBubbleImage: { type: String, default: "" },
+    giftProfileSort: { type: mongoose.Schema.Types.ObjectId, ref: "GiftStoreAsset", default: null },
+    giftProfileSortImage: { type: String, default: "" },
 
     enableToLive: { type: Boolean, default: true },
     canGoLive: { type: Boolean, default: true },

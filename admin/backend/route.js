@@ -264,6 +264,9 @@ route.use("/roleEarning", roleEarningRoute);
 const managementAccountRoute = require("./server/managementAccount/managementAccount.route");
 route.use("/managementAccount", managementAccountRoute);
 
+const giftStoreRoute = require("./server/giftStore/giftStore.route");
+route.use("/giftStore", giftStoreRoute);
+
 const hostProfileRoute = require("./server/hostProfile/hostProfile.route");
 route.use("/hostProfile", hostProfileRoute);
 

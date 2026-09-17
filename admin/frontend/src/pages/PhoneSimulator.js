@@ -409,6 +409,15 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
     );
   }, [roleKey, profileIdUpper, effectiveUser.isHost, effectiveUser.raw, isCountryManager, isSubAdmin, isBD, isDirectSeller, isCoinSeller, isAgency]);
 
+  const hasGiftStoreAccess =
+    isCountryManager ||
+    isSubAdmin ||
+    isBD ||
+    isAgency ||
+    isDirectSeller ||
+    isCoinSeller ||
+    isHost;
+
   const isRegularUser = useMemo(() => {
     return (
       !isBDOrSubAdmin &&
@@ -2528,12 +2537,12 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                               </div>
                             )}
 
-                            {isCountryManager && (
+                            {hasGiftStoreAccess && (
                               <div className="col-4">
                                 <div
                                   onClick={() => setPhoneScreen("cmGiftStore")}
                                   style={gridItemStyle(true)}
-                                  title="Assign Head Frames from real catalog"
+                                  title="Assign Head Frame, Anti Effect, Medal, Chat Bubble, Profile Sort"
                                 >
                                   <div style={circleIconStyle("#9b5de5")}>
                                     <i className="fas fa-store"></i>
@@ -5468,7 +5477,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                       </div>
                     </div>
                   )}
-                  {phoneScreen === "cmGiftStore" && isCountryManager && (
+                  {phoneScreen === "cmGiftStore" && hasGiftStoreAccess && (
                     <CmGiftStorePanel onBack={() => setPhoneScreen("grid")} />
                   )}
 

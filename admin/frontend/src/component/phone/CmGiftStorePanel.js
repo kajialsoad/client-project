@@ -4,14 +4,12 @@ import { apiInstanceFetch } from "../../util/api";
 import { baseURL } from "../../util/Config";
 
 const TABS = [
-  { key: "frame", label: "Head Frame", type: "frame" },
-  { key: "svga", label: "Anti Effect", type: "svga" },
-  { key: "medal", label: "Medal", type: "medal" },
-  { key: "chatBubble", label: "Chat Bubble", type: "chatBubble" },
-  { key: "profileSort", label: "Profile Sort", type: "profileSort" },
+  { key: "headFrame", label: "Head Frame" },
+  { key: "antiEffect", label: "Anti Effect" },
+  { key: "medal", label: "Medal" },
+  { key: "chatBubble", label: "Chat Bubble" },
+  { key: "profileSort", label: "Profile Sort" },
 ];
-
-const API_TYPES = new Set(["frame", "svga"]);
 
 const assetUrl = (path) => {
   if (!path) return "";
@@ -19,50 +17,34 @@ const assetUrl = (path) => {
   return `${baseURL}${String(path).replace(/^\//, "")}`;
 };
 
-/**
- * Country Manager Gift Store — loads real Frame / SVGA catalog and assigns frames via API.
- */
 const CmGiftStorePanel = ({ onBack }) => {
-  const [activeKey, setActiveKey] = useState("frame");
+  const [activeKey, setActiveKey] = useState("headFrame");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [sendOpen, setSendOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [sendUniqueId, setSendUniqueId] = useState("");
+  const [sendDays, setSendDays] = useState(7);
   const [sendBusy, setSendBusy] = useState(false);
 
   const activeTab = useMemo(
-    () => TABS.find((t) => t.key === activeKey) || TABS[0],
+    () => TABS.find((tab) => tab.key === activeKey) || TABS[0],
     [activeKey]
   );
 
   const loadCatalog = useCallback(async () => {
-    if (!API_TYPES.has(activeTab.type)) {
-      setItems([]);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     try {
-      const res = await apiInstanceFetch.get(`svga/all?type=${activeTab.type}`);
-      const rows = (res && res.status && Array.isArray(res.data) ? res.data : []) || [];
-      setItems(
-        rows.map((row) => ({
-          id: row._id,
-          name: row.name || "Item",
-          image: row.image || row.thumbnail || "",
-          type: row.type || activeTab.type,
-          coin: row.coin,
-        }))
-      );
+      const res = await apiInstanceFetch.get(`giftStore/items?kind=${activeTab.key}`);
+      setItems(res && res.status && Array.isArray(res.data) ? res.data : []);
     } catch {
       setItems([]);
       Toast("error", "Failed to load store catalog");
     } finally {
       setLoading(false);
     }
-  }, [activeTab.type]);
+  }, [activeTab.key]);
 
   useEffect(() => {
     loadCatalog();
@@ -75,21 +57,15 @@ const CmGiftStorePanel = ({ onBack }) => {
   );
 
   const openSend = (item) => {
-    if (activeTab.type !== "frame") {
-      Toast(
-        "error",
-        "SVGA/effects are assigned from the app store. Only Head Frames can be assigned from this panel."
-      );
-      return;
-    }
     setSelectedItem(item);
     setSendUniqueId("");
+    setSendDays(7);
     setSendOpen(true);
   };
 
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!selectedItem?.id) return;
+    if (!selectedItem?.id && !selectedItem?._id) return;
     const uniqueId = sendUniqueId.trim();
     if (!uniqueId) {
       Toast("error", "Enter the user Unique ID");
@@ -97,12 +73,15 @@ const CmGiftStorePanel = ({ onBack }) => {
     }
     try {
       setSendBusy(true);
-      const res = await apiInstanceFetch.post(`svga/frame/${selectedItem.id}/assign`, {
+      const res = await apiInstanceFetch.post("giftStore/assign", {
+        kind: activeTab.key,
+        itemId: selectedItem._id || selectedItem.id,
         uniqueId,
+        durationDays: Number(sendDays) || 7,
         action: "add",
       });
       if (res && res.status) {
-        Toast("success", res.message || `Frame assigned to ${uniqueId}`);
+        Toast("success", res.message || `Assigned to ${uniqueId}`);
         setSendOpen(false);
         setSelectedItem(null);
       } else {
@@ -177,9 +156,8 @@ const CmGiftStorePanel = ({ onBack }) => {
           lineHeight: 1.4,
         }}
       >
-        Live room gifts are sent inside Live/Voice rooms. Head Frame and Anti Effect
-        load the live catalog. Medal, Chat Bubble, and Profile Sort are managed from
-        Admin → Country Manager Gift Store.
+        Live catalog. Head Frame and Anti Effect come from the app store. Medal, Chat
+        Bubble, and Profile Sort are created in Admin Gift Store. Assign with Unique ID.
       </div>
 
       {loading ? (
@@ -188,15 +166,13 @@ const CmGiftStorePanel = ({ onBack }) => {
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center text-muted py-4" style={{ fontSize: "11px" }}>
-          {API_TYPES.has(activeTab.type)
-            ? "No items found. Add frames from Master Admin SVGA/Frame pages."
-            : `Manage ${activeTab.label} from Admin → Country Manager Gift Store.`}
+          No items in {activeTab.label}. Create them from Admin → Country Manager Gift Store.
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "360px", overflowY: "auto" }}>
           {filtered.map((item) => (
             <div
-              key={item.id}
+              key={item.id || item._id}
               className="d-flex align-items-center gap-2"
               style={{
                 background: "#fff",
@@ -216,20 +192,18 @@ const CmGiftStorePanel = ({ onBack }) => {
               <div className="flex-fill" style={{ minWidth: 0 }}>
                 <div style={{ fontSize: "11px", fontWeight: "800", color: "#2f3542" }}>{item.name}</div>
                 <div style={{ fontSize: "9px", color: "#747d8c" }}>
-                  {item.type}
+                  {item.assetType || item.type}
                   {item.coin != null ? ` · ${item.coin} coin` : ""}
                 </div>
               </div>
-              {activeTab.type === "frame" && (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  style={{ fontSize: "9px", fontWeight: "700", borderRadius: "6px" }}
-                  onClick={() => openSend(item)}
-                >
-                  Assign
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                style={{ fontSize: "9px", fontWeight: "700", borderRadius: "6px" }}
+                onClick={() => openSend(item)}
+              >
+                Assign
+              </button>
             </div>
           ))}
         </div>
@@ -246,7 +220,7 @@ const CmGiftStorePanel = ({ onBack }) => {
           }}
         >
           <div style={{ fontSize: "11px", fontWeight: "800", marginBottom: 8 }}>
-            Assign: {selectedItem.name}
+            Assign {activeTab.label}: {selectedItem.name}
           </div>
           <input
             type="text"
@@ -254,6 +228,14 @@ const CmGiftStorePanel = ({ onBack }) => {
             placeholder="User Unique ID (e.g. 880001)"
             value={sendUniqueId}
             onChange={(e) => setSendUniqueId(e.target.value)}
+            style={{ fontSize: "11px", height: "34px" }}
+          />
+          <input
+            type="number"
+            className="form-control mb-2"
+            min="1"
+            value={sendDays}
+            onChange={(e) => setSendDays(Number(e.target.value) || 7)}
             style={{ fontSize: "11px", height: "34px" }}
           />
           <div className="d-flex gap-2">
@@ -272,7 +254,7 @@ const CmGiftStorePanel = ({ onBack }) => {
               style={{ fontSize: "10px", fontWeight: "700" }}
               disabled={sendBusy}
             >
-              {sendBusy ? "Sending…" : "Assign Frame"}
+              {sendBusy ? "Sending…" : "Assign"}
             </button>
           </div>
         </form>
