@@ -458,7 +458,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginHorizontal="0dp"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <!-- Row 1: Lock | Mute Mic | Kick (3 items) -->
             <LinearLayout

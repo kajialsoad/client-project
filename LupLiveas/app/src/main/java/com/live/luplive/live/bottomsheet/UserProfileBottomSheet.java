@@ -53,6 +53,7 @@ public class UserProfileBottomSheet {
     // from a previously opened profile are discarded instead of being shown on
     // top of another user's profile.
     private String currentProfileUniqueId = null;
+    private GuestProfileRoot.User pendingSetAdminUser;
 
     public UserProfileBottomSheet(Context context) {
         this.context = context;
@@ -78,6 +79,13 @@ public class UserProfileBottomSheet {
         userApiCall = new UserApiCall(context);
         sheetDialogBinding = DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.bottom_sheet_user_profile, null, false);
         bottomSheetDialog.setContentView(sheetDialogBinding.getRoot());
+        bottomSheetDialog.setOnDismissListener(dialog -> {
+            GuestProfileRoot.User pending = pendingSetAdminUser;
+            pendingSetAdminUser = null;
+            if (pending != null && onUserTapListener != null) {
+                onUserTapListener.onSetAdminClick(pending);
+            }
+        });
     }
 
     public OnUserTapListener getOnUserTapListener() {
@@ -115,9 +123,11 @@ public class UserProfileBottomSheet {
         }
 
         try {
+            pendingSetAdminUser = null;
             String currentUserId = sessionManager.getUser() != null ? sessionManager.getUser().getId() : "";
             String initialTargetId = safeString(user.getId()).isEmpty() ? user.getUserId() : user.getId();
-            boolean isSelf = currentUserId.equalsIgnoreCase(initialTargetId);
+            boolean isSelf = currentUserId.equalsIgnoreCase(initialTargetId)
+                    || currentUserId.equalsIgnoreCase(safeString(user.getUserId()));
             
             Log.d(TAG, "========== PROFILE POPUP ==========");
             Log.d(TAG, "currentUserId: " + currentUserId);
@@ -125,6 +135,8 @@ public class UserProfileBottomSheet {
             Log.d(TAG, "user.getUserId(): " + user.getUserId());
             Log.d(TAG, "initialTargetId: " + initialTargetId);
             Log.d(TAG, "isSelf: " + isSelf);
+            Log.d(TAG, "isCurrentUserHost: " + isCurrentUserHost);
+            Log.d(TAG, "isTargetMember: " + isTargetMember);
             Log.d(TAG, "===================================");
 
             sheetDialogBinding.imgUser.setOnClickListener(view -> {
@@ -162,78 +174,76 @@ public class UserProfileBottomSheet {
             }
 
             boolean showAdminSeatAction = isCurrentUserAdmin && canSeatAction && !isSelf && !isTargetHost;
+            boolean hostControls = isCurrentUserHost && !isSelf && !isTargetHost;
+            boolean showSetAdmin = hostControls;
+            boolean showRemoveAdmin = hostControls && isTargetAdmin;
+            boolean showMute = (isCurrentUserHost || canMute) && !isSelf && !isTargetHost;
+            boolean showKick = (isCurrentUserHost || canKick) && !isSelf && !isTargetHost;
+            boolean showLock = (isCurrentUserHost || canSeatAction) && !isSelf && !isTargetHost;
+            boolean showBan = (isCurrentUserHost || isCurrentUserAdmin) && !isSelf && !isTargetHost;
+            boolean showRemoveSeat = (isCurrentUserHost || canSeatAction) && !isSelf && !isTargetHost;
+            boolean showAdminGrid = hostControls || showMute || showKick || showLock || showBan || showRemoveSeat;
 
-            // ─── Primary / Secondary Buttons ───
-            if (isCurrentUserHost && !isSelf && !isTargetHost) {
-                // Host viewing another user's profile (not the room owner)
-                if (isTargetMember) {
-                    sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
-                    if (isTargetAdmin) {
-                        sheetDialogBinding.btnSetAdmin.setText("✎ Edit Admin");
-                        sheetDialogBinding.btnRemoveAdmin.setVisibility(View.VISIBLE);
-                    } else {
-                        sheetDialogBinding.btnSetAdmin.setText("@ Set as Admin");
-                        sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
-                    }
+            sheetDialogBinding.cardAdminActions.setVisibility(showAdminGrid ? View.VISIBLE : View.GONE);
+
+            if (showSetAdmin) {
+                if (showAdminSeatAction && !isCurrentUserHost) {
+                    sheetDialogBinding.btnSetAdmin.setText("Sit Here");
                 } else {
-                    sheetDialogBinding.btnSetAdmin.setVisibility(View.GONE);
-                    sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
+                    sheetDialogBinding.btnSetAdmin.setText("Set Admin");
                 }
-            } else if (showAdminSeatAction) {
-                // Permissioned admin viewing a user on seat
-                sheetDialogBinding.btnSetAdmin.setVisibility(View.VISIBLE);
-                sheetDialogBinding.btnSetAdmin.setText("Sit Here");
-                sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
-            } else {
-                // Not host/admin action context, or viewing self
-                sheetDialogBinding.btnSetAdmin.setVisibility(View.GONE);
-                sheetDialogBinding.btnRemoveAdmin.setVisibility(View.GONE);
             }
 
-            // ─── Mute / Kick Buttons (Host or Permissioned Admin) ───
-            if (!isSelf && !isTargetHost) {
-                sheetDialogBinding.btnMuteUser.setVisibility(canMute ? View.VISIBLE : View.GONE);
-                sheetDialogBinding.btnKickUser.setVisibility(canKick ? View.VISIBLE : View.GONE);
-            } else {
-                sheetDialogBinding.btnMuteUser.setVisibility(View.GONE);
-                sheetDialogBinding.btnKickUser.setVisibility(View.GONE);
-            }
-
-            // Mute button click
-            sheetDialogBinding.btnMuteUser.setOnClickListener(v -> {
+            View.OnClickListener muteClick = v -> {
                 if (onUserTapListener != null) onUserTapListener.onMuteClick(user);
                 bottomSheetDialog.dismiss();
-            });
-
-            // Kick button click
-            sheetDialogBinding.btnKickUser.setOnClickListener(v -> {
+            };
+            View.OnClickListener kickClick = v -> {
                 if (onUserTapListener != null) onUserTapListener.onKickClick(user);
                 bottomSheetDialog.dismiss();
-            });
-
-            // Primary button click listener
-            sheetDialogBinding.btnSetAdmin.setOnClickListener(v -> {
-                if (onUserTapListener != null) {
-                    if (isCurrentUserHost) {
-                        onUserTapListener.onSetAdminClick(user);
-                    } else if (showAdminSeatAction) {
-                        onUserTapListener.onSeatActionClick(user);
-                    }
-                } else {
+            };
+            View.OnClickListener setAdminClick = v -> {
+                if (onUserTapListener == null) {
                     Log.w(TAG, "onUserTapListener is null, cannot handle primary action");
+                    Toast.makeText(context, "Cannot set admin right now.", Toast.LENGTH_SHORT).show();
+                    return;
                 }
-                bottomSheetDialog.dismiss();
-            });
-
-            // Remove Admin button click listener
-            sheetDialogBinding.btnRemoveAdmin.setOnClickListener(v -> {
+                if (isCurrentUserHost) {
+                    pendingSetAdminUser = user;
+                    bottomSheetDialog.dismiss();
+                } else if (showAdminSeatAction) {
+                    onUserTapListener.onSeatActionClick(user);
+                    bottomSheetDialog.dismiss();
+                }
+            };
+            View.OnClickListener removeAdminClick = v -> {
                 if (onUserTapListener != null) {
                     onUserTapListener.onRemoveAdminClick(user);
                 } else {
                     Log.w(TAG, "onUserTapListener is null, cannot handle Remove Admin");
                 }
                 bottomSheetDialog.dismiss();
-            });
+            };
+            View.OnClickListener lockClick = v -> {
+                if (onUserTapListener != null) onUserTapListener.onLockClick(user);
+                bottomSheetDialog.dismiss();
+            };
+            View.OnClickListener banClick = v -> {
+                if (onUserTapListener != null) onUserTapListener.onBanRoomClick(user);
+                bottomSheetDialog.dismiss();
+            };
+            View.OnClickListener removeSeatClick = v -> {
+                if (onUserTapListener != null) onUserTapListener.onRemoveFromSeatClick(user);
+                bottomSheetDialog.dismiss();
+            };
+
+            bindAdminCell(sheetDialogBinding.cellSetAdmin, sheetDialogBinding.btnSetAdmin, showSetAdmin, setAdminClick);
+            bindAdminCell(sheetDialogBinding.cellRemoveAdmin, sheetDialogBinding.btnRemoveAdmin, showRemoveAdmin, removeAdminClick);
+            bindAdminCell(sheetDialogBinding.cellMuteUser, sheetDialogBinding.btnMuteUser, showMute, muteClick);
+            bindAdminCell(sheetDialogBinding.cellKickUser, sheetDialogBinding.btnKickUser, showKick, kickClick);
+            bindAdminCell(sheetDialogBinding.cellLock, null, showLock, lockClick);
+            bindAdminCell(sheetDialogBinding.cellBanRoom, null, showBan, banClick);
+            bindAdminCell(sheetDialogBinding.cellRemove, null, showRemoveSeat, removeSeatClick);
 
             // Hide Follow, Message, Block buttons if viewing own profile OR if user is host
             if (isSelf || isHost) {
@@ -515,6 +525,20 @@ public class UserProfileBottomSheet {
                 });
     }
 
+    private static void bindAdminCell(@Nullable View cell, @Nullable View label, boolean visible,
+                                      @Nullable View.OnClickListener listener) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
+        if (cell != null) {
+            cell.setVisibility(visibility);
+            cell.setClickable(visible);
+            cell.setOnClickListener(visible ? listener : null);
+        }
+        if (label != null) {
+            label.setVisibility(visibility);
+            label.setOnClickListener(visible ? listener : null);
+        }
+    }
+
     private static String safeString(@Nullable String str) {
         return str == null ? "" : str;
     }
@@ -535,6 +559,12 @@ public class UserProfileBottomSheet {
         void onSeatActionClick(GuestProfileRoot.User user);
         void onMuteClick(GuestProfileRoot.User user);
         void onKickClick(GuestProfileRoot.User user);
+        default void onLockClick(GuestProfileRoot.User user) {
+        }
+        default void onBanRoomClick(GuestProfileRoot.User user) {
+        }
+        default void onRemoveFromSeatClick(GuestProfileRoot.User user) {
+        }
     }
 }
 

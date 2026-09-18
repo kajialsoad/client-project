@@ -152,11 +152,44 @@ const toObjectId = (id) => {
   return new mongoose.Types.ObjectId(value);
 };
 
+const toUserIdString = (value) => {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  if (value._id) return value._id.toString();
+  if (value.userId) return value.userId.toString();
+  const asString = value.toString();
+  return asString === "[object Object]" ? "" : asString;
+};
+
+const collectInRoomUserIds = (liveUser) => {
+  const ids = new Set();
+  if (!liveUser) return ids;
+  (liveUser.members || []).forEach((member) => {
+    const id = toUserIdString(member);
+    if (id) ids.add(id);
+  });
+  (liveUser.view || []).forEach((viewer) => {
+    const id = toUserIdString(viewer);
+    if (id) ids.add(id);
+  });
+  (liveUser.seat || []).forEach((seat) => {
+    if (seat && seat.userId) ids.add(seat.userId.toString());
+  });
+  if (liveUser.liveUserId) ids.add(liveUser.liveUserId.toString());
+  return ids;
+};
+
 const getRoomViewCount = (liveUser) => {
   if (!liveUser) return 0;
   if (typeof liveUser.view === "number") return liveUser.view;
   return Array.isArray(liveUser.view) ? liveUser.view.length : 0;
 };
+
+const serializeAdminPermissions = (list) =>
+  (list || []).map((admin) => ({
+    userId: toUserIdString(admin && admin.userId),
+    permissions: Array.isArray(admin && admin.permissions) ? admin.permissions : [],
+  }));
 
 const emitRoomSeatState = (io, liveStreamingId, liveUser) => {
   if (!liveUser) return;
@@ -167,7 +200,7 @@ const emitRoomSeatState = (io, liveStreamingId, liveUser) => {
     {
       ...plain,
       view: getRoomViewCount(liveUser),
-      adminPermissions: liveUser.adminPermissions || plain.adminPermissions || [],
+      adminPermissions: serializeAdminPermissions(liveUser.adminPermissions || plain.adminPermissions || []),
       members: (liveUser.members || plain.members || []).map((m) => m.toString()),
     },
     null
@@ -653,8 +686,12 @@ io.on("connect", async (socket) => {
     console.log("🔐 adminPermissionUpdate received:", data);
 
     try {
-      const { liveStreamingId, userId, isAdmin, permissions } = data;
-      // Validate required fields
+      const payload = typeof data === "string" ? JSON.parse(data) : (data || {});
+      const liveStreamingId = payload.liveStreamingId;
+      const userId = toUserIdString(payload.userId);
+      const isAdmin = !!payload.isAdmin;
+      const permissions = Array.isArray(payload.permissions) ? payload.permissions : [];
+
       if (!liveStreamingId || !userId) {
         console.error("❌ Invalid adminPermissionUpdate data - missing required fields");
         socket.emit("adminPermissionError", {
@@ -663,7 +700,6 @@ io.on("connect", async (socket) => {
         return;
       }
 
-      // Check if target user is a member of the room
       let liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
       if (!liveUser) {
         console.error("❌ LiveUser room not found during adminPermissionUpdate");
@@ -690,18 +726,18 @@ io.on("connect", async (socket) => {
         return;
       }
 
-      const memberIds = (liveUser.members || []).map((m) => m.toString());
-      if (isAdmin && !memberIds.includes(userId.toString())) {
-        console.error(`❌ User ${userId} is not a member of room ${liveStreamingId}. Admin promotion denied.`);
+      const inRoomIds = collectInRoomUserIds(liveUser);
+      if (isAdmin && !inRoomIds.has(userId)) {
+        console.error(`❌ User ${userId} is not in room ${liveStreamingId}. Admin promotion denied.`);
         socket.emit("adminPermissionError", {
-          message: "User must be a member of this room before they can be set as Admin."
+          message: "User must be in this room before they can be set as Admin."
         });
         return;
       }
 
       if (isAdmin) {
         const isExistingAdmin = (liveUser.adminPermissions || []).some(
-          (ap) => ap.userId && ap.userId.toString() === userId.toString()
+          (ap) => toUserIdString(ap.userId) === userId
         );
         const levelThreshold = getRoomLevelThreshold(liveUser.roomLevel || 0, settingJSON);
         const maxAdmin = levelThreshold?.maxAdmin || 5;
@@ -718,10 +754,7 @@ io.on("connect", async (socket) => {
         }
       }
 
-      // Determine action type for logging
       const action = isAdmin ? "updated" : "removed";
-
-      // Prepare broadcast data - match Android client expectations
       const broadcastData = {
         liveStreamingId,
         userId,
@@ -729,7 +762,38 @@ io.on("connect", async (socket) => {
         permissions: permissions || []
       };
 
-      // Make sure the target user's global socket is in the live room before broadcasting.
+      if (!liveUser.adminPermissions) {
+        liveUser.adminPermissions = [];
+      }
+      liveUser.adminPermissions = liveUser.adminPermissions.filter(
+        (ap) => toUserIdString(ap.userId) !== userId
+      );
+
+      if (isAdmin && permissions && permissions.length > 0) {
+        const savedUserId = toObjectId(userId);
+        if (!savedUserId) {
+          socket.emit("adminPermissionError", {
+            message: "Invalid user id for admin settings"
+          });
+          return;
+        }
+        liveUser.adminPermissions.push({
+          userId: savedUserId,
+          permissions: permissions
+        });
+        const alreadyMember = (liveUser.members || []).some(
+          (member) => toUserIdString(member) === userId
+        );
+        if (!alreadyMember) {
+          liveUser.members = liveUser.members || [];
+          liveUser.members.push(savedUserId);
+        }
+      }
+
+      await liveUser.save();
+      liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
+      console.log(`✅ Saved admin permissions to DB for user ${userId}`);
+
       try {
         const targetSockets = await io.in("globalRoom:" + userId).fetchSockets();
         if (targetSockets?.length) {
@@ -742,46 +806,18 @@ io.on("connect", async (socket) => {
         console.error("❌ Error joining target socket to live room:", joinError);
       }
 
-      // ✅ CRITICAL: Broadcast to ALL users in the room (cross-network)
       io.in(liveStreamingId).emit("adminPermissionUpdate", broadcastData);
+      socket.emit("adminPermissionSuccess", {
+        message: "Admin settings saved",
+        userId,
+        isAdmin: isAdmin || false
+      });
 
-      // ✅ SAVE TO DB SO NEW JOINERS AND RECONNECTING USERS GET IT
-      try {
-        liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
-        if (liveUser) {
-          // Initialize if undefined
-          if (!liveUser.adminPermissions) {
-            liveUser.adminPermissions = [];
-          }
-
-          // Remove existing entry for this user if any
-          liveUser.adminPermissions = liveUser.adminPermissions.filter(
-            ap => ap.userId && ap.userId.toString() !== userId.toString()
-          );
-
-          // Add new permissions if they are still an admin
-          if (isAdmin && permissions && permissions.length > 0) {
-            liveUser.adminPermissions.push({
-              userId: new mongoose.Types.ObjectId(userId),
-              permissions: permissions
-            });
-          }
-
-          await liveUser.save();
-          liveUser = await LiveUser.findOne({ liveStreamingId: liveStreamingId });
-          console.log(`✅ Saved admin permissions to DB for user ${userId}`);
-        }
-      } catch (dbError) {
-        console.error("❌ Error saving admin permissions to DB:", dbError);
-      }
-
-      // Push a full room-state refresh because `seat` updates are already stable on WatchAudio.
       if (liveUser) {
         emitRoomSeatState(io, liveStreamingId, liveUser);
         console.log(`✅ Emitted seat refresh with adminPermissions for room ${liveStreamingId}`);
       }
 
-      // Log success
       console.log(`✅ Admin permission ${action} for user ${userId}`);
       console.log(`   Room: ${liveStreamingId}`);
       console.log(`   Permissions: ${permissions ? permissions.join(", ") : "None"}`);
@@ -4790,7 +4826,7 @@ io.on("connect", async (socket) => {
         maxAdmin: currentThreshold?.maxAdmin || 5,
         roomLevelThresholds: thresholds,
         members: liveUser.members || [],
-        adminPermissions: liveUser.adminPermissions || [],
+        adminPermissions: serializeAdminPermissions(liveUser.adminPermissions || []),
         ownerName: liveUser.name,
         ownerImage: liveUser.image,
         ownerUniqueId: liveUser.uniqueId,
