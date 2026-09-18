@@ -1,5 +1,6 @@
 package com.live.luplive.chat.activity
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -110,9 +111,9 @@ class ChatActivity : BaseActivity() {
     private var isSend = false
     private lateinit var viewModel: ChatViewModel
     private var guestUser: GuestProfileRoot.User? = null
+    private var chatUserItem: ChatUserListRoot.ChatUserItem? = null
     private var picturePath: String? = null
     private var selectedImage: Uri? = null
-    private var isFromUserProfileSheet = false
 
     private var giftViewModel: EmojiSheetViewModel? = null
     private var emojiBottomsheetFragment: EmojiBottomSheetFragment? = null
@@ -466,10 +467,10 @@ class ChatActivity : BaseActivity() {
     private fun handleIntent() {
         val intent = intent
         val chatRootStr = intent.getStringExtra(Const.CHATROOM)
-        isFromUserProfileSheet = intent.getBooleanExtra("fromUserProfileSheet", false)
 
         if (chatRootStr != null && chatRootStr.isNotEmpty()) {
             val chatRoot = Gson().fromJson(chatRootStr, ChatUserListRoot.ChatUserItem::class.java)
+            chatUserItem = chatRoot
             otherUserId = chatRoot.userId
             userApiCall.getGuestProfile(chatRoot.userId, object : UserApiCall.OnGuestUserApiListener {
                 override fun onUserGot(user: GuestProfileRoot.User) {
@@ -513,9 +514,7 @@ class ChatActivity : BaseActivity() {
             })
         }
 
-        if (isFromUserProfileSheet) {
-            binding.btnVideoCall.visibility = GONE
-        }
+        binding.btnVideoCall.visibility = VISIBLE
     }
 
     private fun observeViewModel() {
@@ -1004,6 +1003,72 @@ class ChatActivity : BaseActivity() {
             )
             return
         }
+
+        val callUser = resolveCallUser()
+        if (callUser == null || callUser.userId.isNullOrBlank()) {
+            Toast.makeText(this, R.string.error_user_not_found, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val isFakeUser = callUser.isFake || chatUserItem?.isFake == true
+        if (!isFakeUser) {
+            val callCharge = sessionManager.setting?.callCharge ?: 0.0
+            val diamonds = sessionManager.user?.diamond ?: 0.0
+            if (diamonds < callCharge) {
+                Toast.makeText(this, R.string.insufficient_coins, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+
+        requestPermissionIfNeeded(
+            listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+        ) { allGranted, _, _ ->
+            if (!allGranted) {
+                Toast.makeText(
+                    this,
+                    getString(R.string.need_permissions) + " " + Manifest.permission.RECORD_AUDIO + " / " + Manifest.permission.CAMERA,
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@requestPermissionIfNeeded
+            }
+            startVideoCall(callUser, isFakeUser)
+        }
+    }
+
+    private fun resolveCallUser(): GuestProfileRoot.User? {
+        val loaded = guestUser
+        if (loaded != null) {
+            if (loaded.userId.isNullOrBlank() && !loaded.id.isNullOrBlank()) {
+                loaded.userId = loaded.id
+            }
+            if (!loaded.userId.isNullOrBlank()) {
+                return loaded
+            }
+        }
+
+        val chat = chatUserItem ?: return null
+        if (chat.userId.isNullOrBlank()) return null
+
+        return GuestProfileRoot.User().apply {
+            userId = chat.userId
+            id = chat.userId
+            name = chat.name
+            image = chat.image
+            avatarFrameImage = chat.avatarFrameImage
+        }
+    }
+
+    private fun startVideoCall(callUser: GuestProfileRoot.User, isFakeUser: Boolean) {
+        val intent = if (isFakeUser) {
+            Intent(this, FakeCallRequestActivity::class.java)
+                .putExtra(Const.IS_FROM_RANDOM, true)
+                .putExtra(Const.USER, Gson().toJson(callUser))
+        } else {
+            Intent(this, CallRequestActivity::class.java)
+                .putExtra(Const.USER, Gson().toJson(callUser))
+                .putExtra("type", "video")
+        }
+        startActivity(intent)
     }
 
     fun onClickReport(view: View) {
