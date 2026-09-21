@@ -652,6 +652,18 @@
                             android:padding="8dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/icon_et_comment" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnBottomMessage"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="5dp"
+                            android:background="@drawable/bg_circle_icon_gray"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="8dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/message" />
                     </LinearLayout>
 
                     <LinearLayout

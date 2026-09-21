@@ -249,43 +249,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Message (designer slot; functionality from source) -->
-        <LinearLayout
-            android:id="@+id/btnMessageItem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:background="@drawable/bg_circle_grey"
-                android:padding="14dp"
-                android:src="@drawable/message" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:fontFamily="@font/airbnb_cereal_medium"
-                android:text="Message"
-                android:textColor="@color/black"
-                android:textSize="13sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Grid Row 3 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:orientation="horizontal"
-        android:weightSum="4">
-
+        <!-- Cleaner -->
         <LinearLayout
             android:id="@+id/btnCleanerItem"
             android:layout_width="0dp"

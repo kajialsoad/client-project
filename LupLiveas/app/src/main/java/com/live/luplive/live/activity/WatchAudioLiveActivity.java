@@ -4188,6 +4188,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (binding.btnOpenComment != null) {
             binding.btnOpenComment.setOnClickListener(v -> showCommentInput(true));
         }
+        if (binding.btnBottomMessage != null) {
+            binding.btnBottomMessage.setOnClickListener(v ->
+                    new com.live.luplive.live.bottomsheet.BottomSheetMessageList(WatchAudioLiveActivity.this));
+        }
         if (binding.vCommentDimmer != null) {
             binding.vCommentDimmer.setOnClickListener(v -> showCommentInput(false));
         }

@@ -607,34 +607,35 @@ exports.fakeLiveUser = async (req, res) => {
 // refreshes it from the DB (the single source of truth) in the background.
 let _roomThresholdsCache = (global.settingJSON && global.settingJSON.roomLevelThresholds) || [];
 let _roomThresholdsAt = 0;
-let _roomThresholdsRefreshing = false;
+let _refreshPromise = null;
 const ROOM_THRESHOLDS_TTL_MS = 30 * 1000;
 
 const refreshRoomThresholds = async () => {
-  if (_roomThresholdsRefreshing) return;
-  _roomThresholdsRefreshing = true;
-  try {
-    const setting = await Setting.findOne({}, { roomLevelThresholds: 1 }).lean();
-    if (setting && Array.isArray(setting.roomLevelThresholds)) {
-      _roomThresholdsCache = setting.roomLevelThresholds;
-      // keep this worker's global copy in sync as well
-      if (global.settingJSON) global.settingJSON.roomLevelThresholds = setting.roomLevelThresholds;
+  if (_refreshPromise) return _refreshPromise;
+  _refreshPromise = (async () => {
+    try {
+      const setting = await Setting.findOne({}, { roomLevelThresholds: 1 }).lean();
+      if (setting && Array.isArray(setting.roomLevelThresholds)) {
+        _roomThresholdsCache = setting.roomLevelThresholds;
+        // keep this worker's global copy in sync as well
+        if (global.settingJSON) global.settingJSON.roomLevelThresholds = setting.roomLevelThresholds;
+      }
+      _roomThresholdsAt = Date.now();
+    } catch (err) {
+      console.log("refreshRoomThresholds error:", err.message);
+    } finally {
+      _refreshPromise = null;
     }
-    _roomThresholdsAt = Date.now();
-  } catch (err) {
-    console.log("refreshRoomThresholds error:", err.message);
-  } finally {
-    _roomThresholdsRefreshing = false;
-  }
+  })();
+  return _refreshPromise;
 };
 
-// Returns the cached thresholds immediately and triggers a non-blocking refresh
-// when the cache is stale, so feed requests never wait on the DB.
-const getRoomThresholds = () => {
-  if (Date.now() - _roomThresholdsAt > ROOM_THRESHOLDS_TTL_MS) {
-    refreshRoomThresholds();
+// Returns the cached thresholds, awaiting fresh fetch if cache is empty or stale.
+const getRoomThresholds = async () => {
+  if (!_roomThresholdsCache || !_roomThresholdsCache.length || Date.now() - _roomThresholdsAt > ROOM_THRESHOLDS_TTL_MS) {
+    await refreshRoomThresholds();
   }
-  return _roomThresholdsCache;
+  return _roomThresholdsCache || [];
 };
 
 // Resolve the frame to show for a given room level. Admins may only configure
@@ -679,28 +680,21 @@ const resolveRoomLevelIcon = (roomLevel, thresholds) => {
   return anyWithIcon.length ? anyWithIcon[0].levelIcon : "";
 };
 
-const attachRoomFrames = (list) => {
+const attachRoomFrames = async (list) => {
   if (!list || !Array.isArray(list)) return [];
-  const thresholds = getRoomThresholds();
+  const thresholds = await getRoomThresholds();
   return list.map((item) => {
     const data = item._doc || item;
     const isAudio = data.audio === true;
-    const levelFrame = isAudio ? resolveRoomFrame(data.roomLevel, thresholds) : "";
-    const levelIcon = isAudio ? resolveRoomLevelIcon(data.roomLevel, thresholds) : "";
+    const effectiveLevel = isAudio ? (data.roomLevel > 0 ? data.roomLevel : 1) : (data.roomLevel || 0);
+    const levelFrame = isAudio ? resolveRoomFrame(effectiveLevel, thresholds) : "";
+    const levelIcon = isAudio ? resolveRoomLevelIcon(effectiveLevel, thresholds) : "";
 
-    if (item._doc) {
-      return {
-        ...item._doc,
-        roomLevelFrame: levelFrame,
-        roomLevelIcon: levelIcon,
-      };
-    } else {
-      return {
-        ...item,
-        roomLevelFrame: levelFrame,
-        roomLevelIcon: levelIcon,
-      };
-    }
+    const payload = item._doc ? { ...item._doc } : { ...item };
+    payload.roomLevel = effectiveLevel;
+    payload.roomLevelFrame = levelFrame;
+    payload.roomLevelIcon = levelIcon;
+    return payload;
   });
 };
 
@@ -715,7 +709,7 @@ async function buildFakeFeedRooms({ audioOnly = false } = {}) {
   }
 
   const fakeUser = await User.find(query)
-    .select("_id name country isFake fakeDataType image link pkVideoArray pkImageArray age isVIP avatarFrameImage countryFlagImage username diamond rCoin channel roomName roomWelcome roomImage")
+    .select("_id name country isFake fakeDataType image link pkVideoArray pkImageArray age isVIP avatarFrameImage countryFlagImage username diamond rCoin channel roomName roomWelcome roomImage roomLevel")
     .limit(20);
 
   return fakeUser.map((data) => ({
@@ -730,6 +724,7 @@ async function buildFakeFeedRooms({ audioOnly = false } = {}) {
     audio: data.fakeDataType == 2,
     isFake: true,
     view: Math.floor(30 + 94 * Math.random()),
+    roomLevel: data.roomLevel || 1,
   }));
 }
 
@@ -828,15 +823,15 @@ exports.getLiveUser = async (req, res) => {
         { $limit: limit },
       ]);
 
-      const framedUsers = attachRoomFrames(users);
+      let allUsers = users;
       if (req.query.type === "Popular") {
-        framedUsers.push(...await buildFakeFeedRooms());
+        allUsers = allUsers.concat(await buildFakeFeedRooms());
       }
 
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: framedUsers,
+        users: await attachRoomFrames(allUsers),
       });
     }
 
@@ -882,7 +877,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(usersList).concat(await buildFakeFeedRooms()),
+        users: await attachRoomFrames(usersList.concat(await buildFakeFeedRooms())),
       });
     } else if (req.query.type === "NormalLive") {
       const [user, users] = await Promise.all([
@@ -950,7 +945,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users),
+        users: await attachRoomFrames(users),
       });
     } else if (req.query.type === "AudioLive" || req.query.type === "HomeAudio" || req.query.type === "FameAudio") {
       const [user, users] = await Promise.all([
@@ -1023,7 +1018,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users).concat(await buildFakeFeedRooms({ audioOnly: true })),
+        users: await attachRoomFrames(users.concat(await buildFakeFeedRooms({ audioOnly: true }))),
       });
     } else if (req.query.type === "PkLive") {
       const [user, users] = await Promise.all([
@@ -1090,7 +1085,7 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users),
+        users: await attachRoomFrames(users),
       });
     } else if (req.query.type === "PkRequest") {
       const [user, users] = await Promise.all([
@@ -1164,81 +1159,9 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users),
+        users: await attachRoomFrames(users),
       });
-    } else {
-      return res.status(200).json({ status: false, message: "type must be passed valid." });
-    }
-
-    if (req.query.type === "Popular") {
-      const [user, users] = await Promise.all([
-        User.findOne({ _id: userId }),
-        LiveUser.aggregate([
-          {
-            $match: {
-              isPublic: true,
-            },
-          },
-          {
-            $lookup: {
-              from: "livestreaminghistories",
-              let: { liveStreamingId: "$liveStreamingId" },
-              as: "liveStreaming",
-              pipeline: [
-                {
-                  $match: { $expr: { $eq: ["$$liveStreamingId", "$_id"] } },
-                },
-              ],
-            },
-          },
-          {
-            $unwind: {
-              path: "$liveStreaming",
-              preserveNullAndEmptyArrays: false,
-            },
-          },
-          {
-            $addFields: {
-              view: {
-                $add: [
-                  {
-                    $size: {
-                      $filter: {
-                        input: "$view",
-                        as: "item",
-                        cond: { $eq: ["$$item.isAdd", true] },
-                      },
-                    },
-                  },
-                  { $cond: [{ $eq: ["$isHostExists", true] }, 1, 0] }
-                ]
-              },
-              isFake: false,
-              link: null,
-              pkVideoArray: [],
-              pkImageArray: [],
-            },
-          },
-          {
-            $sort: { comments: -1, gifts: -1 },
-          },
-          { $skip: req.query.start ? parseInt(req.query.start) : 0 }, // how many records you want to skip
-          { $limit: req.query.limit ? parseInt(req.query.limit) : 20 },
-        ]),
-      ]);
-
-      if (!user) {
-        return res.status(200).json({ status: false, message: "User does not found!" });
-      }
-
-      return res.status(200).json({
-        status: true,
-        message: "Success",
-        users: attachRoomFrames(users),
-      });
-    }
-
-    if (req.query.type === "Following") {
+    } else if (req.query.type === "Following") {
       const [user, users] = await Promise.all([
         User.findOne({ _id: userId }),
         LiveUser.aggregate([
@@ -1306,8 +1229,10 @@ exports.getLiveUser = async (req, res) => {
       return res.status(200).json({
         status: true,
         message: "Success",
-        users: attachRoomFrames(users),
+        users: await attachRoomFrames(users),
       });
+    } else {
+      return res.status(200).json({ status: false, message: "type must be passed valid." });
     }
   } catch (error) {
     console.log(error);
@@ -1333,10 +1258,11 @@ exports.checkLive = async (req, res) => {
       return res.status(200).json({ status: false, message: "liveUser does not found." });
     }
 
-    const thresholds = getRoomThresholds();
+    const thresholds = await getRoomThresholds();
     const isAudio = liveUser.audio === true;
-    const levelFrame = isAudio ? resolveRoomFrame(liveUser.roomLevel, thresholds) : "";
-    const levelIcon = isAudio ? resolveRoomLevelIcon(liveUser.roomLevel, thresholds) : "";
+    const effectiveLevel = isAudio ? (liveUser.roomLevel > 0 ? liveUser.roomLevel : 1) : (liveUser.roomLevel || 0);
+    const levelFrame = isAudio ? resolveRoomFrame(effectiveLevel, thresholds) : "";
+    const levelIcon = isAudio ? resolveRoomLevelIcon(effectiveLevel, thresholds) : "";
 
     return res.status(200).json({
       status: true,
@@ -1344,6 +1270,7 @@ exports.checkLive = async (req, res) => {
       liveUser: {
         ...liveUser._doc,
         view: getParticipantCount(liveUser),
+        roomLevel: effectiveLevel,
         roomLevelFrame: levelFrame,
         roomLevelIcon: levelIcon,
       },

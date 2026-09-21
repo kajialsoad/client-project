@@ -190,40 +190,58 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
                 binding.tvName.setText(userDummy.getRoomName());
                 binding.imag1.setUserImage(userDummy.getRoomImage(), userDummy.getAvatarFrameImage(), 10);
 
-                if (userDummy.getRoomLevelFrame() != null && !userDummy.getRoomLevelFrame().isEmpty()) {
+                String roomFrame = userDummy.getRoomLevelFrame();
+                if (roomFrame != null && !roomFrame.trim().isEmpty()) {
+                    if (!roomFrame.startsWith("http://") && !roomFrame.startsWith("https://")) {
+                        roomFrame = com.live.luplive.BuildConfig.BASE_URL + roomFrame;
+                    }
                     binding.ivRoomFrame.setVisibility(View.VISIBLE);
                     Glide.with(context)
-                            .load(userDummy.getRoomLevelFrame())
+                            .load(roomFrame)
                             .into(binding.ivRoomFrame);
                 } else {
                     binding.ivRoomFrame.setVisibility(View.GONE);
                 }
 
-                if (userDummy.getRoomLevel() > 0) {
-                    binding.layRoomLevel.setVisibility(View.VISIBLE);
-                    binding.tvRoomLevelBadge.setText(String.valueOf(userDummy.getRoomLevel()));
-
-                    // Prefer the admin-uploaded level icon image. Fall back to the
-                    // numeric level badge when no icon is configured for this level.
-                    String roomLevelIcon = userDummy.getRoomLevelIcon();
-                    if (roomLevelIcon != null && !roomLevelIcon.isEmpty()) {
-                        binding.tvRoomLevelBadge.setVisibility(View.GONE);
-                        binding.ivRoomLevelIcon.setVisibility(View.VISIBLE);
+                // Dynamic Room Level Icon vs Numeric Badge
+                String roomLevelIcon = userDummy.getRoomLevelIcon();
+                if (roomLevelIcon != null && !roomLevelIcon.trim().isEmpty()) {
+                    if (!roomLevelIcon.startsWith("http://") && !roomLevelIcon.startsWith("https://")) {
+                        roomLevelIcon = com.live.luplive.BuildConfig.BASE_URL + roomLevelIcon;
+                    }
+                    binding.levelBadgeContainer.setVisibility(View.VISIBLE);
+                    if (binding.ivLevelBadgeBg != null) binding.ivLevelBadgeBg.setVisibility(View.GONE);
+                    if (binding.tvLevel != null) binding.tvLevel.setVisibility(View.GONE);
+                    if (binding.ivDynamicRoomLevelIcon != null) {
+                        binding.ivDynamicRoomLevelIcon.setVisibility(View.VISIBLE);
                         Glide.with(context)
                                 .load(roomLevelIcon)
-                                .into(binding.ivRoomLevelIcon);
-                    } else {
-                        binding.ivRoomLevelIcon.setVisibility(View.GONE);
-                        binding.tvRoomLevelBadge.setVisibility(View.VISIBLE);
+                                .into(binding.ivDynamicRoomLevelIcon);
+                    }
+                    if (binding.layRoomLevel != null) {
+                        binding.layRoomLevel.setVisibility(View.GONE);
                     }
                 } else {
-                    binding.layRoomLevel.setVisibility(View.GONE);
+                    int level = userDummy.getRoomLevel() > 0 ? userDummy.getRoomLevel() : 1;
+                    binding.levelBadgeContainer.setVisibility(View.VISIBLE);
+                    if (binding.ivLevelBadgeBg != null) binding.ivLevelBadgeBg.setVisibility(View.VISIBLE);
+                    if (binding.tvLevel != null) {
+                        binding.tvLevel.setVisibility(View.VISIBLE);
+                        binding.tvLevel.setText(String.valueOf(level));
+                    }
+                    if (binding.ivDynamicRoomLevelIcon != null) {
+                        binding.ivDynamicRoomLevelIcon.setVisibility(View.GONE);
+                    }
+                    if (binding.layRoomLevel != null) {
+                        binding.layRoomLevel.setVisibility(View.GONE);
+                    }
                 }
             } else {
                 binding.tvName.setText(userDummy.getName());
                 binding.imag1.setUserImage(userDummy.getImage(), userDummy.getAvatarFrameImage(), 10);
                 binding.ivRoomFrame.setVisibility(View.GONE);
-                binding.layRoomLevel.setVisibility(View.GONE);
+                binding.levelBadgeContainer.setVisibility(View.GONE);
+                if (binding.layRoomLevel != null) binding.layRoomLevel.setVisibility(View.GONE);
             }
             binding.getRoot().setOnClickListener(v -> {
                 if (onHostClickLister != null) {
@@ -347,6 +365,24 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
 
             if (binding.tvOnlineCount != null) {
                 binding.tvOnlineCount.setText(userDummy.getView() + " Online");
+            }
+
+            if (binding.ivRoomLevelFrame != null) {
+                String frame = userDummy.getRoomLevelFrame();
+                if (frame != null && !frame.trim().isEmpty()) {
+                    if (!frame.startsWith("http://") && !frame.startsWith("https://")) {
+                        frame = com.live.luplive.BuildConfig.BASE_URL + frame;
+                    }
+                    binding.ivRoomLevelFrame.setVisibility(View.VISIBLE);
+                    Glide.with(context).load(frame).into(binding.ivRoomLevelFrame);
+                } else {
+                    binding.ivRoomLevelFrame.setVisibility(View.GONE);
+                }
+            }
+
+            if (binding.tvLevel != null) {
+                int level = userDummy.getRoomLevel() > 0 ? userDummy.getRoomLevel() : 1;
+                binding.tvLevel.setText(String.valueOf(level));
             }
 
             String flagUrl = userDummy.getCountryFlagImage();

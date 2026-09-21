@@ -202,6 +202,7 @@
                     android:layout_marginTop="8dp">
 
                     <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivLevelBadgeBg"
                         android:layout_width="45dp"
                         android:layout_height="32dp"
                         android:scaleType="fitCenter"
@@ -219,6 +220,14 @@
                         android:textColor="@color/white"
                         android:textSize="10sp"
                         android:layout_marginBottom="1dp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ivDynamicRoomLevelIcon"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center"
+                        android:scaleType="fitCenter"
+                        android:visibility="gone" />
 
                 </FrameLayout>
 
