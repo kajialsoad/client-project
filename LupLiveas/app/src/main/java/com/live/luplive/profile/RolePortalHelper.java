@@ -69,12 +69,8 @@ public final class RolePortalHelper {
     public static final String ACTION_ACHIEVEMENTS = "achievements";
     public static final String ACTION_RANDOM_CALL = "random_call";
 
-    public static final String AGENCY_PORTAL_URL = "https://agency.luplive.com/";
-    public static final String HOST_PORTAL_URL = "https://host.luplive.com/";
-    public static final String BD_PORTAL_URL = "https://bd.luplive.com/";
-    public static final String RESELLER_PORTAL_URL = "https://reseller.luplive.com/";
-    public static final String COIN_SELLER_PORTAL_URL = "https://coinseller.luplive.com/";
-    public static final String USER_PANEL_URL = "https://admin.luplive.com/phone-panel/";
+    public static final String PHONE_PANEL_URL = "https://admin.luplive.com/phone-panel/";
+    public static final String USER_PANEL_URL = PHONE_PANEL_URL;
 
     private RolePortalHelper() {
     }
@@ -220,7 +216,8 @@ public final class RolePortalHelper {
                     Toast.makeText(context, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                openWebCenter(context, user.getAgencyLoginString(), context.getString(R.string.agency_menu), AGENCY_PORTAL_URL);
+                openPhonePanel(context, user.getAgencyLoginString(), user.getId(), "agency",
+                        context.getString(R.string.agency_menu));
                 return true;
             case ACTION_HOST:
                 if (!hasHostAccess(user)) {
@@ -251,42 +248,44 @@ public final class RolePortalHelper {
                     Toast.makeText(context, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                openWebCenter(context, user.getBdLoginString(), context.getString(R.string.bd_center_text), BD_PORTAL_URL);
+                openPhonePanel(context, user.getBdLoginString(), user.getId(), "bd",
+                        context.getString(R.string.bd_center_text));
                 return true;
             case ACTION_RESELLER:
                 if (!hasResellerAccess(user)) {
                     Toast.makeText(context, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                openWebCenter(context, user.getResellerLoginString(),
-                        context.getString(R.string.direct_seller_center_text), RESELLER_PORTAL_URL);
+                openPhonePanel(context, user.getResellerLoginString(), user.getId(), "direct_seller",
+                        context.getString(R.string.direct_seller_center_text));
                 return true;
             case ACTION_COIN_SELLER_CENTER:
                 if (!hasCoinSellerAccess(user)) {
                     Toast.makeText(context, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                openWebCenter(context, user.getCoinSellerLoginString(),
-                        context.getString(R.string.coin_seller_center_text), COIN_SELLER_PORTAL_URL);
+                openPhonePanel(context, user.getCoinSellerLoginString(), user.getId(), "coinseller",
+                        context.getString(R.string.coin_seller_center_text));
                 return true;
             case ACTION_SUB_ADMIN:
                 if (!hasSubAdminAccess(user)) {
                     Toast.makeText(context, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                openWebCenter(context, user.getSubAdminLoginString(), context.getString(R.string.sub_admin_center_text), null);
+                openPhonePanel(context, user.getSubAdminLoginString(), user.getId(), "sub_admin",
+                        context.getString(R.string.sub_admin_center_text));
                 return true;
             case ACTION_COUNTRY_MANAGER:
                 if (!hasCountryManagerAccess(user)) {
                     Toast.makeText(context, R.string.role_panel_access_denied, Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                openWebCenter(context, user.getCountryManagerLoginString(), context.getString(R.string.cm_center_text), null);
+                openPhonePanel(context, user.getCountryManagerLoginString(), user.getId(), "country_manager",
+                        context.getString(R.string.cm_center_text));
                 return true;
             case ACTION_USER_PANEL:
-                String userId = user.getId() != null ? user.getId() : "";
-                openWebCenter(context, USER_PANEL_URL + "?id=" + userId + "&role=user",
-                        context.getString(R.string.user_panel_text), USER_PANEL_URL);
+                openPhonePanel(context, null, user.getId(), "user",
+                        context.getString(R.string.user_panel_text));
                 return true;
             case ACTION_WALLET:
                 context.startActivity(new Intent(context, MyWalletActivity.class));
@@ -354,6 +353,10 @@ public final class RolePortalHelper {
         }
     }
 
+    public static void openPhonePanel(Context context, String rawLoginString, String userId, String role, String title) {
+        openWebCenter(context, buildRolePortalUrl(rawLoginString, userId, role), title, PHONE_PANEL_URL);
+    }
+
     public static void openWebCenter(Context context, String url, String title, String trustedPortalBase) {
         String safeUrl = normalizePortalUrl(url, trustedPortalBase);
         if (isUsableLogin(safeUrl)) {
@@ -363,26 +366,54 @@ public final class RolePortalHelper {
         }
     }
 
+    public static String extractQueryId(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            String id = Uri.parse(raw.trim()).getQueryParameter("id");
+            return id != null ? id : "";
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    public static String buildRolePortalUrl(String rawLoginString, String userId, String role) {
+        String targetId = extractQueryId(rawLoginString);
+        if (targetId == null || targetId.isEmpty()) {
+            targetId = userId;
+        }
+        if (targetId == null || targetId.isEmpty()) {
+            return "";
+        }
+        String roleQuery = role != null && !role.trim().isEmpty() ? "&role=" + role.trim() : "";
+        return PHONE_PANEL_URL + "?id=" + targetId + roleQuery;
+    }
+
     public static String normalizePortalUrl(String storedUrl, String trustedPortalBase) {
         if (storedUrl == null || storedUrl.trim().isEmpty()
-                || storedUrl.equalsIgnoreCase("null") || trustedPortalBase == null) {
-            return storedUrl;
+                || storedUrl.equalsIgnoreCase("null")) {
+            return "";
+        }
+
+        String trimmed = storedUrl.trim();
+        if (trustedPortalBase == null || trustedPortalBase.trim().isEmpty()) {
+            return trimmed;
         }
 
         try {
-            Uri stored = Uri.parse(storedUrl.trim());
+            Uri stored = Uri.parse(trimmed);
             Uri trustedBase = Uri.parse(trustedPortalBase);
-            String path = stored.getEncodedPath();
-            if (path == null || path.trim().isEmpty()) {
-                path = "/";
+            String storedQuery = stored.getEncodedQuery();
+            if (storedQuery != null && !storedQuery.isEmpty()) {
+                return trustedBase.buildUpon()
+                        .encodedQuery(storedQuery)
+                        .build()
+                        .toString();
             }
-            return trustedBase.buildUpon()
-                    .encodedPath(path)
-                    .encodedQuery(stored.getEncodedQuery())
-                    .build()
-                    .toString();
+            return trimmed;
         } catch (Exception ignored) {
-            return storedUrl;
+            return trimmed;
         }
     }
 }

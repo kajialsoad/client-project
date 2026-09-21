@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { getReferralDashboard, getReferralList } from "../../store/referral/action";
 import Pagination from "../Pagination";
+import { defaultAvatarUrl, resolveMediaUrl } from "../../util/Config";
 
 const ReferralDashboard = () => {
   const [metrics, setMetrics] = useState({
@@ -206,11 +207,11 @@ const ReferralDashboard = () => {
                     <td>
                       <div className="d-flex align-items-center">
                         <img
-                          src={inv.sender?.image || "/storage/female.png"}
+                          src={resolveMediaUrl(inv.sender?.image) || defaultAvatarUrl}
                           alt=""
                           className="rounded-circle me-2"
                           style={{ width: "36px", height: "36px", objectFit: "cover" }}
-                          onError={(e) => (e.target.src = "/storage/female.png")}
+                          onError={(e) => { e.currentTarget.src = defaultAvatarUrl; }}
                         />
                         <div>
                           <div style={{ fontWeight: "600" }}>{inv.sender?.name || "Unknown"}</div>
@@ -222,11 +223,11 @@ const ReferralDashboard = () => {
                       {inv.receiver ? (
                         <div className="d-flex align-items-center">
                           <img
-                            src={inv.receiver?.image || "/storage/female.png"}
+                            src={resolveMediaUrl(inv.receiver?.image) || defaultAvatarUrl}
                             alt=""
                             className="rounded-circle me-2"
                             style={{ width: "36px", height: "36px", objectFit: "cover" }}
-                            onError={(e) => (e.target.src = "/storage/female.png")}
+                            onError={(e) => { e.currentTarget.src = defaultAvatarUrl; }}
                           />
                           <div>
                             <div style={{ fontWeight: "600" }}>{inv.receiver?.name || "Friend"}</div>

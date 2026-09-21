@@ -797,9 +797,16 @@ audio::-webkit-media-controls-panel {
 
 
 
-/* Navbar.css */
-.page-sidebar {
-  /* Add your sidebar styles here */
+/* Mobile/tablet sidebar — keep above page content when opened */
+@media (max-width: 1350px) {
+  body.sidebar-hidden .page-sidebar {
+    transform: scale(1, 1) !important;
+    z-index: 10000 !important;
+  }
+
+  body:not(.sidebar-hidden) .page-sidebar {
+    transform: scale(0, 1) !important;
+  }
 }
 
 

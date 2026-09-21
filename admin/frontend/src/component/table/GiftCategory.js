@@ -9,7 +9,7 @@ import { connect, useDispatch, useSelector } from "react-redux";
 import { getCategory, deleteCategory } from "../../store/giftCategory/action";
 
 //config
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 //routing
 import { Link, useNavigate } from "react-router-dom";
 // type
@@ -163,7 +163,7 @@ const GiftCategoryTable = (props) => {
                   <div className="card contact-card card-bg pointer-cursor">
                     <div className="card-body text-center">
                       <img
-                        src={data.image ? baseURL + data.image : noImage}
+                        src={data.image ? resolveMediaUrl(data.image) : noImage}
                         alt=""
                         draggable="false"
                         className="mx-auto shadow rounded-circle"

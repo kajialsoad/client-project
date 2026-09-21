@@ -1,5 +1,6 @@
 
 import React, { Suspense, useEffect, useState, lazy } from "react";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 // Redux
@@ -29,6 +30,16 @@ const InviteLanding = lazy(() => import("./pages/InviteLanding"));
 const routeFallback = (
   <div style={{ minHeight: "100vh", background: "#1a1a2e" }} />
 );
+
+const adminTheme = createTheme({
+  components: {
+    MuiModal: {
+      defaultProps: {
+        disableEnforceFocus: true,
+      },
+    },
+  },
+});
 
 const isPublicUnauthedPath = () => {
   const path = window.location.pathname || "";
@@ -80,6 +91,7 @@ function App() {
   }, [dispatch]);
 
   return (
+    <ThemeProvider theme={adminTheme}>
     <div className="App">
       <Suspense fallback={routeFallback}>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -113,6 +125,7 @@ function App() {
         </BrowserRouter>
       </Suspense>
     </div>
+    </ThemeProvider>
   );
 }
 

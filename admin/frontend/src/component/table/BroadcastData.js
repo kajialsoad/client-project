@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Toast } from "../../util/Toast";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import axios from "axios";
 
 // Date range presets understood by the backend (giftHistory.allBroadcastData).
@@ -300,7 +300,7 @@ const BroadcastData = () => {
                       <div className="d-flex align-items-center gap-2">
                         {row.giftImage ? (
                           <img
-                            src={row.giftImage.startsWith("http") ? row.giftImage : baseURL + row.giftImage}
+                            src={resolveMediaUrl(row.giftImage)}
                             alt={row.giftName}
                             style={{ width: "28px", height: "28px", borderRadius: "6px", objectFit: "cover" }}
                           />

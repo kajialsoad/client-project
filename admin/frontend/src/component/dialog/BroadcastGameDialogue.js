@@ -19,7 +19,7 @@ import {
   createNewBroadcastGame,
   editBroadcastGame,
 } from "../../store/BroadcastGame/action";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 const BroadcastGameDialog = (props) => {
   const dispatch = useDispatch();
@@ -48,7 +48,7 @@ const BroadcastGameDialog = (props) => {
     if (dialogData) {
       setMongoId(dialogData._id);
       setLink(dialogData.redirectUrl);
-      setImagePath(baseURL + dialogData.imageUrl);
+      setImagePath(resolveMediaUrl(dialogData.imageUrl));
     }
   }, [dialogData]);
 

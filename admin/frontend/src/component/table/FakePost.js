@@ -19,7 +19,7 @@ import Pagination from "../../pages/Pagination";
 import dayjs from "dayjs";
 
 // base url
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 //alert
 import { warning, alert } from "../../util/Alert";
@@ -296,7 +296,7 @@ const FakePost = (props) => {
                               height="50px"
                               width="50px"
                               alt="app"
-                              src={baseURL + data?.post}
+                              src={resolveMediaUrl(data?.post)}
                               style={{
                                 boxShadow: "0 5px 15px 0 rgb(105 103 103 / 0%)",
                                 border: "2px solid #fff",

@@ -194,6 +194,8 @@ public class Const {
 
     public static final String EVENT_ROOM_WELCOME = "roomWelcome";
 
+    public static final String EVENT_PRIVATE_CODE = "privateCode";
+
     public static final String EVENT_LOCK_SEAT = "lockSeat";
 
     public static final String IS_LIVE_USER = "isLiveUser";

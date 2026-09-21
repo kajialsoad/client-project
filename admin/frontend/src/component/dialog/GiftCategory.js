@@ -23,7 +23,7 @@ import {
   createNewCategory,
   editCategory,
 } from "../../store/giftCategory/action";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 const GiftCategoryDialog = (props) => {
   const dispatch = useDispatch();
@@ -48,7 +48,7 @@ const GiftCategoryDialog = (props) => {
     if (dialogData) {
       setMongoId(dialogData._id);
       setName(dialogData.name);
-      setImagePath(baseURL + dialogData.image);
+      setImagePath(resolveMediaUrl(dialogData.image));
     }
   }, [dialogData]);
 

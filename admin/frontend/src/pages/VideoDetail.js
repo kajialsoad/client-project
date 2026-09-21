@@ -5,7 +5,7 @@ import { Popconfirm } from "antd";
 // import "antd/dist/antd.css";
 
 // base url
-import { baseURL } from "../util/Config";
+import { resolveMediaUrl } from "../util/Config";
 // dayjs
 import dayjs from "dayjs";
 // routing
@@ -342,7 +342,7 @@ const VideoDetail = (props) => {
                         "-"
                       ) : (
                         <a
-                          href={baseURL + videoDetail?.song}
+                          href={resolveMediaUrl(videoDetail?.song)}
                           target="_blank"
                           rel="noreferrer"
                         >

@@ -19,7 +19,7 @@ import {
   createNewBroadcastGift,
   editBroadcastGift,
 } from "../../store/BroadcastGift/action";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 const BroadcastGiftDialog = (props) => {
   const dispatch = useDispatch();
@@ -48,7 +48,7 @@ const BroadcastGiftDialog = (props) => {
     if (dialogData) {
       setMongoId(dialogData._id);
       setLink(dialogData.redirectUrl);
-      setImagePath(baseURL + dialogData.imageUrl);
+      setImagePath(resolveMediaUrl(dialogData.imageUrl));
     }
   }, [dialogData]);
 

@@ -33,16 +33,22 @@ exports.resolveMediaUrl = function resolveMediaUrl(value) {
     return url;
   }
 
-  const path = url.replace(/^\/+/, "").replace(/^api\/+/i, "");
-  if (
+  let path = url.replace(/^\/+/, "").replace(/^api\/+/i, "");
+  const isMediaFile =
     /^(storage|svga)\//i.test(path) ||
-    /\.(png|jpe?g|gif|webp|svga|mp4|apk|svg)$/i.test(path)
-  ) {
+    /\.(png|jpe?g|gif|webp|svga|mp4|apk|svg|webm|mov|mp3|wav|aac)$/i.test(path);
+
+  if (isMediaFile) {
+    if (!path.includes("/")) {
+      path = `svga/${path}`;
+    }
     return `${origin}/${path}`;
   }
 
   return `${exports.baseURL.replace(/\/+$/, "")}/${path}`;
 };
+
+exports.defaultAvatarUrl = exports.resolveMediaUrl("storage/female.png");
 
 // SECURITY: This key must match backend SECRET_KEY
 // For production, load from build-time environment variable

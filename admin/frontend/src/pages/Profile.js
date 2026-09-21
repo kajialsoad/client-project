@@ -16,7 +16,7 @@ import {
 //toast
 import { Toast } from "../util/Toast";
 //config
-import { baseURL, key } from "../util/Config";
+import { resolveMediaUrl, key } from "../util/Config";
 //routing
 import { Link } from "react-router-dom";
 
@@ -61,7 +61,7 @@ const Profile = (props) => {
   useEffect(() => {
     setName(admin.name);
     setEmail(admin.email);
-    setImagePath(baseURL + admin?.image);
+    setImagePath(resolveMediaUrl(admin?.image));
   }, [admin]);
 
   const handleEditProfile = () => {

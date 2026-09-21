@@ -323,10 +323,6 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
             if (userDummy == null) return;
             binding.tvPartyTitle.setText((userDummy.getRoomName() == null) ? userDummy.getName() : userDummy.getRoomName());
 
-            int colorIndex = position % colors.length;
-            binding.layMain.setCardBackgroundColor(ContextCompat.getColor(context, colors[colorIndex]));
-            binding.layoutMain.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(context, colors[colorIndex])));
-
             if (userDummy.getPrivateCode() == 0) {
                 binding.ivLock.setImageResource(R.drawable.ic_public);
                 binding.tvPublic.setText(R.string.public_room);
@@ -343,6 +339,32 @@ public class LiveListAdapter extends ListAdapter<PkAudioLiveUserRoot.UsersItem, 
             binding.tvPartyDescription.setText((userDummy.getRoomWelcome() == null)
                     ? context.getString(R.string.welcome_to_the_party)
                     : userDummy.getRoomWelcome());
+
+            if (binding.tvCountry != null) {
+                String country = userDummy.getCountry();
+                binding.tvCountry.setText(country == null || country.isEmpty() ? "Global" : country);
+            }
+
+            if (binding.tvOnlineCount != null) {
+                binding.tvOnlineCount.setText(userDummy.getView() + " Online");
+            }
+
+            String flagUrl = userDummy.getCountryFlagImage();
+            if (flagUrl != null && !flagUrl.isEmpty() && context instanceof Activity) {
+                AsyncTask.execute(() -> {
+                    try {
+                        SVG svg = SVG.getFromInputStream(new URL(flagUrl).openStream());
+                        Picture picture = svg.renderToPicture();
+                        ((Activity) context).runOnUiThread(() -> {
+                            if (binding.svgWebView != null) {
+                                binding.svgWebView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                                binding.svgWebView.setImageDrawable(new PictureDrawable(picture));
+                            }
+                        });
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
 
             binding.getRoot().setOnClickListener(v -> {
                 if (onHostClickLister != null) {

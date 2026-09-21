@@ -91,6 +91,14 @@ public class LiveStramCommentAdapter extends RecyclerView.Adapter<RecyclerView.V
         notifyDataSetChanged();
     }
 
+    public void clearComments() {
+        if (comments.isEmpty()) {
+            return;
+        }
+        comments.clear();
+        notifyDataSetChanged();
+    }
+
     public interface OnCommentClickListener {
         void onClickComment(@NonNull UserRoot.User user);
     }

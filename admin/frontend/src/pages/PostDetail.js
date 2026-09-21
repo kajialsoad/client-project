@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Popconfirm } from 'antd';
 
 // base url
-import { baseURL } from '../util/Config';
+import { resolveMediaUrl } from '../util/Config';
 // dayjs
 import dayjs from 'dayjs';
 // routing
@@ -142,7 +142,7 @@ const PostDetail = (props) => {
                 <div className="post-body">
                   <p>{detail?.userId?.caption}</p>
                   <img
-                    src={detail.post ? baseURL + detail?.post : noImage}
+                    src={detail.post ? resolveMediaUrl(detail?.post) : noImage}
                     className="post-image"
                     alt=""
                   />

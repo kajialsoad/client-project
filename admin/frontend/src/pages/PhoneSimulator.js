@@ -3,7 +3,9 @@ import {Link} from "react-router-dom";
 import {Toast} from "../util/Toast";
 import { getManagementTree } from "../store/managementAccount/action";
 import { apiInstanceFetch } from "../util/api";
-import { baseURL, key } from "../util/Config";
+import { baseURL, key, resolveMediaUrl } from "../util/Config";
+
+const mediaSrc = (value) => resolveMediaUrl(value);
 import axios from "axios";
 import CmGiftStorePanel from "../component/phone/CmGiftStorePanel";
 
@@ -283,13 +285,26 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       diamond: user?.diamond ?? raw?.diamond ?? user?.totalCoin,
       raw,
     };
-    if (!resolvedProfile) return base;
+    const normalizeImage = (value) => {
+      const resolved = mediaSrc(value);
+      return resolved || null;
+    };
+
+    if (!resolvedProfile) {
+      return {
+        ...base,
+        image: normalizeImage(user?.image ?? raw?.image),
+      };
+    }
     return {
       ...base,
       ...resolvedProfile,
       // A caller that states the role (e.g. the BD table) wins over inference.
       role: user?.role || resolvedProfile.role,
       roleType: user?.roleType || resolvedProfile.roleType,
+      image: normalizeImage(
+        user?.image ?? resolvedProfile.image ?? raw?.image ?? resolvedProfile.raw?.image
+      ),
       raw: { ...raw, ...(resolvedProfile.raw || {}) },
     };
   }, [user, resolvedProfile]);
@@ -569,7 +584,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
             name: c.name,
             profileId: c.profileId,
             roomType: c.roomType,
-            image: c.image,
+            image: mediaSrc(c.image) || null,
             raw: c,
           }));
           if (isCountryManager || currentRole === "country_manager" || currentRole === "superadmin") {
@@ -632,7 +647,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                 totalCoin: Number(h.rCoin || h.currentCoin || 0),
                 totalDollar: Number(((h.rCoin || 0) / 20).toFixed(2)),
                 name: h.name,
-                image: h.image,
+                image: mediaSrc(h.image) || null,
               }))
             );
           })
@@ -649,7 +664,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                 id: r._id,
                 userId: r.uniqueId || r.user?.uniqueId || "",
                 fullName: r.name || r.user?.name || "",
-                profilePic: r.profileImage || r.user?.image || "",
+                profilePic: mediaSrc(r.profileImage || r.user?.image || "") || "",
                 agentId: r.agencyCode || agencyCode,
                 status:
                   r.status === 1
@@ -1051,7 +1066,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       name: c.name,
       profileId: c.profileId,
       roomType: c.roomType,
-      image: c.image,
+      image: mediaSrc(c.image) || null,
       raw: c,
     }));
 
@@ -1130,7 +1145,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
           totalCoin: Number(res.data.coin || 0),
           totalDollar: 0,
           name: res.data.user?.name || res.data.name,
-          image: res.data.user?.image || "",
+          image: mediaSrc(res.data.user?.image || "") || null,
         };
         setCoinSellerList((prev) =>
           prev.some((p) => String(p.id) === String(row.id)) ? prev : [row, ...prev]
@@ -1170,7 +1185,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
             totalCoin: Number(h.rCoin || h.currentCoin || 0),
             totalDollar: Number(((h.rCoin || 0) / 20).toFixed(2)),
             name: h.name,
-            image: h.image,
+            image: mediaSrc(h.image) || null,
           }))
         );
       }
@@ -1236,7 +1251,9 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
   };
 
   const renderProfileCell = (m, defaultRoleLabel = "TM") => {
-    const avatarUrl = m?.image || m?.user?.image || m?.raw?.image || m?.raw?.user?.image || null;
+    const avatarUrl = mediaSrc(
+      m?.image || m?.user?.image || m?.raw?.image || m?.raw?.user?.image || ""
+    ) || null;
     const nameStr = m?.name || m?.userName || m?.user?.name || m?.raw?.name || m?.raw?.user?.name || "User";
     const initials = String(nameStr || defaultRoleLabel).substring(0, 2).toUpperCase();
 
@@ -1883,7 +1900,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
       role: "agency",
       roleType: "agency",
       roomType: agencyItem.roomType ?? 0,
-      image: agencyItem.image || null,
+      image: mediaSrc(agencyItem.image || "") || null,
       phoneNumber: agencyItem.phoneNumber || "",
       raw: agencyItem.raw || {
         _id: agencyItem.id || agencyItem._id,
@@ -2092,16 +2109,22 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                       <div style={headerCardStyle}>
                         {effectiveUser.image ? (
                           <img
-                            src={effectiveUser.image}
+                            src={mediaSrc(effectiveUser.image)}
                             alt={effectiveUser.name}
                             style={avatarStyle}
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                              if (e.currentTarget.nextElementSibling) {
+                                e.currentTarget.nextElementSibling.style.display = "flex";
+                              }
+                            }}
                           />
                         ) : (
                           // No stock photo stand-in: show the account's own initial.
                           <div
                             style={{
                               ...avatarStyle,
-                              display: "flex",
+                              display: effectiveUser.image ? "none" : "flex",
                               alignItems: "center",
                               justifyContent: "center",
                               backgroundColor: "#dfe4ea",
@@ -4874,7 +4897,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                                   {app.profilePic ? (
                                     <img
-                                      src={app.profilePic}
+                                      src={mediaSrc(app.profilePic)}
                                       alt=""
                                       style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #f1f2f6" }}
                                     />
@@ -5493,7 +5516,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                         id: g._id,
                         name: c.name,
                         price: g.coin,
-                        image: g.image,
+                        image: mediaSrc(g.image) || null,
                       }));
                       catNameByKey[keys[i]] = c.name;
                     });
@@ -5702,7 +5725,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                   }}>
                                     {gift.image ? (
                                       <img
-                                        src={`${baseURL}${gift.image}`}
+                                        src={mediaSrc(gift.image)}
                                         alt=""
                                         style={{ width: "36px", height: "36px", objectFit: "contain", borderRadius: "6px" }}
                                         onError={(e) => { e.target.style.display = "none"; }}
@@ -6297,7 +6320,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                         {assignLookup && (
                           <div className="d-flex align-items-center gap-2 mb-2" style={{ padding: "8px", backgroundColor: "#f8f9fa", borderRadius: "10px" }}>
                             {assignLookup.image ? (
-                              <img src={assignLookup.image} alt="" style={{ width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover" }} />
+                              <img src={mediaSrc(assignLookup.image)} alt="" style={{ width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
                             ) : (
                               <div style={{ width: "28px", height: "28px", borderRadius: "50%", backgroundColor: "#e4eeff", color: "#3867d6", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: "10px" }}>
                                 {String(assignLookup.name || "?").charAt(0).toUpperCase()}
@@ -6687,7 +6710,7 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                                 <div className="d-flex justify-content-between align-items-start">
                                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                     {row.giftImage ? (
-                                      <img src={row.giftImage} alt={row.giftName} style={{ width: "30px", height: "30px", borderRadius: "6px", objectFit: "cover" }} />
+                                      <img src={mediaSrc(row.giftImage)} alt={row.giftName} style={{ width: "30px", height: "30px", borderRadius: "6px", objectFit: "cover" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
                                     ) : (
                                       <div style={{ width: "30px", height: "30px", borderRadius: "6px", backgroundColor: "#e9edf2", display: "flex", alignItems: "center", justifyContent: "center" }}>
                                         <i className="fas fa-gift" style={{ fontSize: "12px", color: "#a4b0be" }}></i>
@@ -7284,7 +7307,13 @@ const PhoneSimulator = ({ user, onBack, onUpdateUser, embedded = false, skipProf
                     </div>
                   )}
 
-                  <Suspense fallback={null}>
+                  <Suspense
+                    fallback={
+                      <div style={{ textAlign: "center", padding: "12px", fontSize: "10px", color: "#747d8c" }}>
+                        <i className="fas fa-spinner fa-spin me-1"></i> Loading panel...
+                      </div>
+                    }
+                  >
                     {isCountryManager && (
                       <CountryManagerPart
                         phoneScreen={phoneScreen}

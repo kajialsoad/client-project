@@ -108,7 +108,6 @@ public class LiveListViewModel extends ViewModel {
         Log.d("PreloadTest", "Fetching data. isLoadMore = " + isLoadMore + ", start = " + start);
 
         isLoading = true;
-        updateAdapterMode(type);
 
         Call<PkAudioLiveUserRoot> call = RetrofitBuilder.create()
                 .getLiveUsersList(sessionManager.getUser().getId(), type, "", start, Const.LIMIT);
@@ -203,7 +202,7 @@ public class LiveListViewModel extends ViewModel {
 
     private void updateAdapterMode(String type) {
         switch (type) {
-            case "MineRecently", "MineFollow" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
+            case "Mine", "MineRecently", "MineFollow" -> liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
             default -> liveListAdapter.updateViewMode(LiveListAdapter.LIVE_LIST_MODE);
         }
     }
@@ -300,7 +299,7 @@ public class LiveListViewModel extends ViewModel {
     }
 
     private boolean isMineType() {
-        return "MineRecently".equals(type) || "MineFollow".equals(type);
+        return "Mine".equals(type) || "MineRecently".equals(type) || "MineFollow".equals(type);
     }
 
     private boolean isCurrentUserRoom(@Nullable PkAudioLiveUserRoot.UsersItem user) {
@@ -331,7 +330,6 @@ public class LiveListViewModel extends ViewModel {
         liveUserList.removeIf(item -> isSameRoom(item, ownRoom) || isCurrentUserRoom(item));
         liveUserList.add(0, ownRoom);
         noDataFound.set(false);
-        liveListAdapter.updateViewMode(LiveListAdapter.PARTY_MODE);
         liveListAdapter.submitList(new ArrayList<>(liveUserList));
     }
 
@@ -397,7 +395,7 @@ public class LiveListViewModel extends ViewModel {
         }
 
         boolean shouldShowInCurrentTab = switch (type) {
-            case "AudioLive", "HomeAudio", "FameAudio", "All", "MineRecently", "MineFollow", "Popular" -> true;
+            case "AudioLive", "HomeAudio", "FameAudio", "All", "Mine", "MineRecently", "MineFollow", "Popular" -> true;
             default -> false;
         };
         if (!shouldShowInCurrentTab) return;

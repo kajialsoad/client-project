@@ -5,7 +5,7 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 
 import { getBroadcastGame, deleteBroadcastGame, handleVIPSwitchBroadcastGame } from '../../store/BroadcastGame/action';
 
-import { baseURL } from '../../util/Config';
+import { resolveMediaUrl } from '../../util/Config';
 
 import { Link } from 'react-router-dom';
 
@@ -136,7 +136,7 @@ const BroadcastGameTable = (props) => {
                             height="70px"
                             width="100px"
                             alt="broadcastgame"
-                            src={row?.imageUrl ? baseURL + row?.imageUrl : noImage}
+                            src={row?.imageUrl ? resolveMediaUrl(row?.imageUrl) : noImage}
                             style={{
                               boxShadow: '0 5px 15px 0 rgb(105 103 103 / 0%)',
                               border: '2px solid #fff',

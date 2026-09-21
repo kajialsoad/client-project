@@ -12,6 +12,7 @@ import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.BottomSheetAudioroomChangepasscodeBinding;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.live.utils.RoomPasscodeHelper;
 import com.live.luplive.modelclass.RestResponse;
 import com.live.luplive.retrofit.RetrofitBuilder;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -27,9 +28,15 @@ public class BottomSheetAudioRoomChangePasscode {
     private final BottomSheetDialog bottomSheetDialog;
     OnRoomPasscodeSubmittedListener listener;
     SessionManager sessionManager;
+    private boolean submitted;
 
 
     public BottomSheetAudioRoomChangePasscode(Context context, PkAudioLiveUserRoot.UsersItem liveUser, OnRoomPasscodeSubmittedListener listener) {
+        this(context, liveUser, listener, null);
+    }
+
+    public BottomSheetAudioRoomChangePasscode(Context context, PkAudioLiveUserRoot.UsersItem liveUser,
+                                              OnRoomPasscodeSubmittedListener listener, Runnable onCancel) {
         this.listener = listener;
         bottomSheetDialog = new BottomSheetDialog(context, R.style.CustomBottomSheetDialogTheme);
         bottomSheetDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -42,8 +49,12 @@ public class BottomSheetAudioRoomChangePasscode {
         BottomSheetAudioroomChangepasscodeBinding audioRoomPasscodeBinding = DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.bottom_sheet_audioroom_changepasscode, null, false);
         bottomSheetDialog.setContentView(audioRoomPasscodeBinding.getRoot());
         sessionManager = new SessionManager(context);
+        bottomSheetDialog.setOnDismissListener(dialog -> {
+            if (!submitted && onCancel != null) {
+                onCancel.run();
+            }
+        });
         bottomSheetDialog.show();
-
 
         audioRoomPasscodeBinding.tvSubmit.setOnClickListener(v -> {
 
@@ -54,14 +65,17 @@ public class BottomSheetAudioRoomChangePasscode {
                 return;
             }
 
-            listener.OnRoomPasscodeSubmitted(roomPasscode);
-
             Call<RestResponse> call = RetrofitBuilder.create().updatePasscode(roomPasscode, liveUser.getLiveUserId());
             call.enqueue(new Callback<>() {
                 @Override
                 public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
                     if (response.isSuccessful() && response.body() != null) {
                         if (response.body().isStatus()) {
+                            submitted = true;
+                            int code = Integer.parseInt(roomPasscode);
+                            liveUser.setPrivateCode(code);
+                            RoomPasscodeHelper.broadcastPrivateCode(liveUser, code);
+                            listener.OnRoomPasscodeSubmitted(roomPasscode);
                             Toast.makeText(context, context.getString(R.string.room_passcode_changed), Toast.LENGTH_SHORT).show();
                             Log.d(TAG, "Passcode updated successfully.");
                         } else {

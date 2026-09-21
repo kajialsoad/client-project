@@ -20,7 +20,7 @@ import { CLOSE_BANNER_DIALOG } from "../../store/banner/types";
 import $ from "jquery";
 import noImage from "../../assets/images/noImage.png";
 import { createNewBanner, editBanner } from "../../store/banner/action";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 
 const BannerDialog = (props) => {
@@ -48,7 +48,7 @@ const BannerDialog = (props) => {
     if (dialogData) {
       setMongoId(dialogData._id);
       setLink(dialogData.URL);
-      setImagePath(baseURL + dialogData.image);
+      setImagePath(resolveMediaUrl(dialogData.image));
     }
   }, [dialogData]);
 

@@ -39,6 +39,10 @@ public class GuestProfileRoot {
         private String coverImage;
         @SerializedName("country")
         private String country;
+
+        @SerializedName("countryFlagImage")
+        private String countryFlagImage;
+
         @SerializedName("gender")
         private String gender;
         @SerializedName("level")
@@ -169,6 +173,40 @@ public class GuestProfileRoot {
             isFollow = follow;
         }
 
+        public User copyWithFollow(boolean follow) {
+            User copy = new User();
+            copy.image = image;
+            copy.coverImage = coverImage;
+            copy.country = country;
+            copy.countryFlagImage = countryFlagImage;
+            copy.gender = gender;
+            copy.level = level;
+            copy.FollowStatus = FollowStatus;
+            copy.bio = bio;
+            copy.video = video;
+            copy.userId = userId;
+            copy.isVIP = isVIP;
+            copy.isFollow = follow;
+            copy.isBlock = isBlock;
+            copy.isFake = isFake;
+            copy.followers = followers;
+            copy.post = post;
+            copy.following = following;
+            copy.name = name;
+            copy.link = link;
+            copy.id = id;
+            copy.age = age;
+            copy.username = username;
+            copy.uniqueId = uniqueId;
+            copy.avatarFrameImage = avatarFrameImage;
+            copy.isHost = isHost;
+            copy.isAgency = isAgency;
+            copy.isCoinSeller = isCoinSeller;
+            copy.isSubAdmin = isSubAdmin;
+            copy.isCountryManager = isCountryManager;
+            return copy;
+        }
+
         public String getImage() {
             return image;
         }
@@ -183,6 +221,14 @@ public class GuestProfileRoot {
 
         public void setCountry(String country) {
             this.country = country;
+        }
+
+        public String getCountryFlagImage() {
+            return countryFlagImage;
+        }
+
+        public void setCountryFlagImage(String countryFlagImage) {
+            this.countryFlagImage = countryFlagImage;
         }
 
         public String getGender() {

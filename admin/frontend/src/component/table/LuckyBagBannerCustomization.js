@@ -4,7 +4,7 @@ import axios from "axios";
 import usePermission from "../../util/usePermission";
 import { apiInstanceFetch } from "../../util/api";
 import { Toast } from "../../util/Toast";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 // Default placeholder sounds/images
 import noImage from "../../assets/images/noImage.png";
@@ -40,10 +40,10 @@ const LuckyBagBannerCustomization = () => {
           textTemplate: res.data.textTemplate ?? "{senderName} sent a {totalCoins} Coins Lucky Bag! Go >",
         });
         if (res.data.bannerUrl) {
-          setBannerPreview(res.data.bannerUrl.startsWith("http") ? res.data.bannerUrl : baseURL + res.data.bannerUrl);
+          setBannerPreview(resolveMediaUrl(res.data.bannerUrl));
         }
         if (res.data.audioUrl) {
-          const absoluteAudioUrl = res.data.audioUrl.startsWith("http") ? res.data.audioUrl : baseURL + res.data.audioUrl;
+          const absoluteAudioUrl = resolveMediaUrl(res.data.audioUrl);
           setAudioPreview(absoluteAudioUrl);
           setAudioElement(new Audio(absoluteAudioUrl));
         }

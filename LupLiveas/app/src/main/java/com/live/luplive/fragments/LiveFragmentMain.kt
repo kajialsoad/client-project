@@ -124,6 +124,17 @@ class LiveFragmentMain : BaseFragment() {
         ignoreTabCallback = true
         setupTabLayout()
         setupCategoryTabs()
+
+        binding.ivViewToggle.setOnClickListener {
+            appBarBus?.toggleGridMode()
+        }
+
+        appBarBus?.isGridMode()?.observe(viewLifecycleOwner) { isGrid ->
+            binding.ivViewToggle.setImageResource(
+                if (isGrid) R.drawable.ic_view_list_toggle else R.drawable.ic_view_grid_toggle
+            )
+        }
+
         binding.viewPager.setCurrentItem(HOME_FEED_PAGE, false)
         clearTabSelection()
         updateHomeChrome(HOME_FEED_PAGE)
@@ -168,58 +179,7 @@ class LiveFragmentMain : BaseFragment() {
                 binding.viewPager.setCurrentItem(HOME_FEED_PAGE, true)
                 return@setOnClickListener
             }
-            if (sessionManager.liveUserForBackground != null) {
-                openSavedAudioRoom()
-                return@setOnClickListener
-            }
-            val user = sessionManager.user ?: return@setOnClickListener
-            val userId = user.id ?: return@setOnClickListener
-
-            customDialogClass.show()
-            com.live.luplive.retrofit.RetrofitBuilder.create().checkUserLiveOrNot(userId)
-                .enqueue(object : retrofit2.Callback<com.live.luplive.live.model.LiveStreamRoot> {
-                    override fun onResponse(
-                        call: retrofit2.Call<com.live.luplive.live.model.LiveStreamRoot>,
-                        response: retrofit2.Response<com.live.luplive.live.model.LiveStreamRoot>
-                    ) {
-                        if (activity == null || isDetached) {
-                            customDialogClass.dismiss()
-                            return
-                        }
-                        val body = response.body()
-                        if (response.isSuccessful && body != null && body.isStatus) {
-                            val liveUser = body.liveUser
-                            if (liveUser != null) {
-                                val data = Gson().toJson(liveUser)
-                                val usersItem = Gson().fromJson(data, com.live.luplive.live.model.PkAudioLiveUserRoot.UsersItem::class.java)
-                                persistOwnAudioRoom(usersItem)
-
-                                customDialogClass.dismiss()
-                                val intent = Intent(activity, HostLiveAudioActivity::class.java).apply {
-                                    putExtra(Const.DATA, data)
-                                    putExtra(Const.PRIVACY, "Public")
-                                }
-                                startActivity(intent)
-                                doTransition(Const.BOTTOM_TO_UP)
-                            } else {
-                                createAndRouteNewRoom(userId, user)
-                            }
-                        } else {
-                            createAndRouteNewRoom(userId, user)
-                        }
-                    }
-
-                    override fun onFailure(
-                        call: retrofit2.Call<com.live.luplive.live.model.LiveStreamRoot>,
-                        t: Throwable
-                    ) {
-                        if (activity == null || isDetached) {
-                            customDialogClass.dismiss()
-                            return
-                        }
-                        createAndRouteNewRoom(userId, user)
-                    }
-                })
+            openOrCreateOwnRoom()
         }
 
         binding.ivLeaderboard.setOnClickListener {
@@ -237,6 +197,61 @@ class LiveFragmentMain : BaseFragment() {
             binding.layBackgroundAudio.isClickable = true
             binding.layBackgroundAudio.setOnClickListener { openSavedAudioRoom() }
         }
+    }
+
+    private fun openOrCreateOwnRoom() {
+        if (sessionManager.liveUserForBackground != null) {
+            openSavedAudioRoom()
+            return
+        }
+        val user = sessionManager.user ?: return
+        val userId = user.id ?: return
+
+        customDialogClass.show()
+        com.live.luplive.retrofit.RetrofitBuilder.create().checkUserLiveOrNot(userId)
+            .enqueue(object : retrofit2.Callback<com.live.luplive.live.model.LiveStreamRoot> {
+                override fun onResponse(
+                    call: retrofit2.Call<com.live.luplive.live.model.LiveStreamRoot>,
+                    response: retrofit2.Response<com.live.luplive.live.model.LiveStreamRoot>
+                ) {
+                    if (activity == null || isDetached) {
+                        customDialogClass.dismiss()
+                        return
+                    }
+                    val body = response.body()
+                    if (response.isSuccessful && body != null && body.isStatus) {
+                        val liveUser = body.liveUser
+                        if (liveUser != null) {
+                            val data = Gson().toJson(liveUser)
+                            val usersItem = Gson().fromJson(data, com.live.luplive.live.model.PkAudioLiveUserRoot.UsersItem::class.java)
+                            persistOwnAudioRoom(usersItem)
+
+                            customDialogClass.dismiss()
+                            val intent = Intent(activity, HostLiveAudioActivity::class.java).apply {
+                                putExtra(Const.DATA, data)
+                                putExtra(Const.PRIVACY, "Public")
+                            }
+                            startActivity(intent)
+                            doTransition(Const.BOTTOM_TO_UP)
+                        } else {
+                            createAndRouteNewRoom(userId, user)
+                        }
+                    } else {
+                        createAndRouteNewRoom(userId, user)
+                    }
+                }
+
+                override fun onFailure(
+                    call: retrofit2.Call<com.live.luplive.live.model.LiveStreamRoot>,
+                    t: Throwable
+                ) {
+                    if (activity == null || isDetached) {
+                        customDialogClass.dismiss()
+                        return
+                    }
+                    createAndRouteNewRoom(userId, user)
+                }
+            })
     }
 
 
@@ -317,22 +332,24 @@ class LiveFragmentMain : BaseFragment() {
 
     private fun setupCategoryTabs() {
         val binding = binding ?: return
-        val titles = arrayOf("Popular", "Game", "Video/Music")
-        val types = arrayOf("All", "PkLive", "AudioLive")
-        val showFire = booleanArrayOf(true, false, false)
+        val titles = arrayOf("My Room", "Voice Room", "PK Room", "Live Room")
+        val types = arrayOf("Mine", "AudioLive", "PkLive", "NormalLive")
+        val showFire = booleanArrayOf(false, true, false, false)
+        val defaultIndex = 1
 
         binding.categoryTabLayout.removeAllTabs()
         for (i in titles.indices) {
+            val isSelected = (i == defaultIndex)
             binding.categoryTabLayout.addTab(
-                binding.categoryTabLayout.newTab().setCustomView(createCategoryTab(titles[i], showFire[i], i == 0)),
-                i == 0
+                binding.categoryTabLayout.newTab().setCustomView(createCategoryTab(titles[i], showFire[i], isSelected)),
+                isSelected
             )
         }
 
         binding.categoryTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 styleCategoryTab(tab, true)
-                val type = types.getOrElse(tab.position) { "All" }
+                val type = types.getOrElse(tab.position) { "AudioLive" }
                 appBarBus?.setHomeCategory(type)
                 if (binding.viewPager.currentItem != HOME_FEED_PAGE) {
                     binding.viewPager.setCurrentItem(HOME_FEED_PAGE, true)
@@ -343,7 +360,8 @@ class LiveFragmentMain : BaseFragment() {
                 styleCategoryTab(tab, false)
             }
 
-            override fun onTabReselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {
+            }
         })
         binding.categoryTabLayout.visibility = View.VISIBLE
     }
@@ -362,7 +380,7 @@ class LiveFragmentMain : BaseFragment() {
         val customView = tab.customView ?: return
         val tv = customView.findViewById<TextView>(R.id.tvTab)
         val iv = customView.findViewById<ImageView>(R.id.ivTabIcon)
-        val showFire = tab.position == 0
+        val showFire = tab.position == 1
         styleCategoryTabViews(tv, iv, showFire, selected)
     }
 
@@ -448,7 +466,7 @@ class LiveFragmentMain : BaseFragment() {
         val isHome = position == HOME_FEED_PAGE
         binding.layHomePromo.visibility = if (isHome) View.VISIBLE else View.GONE
         binding.layWallet.visibility = if (isHome) View.VISIBLE else View.GONE
-        binding.categoryTabLayout.visibility = if (isHome) View.VISIBLE else View.GONE
+        binding.layCategoryBar.visibility = if (isHome) View.VISIBLE else View.GONE
         if (!isHome) {
             binding.appBar.setExpanded(true, false)
         }

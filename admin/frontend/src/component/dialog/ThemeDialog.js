@@ -24,7 +24,7 @@ import { createNewTheme, editTheme } from "../../store/Theme/theme.action";
 import { CLOSE_THEME_DIALOG } from "../../store/Theme/theme.type";
 
 
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 //serverPath
 
@@ -55,7 +55,7 @@ const ThemeDialog = (props) => {
   useEffect(() => {
     if (dialogData) {
       setMongoId(dialogData._id);
-      setImagePath(baseURL + dialogData.theme);
+      setImagePath(resolveMediaUrl(dialogData.theme));
     }
   }, [dialogData]);
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 export const UserPart = ({
   phoneScreen,
@@ -376,12 +376,7 @@ export const UserPart = ({
     }
   }, [user, dynamicFrames, dynamicRides]);
 
-  const getMediaUrl = (path) => {
-    if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    const cleanPath = path.replace(/\\/g, "/");
-    return `${baseURL}/${cleanPath.startsWith("/") ? cleanPath.slice(1) : cleanPath}`;
-  };
+  const getMediaUrl = (path) => resolveMediaUrl(path);
 
   if (
     phoneScreen !== "userBackpack" &&
@@ -1326,8 +1321,8 @@ export const UserPart = ({
               {userDisputes.map((d, idx) => {
                 const isSolved = d.solved || d.status === "RESOLVED";
                 const isSellerReplied = d.status === "SELLER_REPLIED";
-                const buyerImg = d.image ? (d.image.startsWith("http") ? d.image : baseURL + "/" + d.image) : null;
-                const sellerImg = d.sellerProofImage ? (d.sellerProofImage.startsWith("http") ? d.sellerProofImage : baseURL + "/" + d.sellerProofImage) : null;
+                const buyerImg = d.image ? resolveMediaUrl(d.image) : null;
+                const sellerImg = d.sellerProofImage ? resolveMediaUrl(d.sellerProofImage) : null;
 
                 return (
                   <div

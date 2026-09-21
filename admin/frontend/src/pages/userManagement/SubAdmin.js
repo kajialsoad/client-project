@@ -105,7 +105,13 @@ const SubAdmin = () => {
   if (viewingUser) {
     return (
       <PhoneSimulator
-        user={{ ...viewingUser, role: "subadmin", roleType: "sub_admin" }}
+        user={{
+          ...viewingUser,
+          _id: viewingUser._id || viewingUser.id,
+          id: viewingUser.id || viewingUser._id,
+          role: "subadmin",
+          roleType: "sub_admin",
+        }}
         onBack={() => setViewingUser(null)}
         onUpdateUser={(updatedUser) => setViewingUser(updatedUser)}
       />

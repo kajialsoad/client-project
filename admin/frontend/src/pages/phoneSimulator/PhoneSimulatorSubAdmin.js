@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
-import { baseURL } from "../../util/Config";
 
 export const SubAdminPart = ({
   phoneScreen,

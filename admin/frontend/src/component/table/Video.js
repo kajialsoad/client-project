@@ -18,7 +18,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 
 // base url
-import { baseURL } from '../../util/Config';
+import { resolveMediaUrl } from '../../util/Config';
 
 import { warning, alert } from '../../util/Alert';
 
@@ -329,7 +329,7 @@ const VideoTable = (props) => {
                               height="50px"
                               width="50px"
                               controls
-                              src={data.video ? baseURL + data.video : noImage}
+                              src={data.video ? resolveMediaUrl(data.video) : noImage}
                               className="post-image"
                               alt=""
                               style={{

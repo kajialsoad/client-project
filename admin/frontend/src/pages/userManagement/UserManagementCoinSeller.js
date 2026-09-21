@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import PhoneSimulator from "../PhoneSimulator";
+import { resolveMediaUrl } from "../../util/Config";
 import Pagination from "../Pagination";
 import {
   deleteCoinSeller,
@@ -16,7 +17,7 @@ const mapCoinSeller = (item) => ({
   totalCoin: Number(item.coin || 0),
   spendCoin: Number(item.spendCoin || 0),
   status: item.isActive ? "Active" : "Disabled",
-  image: item.user?.image || null,
+  image: item.user?.image ? resolveMediaUrl(item.user.image) : null,
   role: "coinseller",
   raw: item,
 });

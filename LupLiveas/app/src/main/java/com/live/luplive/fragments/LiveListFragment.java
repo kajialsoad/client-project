@@ -112,12 +112,19 @@ public class LiveListFragment extends BaseFragment {
                     return;
                 }
                 viewModel.setType(category);
-                GridLayoutManager layoutManager = (GridLayoutManager) binding.rvVideos.getLayoutManager();
-                if (layoutManager != null) {
-                    layoutManager.setSpanCount(isRoomListMode() ? 1 : 2);
-                }
+                applyCurrentViewMode();
                 showLoading();
                 viewModel.getData(false);
+            });
+
+            appBarBus.isGridMode().observe(getViewLifecycleOwner(), isGrid -> {
+                if (isGrid != null) {
+                    applyCurrentViewMode();
+                    if (binding.shimmer.getVisibility() == View.VISIBLE) {
+                        binding.shimmerForParty.setVisibility(!isGrid ? View.VISIBLE : View.GONE);
+                        binding.shimmerForVideo.setVisibility(isGrid ? View.VISIBLE : View.GONE);
+                    }
+                }
             });
         }
 
@@ -126,8 +133,10 @@ public class LiveListFragment extends BaseFragment {
     }
 
     private void setupRecyclerView() {
-        GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), isRoomListMode() ? 1 : 2);
+        boolean grid = isCurrentlyGrid();
+        GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), grid ? 2 : 1);
         binding.rvVideos.setLayoutManager(layoutManager);
+        viewModel.liveListAdapter.updateViewMode(grid ? LiveListAdapter.LIVE_LIST_MODE : LiveListAdapter.PARTY_MODE);
         binding.rvVideos.setAdapter(viewModel.liveListAdapter);
 
 /*        binding.rvVideos.setClipToPadding(false);
@@ -509,6 +518,25 @@ public class LiveListFragment extends BaseFragment {
         startActivity(intent);
     }
 
+    private boolean isCurrentlyGrid() {
+        if ("All".equals(type) && appBarBus != null) {
+            Boolean grid = appBarBus.isGridMode().getValue();
+            return grid == null || grid;
+        }
+        return !isRoomListMode();
+    }
+
+    private void applyCurrentViewMode() {
+        if (!isAdded() || binding == null) return;
+        boolean grid = isCurrentlyGrid();
+        int targetMode = grid ? LiveListAdapter.LIVE_LIST_MODE : LiveListAdapter.PARTY_MODE;
+        viewModel.liveListAdapter.updateViewMode(targetMode);
+        GridLayoutManager layoutManager = (GridLayoutManager) binding.rvVideos.getLayoutManager();
+        if (layoutManager != null) {
+            layoutManager.setSpanCount(grid ? 2 : 1);
+        }
+    }
+
     private boolean isRoomListMode() {
         String activeType = getActiveType();
         return "MineRecently".equals(activeType)
@@ -564,11 +592,11 @@ public class LiveListFragment extends BaseFragment {
     }
 
     private void showLoading() {
-        boolean isAudio = isRoomListMode();
+        boolean isGrid = isCurrentlyGrid();
 
         binding.shimmer.setVisibility(View.VISIBLE);
-        binding.shimmerForParty.setVisibility(isAudio ? View.VISIBLE : View.GONE);
-        binding.shimmerForVideo.setVisibility(!isAudio ? View.VISIBLE : View.GONE);
+        binding.shimmerForParty.setVisibility(!isGrid ? View.VISIBLE : View.GONE);
+        binding.shimmerForVideo.setVisibility(isGrid ? View.VISIBLE : View.GONE);
 
         binding.shimmer.bringToFront();
         binding.shimmer.startShimmer();
@@ -581,6 +609,7 @@ public class LiveListFragment extends BaseFragment {
 
     private void showContent() {
         stopAndHideShimmer();
+        applyCurrentViewMode();
         binding.rvVideos.setVisibility(View.VISIBLE);
         viewModel.noDataFound.set(false);
     }

@@ -5,7 +5,7 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 
 import { getBroadcastGift, deleteBroadcastGift, handleVIPSwitchBroadcastGift } from '../../store/BroadcastGift/action';
 
-import { baseURL } from '../../util/Config';
+import { resolveMediaUrl } from '../../util/Config';
 import { apiInstanceFetch } from '../../util/api';
 import axios from 'axios';
 import { Toast } from '../../util/Toast';
@@ -223,7 +223,7 @@ const BroadcastGiftTable = (props) => {
                             height="70px"
                             width="100px"
                             alt="broadcastgift"
-                            src={row?.imageUrl ? baseURL + row?.imageUrl : noImage}
+                            src={row?.imageUrl ? resolveMediaUrl(row?.imageUrl) : noImage}
                             style={{
                               boxShadow: '0 5px 15px 0 rgb(105 103 103 / 0%)',
                               border: '2px solid #fff',

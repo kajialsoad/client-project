@@ -9,7 +9,7 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 import { getSong, deleteSong } from '../../store/song/action';
 
 //config
-import { baseURL } from '../../util/Config';
+import { resolveMediaUrl } from '../../util/Config';
 //routing
 import { Link, useNavigate } from 'react-router-dom';
 //MUI
@@ -204,7 +204,7 @@ const GiftTable = (props) => {
                               height="50px"
                               width="50px"
                               alt="app"
-                              src={data.image ? baseURL + data.image : noImage}
+                              src={data.image ? resolveMediaUrl(data.image) : noImage}
                               style={{
                                 boxShadow: '0 5px 15px 0 rgb(105 103 103 / 0%)',
                                 border: '2px solid #fff',
@@ -218,7 +218,7 @@ const GiftTable = (props) => {
                           <td>
                             <audio controls style={{ height: 42 }}>
                               <source
-                                src={baseURL + data.song}
+                                src={resolveMediaUrl(data.song)}
                                 type="audio/ogg"
                               />
                             </audio>

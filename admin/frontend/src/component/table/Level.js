@@ -24,7 +24,7 @@ import LevelDialog from '../dialog/Level';
 
 //sweet alert
 import { alert, warning } from '../../util/Alert';
-import { baseURL } from '../../util/Config';
+import { resolveMediaUrl } from '../../util/Config';
 
 import arraySort from 'array-sort';
 
@@ -215,7 +215,7 @@ const LevelTable = (props) => {
                               height="50px"
                               width="50px"
                               alt="app"
-                              src={data.image ? baseURL + data.image : noImage}
+                              src={data.image ? resolveMediaUrl(data.image) : noImage}
                               style={{
                                 boxShadow:
                                   '0 5px 15px 0 rgb(105 103 103 / 00%)',

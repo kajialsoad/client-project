@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import RoleAnalyticsChart from "../../component/phone/RoleAnalyticsChart";
 
 export const P2pPart = ({
@@ -587,9 +587,9 @@ export const P2pPart = ({
                         <span style={{ fontSize: "7.5px", color: "#4a5568", fontWeight: "700" }}>Buyer Attached Evidence:</span>
                         <div style={{ marginTop: "2px" }}>
                           <img
-                            src={buyerProofUrl.startsWith("http") ? buyerProofUrl : baseURL + (buyerProofUrl.startsWith("/") ? buyerProofUrl : "/" + buyerProofUrl)}
+                            src={resolveMediaUrl(buyerProofUrl)}
                             alt="buyer evidence"
-                            onClick={() => setPreviewModalImg(buyerProofUrl.startsWith("http") ? buyerProofUrl : baseURL + (buyerProofUrl.startsWith("/") ? buyerProofUrl : "/" + buyerProofUrl))}
+                            onClick={() => setPreviewModalImg(resolveMediaUrl(buyerProofUrl))}
                             style={{ height: "46px", width: "46px", objectFit: "cover", borderRadius: "6px", border: "1px solid #cbd5e0", cursor: "pointer" }}
                             title="Click to enlarge"
                           />
@@ -606,9 +606,9 @@ export const P2pPart = ({
                             <span style={{ fontSize: "7.5px", color: "#2f855a", fontWeight: "700" }}>Your Payment Proof Screenshot:</span>
                             <div style={{ marginTop: "2px" }}>
                               <img
-                                src={sellerProofUrl.startsWith("http") || sellerProofUrl.startsWith("blob:") ? sellerProofUrl : baseURL + (sellerProofUrl.startsWith("/") ? sellerProofUrl : "/" + sellerProofUrl)}
+                                src={resolveMediaUrl(sellerProofUrl)}
                                 alt="seller proof"
-                                onClick={() => setPreviewModalImg(sellerProofUrl.startsWith("http") || sellerProofUrl.startsWith("blob:") ? sellerProofUrl : baseURL + (sellerProofUrl.startsWith("/") ? sellerProofUrl : "/" + sellerProofUrl))}
+                                onClick={() => setPreviewModalImg(resolveMediaUrl(sellerProofUrl))}
                                 style={{ height: "55px", width: "55px", objectFit: "cover", borderRadius: "6px", border: "1.5px solid #38a169", cursor: "pointer" }}
                                 title="Click to enlarge"
                               />

@@ -19,6 +19,7 @@ public class BottomSheetMore {
         void onThemeClick();
         default void onShareClick() {}
         default void onMessageClick() {}
+        default void onCleanerClick() {}
     }
 
     public BottomSheetMore(Context context, boolean showMusic, boolean showSeatMode, boolean showTheme, OnClickListener onClickListener) {
@@ -98,6 +99,14 @@ public class BottomSheetMore {
         if (messageBtn != null) {
             messageBtn.setOnClickListener(v -> {
                 onClickListener.onMessageClick();
+                bottomSheetDialog.dismiss();
+            });
+        }
+
+        View cleanerBtn = view.findViewById(R.id.btnCleanerItem);
+        if (cleanerBtn != null) {
+            cleanerBtn.setOnClickListener(v -> {
+                onClickListener.onCleanerClick();
                 bottomSheetDialog.dismiss();
             });
         }

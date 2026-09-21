@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { Toast } from "../../util/Toast";
 import { apiInstanceFetch } from "../../util/api";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
+import noImage from "../../assets/images/noImage.png";
 
 const KIND_META = {
   headFrame: {
@@ -70,9 +71,25 @@ const detectFileType = (urlOrFileName) => {
 };
 
 const assetSrc = (path) => {
-  if (!path) return "";
-  if (/^https?:\/\//i.test(path) || path.startsWith("blob:")) return path;
-  return `${baseURL}${String(path).replace(/^\//, "")}`;
+  if (!path) return noImage;
+  if (path.startsWith("blob:")) return path;
+  return resolveMediaUrl(path) || noImage;
+};
+
+const assetPreviewSrc = (item) => {
+  const imagePath = item?.image || "";
+  const thumbPath = item?.thumbnail || "";
+  const imageType = detectFileType(imagePath);
+  const thumbType = detectFileType(thumbPath);
+
+  if (imageType === "SVGA") {
+    if (thumbPath && thumbType !== "SVGA") {
+      return assetSrc(thumbPath);
+    }
+    return noImage;
+  }
+
+  return assetSrc(imagePath || thumbPath);
 };
 
 const GiftStoreKindPage = ({ kind }) => {
@@ -321,12 +338,13 @@ const GiftStoreKindPage = ({ kind }) => {
                         <td className="fw-bold text-dark">{item.name}</td>
                         <td>
                           <img
-                            src={assetSrc(item.image)}
+                            src={assetPreviewSrc(item)}
                             alt={item.name}
+                            loading="lazy"
                             style={{ width: "45px", height: "45px", borderRadius: "8px", objectFit: "cover" }}
                             onError={(e) => {
                               e.target.onerror = null;
-                              e.target.src = "https://via.placeholder.com/45?text=Asset";
+                              e.target.src = noImage;
                             }}
                           />
                         </td>

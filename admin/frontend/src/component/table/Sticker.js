@@ -7,7 +7,7 @@ import { connect, useDispatch, useSelector } from "react-redux";
 import { getSticker, deleteSticker } from "../../store/sticker/action";
 
 //config
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 //routing
 import { Link } from "react-router-dom";
@@ -170,7 +170,7 @@ const StickerTable = (props) => {
                               width="50px"
                               alt="app"
                               src={
-                                data.sticker ? baseURL + data.sticker : noImage
+                                data.sticker ? resolveMediaUrl(data.sticker) : noImage
                               }
                               style={{
                                 boxShadow: "0 5px 15px 0 rgb(105 103 103 / 0%)",

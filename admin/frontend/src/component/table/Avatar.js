@@ -8,7 +8,7 @@ import {
 import { Link, useNavigate  } from "react-router-dom";
 import { OPEN_DIALOGUE_AVATAR_FRAME } from "../../store/AvatarFrame/type";
 import AvatarDialogue from "../dialog/AvatarDialogue";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import { warning } from "../../util/Alert";
 
 import noImage from "../../assets/images/noImage.png";
@@ -159,7 +159,7 @@ const Avatar = (props) => {
                           <div className="col-4 ps-4 d-flex">
                             <img
                               src={
-                                data?.image ? baseURL + data?.image : noImage
+                                data?.image ? resolveMediaUrl(data?.image) : noImage
                               }
                               style={{
                                 width: "135px",

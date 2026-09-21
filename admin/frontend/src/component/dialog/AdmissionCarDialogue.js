@@ -11,7 +11,7 @@ import {
 } from "@mui/material";
 import { Cancel } from "@mui/icons-material";
 // react dropzone
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import {
   updateAdmissionSVGA,
   crateAdmissionSVGA,
@@ -75,8 +75,8 @@ const AdmissionCarDialogue = (props) => {
       setMongoId(DialogueData?._id);
       setDiamond(DialogueData?.diamond);
       setName(DialogueData?.name);
-      setImagePath(baseURL + DialogueData?.image);
-      setImageData(baseURL + DialogueData?.image);
+      setImagePath(resolveMediaUrl(DialogueData?.image));
+      setImageData(resolveMediaUrl(DialogueData?.image));
       setIsSvga(isSvgaAsset(DialogueData?.image));
       setIsSubmit(false);
     }
@@ -142,7 +142,7 @@ const AdmissionCarDialogue = (props) => {
           );
         } else {
           parser.load(
-            baseURL + DialogueData?.image,
+            resolveMediaUrl(DialogueData?.image),
             function (videoItem) {
               player.setVideoItem(videoItem);
               player.startAnimation();

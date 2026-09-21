@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -15,8 +16,15 @@ import com.live.luplive.R;
 import com.live.luplive.SessionManager;
 import com.live.luplive.databinding.BottomSheetAudioroomSettingsBinding;
 import com.live.luplive.live.model.PkAudioLiveUserRoot;
+import com.live.luplive.live.utils.RoomPasscodeHelper;
+import com.live.luplive.modelclass.RestResponse;
+import com.live.luplive.retrofit.RetrofitBuilder;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class BottomSheetAudioRoomSetting {
 
@@ -51,14 +59,6 @@ public class BottomSheetAudioRoomSetting {
         bottomSheetDialog.show();
         sessionManager = new SessionManager(context);
 
-        if (liveUser.getPrivateCode() == 0) {
-            audioRoomSettingsBinding.tvTitleRoomPasscode.setVisibility(View.GONE);
-            audioRoomSettingsBinding.layPasscode.setVisibility(View.GONE);
-        } else {
-            audioRoomSettingsBinding.tvTitleRoomPasscode.setVisibility(View.VISIBLE);
-            audioRoomSettingsBinding.layPasscode.setVisibility(View.VISIBLE);
-        }
-
         Glide.with(context)
                 .load(liveUser.getRoomImage())
                 .into(audioRoomSettingsBinding.imgRoom);
@@ -66,7 +66,9 @@ public class BottomSheetAudioRoomSetting {
         audioRoomSettingsBinding.tvSeatCount.setText(BottomSheetAudioRoomWheatMode.getDisplaySeatCount(liveUser.getSeat().size()) + context.getString(R.string.people));
         audioRoomSettingsBinding.tvName.setText(liveUser.getRoomName());
         audioRoomSettingsBinding.tvWelcomeMsg.setText(liveUser.getRoomWelcome());
-        audioRoomSettingsBinding.tvPassCode.setText((liveUser.getPrivateCode() != 0) ? String.valueOf(liveUser.getPrivateCode()) : "");
+        audioRoomSettingsBinding.tvRoomIdSub.setText("ID : " + liveUser.getUniqueId());
+
+        updateLockUi(context, audioRoomSettingsBinding, liveUser.getPrivateCode() != 0, liveUser.getPrivateCode());
 
         setActionState(audioRoomSettingsBinding.tvName, canEditRoomName);
         setActionState(audioRoomSettingsBinding.tvWelcomeMsg, canManageAdvancedSettings);
@@ -75,6 +77,8 @@ public class BottomSheetAudioRoomSetting {
         setActionState(audioRoomSettingsBinding.layBannedList, canOpenBlockList);
         setActionState(audioRoomSettingsBinding.layRoomClose, canCloseRoom);
         setActionState(audioRoomSettingsBinding.layChangeBg, canChangeBackground);
+        setActionState(audioRoomSettingsBinding.layRoomLock, canManageAdvancedSettings);
+        audioRoomSettingsBinding.switchRoomLock.setEnabled(canManageAdvancedSettings);
         audioRoomSettingsBinding.btnPencil.setVisibility(canEditRoomPhoto ? View.VISIBLE : View.GONE);
         audioRoomSettingsBinding.ivCopy.setVisibility(canCopyPasscode ? View.VISIBLE : View.GONE);
         audioRoomSettingsBinding.ivEdit.setVisibility(canManageAdvancedSettings ? View.VISIBLE : View.GONE);
@@ -111,27 +115,8 @@ public class BottomSheetAudioRoomSetting {
         });
 
         audioRoomSettingsBinding.layRoomClose.setOnClickListener(v -> {
-//                new PopupBuilder(context).showReliteDiscardPopup("Are you sure you want to delete your room?", "","Yes", "No", () -> {
-//                    RetrofitBuilder.create().deleteRoom(sessionManager.getUser().getId()).enqueue(new Callback<RestResponse>() {
-//                        @Override
-//                        public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
-//                            Toast.makeText(context, "Your room deleted successfully..", Toast.LENGTH_SHORT).show();
-//                            sessionManager.setIsAudioRoomBackground(false);
-//                        }
-//
-//                        @Override
-//                        public void onFailure(Call<RestResponse> call, Throwable t) {
-//
-//                        }
-//                    });
-//                });
             if (!canCloseRoom) return;
             roomSettingListener.onRoomClose();
-        });
-
-        audioRoomSettingsBinding.tvPassCode.setOnClickListener(view -> {
-//            roomSettingListener.onRoomPasscodeChanged(audioroomSettingsBinding);
-
         });
 
         audioRoomSettingsBinding.ivCopy.setOnClickListener(view -> {
@@ -160,6 +145,75 @@ public class BottomSheetAudioRoomSetting {
             bottomSheetDialog.dismiss();
         });
 
+        attachRoomLockListener(context, liveUser, audioRoomSettingsBinding, roomSettingListener, canManageAdvancedSettings);
+    }
+
+    private void attachRoomLockListener(Context context,
+                                        PkAudioLiveUserRoot.UsersItem liveUser,
+                                        BottomSheetAudioroomSettingsBinding binding,
+                                        RoomSettingListener roomSettingListener,
+                                        boolean canManageAdvancedSettings) {
+        binding.switchRoomLock.setOnCheckedChangeListener(null);
+        binding.switchRoomLock.setChecked(liveUser.getPrivateCode() != 0);
+        binding.switchRoomLock.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!canManageAdvancedSettings) {
+                buttonView.setChecked(!isChecked);
+                return;
+            }
+            if (isChecked) {
+                if (liveUser.getPrivateCode() == 0) {
+                    roomSettingListener.onRoomPasscodeChanged(binding);
+                } else {
+                    updateLockUi(context, binding, true, liveUser.getPrivateCode());
+                }
+            } else {
+                unlockRoom(context, liveUser, binding, roomSettingListener, canManageAdvancedSettings);
+            }
+        });
+    }
+
+    private void unlockRoom(Context context,
+                            PkAudioLiveUserRoot.UsersItem liveUser,
+                            BottomSheetAudioroomSettingsBinding binding,
+                            RoomSettingListener roomSettingListener,
+                            boolean canManageAdvancedSettings) {
+        Call<RestResponse> call = RetrofitBuilder.create().updatePasscode("0", liveUser.getLiveUserId());
+        call.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(Call<RestResponse> call, Response<RestResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                    liveUser.setPrivateCode(0);
+                    updateLockUi(context, binding, false, 0);
+                    RoomPasscodeHelper.broadcastPrivateCode(liveUser, 0);
+                    roomSettingListener.onRoomLockChanged(0);
+                    Toast.makeText(context, R.string.room_unlocked, Toast.LENGTH_SHORT).show();
+                } else {
+                    attachRoomLockListener(context, liveUser, binding, roomSettingListener, canManageAdvancedSettings);
+                    Toast.makeText(context, R.string.failed_to_update_passcode, Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RestResponse> call, Throwable t) {
+                attachRoomLockListener(context, liveUser, binding, roomSettingListener, canManageAdvancedSettings);
+                Toast.makeText(context, R.string.something_went_wrong_text, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    public static void updateLockUi(Context context, BottomSheetAudioroomSettingsBinding binding, boolean locked, int passcode) {
+        binding.switchRoomLock.setChecked(locked);
+        if (locked) {
+            binding.tvLockHint.setText(R.string.room_locked_hint);
+            binding.tvTitleRoomPasscode.setVisibility(View.VISIBLE);
+            binding.layPasscode.setVisibility(View.VISIBLE);
+            binding.tvPassCode.setText(passcode != 0 ? String.valueOf(passcode) : "");
+        } else {
+            binding.tvLockHint.setText(R.string.room_unlocked_hint);
+            binding.tvTitleRoomPasscode.setVisibility(View.GONE);
+            binding.layPasscode.setVisibility(View.GONE);
+            binding.tvPassCode.setText("");
+        }
     }
 
     private void setActionState(View view, boolean enabled) {
@@ -179,6 +233,8 @@ public class BottomSheetAudioRoomSetting {
         void onRoomWelcomeMessageChanged(BottomSheetAudioroomSettingsBinding audioRoomSettings);
 
         void onRoomPasscodeChanged(BottomSheetAudioroomSettingsBinding audioRoomSettings);
+
+        void onRoomLockChanged(int privateCode);
 
         void onRoomBackgroundChanged();
 

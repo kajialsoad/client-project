@@ -8,7 +8,7 @@ import {
 } from "../../store/AdmissionCar/action";
 import { OPEN_DIALOGUE_ADMISSION_CAR } from "../../store/AdmissionCar/type";
 import AdmissionCarDialogue from "../dialog/AdmissionCarDialogue";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import { warning } from "../../util/Alert";
 import noImage from "../../assets/images/noImage.png";
 import SVGA from "svgaplayerweb";
@@ -50,7 +50,7 @@ const AdmissionCar = (props) => {
           const player = new SVGA.Player(container);
           const parser = new SVGA.Parser(container);
           parser.load(
-            baseURL + admissionSVGA?.image,
+            resolveMediaUrl(admissionSVGA?.image),
             (videoItem) => {
               player.setVideoItem(videoItem);
               player.startAnimation();
@@ -203,7 +203,7 @@ const AdmissionCar = (props) => {
                             {!isSvgaAsset(data?.image) || invalidSvga[index] ? (
                               <img
                                 src={
-                                  data.image ? baseURL + data.image : noImage
+                                  data.image ? resolveMediaUrl(data.image) : noImage
                                 }
                                 style={{
                                   width: "135px",

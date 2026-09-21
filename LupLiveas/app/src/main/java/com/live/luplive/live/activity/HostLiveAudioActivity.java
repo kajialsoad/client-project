@@ -126,6 +126,7 @@ import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
 import com.live.luplive.live.utils.FloatingButtonService;
 import com.live.luplive.utils.BroadcastBannerSwipeHelper;
+import com.live.luplive.utils.KeyboardUtil;
 import com.live.luplive.utils.LuckyBagUiHelper;
 import com.live.luplive.live.utils.HostAPICall;
 import com.live.luplive.live.utils.AudioRoomCoupleController;
@@ -2577,6 +2578,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         // #endregion
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
+        KeyboardUtil.liftBottomBarForIme(binding.lytBottomBar, 5f);
         updateSpeakerMuteUi();
         
         // Host can see music button - keep it visible in more sheet, not main screen
@@ -3508,6 +3510,14 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
     }
 
+    private void clearOwnVoiceChat() {
+        if (viewModel == null || viewModel.liveStramCommentAdapter == null) {
+            return;
+        }
+        viewModel.liveStramCommentAdapter.clearComments();
+        Toast.makeText(this, R.string.chat_cleared, Toast.LENGTH_SHORT).show();
+    }
+
     private void openBackgroundSettings() {
         new BottomSheetOptions(HostLiveAudioActivity.this, image -> {
             Glide.with(HostLiveAudioActivity.this).load(BuildConfig.BASE_URL + image).into(binding.mainImg);
@@ -3766,6 +3776,11 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 public void onMessageClick() {
                     new com.live.luplive.live.bottomsheet.BottomSheetMessageList(HostLiveAudioActivity.this);
                 }
+
+                @Override
+                public void onCleanerClick() {
+                    clearOwnVoiceChat();
+                }
             });
         });
         
@@ -3893,10 +3908,19 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 @Override
                 public void onRoomPasscodeChanged(BottomSheetAudioroomSettingsBinding audioRoomSettings) {
                     new BottomSheetAudioRoomChangePasscode(HostLiveAudioActivity.this, liveUser, RoomPasscode -> {
-                        audioRoomSettings.tvPassCode.setText(RoomPasscode);
-                        liveUser.setPrivateCode(Integer.parseInt(RoomPasscode));
+                        int code = Integer.parseInt(RoomPasscode);
+                        liveUser.setPrivateCode(code);
+                        BottomSheetAudioRoomSetting.updateLockUi(HostLiveAudioActivity.this, audioRoomSettings, true, code);
+                    }, () -> {
+                        if (liveUser.getPrivateCode() == 0) {
+                            BottomSheetAudioRoomSetting.updateLockUi(HostLiveAudioActivity.this, audioRoomSettings, false, 0);
+                        }
                     });
+                }
 
+                @Override
+                public void onRoomLockChanged(int privateCode) {
+                    liveUser.setPrivateCode(privateCode);
                 }
 
                 @Override

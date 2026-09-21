@@ -173,10 +173,10 @@ exports.index = async (req, res) => {
     let data, type;
 
     if (req.query.type == "svga") {
-      data = await Svga.find({ isDelete: false }).sort({ createdAt: -1 });
+      data = await Svga.find({ isDelete: false, rewardManaged: { $ne: true } }).sort({ createdAt: -1 });
       type = "svga";
     } else {
-      data = await Frame.find({ isDelete: false }).sort({ createdAt: -1 });
+      data = await Frame.find({ isDelete: false, rewardManaged: { $ne: true } }).sort({ createdAt: -1 });
       type = "frame";
     }
     data = data.map((item) => ({

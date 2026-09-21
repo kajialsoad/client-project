@@ -107,6 +107,7 @@ import com.live.luplive.live.model.PkAudioLiveUserRoot;
 import com.live.luplive.live.model.ReactionsViewModel;
 import com.live.luplive.live.utils.FloatingButtonService;
 import com.live.luplive.utils.BroadcastBannerSwipeHelper;
+import com.live.luplive.utils.KeyboardUtil;
 import com.live.luplive.utils.LuckyBagUiHelper;
 import com.live.luplive.live.utils.AudioRoomCoupleController;
 import com.live.luplive.live.utils.UserSelectableClass;
@@ -3501,7 +3502,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         // #endregion
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_watch_audio_live);
-        
+        KeyboardUtil.liftBottomBarForIme(binding.lytBottomBar, 5f);
+
         // Hide music button for visitors - only host should see it
         binding.btnMusic.setVisibility(GONE);
 
@@ -3750,9 +3752,21 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                                 return;
                             }
                             new com.live.luplive.live.bottomsheet.BottomSheetAudioRoomChangePasscode(WatchAudioLiveActivity.this, host, RoomPasscode -> {
-                                audioRoomSettings.tvPassCode.setText(RoomPasscode);
-                                host.setPrivateCode(Integer.parseInt(RoomPasscode));
+                                int code = Integer.parseInt(RoomPasscode);
+                                host.setPrivateCode(code);
+                                com.live.luplive.live.bottomsheet.BottomSheetAudioRoomSetting.updateLockUi(
+                                        WatchAudioLiveActivity.this, audioRoomSettings, true, code);
+                            }, () -> {
+                                if (host.getPrivateCode() == 0) {
+                                    com.live.luplive.live.bottomsheet.BottomSheetAudioRoomSetting.updateLockUi(
+                                            WatchAudioLiveActivity.this, audioRoomSettings, false, 0);
+                                }
                             });
+                        }
+
+                        @Override
+                        public void onRoomLockChanged(int privateCode) {
+                            host.setPrivateCode(privateCode);
                         }
 
                         @Override
@@ -4715,6 +4729,11 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 public void onMessageClick() {
                     new com.live.luplive.live.bottomsheet.BottomSheetMessageList(WatchAudioLiveActivity.this);
                 }
+
+                @Override
+                public void onCleanerClick() {
+                    clearOwnVoiceChat();
+                }
             });
         });
         
@@ -4894,6 +4913,14 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             }
 
         });
+    }
+
+    private void clearOwnVoiceChat() {
+        if (viewModel == null || viewModel.liveStramCommentAdapter == null) {
+            return;
+        }
+        viewModel.liveStramCommentAdapter.clearComments();
+        Toast.makeText(this, R.string.chat_cleared, Toast.LENGTH_SHORT).show();
     }
 
     private void toggleRemoteAudioMute() {

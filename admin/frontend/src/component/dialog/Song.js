@@ -8,7 +8,7 @@ import { createNewSong, editSong } from "../../store/song/action"
 
 // redux
 import { connect, useSelector } from "react-redux";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 
 
@@ -39,9 +39,9 @@ const SongPage = (props) => {
     if (dialogData) {
       setMongoId(dialogData._id);
       setSinger(dialogData.singer);
-      setSong(baseURL + dialogData.song);
+      setSong(resolveMediaUrl(dialogData.song));
       setTitle(dialogData.title)
-      setImagePath(baseURL + dialogData.image);
+      setImagePath(resolveMediaUrl(dialogData.image));
     }
   }, []);
 

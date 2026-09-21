@@ -21,7 +21,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { UNSET_ADMIN } from "../../store/admin/types";
 
 //serverpath
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import { connect } from "react-redux";
 
 import { getProfile } from "../../store/admin/action";
@@ -171,6 +171,12 @@ const Topnav = (props) => {
     dispatch({ type: OPEN_NOTIFICATION_DIALOG });
   };
 
+  const handleSidebarToggle = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    document.body.classList.toggle("sidebar-hidden");
+  };
+
   return (
     <>
       <div className="page-header">
@@ -179,6 +185,7 @@ const Topnav = (props) => {
             <a
               href="#!"
               id="sidebar-toggle"
+              onClick={handleSidebarToggle}
               style={{ color: "#ffffff", fontSize: "20px", marginRight: "20px" }}
             >
               <i className="fas fa-bars"></i>
@@ -239,7 +246,7 @@ const Topnav = (props) => {
                     aria-expanded="false"
                   >
                     <img
-                      src={admin?.image ? baseURL + admin?.image : Card1}
+                      src={admin?.image ? resolveMediaUrl(admin?.image) : Card1}
                       alt="profile"
                       style={{ width: "30px", height: "30px" }}
                       onError={(e) => {

@@ -24,7 +24,7 @@ import { editCoin, updateUsername, updateUniqueId } from "../store/user/action";
 
 
 //serverPath
-import { baseURL } from "../util/Config";
+import { resolveMediaUrl } from "../util/Config";
 
 // permission hook
 import usePermission from "../util/usePermission";
@@ -720,7 +720,7 @@ const handleUpdateField = (val, id, type) => {
                               <div className="post-body">
                                 {post_ == "post" ? (
                                   <img
-                                    src={baseURL + data?.post}
+                                    src={resolveMediaUrl(data?.post)}
                                     className="post-image m-auto py-3"
                                   />
                                 ) : (

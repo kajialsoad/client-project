@@ -19,7 +19,7 @@ import { CLOSE_DIALOGUE_AVATAR_FRAME } from "../../store/AvatarFrame/type";
 
 // react dropzone
 import ReactDropzone from "react-dropzone";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 
 
@@ -52,7 +52,7 @@ const AvatarDialogue = (props) => {
       setMongoId(DialogueData?._id);
       setDiamond(DialogueData?.diamond);
       setName(DialogueData?.name);
-      setImagePath(baseURL + DialogueData?.image);
+      setImagePath(resolveMediaUrl(DialogueData?.image));
       setExclusive(!!DialogueData.exclusive);
     }
   }, [DialogueData]);

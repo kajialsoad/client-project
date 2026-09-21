@@ -467,6 +467,14 @@
     <string name="enter_room_welcome_message">Enter room welcome message</string>
     <string name="please_enter_room_welcome_message">Please Enter Room Welcome Message</string>
     <string name="room_passcode">Room passcode</string>
+    <string name="room_lock">Room Lock</string>
+    <string name="room_lock_desc">Require password to enter this voice room</string>
+    <string name="room_unlocked_hint">Turn on Room Lock and set a password to protect your room</string>
+    <string name="room_locked_hint">Room is locked. Share this password with users you want to allow in.</string>
+    <string name="room_unlocked">Room unlocked</string>
+    <string name="set_room_passcode">Set Room Password</string>
+    <string name="user_stats_format">%1$d followers · %2$d following · %3$d posts</string>
+    <string name="user_gender_age_format">%1$s · %2$d yrs</string>
     <string name="enter_room_passcode">Enter room passcode</string>
     <string name="change_background">Change background</string>
     <string name="live_ended">Live Ended</string>
@@ -893,6 +901,8 @@
     <string name="stealth_hide_wallet_hint">Hide diamond and coin from profile visitors</string>
     <string name="stealth_buy_vip">Buy VIP Package</string>
     <string name="stealth_available">Stealth Mode is available with your VIP package</string>
+    <string name="cleaner">Cleaner</string>
+    <string name="chat_cleared">Chat cleared</string>
 
 
 </resources>

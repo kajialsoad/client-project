@@ -8,7 +8,7 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 import { getBanner, deleteBanner } from '../../store/banner/action';
 
 //config
-import { baseURL } from '../../util/Config';
+import { resolveMediaUrl } from '../../util/Config';
 
 //routing
 import { Link } from 'react-router-dom';
@@ -207,7 +207,7 @@ const BannerTable = (props) => {
                               width="100px"
                               alt="app"
                               src={
-                                data?.image ? baseURL + data?.image : noImage
+                                data?.image ? resolveMediaUrl(data?.image) : noImage
                               }
                               style={{
                                 boxShadow: '0 5px 15px 0 rgb(105 103 103 / 0%)',

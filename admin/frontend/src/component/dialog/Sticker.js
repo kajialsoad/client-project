@@ -26,7 +26,7 @@ import { CLOSE_STICKER_DIALOG } from "../../store/sticker/types";
 
 
 //serverPath
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 const StickerDialog = (props) => {
   const dispatch = useDispatch();
@@ -55,7 +55,7 @@ const StickerDialog = (props) => {
   useEffect(() => {
     if (dialogData) {
       setMongoId(dialogData._id);
-      setImagePath(baseURL + dialogData.sticker);
+      setImagePath(resolveMediaUrl(dialogData.sticker));
     }
   }, [dialogData]);
 

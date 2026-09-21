@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 // js
-import '../assets/js/main.min.js';
+import { initAdminSidebar } from '../assets/js/main.js';
 
 // router
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
@@ -202,6 +202,10 @@ const Admin = () => {
       navigate('/admin/dashboard');
     }
   }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    initAdminSidebar();
+  }, []);
 
   // Real-time RBAC Polling for Staff — checks every 60s
   const profileInterval = useRef(null);

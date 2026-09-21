@@ -11,7 +11,31 @@ import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.PopupWindow;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 public class KeyboardUtil {
+
+    /**
+     * Lifts a bottom-anchored bar above the IME when the keyboard opens.
+     */
+    public static void liftBottomBarForIme(View bottomBar, float baseBottomMarginDp) {
+        if (bottomBar == null) {
+            return;
+        }
+        final int baseMarginPx = (int) (baseBottomMarginDp * bottomBar.getResources().getDisplayMetrics().density);
+        ViewCompat.setOnApplyWindowInsetsListener(bottomBar, (v, insets) -> {
+            int imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            ViewGroup.LayoutParams params = v.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) params;
+                lp.bottomMargin = baseMarginPx + imeBottom;
+                v.setLayoutParams(lp);
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(bottomBar);
+    }
 
     public interface KeyboardVisibilityListener {
         void onKeyboardVisibilityChanged(boolean isVisible, int keyboardHeight);

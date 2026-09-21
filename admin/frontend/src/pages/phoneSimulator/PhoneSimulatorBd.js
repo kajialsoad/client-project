@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { apiInstanceFetch } from "../../util/api";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 import RoleAnalyticsChart from "../../component/phone/RoleAnalyticsChart";
 
 const viewerQuery = (user) => {
@@ -96,12 +96,7 @@ export const BdPart = ({
   }, [user]);
 
   // ── Media URL helper ───────────────────────────────────────────────────────
-  const getMediaUrl = (path) => {
-    if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    const cleanPath = path.replace(/\\/g, "/");
-    return `${baseURL}/${cleanPath.startsWith("/") ? cleanPath.slice(1) : cleanPath}`;
-  };
+  const getMediaUrl = (path) => resolveMediaUrl(path);
 
   // ── Compute Stats from Dynamic Data ────────────────────────────────────────
   const activeAgencies = dynamicAgencies.filter(a => a.isActive !== false);

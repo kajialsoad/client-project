@@ -2,10 +2,112 @@ import $ from "jquery";
 import PerfectScrollbar from 'perfect-scrollbar';
 import feather from 'feather-icons';
 
+const submenu_animation_speed = 200;
+
+function initSidebarAccordion() {
+  if (!$(".page-sidebar").length) {
+    return;
+  }
+
+  var select_sub_menus = $(".accordion-menu li:not(.open) ul"),
+    active_page_sub_menu_link = $(".accordion-menu li.active-page > a");
+
+  select_sub_menus.hide();
+
+  const container = document.querySelector(".page-sidebar .accordion-menu");
+  if (!container) {
+    return;
+  }
+
+  const ps = new PerfectScrollbar(container);
+
+  if (
+    $("body").hasClass("page-sidebar-collapsed") &&
+    $(window).width() > 1350
+  ) {
+    ps.destroy();
+  }
+
+  $(document).off("click.adminSidebar", ".page-sidebar .accordion-menu li a");
+  $(document).on("click.adminSidebar", ".page-sidebar .accordion-menu li a", function (e) {
+    var sub_menu = $(this).next("ul"),
+      parent_list_el = $(this).parent("li"),
+      active_list_element = parent_list_el.siblings(".open"),
+      show_sub_menu = function () {
+        sub_menu.slideDown(submenu_animation_speed);
+        parent_list_el.addClass("open");
+        ps.update();
+      },
+      hide_sub_menu = function () {
+        sub_menu.slideUp(submenu_animation_speed);
+        parent_list_el.removeClass("open");
+        ps.update();
+      },
+      hide_active_menu = function () {
+        active_list_element.children("ul").slideUp(submenu_animation_speed);
+        active_list_element.removeClass("open");
+        ps.update();
+      };
+
+    if (sub_menu.length) {
+      if (
+        $("body").hasClass("page-sidebar-collapsed") &&
+        $(window).width() > 1350
+      ) {
+        e.preventDefault();
+        return;
+      }
+
+      if (!parent_list_el.hasClass("open")) {
+        if (active_list_element.length) {
+          hide_active_menu();
+        }
+        show_sub_menu();
+      } else {
+        hide_sub_menu();
+      }
+
+      return false;
+    }
+  });
+
+  if ($(".active-page > ul").length) {
+    active_page_sub_menu_link.click();
+  }
+}
+
+let adminSidebarReady = false;
+let tooltipsReady = false;
+
+function initBootstrapTooltips() {
+  if (tooltipsReady) {
+    return;
+  }
+
+  const bootstrapApi = window.bootstrap;
+  if (!bootstrapApi?.Tooltip) {
+    return;
+  }
+
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
+    if (!bootstrapApi.Tooltip.getInstance(element)) {
+      new bootstrapApi.Tooltip(element);
+    }
+  });
+  tooltipsReady = true;
+}
+
+export function initAdminSidebar() {
+  if (!adminSidebarReady) {
+    initSidebarAccordion();
+    adminSidebarReady = true;
+  }
+  initBootstrapTooltips();
+  feather.replace();
+}
 
 $(document).ready(function () {
   "use strict";
-  const submenu_animation_speed = 200;
 
   const delay = (function () {
     var timer = 0;
@@ -60,90 +162,14 @@ $(document).ready(function () {
     });
   };
 
-  const sidebar = function () {
-    if (!$(".page-sidebar").length) {
-      return;
-    }
-
-    var select_sub_menus = $(".accordion-menu li:not(.open) ul"),
-      active_page_sub_menu_link = $(".accordion-menu li.active-page > a");
-
-    // Hide all sub-menus
-    select_sub_menus.hide();
-
-    const container = document.querySelector(".page-sidebar .accordion-menu");
-    const ps = new PerfectScrollbar(container);
-
-    if (
-      $("body").hasClass("page-sidebar-collapsed") &&
-      $(window).width() > 1350
-    ) {
-      ps.destroy();
-    }
-
-    $(window).resize(function () {
-      if ($(window).width() <= 1350) {
-        const container = document.querySelector(".page-sidebar");
-        const ps = new PerfectScrollbar(container);
-      }
-    });
-
-    // Accordion
-    $(".accordion-menu li a").on("click", function (e) {
-      var sub_menu = $(this).next("ul"),
-        parent_list_el = $(this).parent("li"),
-        active_list_element = parent_list_el.siblings(".open"),
-        show_sub_menu = function () {
-          sub_menu.slideDown(submenu_animation_speed);
-          parent_list_el.addClass("open");
-          ps.update();
-        },
-        hide_sub_menu = function () {
-          sub_menu.slideUp(submenu_animation_speed);
-          parent_list_el.removeClass("open");
-          ps.update();
-        },
-        hide_active_menu = function () {
-          active_list_element.children("ul").slideUp(submenu_animation_speed);
-          active_list_element.removeClass("open");
-          ps.update();
-        };
-
-      if (sub_menu.length) {
-        if (
-          $("body").hasClass("page-sidebar-collapsed") &&
-          $(window).width() > 1350
-        ) {
-          e.preventDefault();
-          return;
-        }
-
-        if (!parent_list_el.hasClass("open")) {
-          if (active_list_element.length) {
-            hide_active_menu();
-          }
-          show_sub_menu();
-        } else {
-          hide_sub_menu();
-        }
-
-        return false;
-      }
-    });
-
-    if ($(".active-page > ul").length) {
-      active_page_sub_menu_link.click();
-    }
-  };
-
-  function toggleSidebar() {
-    $("body").toggleClass("sidebar-hidden");
-  }
-
   function toggleCollapsedSidebar() {
     $("body").toggleClass("page-sidebar-collapsed");
 
     const container = document.querySelector(".page-sidebar .accordion-menu");
+    if (!container) {
+      return;
+    }
+
     const ps = new PerfectScrollbar(container);
 
     if ($("body").hasClass("page-sidebar-collapsed")) {
@@ -151,11 +177,9 @@ $(document).ready(function () {
     }
   }
 
-  $("#sidebar-toggle").on("click", function () {
-    toggleSidebar();
-  });
-
-  $("#sidebar-collapsed-toggle").on("click", function () {
+  // #sidebar-toggle is handled in Topnav.js (React) — do not bind here too.
+  $(document).on("click", "#sidebar-collapsed-toggle", function (e) {
+    e.preventDefault();
     toggleCollapsedSidebar();
   });
 
@@ -172,9 +196,6 @@ $(document).ready(function () {
   })();
 
   function global() {
-    $('[data-bs-toggle="popover"]').popover();
-    $('[data-bs-toggle="tooltip"]').tooltip(); // gives the scroll position
-
     // Form Validation
     var forms = document.querySelectorAll(".needs-validation");
 
@@ -211,7 +232,6 @@ $(document).ready(function () {
   };
 
   searchResults();
-  sidebar();
   global();
   activitySidebar();
 });

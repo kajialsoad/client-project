@@ -12,8 +12,7 @@ import { connect, useDispatch, useSelector } from "react-redux";
 //action
 import { insertPost, editFakePost } from "../../store/post/action";
 import { getFakeUser } from "../../store/FakeUser/Action";
-import { baseURL } from "../../util/Config";
-// import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 const FakePostPage = (props) => {
   const navigate = useNavigate();
@@ -50,7 +49,7 @@ const FakePostPage = (props) => {
       setUser(detail?.userId?._id);
       setLocation(detail.location);
       setCaption(detail.caption);
-      setImagePath(baseURL + detail.post);
+      setImagePath(resolveMediaUrl(detail.post));
       setPostId(detail._id);
       setImageType(detail?.fakePostType);
     }

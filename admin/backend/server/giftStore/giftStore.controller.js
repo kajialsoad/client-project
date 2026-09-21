@@ -102,11 +102,11 @@ async function findUserByPublicId(raw) {
 async function listCatalog(kind) {
   switch (kind) {
     case "headFrame": {
-      const rows = await Frame.find({ isDelete: false }).sort({ createdAt: -1 });
+      const rows = await Frame.find({ isDelete: false, rewardManaged: { $ne: true } }).sort({ createdAt: -1 });
       return rows.map((row) => toPublicItem(row, kind));
     }
     case "antiEffect": {
-      const rows = await Svga.find({ isDelete: false }).sort({ createdAt: -1 });
+      const rows = await Svga.find({ isDelete: false, rewardManaged: { $ne: true } }).sort({ createdAt: -1 });
       return rows.map((row) => toPublicItem(row, kind));
     }
     case "medal":

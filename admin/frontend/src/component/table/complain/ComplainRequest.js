@@ -3,7 +3,7 @@ import { useDispatch, useSelector, connect } from "react-redux";
 import { Link } from "react-router-dom";
 import { TablePagination, Tooltip } from "@mui/material";
 import dayjs from "dayjs";
-import { baseURL } from "../../../util/Config";
+import { resolveMediaUrl } from "../../../util/Config";
 import noImage from "../../../assets/images/noImage.png";
 import { getComplain, solvedComplain } from "../../../store/complain/action";
 import { OPEN_COMPLAIN_DIALOG } from "../../../store/complain/types";
@@ -119,8 +119,8 @@ const ComplainRequest = (props) => {
               ).map((data, index) => {
                 const isSolved = data.solved || data.status === "RESOLVED";
                 const isSellerReplied = data.status === "SELLER_REPLIED";
-                const buyerImg = data?.image ? (data.image.startsWith("http") ? data.image : baseURL + (data.image.startsWith("/") ? data.image : "/" + data.image)) : null;
-                const sellerProofImg = data?.sellerProofImage ? (data.sellerProofImage.startsWith("http") ? data.sellerProofImage : baseURL + (data.sellerProofImage.startsWith("/") ? data.sellerProofImage : "/" + data.sellerProofImage)) : null;
+                const buyerImg = data?.image ? resolveMediaUrl(data.image) : null;
+                const sellerProofImg = data?.sellerProofImage ? resolveMediaUrl(data.sellerProofImage) : null;
 
                 return (
                   <tr key={index}>

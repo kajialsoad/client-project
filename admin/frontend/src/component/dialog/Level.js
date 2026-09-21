@@ -18,7 +18,7 @@ import { CLOSE_LEVEL_DIALOG } from "../../store/level/types";
 
 //action
 import { createNewLevel, editLevel } from "../../store/level/action";
-import { baseURL } from "../../util/Config";
+import { resolveMediaUrl } from "../../util/Config";
 
 
 const LevelDialog = (props) => {
@@ -45,7 +45,7 @@ const LevelDialog = (props) => {
       setMongoId(dialogData._id);
       setName(dialogData.name);
       setCoin(dialogData.coin);
-      setImagePath(baseURL + dialogData.image);
+      setImagePath(resolveMediaUrl(dialogData.image));
     }
   }, [dialogData]);
 
