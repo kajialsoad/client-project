@@ -43,6 +43,8 @@ import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -2192,6 +2194,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     @Override
     public void onBackPressed() {
+        if (binding != null && binding.lytCommentInputPanel != null && binding.lytCommentInputPanel.getVisibility() == View.VISIBLE) {
+            showCommentInput(false);
+            return;
+        }
         endLive();
     }
 
@@ -2578,7 +2584,8 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         // #endregion
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
-        KeyboardUtil.liftBottomBarForIme(binding.lytBottomBar, 5f);
+        KeyboardUtil.liftBottomBarForIme(binding.lytCommentInputPanel, 0f);
+        initCommentInputPanel();
         updateSpeakerMuteUi();
         
         // Host can see music button - keep it visible in more sheet, not main screen
@@ -3218,10 +3225,59 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         }
     }
 
+    private void initCommentInputPanel() {
+        if (binding.btnOpenComment != null) {
+            binding.btnOpenComment.setOnClickListener(v -> showCommentInput(true));
+        }
+        if (binding.vCommentDimmer != null) {
+            binding.vCommentDimmer.setOnClickListener(v -> showCommentInput(false));
+        }
+        if (binding.btnCommentGallery != null) {
+            binding.btnCommentGallery.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        }
+        if (binding.btnCommentEmoji != null) {
+            binding.btnCommentEmoji.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        }
+        if (binding.etComment != null) {
+            binding.etComment.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                    onClickSendComment(binding.btnSend);
+                    return true;
+                }
+                return false;
+            });
+        }
+    }
+
+    private void showCommentInput(boolean show) {
+        if (binding.lytCommentInputPanel == null) return;
+        if (show) {
+            if (binding.vCommentDimmer != null) binding.vCommentDimmer.setVisibility(View.VISIBLE);
+            binding.lytCommentInputPanel.setVisibility(View.VISIBLE);
+            binding.etComment.requestFocus();
+            binding.etComment.post(() -> {
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(binding.etComment, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        } else {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(binding.etComment.getWindowToken(), 0);
+            }
+            binding.etComment.clearFocus();
+            binding.lytCommentInputPanel.setVisibility(View.GONE);
+            if (binding.vCommentDimmer != null) binding.vCommentDimmer.setVisibility(View.GONE);
+        }
+    }
+
+
     public void onClickSendComment(View view) {
-        String comment = binding.etComment.getText().toString();
+        String comment = binding.etComment.getText().toString().trim();
         if (!comment.isEmpty()) {
             binding.etComment.setText("");
+            showCommentInput(false);
             JSONObject jsonObject = new JSONObject();
             try {
                 jsonObject.put("comment", comment);

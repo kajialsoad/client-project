@@ -47,6 +47,8 @@ import android.widget.FrameLayout;
 import android.widget.SearchView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -3502,7 +3504,8 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         // #endregion
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_watch_audio_live);
-        KeyboardUtil.liftBottomBarForIme(binding.lytBottomBar, 5f);
+        KeyboardUtil.liftBottomBarForIme(binding.lytCommentInputPanel, 0f);
+        initCommentInputPanel();
 
         // Hide music button for visitors - only host should see it
         binding.btnMusic.setVisibility(GONE);
@@ -4177,11 +4180,58 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         onBackPressed();
     }
 
-    public void onClickSendComment(View view) {
+    private void initCommentInputPanel() {
+        if (binding.btnOpenComment != null) {
+            binding.btnOpenComment.setOnClickListener(v -> showCommentInput(true));
+        }
+        if (binding.vCommentDimmer != null) {
+            binding.vCommentDimmer.setOnClickListener(v -> showCommentInput(false));
+        }
+        if (binding.btnCommentGallery != null) {
+            binding.btnCommentGallery.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        }
+        if (binding.btnCommentEmoji != null) {
+            binding.btnCommentEmoji.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        }
+        if (binding.etComment != null) {
+            binding.etComment.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                    onClickSendComment(binding.btnSend);
+                    return true;
+                }
+                return false;
+            });
+        }
+    }
 
-        String comment = binding.etComment.getText().toString();
+    private void showCommentInput(boolean show) {
+        if (binding.lytCommentInputPanel == null) return;
+        if (show) {
+            if (binding.vCommentDimmer != null) binding.vCommentDimmer.setVisibility(View.VISIBLE);
+            binding.lytCommentInputPanel.setVisibility(View.VISIBLE);
+            binding.etComment.requestFocus();
+            binding.etComment.post(() -> {
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(binding.etComment, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        } else {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(binding.etComment.getWindowToken(), 0);
+            }
+            binding.etComment.clearFocus();
+            binding.lytCommentInputPanel.setVisibility(View.GONE);
+            if (binding.vCommentDimmer != null) binding.vCommentDimmer.setVisibility(View.GONE);
+        }
+    }
+
+    public void onClickSendComment(View view) {
+        String comment = binding.etComment.getText().toString().trim();
         if (!comment.isEmpty()) {
             binding.etComment.setText("");
+            showCommentInput(false);
             LiveStramComment liveStramComment = new LiveStramComment(comment, sessionManager.getUser(), false, host.getLiveStreamingId(), "", "comment", "");
             MySocketManager.getInstance().getSocket().emit(Const.EVENT_COMMENT_AUDIO, new Gson().toJson(liveStramComment));
         }
@@ -5601,6 +5651,10 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     @Override
     public void onBackPressed() {
+        if (binding != null && binding.lytCommentInputPanel != null && binding.lytCommentInputPanel.getVisibility() == View.VISIBLE) {
+            showCommentInput(false);
+            return;
+        }
         endLive();
     }
 

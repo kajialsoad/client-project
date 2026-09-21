@@ -547,77 +547,48 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent">
 
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/btnSpeakerMute"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                    <LinearLayout
+                        android:id="@+id/lytLeftActionButtons"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
                         android:layout_marginStart="5dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:padding="5dp"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_speaker_unmute" />
-
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/btnMute"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_toEndOf="@id/btnSpeakerMute"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="5dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:padding="1dp"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/ic_unmute" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="5dp"
-                        android:layout_marginEnd="5dp"
-                        android:layout_toStartOf="@+id/lytButtons"
-                        android:layout_toEndOf="@+id/btnMute"
-                        android:background="@drawable/bg_etblack_a"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="@dimen/_18sdp"
-                            android:layout_height="@dimen/_18sdp"
-                            android:layout_gravity="center"
-                            android:layout_marginHorizontal="@dimen/_5sdp"
-                            android:padding="@dimen/_1sdp"
-                            android:src="@drawable/icon_et_comment" />
-
-                        <EditText
-                            android:id="@+id/etComment"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="@dimen/_5sdp"
-                            android:layout_weight="1"
-                            android:background="@android:color/transparent"
-                            android:fontFamily="@font/airbnb_cereal_regular"
-                            android:gravity="center_vertical"
-                            android:hint="Say Hi..."
-                            android:singleLine="true"
-                            android:textColor="@color/textColor"
-                            android:textColorHint="@color/hintColor"
-                            android:textSize="@dimen/_10sdp" />
+                            android:id="@+id/btnSpeakerMute"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="5dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_speaker_unmute" />
 
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/btnSend"
-                            android:layout_width="@dimen/_30sdp"
-                            android:layout_height="@dimen/_30sdp"
-                            android:layout_gravity="center"
-                            android:layout_marginHorizontal="@dimen/_3sdp"
-                            android:onClick="onClickSendComment"
-                            android:padding="@dimen/_3sdp"
-                            android:src="@drawable/a_send" />
+                            android:id="@+id/btnMute"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="5dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="1dp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_unmute" />
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/btnOpenComment"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="5dp"
+                            android:background="@drawable/bg_chat_icon_circle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="8dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/icon_et_comment" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -1081,6 +1052,97 @@
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="2dp"
                 android:text="30s" />
+        </LinearLayout>
+
+        <!-- Full-screen backdrop to intercept touch and dismiss comment input -->
+        <View
+            android:id="@+id/vCommentDimmer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#1A000000"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
+        <!-- Pop-up Comment Input Panel (Image 3) -->
+        <LinearLayout
+            android:id="@+id/lytCommentInputPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:background="@color/white"
+            android:elevation="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="8dp"
+            android:visibility="gone">
+
+            <!-- Gallery / Image Icon (Left) -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnCommentGallery"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="8dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_gallery_image" />
+
+            <!-- Pill Container: EditText + Emoji Icon -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pill_input_gray"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="10dp">
+
+                <EditText
+                    android:id="@+id/etComment"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:fontFamily="@font/airbnb_cereal_regular"
+                    android:gravity="center_vertical"
+                    android:hint="Please Input..."
+                    android:imeOptions="actionSend"
+                    android:inputType="textCapSentences|textShortMessage"
+                    android:maxLines="3"
+                    android:textColor="#212121"
+                    android:textColorHint="#9E9E9E"
+                    android:textSize="14sp" />
+
+                <!-- Emoji Smiley Icon -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/btnCommentEmoji"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginStart="4dp"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_emoji_dark"
+                    app:tint="#8E8E93" />
+            </LinearLayout>
+
+            <!-- Circular Cyan Send Button (Right) -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/btnSend"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_btn_send_cyan"
+                android:clickable="true"
+                android:focusable="true"
+                android:onClick="onClickSendComment"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_send_white" />
         </LinearLayout>
 
     </RelativeLayout>
