@@ -94,14 +94,6 @@ public class BottomSheetMore {
             });
         }
 
-        // Message click
-        View messageBtn = view.findViewById(R.id.btnMessageItem);
-        if (messageBtn != null) {
-            messageBtn.setOnClickListener(v -> {
-                onClickListener.onMessageClick();
-                bottomSheetDialog.dismiss();
-            });
-        }
 
         View cleanerBtn = view.findViewById(R.id.btnCleanerItem);
         if (cleanerBtn != null) {
