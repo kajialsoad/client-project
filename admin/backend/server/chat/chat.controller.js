@@ -34,6 +34,21 @@ exports.getOldChat = async (req, res) => {
 // create chat [only image]
 exports.store = async (req, res) => {
   try {
+    // If upload is for live room comment chat or general upload without 1-on-1 topic
+    if (req.body.liveStreamingId || !req.body.topic) {
+      if (!req.file) {
+        return res.status(200).json({ status: false, message: "No image file provided!" });
+      }
+      compressImage(req.file);
+      return res.status(200).json({
+        status: true,
+        message: "Success",
+        chat: {
+          image: req.file.path ? req.file.path.replace(/\\/g, "/") : ""
+        }
+      });
+    }
+
     if (req.body.messageType !== "image" || !req.body.topic || !req.body.messageType || !req.body.senderId) {
       return res.status(200).json({ status: false, message: "Invalid Details!!" });
     }

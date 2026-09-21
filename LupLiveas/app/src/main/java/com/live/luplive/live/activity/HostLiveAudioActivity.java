@@ -34,6 +34,7 @@ import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -43,8 +44,11 @@ import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
+import android.view.Gravity;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -194,8 +198,9 @@ import com.live.luplive.live.bottomsheet.AudioMixerBottomSheet;
 public class HostLiveAudioActivity extends AgoraBaseActivity {
 
     public static final String TAG = "HostLiveAudioActivity";
-    private static final int REQUEST_CODE_PICK_IMAGE = 1001;
     private static final int REQUEST_CODE_RECORD_AUDIO = 102;
+    private static final int REQUEST_CODE_PICK_IMAGE = 103;
+    private ActivityResultLauncher<Intent> commentImagePickerLauncher;
     ActivityHostLiveAudioBinding binding;
     SessionManager sessionManager;
     JSONArray jsonArray;
@@ -2585,6 +2590,7 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_host_live_audio);
         KeyboardUtil.liftBottomBarForIme(binding.lytCommentInputPanel, 0f);
+        registerCommentImagePicker();
         initCommentInputPanel();
         updateSpeakerMuteUi();
         
@@ -3232,11 +3238,21 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         if (binding.vCommentDimmer != null) {
             binding.vCommentDimmer.setOnClickListener(v -> showCommentInput(false));
         }
-        if (binding.btnCommentGallery != null) {
-            binding.btnCommentGallery.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        // Wire up rich emoji keyboard panel
+        if (binding.btnCommentEmoji != null && binding.lytCommentEmojiGrid != null
+                && binding.rvCommentEmojis != null && binding.btnCommentBackspace != null) {
+            com.live.luplive.utils.CommentEmojiHelper.setup(
+                    this,
+                    binding.etComment,
+                    binding.btnCommentEmoji,
+                    binding.lytCommentEmojiGrid,
+                    binding.rvCommentEmojis,
+                    binding.btnCommentBackspace
+            );
         }
-        if (binding.btnCommentEmoji != null) {
-            binding.btnCommentEmoji.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        // Gallery button: pick image and upload to live chat
+        if (binding.btnCommentGallery != null) {
+            binding.btnCommentGallery.setOnClickListener(v -> openGalleryForComment());
         }
         if (binding.etComment != null) {
             binding.etComment.setOnEditorActionListener((v, actionId, event) -> {
@@ -3247,6 +3263,27 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 return false;
             });
         }
+    }
+
+    /** Registers the ActivityResult launcher for gallery picks (call once in onCreate) */
+    private void registerCommentImagePicker() {
+        commentImagePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        android.net.Uri uri = result.getData().getData();
+                        handleCommentImageResult(uri);
+                    }
+                });
+    }
+
+    /** Opens the photo picker to select an image for live chat comment */
+    private void openGalleryForComment() {
+        if (commentImagePickerLauncher == null) return;
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        commentImagePickerLauncher.launch(Intent.createChooser(intent, "Select Picture"));
     }
 
     private void showCommentInput(boolean show) {
@@ -3266,12 +3303,74 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
             if (imm != null) {
                 imm.hideSoftInputFromWindow(binding.etComment.getWindowToken(), 0);
             }
+            com.live.luplive.utils.CommentEmojiHelper.hideEmojiPanel(binding.lytCommentEmojiGrid, binding.btnCommentEmoji);
             binding.etComment.clearFocus();
             binding.lytCommentInputPanel.setVisibility(View.GONE);
             if (binding.vCommentDimmer != null) binding.vCommentDimmer.setVisibility(View.GONE);
         }
     }
 
+    /** Called from onActivityResult when user picks an image for chat comment */
+    private void handleCommentImageResult(android.net.Uri imageUri) {
+        if (imageUri == null || liveUser == null) return;
+        try {
+            java.io.InputStream inputStream = getContentResolver().openInputStream(imageUri);
+            if (inputStream == null) return;
+            java.io.ByteArrayOutputStream byteBuffer = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[16384];
+            int len;
+            while ((len = inputStream.read(buffer)) != -1) {
+                byteBuffer.write(buffer, 0, len);
+            }
+            inputStream.close();
+            byte[] bytes = byteBuffer.toByteArray();
+
+            String mimeType = getContentResolver().getType(imageUri);
+            if (mimeType == null) mimeType = "image/jpeg";
+            String extension = mimeType.contains("png") ? ".png" : ".jpg";
+            String fileName = "live_chat_img_" + System.currentTimeMillis() + extension;
+
+            RequestBody fileBody = RequestBody.create(bytes, MediaType.parse(mimeType));
+            MultipartBody.Part filePart = MultipartBody.Part.createFormData("image", fileName, fileBody);
+
+            java.util.Map<String, RequestBody> params = new java.util.HashMap<>();
+            params.put("userId", RequestBody.create(sessionManager.getUser().getId(), MediaType.parse("text/plain")));
+            params.put("liveStreamingId", RequestBody.create(liveUser.getLiveStreamingId(), MediaType.parse("text/plain")));
+
+            Toast.makeText(this, "Uploading image...", Toast.LENGTH_SHORT).show();
+
+            RetrofitBuilder.create().uploadChatImage(params, filePart)
+                    .enqueue(new Callback<com.live.luplive.chat.modelclass.UploadImageRoot>() {
+                        @Override
+                        public void onResponse(Call<com.live.luplive.chat.modelclass.UploadImageRoot> call,
+                                               Response<com.live.luplive.chat.modelclass.UploadImageRoot> response) {
+                            if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                                String imageUrl = BuildConfig.BASE_URL + response.body().getChat().getImage();
+                                sendImageComment(imageUrl);
+                            } else {
+                                runOnUiThread(() -> Toast.makeText(HostLiveAudioActivity.this, "Image upload failed", Toast.LENGTH_SHORT).show());
+                            }
+                        }
+                        @Override
+                        public void onFailure(Call<com.live.luplive.chat.modelclass.UploadImageRoot> call, Throwable t) {
+                            runOnUiThread(() -> Toast.makeText(HostLiveAudioActivity.this, "Upload error: " + t.getMessage(), Toast.LENGTH_SHORT).show());
+                        }
+                    });
+        } catch (Exception e) {
+            Log.e(TAG, "handleCommentImageResult error: " + e.getMessage());
+            Toast.makeText(this, "Could not read image", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Emits an image comment via socket to the live room */
+    private void sendImageComment(String imageUrl) {
+        if (imageUrl == null || imageUrl.isEmpty() || liveUser == null) return;
+        LiveStramComment liveStramComment = new LiveStramComment(
+                "", sessionManager.getUser(), false,
+                liveUser.getLiveStreamingId(), "", "image", "", imageUrl);
+        MySocketManager.getInstance().getSocket().emit(
+                Const.EVENT_COMMENT_AUDIO, new Gson().toJson(liveStramComment));
+    }
 
     public void onClickSendComment(View view) {
         String comment = binding.etComment.getText().toString().trim();
@@ -3884,6 +3983,10 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
                 }
             });
         });
+
+        if (binding.btnAudioMenu != null) {
+            binding.btnAudioMenu.setOnClickListener(this::showAudioControlPopup);
+        }
 
         binding.btnSpeakerMute.setOnClickListener(v -> toggleRemoteAudioMute());
         binding.btnFloatingSpeaker.setOnClickListener(v -> toggleRemoteAudioMute());
@@ -6584,6 +6687,75 @@ public class HostLiveAudioActivity extends AgoraBaseActivity {
         if (binding.btnFloatingSpeaker != null) {
             binding.btnFloatingSpeaker.setImageResource(drawableRes);
         }
+    }
+
+    private void showAudioControlPopup(View anchorView) {
+        if (isFinishing() || isDestroyed() || anchorView == null) return;
+
+        View popupView = LayoutInflater.from(this).inflate(R.layout.popup_room_audio_control, null);
+        final PopupWindow popupWindow = new PopupWindow(
+                popupView,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                true
+        );
+
+        popupWindow.setOutsideTouchable(true);
+        popupWindow.setFocusable(true);
+        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            popupWindow.setElevation(dpToPx(10));
+        }
+
+        LinearLayout btnMenuMuteMic = popupView.findViewById(R.id.btnMenuMuteMic);
+        ImageView ivMenuMicIcon = popupView.findViewById(R.id.ivMenuMicIcon);
+        TextView tvMenuMicText = popupView.findViewById(R.id.tvMenuMicText);
+
+        LinearLayout btnMenuMuteRoom = popupView.findViewById(R.id.btnMenuMuteRoom);
+        ImageView ivMenuSpeakerIcon = popupView.findViewById(R.id.ivMenuSpeakerIcon);
+        TextView tvMenuSpeakerText = popupView.findViewById(R.id.tvMenuSpeakerText);
+
+        // Populate current states
+        if (viewModel.isMuted) {
+            ivMenuMicIcon.setImageResource(R.drawable.ic_mute);
+            tvMenuMicText.setText("Unmute Mic");
+        } else {
+            ivMenuMicIcon.setImageResource(R.drawable.ic_unmute);
+            tvMenuMicText.setText("Mute Mic");
+        }
+
+        if (isRemoteAudioMuted) {
+            ivMenuSpeakerIcon.setImageResource(R.drawable.ic_speaker_mute);
+            tvMenuSpeakerText.setText("Unmute Room");
+        } else {
+            ivMenuSpeakerIcon.setImageResource(R.drawable.ic_speaker_unmute);
+            tvMenuSpeakerText.setText("Mute Room");
+        }
+
+        btnMenuMuteMic.setOnClickListener(v -> {
+            if (binding.btnMute != null) {
+                binding.btnMute.performClick();
+            }
+            popupWindow.dismiss();
+        });
+
+        btnMenuMuteRoom.setOnClickListener(v -> {
+            toggleRemoteAudioMute();
+            popupWindow.dismiss();
+        });
+
+        popupView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int popupHeight = popupView.getMeasuredHeight();
+        int[] location = new int[2];
+        anchorView.getLocationOnScreen(location);
+        int x = location[0];
+        int y = location[1] - popupHeight - dpToPx(8);
+
+        popupWindow.showAtLocation(anchorView, Gravity.NO_GRAVITY, x, y);
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     @Override

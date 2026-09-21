@@ -48,10 +48,12 @@
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ivLevel"
-                        android:layout_width="25dp"
-                        android:layout_height="25dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="15dp"
                         android:layout_gravity="start|center_vertical"
-                        android:scaleType="centerCrop"
+                        android:adjustViewBounds="true"
+                        android:maxWidth="42dp"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_level1" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
@@ -111,6 +113,17 @@
                         android:textColor="@color/white"
                         android:textSize="14sp" />
                 </FrameLayout>
+
+                <!-- Image comment thumbnail -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/imgComment"
+                    android:layout_width="120dp"
+                    android:layout_height="120dp"
+                    android:layout_gravity="start"
+                    android:layout_marginTop="4dp"
+                    android:scaleType="centerCrop"
+                    android:background="#22FFFFFF"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatImageView

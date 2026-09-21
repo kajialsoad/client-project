@@ -10,6 +10,8 @@ public class LiveStramComment {
     String type = "comment";
     String giftCount;
 
+    String imageUrl = "";
+
     public LiveStramComment(String comment, UserRoot.User userDummy, boolean isJoined, String liveStreamingId, String reaction, String type, String giftCount) {
         this.comment = comment;
         this.liveStreamingId = liveStreamingId;
@@ -18,6 +20,19 @@ public class LiveStramComment {
         this.reaction = reaction;
         this.type = type;
         this.giftCount = giftCount;
+    }
+
+    public LiveStramComment(String comment, UserRoot.User userDummy, boolean isJoined, String liveStreamingId, String reaction, String type, String giftCount, String imageUrl) {
+        this(comment, userDummy, isJoined, liveStreamingId, reaction, type, giftCount);
+        this.imageUrl = imageUrl;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
 

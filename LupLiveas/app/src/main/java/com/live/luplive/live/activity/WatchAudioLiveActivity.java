@@ -71,6 +71,8 @@ import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.target.Target;
 import com.bumptech.glide.request.transition.Transition;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import com.live.luplive.AudioRouteManager;
 import com.live.luplive.BuildConfig;
 import com.live.luplive.MainApplication;
@@ -179,6 +181,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
 
     private static final String TAG = "WatchLiveActivity";
     private static int MY_UID = 0;
+    private ActivityResultLauncher<Intent> commentImagePickerLauncher;
     ActivityWatchAudioLiveBinding binding;
     boolean isMuteByHost = false;
     SessionManager sessionManager;
@@ -3505,6 +3508,7 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_watch_audio_live);
         KeyboardUtil.liftBottomBarForIme(binding.lytCommentInputPanel, 0f);
+        registerCommentImagePicker();
         initCommentInputPanel();
 
         // Hide music button for visitors - only host should see it
@@ -4187,11 +4191,21 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
         if (binding.vCommentDimmer != null) {
             binding.vCommentDimmer.setOnClickListener(v -> showCommentInput(false));
         }
-        if (binding.btnCommentGallery != null) {
-            binding.btnCommentGallery.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        // Wire up rich emoji keyboard panel
+        if (binding.btnCommentEmoji != null && binding.lytCommentEmojiGrid != null
+                && binding.rvCommentEmojis != null && binding.btnCommentBackspace != null) {
+            com.live.luplive.utils.CommentEmojiHelper.setup(
+                    this,
+                    binding.etComment,
+                    binding.btnCommentEmoji,
+                    binding.lytCommentEmojiGrid,
+                    binding.rvCommentEmojis,
+                    binding.btnCommentBackspace
+            );
         }
-        if (binding.btnCommentEmoji != null) {
-            binding.btnCommentEmoji.setOnClickListener(v -> Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show());
+        // Gallery button: pick image and upload to live chat
+        if (binding.btnCommentGallery != null) {
+            binding.btnCommentGallery.setOnClickListener(v -> openGalleryForComment());
         }
         if (binding.etComment != null) {
             binding.etComment.setOnEditorActionListener((v, actionId, event) -> {
@@ -4202,6 +4216,27 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
                 return false;
             });
         }
+    }
+
+    /** Registers the ActivityResult launcher for gallery picks (call once in onCreate) */
+    private void registerCommentImagePicker() {
+        commentImagePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        android.net.Uri uri = result.getData().getData();
+                        handleCommentImageResult(uri);
+                    }
+                });
+    }
+
+    /** Opens the photo picker to select an image for live chat comment */
+    private void openGalleryForComment() {
+        if (commentImagePickerLauncher == null) return;
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        commentImagePickerLauncher.launch(Intent.createChooser(intent, "Select Picture"));
     }
 
     private void showCommentInput(boolean show) {
@@ -4221,10 +4256,77 @@ public class WatchAudioLiveActivity extends AgoraBaseActivity {
             if (imm != null) {
                 imm.hideSoftInputFromWindow(binding.etComment.getWindowToken(), 0);
             }
+            com.live.luplive.utils.CommentEmojiHelper.hideEmojiPanel(binding.lytCommentEmojiGrid, binding.btnCommentEmoji);
             binding.etComment.clearFocus();
             binding.lytCommentInputPanel.setVisibility(View.GONE);
             if (binding.vCommentDimmer != null) binding.vCommentDimmer.setVisibility(View.GONE);
         }
+    }
+
+    /** Called from onActivityResult when user picks an image for chat comment */
+    private void handleCommentImageResult(android.net.Uri imageUri) {
+        if (imageUri == null || host == null) return;
+        try {
+            java.io.InputStream inputStream = getContentResolver().openInputStream(imageUri);
+            if (inputStream == null) return;
+            java.io.ByteArrayOutputStream byteBuffer = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[16384];
+            int len;
+            while ((len = inputStream.read(buffer)) != -1) {
+                byteBuffer.write(buffer, 0, len);
+            }
+            inputStream.close();
+            byte[] bytes = byteBuffer.toByteArray();
+
+            String mimeType = getContentResolver().getType(imageUri);
+            if (mimeType == null) mimeType = "image/jpeg";
+            String extension = mimeType.contains("png") ? ".png" : ".jpg";
+            String fileName = "live_chat_img_" + System.currentTimeMillis() + extension;
+
+            RequestBody fileBody = RequestBody.create(bytes, MediaType.parse(mimeType));
+            MultipartBody.Part filePart = MultipartBody.Part.createFormData("image", fileName, fileBody);
+
+            java.util.Map<String, RequestBody> params = new java.util.HashMap<>();
+            params.put("userId", RequestBody.create(sessionManager.getUser().getId(), MediaType.parse("text/plain")));
+            params.put("liveStreamingId", RequestBody.create(host.getLiveStreamingId(), MediaType.parse("text/plain")));
+
+            Toast.makeText(this, "Uploading image...", Toast.LENGTH_SHORT).show();
+
+            RetrofitBuilder.create().uploadChatImage(params, filePart)
+                    .enqueue(new Callback<com.live.luplive.chat.modelclass.UploadImageRoot>() {
+                        @Override
+                        public void onResponse(Call<com.live.luplive.chat.modelclass.UploadImageRoot> call,
+                                               Response<com.live.luplive.chat.modelclass.UploadImageRoot> response) {
+                            if (response.isSuccessful() && response.body() != null && response.body().isStatus()) {
+                                String imagePath = response.body().getChat() != null ? response.body().getChat().getImage() : "";
+                                String imageUrl = (imagePath != null && (imagePath.startsWith("http://") || imagePath.startsWith("https://")))
+                                        ? imagePath
+                                        : BuildConfig.BASE_URL + (imagePath != null ? imagePath : "");
+                                sendImageComment(imageUrl);
+                            } else {
+                                runOnUiThread(() -> Toast.makeText(WatchAudioLiveActivity.this, "Image upload failed", Toast.LENGTH_SHORT).show());
+                            }
+                        }
+                        @Override
+                        public void onFailure(Call<com.live.luplive.chat.modelclass.UploadImageRoot> call, Throwable t) {
+                            runOnUiThread(() -> Toast.makeText(WatchAudioLiveActivity.this, "Upload error: " + t.getMessage(), Toast.LENGTH_SHORT).show());
+                        }
+                    });
+        } catch (Exception e) {
+            Log.e(TAG, "handleCommentImageResult error: " + e.getMessage());
+            Toast.makeText(this, "Could not read image", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Emits an image comment via socket to the live room */
+    private void sendImageComment(String imageUrl) {
+        if (imageUrl == null || imageUrl.isEmpty() || host == null) return;
+        showCommentInput(false);
+        LiveStramComment liveStramComment = new LiveStramComment(
+                "", sessionManager.getUser(), false,
+                host.getLiveStreamingId(), "", "image", "", imageUrl);
+        MySocketManager.getInstance().getSocket().emit(
+                Const.EVENT_COMMENT_AUDIO, new Gson().toJson(liveStramComment));
     }
 
     public void onClickSendComment(View view) {

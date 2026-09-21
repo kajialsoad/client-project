@@ -185,7 +185,6 @@ public class LiveStramCommentAdapter extends RecyclerView.Adapter<RecyclerView.V
                     binding.tvJoined.setVisibility(View.GONE);
                     binding.tvName.setVisibility(View.VISIBLE);
                     binding.imgReaction.setVisibility(View.GONE);
-                    binding.layTvComment.setVisibility(View.VISIBLE);
                     binding.layUserImage.setVisibility(View.VISIBLE);
 
                     if (user != null && user.getName() != null) {
@@ -193,7 +192,22 @@ public class LiveStramCommentAdapter extends RecyclerView.Adapter<RecyclerView.V
                     } else {
                         binding.tvName.setText("");
                     }
-                    binding.tvComment.setText(commentText);
+
+                    // Image comment vs text comment
+                    String imageUrl = comment.getImageUrl();
+                    if (imageUrl != null && !imageUrl.isEmpty()) {
+                        binding.layTvComment.setVisibility(View.GONE);
+                        binding.imgComment.setVisibility(View.VISIBLE);
+                        Glide.with(context)
+                                .load(imageUrl)
+                                .placeholder(R.drawable.ic_level_placeholder)
+                                .error(R.drawable.ic_level_placeholder)
+                                .into(binding.imgComment);
+                    } else {
+                        binding.layTvComment.setVisibility(View.VISIBLE);
+                        binding.imgComment.setVisibility(View.GONE);
+                        binding.tvComment.setText(commentText);
+                    }
                 }
             }
 
